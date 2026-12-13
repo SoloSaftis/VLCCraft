@@ -775,6 +775,7 @@ qt_plugin_sources = files(
     'util/podcast_metadata.hpp',
     'player/subtitle_timeline_scanner.hpp',
     'util/seek_preview_cache.hpp',
+    'util/second_read.hpp',
     'util/seek_preview_image_provider.hpp',
     'util/thumbnail_cache.cpp',
     'util/thumbnail_cache.hpp',
