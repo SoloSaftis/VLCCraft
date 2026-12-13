@@ -36,8 +36,8 @@ msgstr ""
 "Sukūrė VideoLAN komanda; žiūrėkite AUTHORS failą. \n"
 
 #: include/vlc_config_cat.h:33
-msgid "Hakone preferences"
-msgstr "Hakone parinktys"
+msgid "vlccraft preferences"
+msgstr "vlccraft parinktys"
 
 #: include/vlc_config_cat.h:35
 msgid "Select \"Advanced Options\" to see all options."
@@ -52,8 +52,8 @@ msgid "Interface"
 msgstr "Sąsaja"
 
 #: include/vlc_config_cat.h:39
-msgid "Settings for Hakone's interfaces"
-msgstr "Hakone sąsajų nuostatos"
+msgid "Settings for vlccraft's interfaces"
+msgstr "vlccraft sąsajų nuostatos"
 
 #: include/vlc_config_cat.h:41
 msgid "Main interfaces settings"
@@ -72,8 +72,8 @@ msgid "Control interfaces"
 msgstr "Valdymo sąsajos"
 
 #: include/vlc_config_cat.h:47
-msgid "Settings for Hakone's control interfaces"
-msgstr "Hakone valdymo sąsajų nuostatos"
+msgid "Settings for vlccraft's control interfaces"
+msgstr "vlccraft valdymo sąsajų nuostatos"
 
 #: include/vlc_config_cat.h:49 include/vlc_config_cat.h:50
 #: modules/gui/macosx/VLCSimplePrefsController.m:230
@@ -224,10 +224,10 @@ msgstr "Srauto filtrai"
 #: include/vlc_config_cat.h:109
 msgid ""
 "Stream filters are special modules that allow advanced operations on the "
-"input side of Hakone. Use with care..."
+"input side of vlccraft. Use with care..."
 msgstr ""
 "Srauto filtrai yra tam tikri moduliai, leidžiantys atlikti sudėtingas "
-"operacijas įvestyje iš Hakone pusės. Naudokite atsargiai..."
+"operacijas įvestyje iš vlccraft pusės. Naudokite atsargiai..."
 
 #: include/vlc_config_cat.h:112
 msgid "Demuxers"
@@ -361,8 +361,8 @@ msgid "VOD"
 msgstr "VOD"
 
 #: include/vlc_config_cat.h:169
-msgid "Hakone's implementation of Video On Demand"
-msgstr "Vaizdo pagal pareikalavimą (angl. Video On Demand) Hakone leistuvėje"
+msgid "vlccraft's implementation of Video On Demand"
+msgstr "Vaizdo pagal pareikalavimą (angl. Video On Demand) vlccraft leistuvėje"
 
 #: include/vlc_config_cat.h:173 src/libvlc-module.c:2053
 #: src/playlist/engine.c:233 modules/demux/playlist/playlist.c:64
@@ -792,7 +792,7 @@ msgid ""
 "  udp://[[<source address>]@[<bind address>][:<bind port>]]\n"
 "                                 UDP stream sent by a streaming server\n"
 "  vlc://pause:<seconds>          Pause the playlist for a certain time\n"
-"  vlc://quit                     Special item to quit Hakone\n"
+"  vlc://quit                     Special item to quit vlccraft\n"
 "\n"
 msgstr ""
 "Naudojimas: %s [parinktys] [srautas] ...\n"
@@ -828,7 +828,7 @@ msgstr ""
 "srautas\n"
 "  vlc://pause:<sekundės>         Specialus įrašas grojaraščio atlikimo "
 "pristabdymui nurodytam laikui\n"
-"  vlc://quit                     Specialus įrašas darbo su Hakone baigimui\n"
+"  vlc://quit                     Specialus įrašas darbo su vlccraft baigimui\n"
 "\n"
 
 #: src/config/help.c:490
@@ -870,8 +870,8 @@ msgstr ""
 
 #: src/config/help.c:721
 #, c-format
-msgid "Hakone version %s (%s)\n"
-msgstr "Hakone versija %s (%s)\n"
+msgid "vlccraft version %s (%s)\n"
+msgstr "vlccraft versija %s (%s)\n"
 
 #: src/config/help.c:722
 #, c-format
@@ -919,16 +919,16 @@ msgstr "Kodekas nepalaikomas"
 
 #: src/input/decoder.c:1878
 #, c-format
-msgid "Hakone could not decode the format \"%4.4s\" (%s)"
-msgstr "Hakone negali iškoduoti „%4.4s“ formato (%s)"
+msgid "vlccraft could not decode the format \"%4.4s\" (%s)"
+msgstr "vlccraft negali iškoduoti „%4.4s“ formato (%s)"
 
 #: src/input/decoder.c:1882
 msgid "Unidentified codec"
 msgstr "Neapibrėžta kodavimo priemonė"
 
 #: src/input/decoder.c:1883
-msgid "Hakone could not identify the audio or video codec"
-msgstr "Hakone negali identifikuoti garso arba vaizdo kodeko"
+msgid "vlccraft could not identify the audio or video codec"
+msgstr "vlccraft negali identifikuoti garso arba vaizdo kodeko"
 
 #: src/input/decoder.c:1894
 msgid "packetizer"
@@ -946,12 +946,12 @@ msgstr "Srauto siuntimo ar perkodavimo klaida"
 
 #: src/input/decoder.c:1903
 #, c-format
-msgid "Hakone could not open the %s module."
-msgstr "Hakone negali atverti iškodavimo modulio %s."
+msgid "vlccraft could not open the %s module."
+msgstr "vlccraft negali atverti iškodavimo modulio %s."
 
 #: src/input/decoder.c:2184
-msgid "Hakone could not open the decoder module."
-msgstr "Hakone negali atverti iškodavimo modulio."
+msgid "vlccraft could not open the decoder module."
+msgstr "vlccraft negali atverti iškodavimo modulio."
 
 #: src/input/es_out.c:963 src/input/es_out.c:968 src/libvlc-module.c:239
 #: modules/gui/qt/components/open_panels.cpp:544
@@ -1300,8 +1300,8 @@ msgstr "Jūsų įvestis negali būti atverta"
 
 #: src/input/input.c:2658
 #, c-format
-msgid "Hakone is unable to open the MRL '%s'. Check the log for details."
-msgstr "Hakone negali atverti MRL „%s“. Daugiau detalių rasite žurnale."
+msgid "vlccraft is unable to open the MRL '%s'. Check the log for details."
+msgstr "vlccraft negali atverti MRL „%s“. Daugiau detalių rasite žurnale."
 
 #: src/input/meta.c:55 src/input/var.c:170 modules/gui/macosx/VLCMainMenu.m:399
 #: modules/gui/macosx/VLCMainMenu.m:400
@@ -1543,11 +1543,11 @@ msgstr "2:1 dvigubas"
 
 #: src/libvlc-module.c:64
 msgid ""
-"These options allow you to configure the interfaces used by Hakone. You can "
+"These options allow you to configure the interfaces used by vlccraft. You can "
 "select the main interface, additional interface modules, and define various "
 "related options."
 msgstr ""
-"Šios parinktys leidžia konfigūruoti Hakone naudojamą sąsają. Galite "
+"Šios parinktys leidžia konfigūruoti vlccraft naudojamą sąsają. Galite "
 "pasirinkti pagrindinę sąsają, papildomus sąsajos modulius ir aprašyti "
 "įvairias susijusias parinktis."
 
@@ -1557,10 +1557,10 @@ msgstr "Sąsajos modulis"
 
 #: src/libvlc-module.c:70
 msgid ""
-"This is the main interface used by Hakone. The default behavior is to "
+"This is the main interface used by vlccraft. The default behavior is to "
 "automatically select the best module available."
 msgstr ""
-"Tai pagrindinė Hakone naudojama sąsaja. Numatytoji elgsena automatiškam "
+"Tai pagrindinė vlccraft naudojama sąsaja. Numatytoji elgsena automatiškam "
 "geriausiam modulių pasirinkimui."
 
 #: src/libvlc-module.c:74 modules/control/ntservice.c:59
@@ -1569,19 +1569,19 @@ msgstr "Ypatingi sąsajos moduliai"
 
 #: src/libvlc-module.c:76
 msgid ""
-"You can select \"additional interfaces\" for Hakone. They will be launched "
+"You can select \"additional interfaces\" for vlccraft. They will be launched "
 "in the background in addition to the default interface. Use a colon "
 "separated list of interface modules. (common values are \"rc\" (remote "
 "control), \"http\", \"gestures\" ...)"
 msgstr ""
-"Jūs galite pasirinkti „papildomas sąsajas“ Hakone leistuvei. Jos bus "
+"Jūs galite pasirinkti „papildomas sąsajas“ vlccraft leistuvei. Jos bus "
 "paleidžiamos pagrindinės sąsajos fone. Sudarykite dvitaškiais atskirtų "
 "sąsajos modulių sąrašą. (bendru atveju galimos vertės: „rc“ (nuotolinis "
 "valdymas), „http“, „gestures“ ...)"
 
 #: src/libvlc-module.c:83
-msgid "You can select control interfaces for Hakone."
-msgstr "Galite pasirinkti Hakone valdymo sąsają."
+msgid "You can select control interfaces for vlccraft."
+msgstr "Galite pasirinkti vlccraft valdymo sąsają."
 
 #: src/libvlc-module.c:85
 msgid "Verbosity (0,1,2)"
@@ -1600,8 +1600,8 @@ msgid "Default stream"
 msgstr "Numatytasis srautas"
 
 #: src/libvlc-module.c:92
-msgid "This stream will always be opened at Hakone startup."
-msgstr "Šis srautas bus automatiškai atveriamas paleidus Hakone."
+msgid "This stream will always be opened at vlccraft startup."
+msgstr "Šis srautas bus automatiškai atveriamas paleidus vlccraft."
 
 #: src/libvlc-module.c:94
 msgid "Color messages"
@@ -1656,10 +1656,10 @@ msgstr "Garso išvesties modulis"
 
 #: src/libvlc-module.c:125
 msgid ""
-"This is the audio output method used by Hakone. The default behavior is to "
+"This is the audio output method used by vlccraft. The default behavior is to "
 "automatically select the best method available."
 msgstr ""
-"Tai Hakone naudojama garso išvedimo priemonė. Numatytoji elgsena yra "
+"Tai vlccraft naudojama garso išvedimo priemonė. Numatytoji elgsena yra "
 "automatiškai pasirinkti geriausią prieinamą priemonę."
 
 #: src/libvlc-module.c:129
@@ -1743,7 +1743,7 @@ msgstr "Atsiminti garsumo lygį"
 
 #: src/libvlc-module.c:158
 msgid ""
-"The volume can be recorded and automatically restored next time Hakone is "
+"The volume can be recorded and automatically restored next time vlccraft is "
 "used."
 msgstr ""
 
@@ -1926,10 +1926,10 @@ msgstr "Vaizdo išvesties modulis"
 
 #: src/libvlc-module.c:255
 msgid ""
-"This is the the video output method used by Hakone. The default behavior is "
+"This is the the video output method used by vlccraft. The default behavior is "
 "to automatically select the best method available."
 msgstr ""
-"Tai Hakone naudojamas vaizdo išvesties būdas. Numatytuoju atveju "
+"Tai vlccraft naudojamas vaizdo išvesties būdas. Numatytuoju atveju "
 "automatiškai pasirenkamas geriausias galimas būdas."
 
 #: src/libvlc-module.c:258 modules/gui/macosx/VLCSimplePrefsController.m:346
@@ -2248,10 +2248,10 @@ msgstr "Langų apipavidalinimai"
 
 #: src/libvlc-module.c:380
 msgid ""
-"Hakone can avoid creating window caption, frames, etc... around the video, "
+"vlccraft can avoid creating window caption, frames, etc... around the video, "
 "giving a \"minimal\" window."
 msgstr ""
-"Hakone gali vengti kurti langų antraštes, rėmelius ir kt. aplink rodomą "
+"vlccraft gali vengti kurti langų antraštes, rėmelius ir kt. aplink rodomą "
 "vaizdą, rodant „minimalų“ langą."
 
 #: src/libvlc-module.c:383
@@ -2359,13 +2359,13 @@ msgstr "Šaltinio vaizdo santykis"
 msgid ""
 "This forces the source aspect ratio. For instance, some DVDs claim to be "
 "16:9 while they are actually 4:3. This can also be used as a hint for "
-"Hakone when a movie does not have aspect ratio information. Accepted "
+"vlccraft when a movie does not have aspect ratio information. Accepted "
 "formats are x:y (4:3, 16:9, etc.) expressing the global image aspect, or a "
 "float value (1.25, 1.3333, etc.) expressing pixel squareness."
 msgstr ""
 "Priverstinai pakeičiamas šaltinio vaizdo pločio ir aukščio santykis. "
 "Pavyzdžiui, kai kuriuose DVD nurodomas 16:9 santykis, nors iš tiesų yra "
-"4:3. Tai tai pat praverčia, kai Hakone neturi informacijos apie kūrinio "
+"4:3. Tai tai pat praverčia, kai vlccraft neturi informacijos apie kūrinio "
 "vaizdo santykį. Galimas x:y formatas (4:3, 16:9 ir kiti), reiškiantys "
 "bendrą paveikslėlio kraštinių santykį, arba dešimtainis skaičius (1.25, "
 "1.3333 ir kiti), reiškiantys pikselių kvadratiškumą."
@@ -2486,7 +2486,7 @@ msgid "Key press events"
 msgstr "Klavišų paspaudimai"
 
 #: src/libvlc-module.c:489
-msgid "This enables Hakone hotkeys from the (non-embedded) video window."
+msgid "This enables vlccraft hotkeys from the (non-embedded) video window."
 msgstr ""
 
 #: src/libvlc-module.c:491 modules/spu/remoteosd.c:91
@@ -2970,10 +2970,10 @@ msgstr "Ekrane Rodomi Pranešimai"
 
 #: src/libvlc-module.c:723
 msgid ""
-"Hakone can display messages on the video. This is called OSD (On Screen "
+"vlccraft can display messages on the video. This is called OSD (On Screen "
 "Display)."
 msgstr ""
-"Hakone gali rodyti pranešimus tiesiai ant rodomo vaizdo ekrane. Tai "
+"vlccraft gali rodyti pranešimus tiesiai ant rodomo vaizdo ekrane. Tai "
 "vadinama ERP (Ekrane Rodomais Pranešimais)"
 
 #: src/libvlc-module.c:726
@@ -2982,10 +2982,10 @@ msgstr "Teksto vaizdavimo modulis"
 
 #: src/libvlc-module.c:728
 msgid ""
-"Hakone normally uses Freetype for rendering, but this allows you to use svg "
+"vlccraft normally uses Freetype for rendering, but this allows you to use svg "
 "for instance."
 msgstr ""
-"Hakone paprastai vaizdavimui naudoja Freetype, bet ši nuostata leidžia jums "
+"vlccraft paprastai vaizdavimui naudoja Freetype, bet ši nuostata leidžia jums "
 "vietoj to naudoti SVG."
 
 #: src/libvlc-module.c:730
@@ -3307,12 +3307,12 @@ msgstr "Pageidaujamų iškodavimo priemonių sąrašas"
 
 #: src/libvlc-module.c:904
 msgid ""
-"List of codecs that Hakone will use in priority. For instance, 'dummy,a52' "
+"List of codecs that vlccraft will use in priority. For instance, 'dummy,a52' "
 "will try the dummy and a52 codecs before trying the other ones. Only "
 "advanced users should alter this option as it can break playback of all "
 "your streams."
 msgstr ""
-"Sąrašas kodavimo priemonių, kurioms Hakone teiks pirmenybę. Pavyzdžiui, "
+"Sąrašas kodavimo priemonių, kurioms vlccraft teiks pirmenybę. Pavyzdžiui, "
 "„dummy,a52“ išmėgins tuščiąjį ir a52 kodavimus prieš mėgindama kitus. Šią "
 "parinktį turėtų keisti tik patyrę naudotojai, kadangi ji gali sugadinti "
 "visų jūsų srautų grojimą."
@@ -3430,9 +3430,9 @@ msgstr "Pageidaujamų įpaketintuvų sąrašas"
 
 #: src/libvlc-module.c:965
 msgid ""
-"This allows you to select the order in which Hakone will choose its "
+"This allows you to select the order in which vlccraft will choose its "
 "packetizers."
-msgstr "Leidžia pasirinkti tvarką, kuria Hakone rinksis savo įpaketintuvus."
+msgstr "Leidžia pasirinkti tvarką, kuria vlccraft rinksis savo įpaketintuvus."
 
 #: src/libvlc-module.c:968
 msgid "Mux module"
@@ -3580,9 +3580,9 @@ msgid "Use a plugins cache"
 msgstr "Naudoti papildinių podėlį"
 
 #: src/libvlc-module.c:1045
-msgid "Use a plugins cache which will greatly improve the startup time of Hakone."
+msgid "Use a plugins cache which will greatly improve the startup time of vlccraft."
 msgstr ""
-"Podėlio papildinio naudojimas žymiai prailgina Hakone programos paleidimo "
+"Podėlio papildinio naudojimas žymiai prailgina vlccraft programos paleidimo "
 "laiką."
 
 #: src/libvlc-module.c:1047
@@ -3592,7 +3592,7 @@ msgstr ""
 #: src/libvlc-module.c:1049
 msgid ""
 "Scan plugin directories for new plugins at startup. This increases the "
-"startup time of Hakone."
+"startup time of vlccraft."
 msgstr ""
 
 #: src/libvlc-module.c:1052
@@ -3602,9 +3602,9 @@ msgstr "Pageidaujamų įpaketintuvų sąrašas"
 
 #: src/libvlc-module.c:1054
 #, fuzzy
-msgid "List of keystores that Hakone will use in priority."
+msgid "List of keystores that vlccraft will use in priority."
 msgstr ""
-"Galima sudaryti sąrašą įkodavimo priemonių, kurioms Hakone teiks pirmenybę."
+"Galima sudaryti sąrašą įkodavimo priemonių, kurioms vlccraft teiks pirmenybę."
 
 #: src/libvlc-module.c:1056
 msgid "Locally collect statistics"
@@ -3636,21 +3636,21 @@ msgstr "Tik viena programa tuo pačiu metu"
 
 #: src/libvlc-module.c:1070
 msgid ""
-"Allowing only one running instance of Hakone can sometimes be useful, for "
-"example if you associated Hakone with some media types and you don't want a "
-"new instance of Hakone to be opened each time you open a file in your file "
+"Allowing only one running instance of vlccraft can sometimes be useful, for "
+"example if you associated vlccraft with some media types and you don't want a "
+"new instance of vlccraft to be opened each time you open a file in your file "
 "manager. This option will allow you to play the file with the already "
 "running instance or enqueue it."
 msgstr ""
 
 #: src/libvlc-module.c:1076
-msgid "Hakone is started from file association"
-msgstr "Hakone paleista pagal failų susiejimus"
+msgid "vlccraft is started from file association"
+msgstr "vlccraft paleista pagal failų susiejimus"
 
 #: src/libvlc-module.c:1078
-msgid "Tell Hakone that it is being launched due to a file association in the OS"
+msgid "Tell vlccraft that it is being launched due to a file association in the OS"
 msgstr ""
-"Hakone programai nurodyti, kad paleidžiama pagal rinkmenų susiejimus "
+"vlccraft programai nurodyti, kad paleidžiama pagal rinkmenų susiejimus "
 "operacinėje sistemoje."
 
 #: src/libvlc-module.c:1081 modules/gui/qt/ui/sprefs_interface.h:551
@@ -3664,9 +3664,9 @@ msgstr "Padidinti procesų prioritetą"
 #: src/libvlc-module.c:1085
 msgid ""
 "Increasing the priority of the process will very likely improve your "
-"playing experience as it allows Hakone not to be disturbed by other "
+"playing experience as it allows vlccraft not to be disturbed by other "
 "applications that could otherwise take too much processor time. However be "
-"advised that in certain circumstances (bugs) Hakone could take all the "
+"advised that in certain circumstances (bugs) vlccraft could take all the "
 "processor time and render the whole system unresponsive which might require "
 "a reboot of your machine."
 msgstr ""
@@ -3689,7 +3689,7 @@ msgid "Expose media player via D-Bus"
 msgstr "VLC leistuvės atnaujinimai"
 
 #: src/libvlc-module.c:1099
-msgid "Allow other applications to control Hakone using the D-Bus MPRIS protocol."
+msgid "Allow other applications to control vlccraft using the D-Bus MPRIS protocol."
 msgstr ""
 
 #: src/libvlc-module.c:1108
@@ -3876,9 +3876,9 @@ msgstr "Naudoti fonoteką"
 #: src/libvlc-module.c:1189
 msgid ""
 "The media library is automatically saved and reloaded each time you start "
-"Hakone."
+"vlccraft."
 msgstr ""
-"Fonoteka automatiškai įrašoma ir atkuriama kas kart paleidus Hakone "
+"Fonoteka automatiškai įrašoma ir atkuriama kas kart paleidus vlccraft "
 "leistuvę."
 
 #: src/libvlc-module.c:1192 modules/gui/qt/ui/sprefs_interface.h:552
@@ -3894,9 +3894,9 @@ msgstr ""
 "pavyzdžiui pagal aplanko turinį."
 
 #: src/libvlc-module.c:1203
-msgid "These settings are the global Hakone key bindings, known as \"hotkeys\"."
+msgid "These settings are the global vlccraft key bindings, known as \"hotkeys\"."
 msgstr ""
-"Tai Hakone reagavimo į bendrų klavišų paspaudimus nuostatos, jie vadinami "
+"Tai vlccraft reagavimo į bendrų klavišų paspaudimus nuostatos, jie vadinami "
 "„sparčiaisiais klavišais“."
 
 #: src/libvlc-module.c:1208 modules/gui/macosx/VLCMain+OldPrefs.m:103
@@ -5334,10 +5334,10 @@ msgstr "Atsiųstas failas „%s“ buvo sugadintas. Todėl jis ištrintas."
 #: src/misc/update.c:723
 #, fuzzy
 msgid ""
-"The new version was successfully downloaded. Do you want to close Hakone "
+"The new version was successfully downloaded. Do you want to close vlccraft "
 "and install it now?"
 msgstr ""
-"Nauja versija sėkmingai atsiųsta. Ar norite užverti Hakone programą ir "
+"Nauja versija sėkmingai atsiųsta. Ar norite užverti vlccraft programą ir "
 "įdiegti naują versiją dabar?"
 
 #: src/misc/update.c:726 modules/gui/macosx/VLCAddonsWindowController.m:199
@@ -5345,8 +5345,8 @@ msgid "Install"
 msgstr "Įdiegti"
 
 #: src/misc/update.c:727
-msgid "Update Hakone Media Player"
-msgstr "Atnaujinti Hakone leistuvę"
+msgid "Update vlccraft Media Player"
+msgstr "Atnaujinti vlccraft leistuvę"
 
 #: src/playlist/engine.c:237 src/playlist/loadsave.c:159 lib/media_list.c:237
 #: modules/gui/macosx/VLCMainWindow.m:298
@@ -6709,9 +6709,9 @@ msgid "No video or audio device selected."
 msgstr "Garso ar vaizdo įrenginys nepasirinktas."
 
 #: modules/access/dshow/dshow.cpp:591
-msgid "Hakone cannot open ANY capture device. Check the error log for details."
+msgid "vlccraft cannot open ANY capture device. Check the error log for details."
 msgstr ""
-"Hakone negali atverti JOKIO įrašymo įrenginio. Daugiau detalių rasite "
+"vlccraft negali atverti JOKIO įrašymo įrenginio. Daugiau detalių rasite "
 "klaidos pranešime."
 
 #: modules/access/dshow/dshow.cpp:1053
@@ -7275,10 +7275,10 @@ msgstr "Grojimo klaida"
 
 #: modules/access/dvdnav.c:297
 msgid ""
-"Hakone cannot set the DVD's title. It possibly cannot decrypt the entire "
+"vlccraft cannot set the DVD's title. It possibly cannot decrypt the entire "
 "disc."
 msgstr ""
-"Hakone negali nustatyti DVD pavadinimo. Galbūt nepavyksta iššifruoti viso "
+"vlccraft negali nustatyti DVD pavadinimo. Galbūt nepavyksta iššifruoti viso "
 "disko."
 
 #: modules/access/dvdread.c:76
@@ -7411,12 +7411,12 @@ msgid "Network interaction failed"
 msgstr "Tinklo sąveikos klaida"
 
 #: modules/access/ftp.c:370
-msgid "Hakone could not connect with the given server."
-msgstr "Hakone negali prisijungti prie nurodyto serverio."
+msgid "vlccraft could not connect with the given server."
+msgstr "vlccraft negali prisijungti prie nurodyto serverio."
 
 #: modules/access/ftp.c:386
-msgid "Hakone's connection to the given server was rejected."
-msgstr "Hakone prisijungimas prie nurodyto serverio buvo atmestas."
+msgid "vlccraft's connection to the given server was rejected."
+msgstr "vlccraft prisijungimas prie nurodyto serverio buvo atmestas."
 
 #: modules/access/ftp.c:538
 msgid "Your account was rejected."
@@ -7683,7 +7683,7 @@ msgid "Pace"
 msgstr ""
 
 #: modules/access/jack.c:61
-msgid "Read the audio stream at Hakone pace rather than Jack pace."
+msgid "Read the audio stream at vlccraft pace rather than Jack pace."
 msgstr ""
 
 #: modules/access/jack.c:62 modules/gui/qt/components/open_panels.cpp:898
@@ -7691,9 +7691,9 @@ msgid "Auto connection"
 msgstr "Automatinis prisijungimas"
 
 #: modules/access/jack.c:64
-msgid "Automatically connect Hakone input ports to available output ports."
+msgid "Automatically connect vlccraft input ports to available output ports."
 msgstr ""
-"Automatiškai prijungti Hakone įvesties prievadus prie galimų išvesties "
+"Automatiškai prijungti vlccraft įvesties prievadus prie galimų išvesties "
 "prievadų."
 
 #: modules/access/jack.c:67
@@ -7781,11 +7781,11 @@ msgstr "Kasenna RTSP dialektas"
 #: modules/access/live555.cpp:74
 msgid ""
 "Kasenna servers use an old and nonstandard dialect of RTSP. With this "
-"parameter Hakone will try this dialect, but then it cannot connect to "
+"parameter vlccraft will try this dialect, but then it cannot connect to "
 "normal RTSP servers."
 msgstr ""
 "Kasenna serveriai naudoja seną ir nestandartinį RTSP dialektą. Pasirinkus "
-"šį parametrą, Hakone mėgins naudoti šį dialektą. Naudodami šią veikseną "
+"šį parametrą, vlccraft mėgins naudoti šį dialektą. Naudodami šią veikseną "
 "negalite prisijungti prie įprastų RTSP serverių."
 
 #: modules/access/live555.cpp:78
@@ -7795,7 +7795,7 @@ msgstr "WMServer RTSP dialektas"
 #: modules/access/live555.cpp:79
 msgid ""
 "WMServer uses a nonstandard dialect of RTSP. Selecting this parameter will "
-"tell Hakone to assume some options contrary to RFC 2326 guidelines."
+"tell vlccraft to assume some options contrary to RFC 2326 guidelines."
 msgstr ""
 
 #: modules/access/live555.cpp:84
@@ -7923,7 +7923,7 @@ msgstr "Skaitant failą įvyko klaida"
 
 #: modules/access/mtp.c:168
 #, c-format
-msgid "Hakone could not read the file: %s"
+msgid "vlccraft could not read the file: %s"
 msgstr ""
 
 #: modules/access/nfs.c:49
@@ -7932,7 +7932,7 @@ msgstr ""
 
 #: modules/access/nfs.c:50
 msgid ""
-"If uid/gid are not specified in the url, Hakone will automatically set a "
+"If uid/gid are not specified in the url, vlccraft will automatically set a "
 "uid/gid."
 msgstr ""
 
@@ -9006,12 +9006,12 @@ msgstr "VDR įrašai"
 
 #: modules/access/vdr.c:380
 #, c-format
-msgid "Hakone could not read the file (%s)."
+msgid "vlccraft could not read the file (%s)."
 msgstr ""
 
 #: modules/access/vdr.c:545
 #, c-format
-msgid "Hakone could not open the file \"%s\" (%s)."
+msgid "vlccraft could not open the file \"%s\" (%s)."
 msgstr ""
 
 #: modules/access/vdr.c:820
@@ -10383,7 +10383,7 @@ msgstr "Garso įrenginys nesukonfigūruotas"
 #: modules/audio_output/coreaudio_common.c:446
 msgid ""
 "You should configure your speaker layout with \"Audio Midi Setup\" in "
-"/Applications/Utilities. Hakone will output Stereo only."
+"/Applications/Utilities. vlccraft will output Stereo only."
 msgstr ""
 
 #: modules/audio_output/directsound.c:62
@@ -10549,10 +10549,10 @@ msgstr "Pasirinkite garso įrenginį"
 #: modules/audio_output/waveout.c:136
 msgid ""
 "Select special Audio device, or let windows decide (default), change needs "
-"Hakone restart to apply."
+"vlccraft restart to apply."
 msgstr ""
 "Pasirinkite tam tikrą garso įrenginį, arba leiskite sistemai parinkti "
-"pačiai (numatyta); atkikus pakeitimus reikia iš naujo paleisti Hakone "
+"pačiai (numatyta); atkikus pakeitimus reikia iš naujo paleisti vlccraft "
 "norint, kad pakeitimai įsigaliotų."
 
 #: modules/audio_output/waveout.c:149
@@ -11095,7 +11095,7 @@ msgid ""
 "%s.\n"
 "If you don't know how to fix this, ask for support from your distribution.\n"
 "\n"
-"This is not an error inside Hakone Media Player.\n"
+"This is not an error inside vlccraft Media Player.\n"
 "Do not contact the VideoLAN project about this issue.\n"
 msgstr ""
 
@@ -11117,7 +11117,7 @@ msgstr ""
 
 #: modules/codec/avcodec/encoder.c:886
 #, c-format
-msgid "Hakone could not open the %4.4s %s encoder."
+msgid "vlccraft could not open the %4.4s %s encoder."
 msgstr ""
 
 #: modules/codec/avcodec/vaapi.c:349
@@ -11433,7 +11433,7 @@ msgstr ""
 #: modules/codec/fluidsynth.c:151
 msgid ""
 "A sound font file (.SF2) is required for MIDI synthesis.\n"
-"Please install a sound font and configure it from the Hakone preferences "
+"Please install a sound font and configure it from the vlccraft preferences "
 "(Input / Codecs > Audio codecs > FluidSynth).\n"
 msgstr ""
 
@@ -11485,11 +11485,11 @@ msgstr "Formatuoti subtitrai"
 #: modules/codec/kate.c:192
 #, fuzzy
 msgid ""
-"Kate streams allow for text formatting. Hakone partly implements this, but "
+"Kate streams allow for text formatting. vlccraft partly implements this, but "
 "you can choose to disable all formatting. Note that this has no effect is "
 "rendering via Tiger is enabled."
 msgstr ""
-"Kate srautai leidžia teksto formatavimą. Hakone dalinai tai palaiko, tačiau "
+"Kate srautai leidžia teksto formatavimą. vlccraft dalinai tai palaiko, tačiau "
 "jūs galite visiškai uždrausti bet kokį formatavimą. Atminkite, kad ši "
 "parinktis negalios įgalinus „Tiger“ vaizdavimą."
 
@@ -11697,7 +11697,7 @@ msgstr ""
 msgid ""
 "Kate is a codec for text and image based overlays.\n"
 "The Tiger rendering library is needed to render complex Kate streams, but "
-"Hakone can still render static text and image based subtitles if it is not "
+"vlccraft can still render static text and image based subtitles if it is not "
 "available.\n"
 "Note that changing settings below will not take effect until a new stream "
 "is played. This will hopefully be fixed soon."
@@ -12767,7 +12767,7 @@ msgstr "CP1257"
 
 #: modules/codec/subsusf.c:45
 msgid ""
-"Some subtitle formats allow for text formatting. Hakone partly implements "
+"Some subtitle formats allow for text formatting. vlccraft partly implements "
 "this, but you can choose to disable all formatting."
 msgstr ""
 
@@ -13951,8 +13951,8 @@ msgstr "D-Bus valdymo sąsaja"
 #: modules/video_output/wayland/shell.c:348
 #: modules/video_output/wayland/xdg-shell.c:291
 #: modules/video_output/xcb/window.c:464
-msgid "Hakone Media Player"
-msgstr "Hakone leistuvė"
+msgid "vlccraft Media Player"
+msgstr "vlccraft leistuvė"
 
 #: modules/control/dummy.c:38 modules/control/oldrc.c:176
 msgid "Do not open a DOS command box interface"
@@ -14165,11 +14165,11 @@ msgstr "Tempas: %.2fx"
 msgid ""
 "\n"
 "Warning: if you cannot access the GUI anymore, open a command-line window, "
-"go to the directory where you installed Hakone and run \"hakone -I qt\"\n"
+"go to the directory where you installed vlccraft and run \"vlccraft -I qt\"\n"
 msgstr ""
 "\n"
 "Perspėjimas: jei nebepavyksta paleisti grafinės sąsajos, atverkite "
-"terminalą, įeikite į aplanką, kuriame įdiegta Hakone ir įvykdykite „vlc -I "
+"terminalą, įeikite į aplanką, kuriame įdiegta vlccraft ir įvykdykite „vlc -I "
 "qt“\n"
 
 #: modules/control/lirc.c:47
@@ -14210,7 +14210,7 @@ msgstr ""
 
 #: modules/control/netsync.c:57
 msgid ""
-"When set, this Hakone instance will act as the master clock for "
+"When set, this vlccraft instance will act as the master clock for "
 "synchronization for clients listening"
 msgstr ""
 
@@ -14341,7 +14341,7 @@ msgstr ""
 msgid ""
 "By default the rc interface plugin will start a DOS command box. Enabling "
 "the quiet mode will not bring this command box but can also be pretty "
-"annoying when you want to stop Hakone and no video window is open."
+"annoying when you want to stop vlccraft and no video window is open."
 msgstr ""
 
 #: modules/control/oldrc.c:188
@@ -15409,7 +15409,7 @@ msgstr ""
 
 #: modules/demux/mpeg/ts.c:85
 msgid ""
-"Set the internal ID of each elementary stream handled by Hakone to the same "
+"Set the internal ID of each elementary stream handled by vlccraft to the same "
 "value as the PID in the TS stream, instead of 1, 2, 3, etc. Useful to do "
 "'#duplicate{..., select=\"es=<pid>\"}'."
 msgstr ""
@@ -15937,8 +15937,8 @@ msgstr "Skaidrės (paveikslėliai)"
 
 #: modules/gui/macosx/VLCAboutWindowController.m:99
 #: modules/gui/macosx/VLCMainMenu.m:330
-msgid "About Hakone Media Player"
-msgstr "Apie Hakone leistuvę"
+msgid "About vlccraft Media Player"
+msgstr "Apie vlccraft leistuvę"
 
 #: modules/gui/macosx/VLCAboutWindowController.m:102
 #: modules/gui/qt/dialogs/help.cpp:125
@@ -16432,10 +16432,10 @@ msgstr "Skiriamoji geba"
 #: modules/gui/macosx/VLCConvertAndSaveWindowController.m:166
 #: modules/gui/qt/ui/profiles.h:740
 msgid ""
-"You just need to fill one of the three following parameters, Hakone will "
+"You just need to fill one of the three following parameters, vlccraft will "
 "autodetect the other using the original aspect ratio"
 msgstr ""
-"Jums tereikia užpildyti vieną iš šių parametrų, o Hakone automatiškai "
+"Jums tereikia užpildyti vieną iš šių parametrų, o vlccraft automatiškai "
 "aptiks kitus naudodamasi originaliu vaizdo santykiu"
 
 #: modules/gui/macosx/VLCConvertAndSaveWindowController.m:169
@@ -16688,10 +16688,10 @@ msgstr "Įsiminti vėliausius įrašus"
 
 #: modules/gui/macosx/macosx.m:73
 msgid ""
-"By default, Hakone keeps a list of the last 10 items. This feature can be "
+"By default, vlccraft keeps a list of the last 10 items. This feature can be "
 "disabled here."
 msgstr ""
-"Numatytuoju atveju Hakone prisimena 10 vėliausių įrašų. Ši galimybė gali "
+"Numatytuoju atveju vlccraft prisimena 10 vėliausių įrašų. Ši galimybė gali "
 "būti išjungta čia."
 
 #: modules/gui/macosx/macosx.m:76
@@ -16700,7 +16700,7 @@ msgid "Control playback with the Apple Remote"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:77
-msgid "By default, Hakone can be remotely controlled with the Apple Remote."
+msgid "By default, vlccraft can be remotely controlled with the Apple Remote."
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:79
@@ -16710,18 +16710,18 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:80
 msgid ""
-"By default, Hakone will control its own volume with the Apple Remote. "
+"By default, vlccraft will control its own volume with the Apple Remote. "
 "However, you can choose to control the global system volume instead."
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:82
 #: modules/gui/macosx/VLCSimplePrefsController.m:314
-msgid "Display Hakone status menu icon"
+msgid "Display vlccraft status menu icon"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:83
 msgid ""
-"By default, Hakone will show the statusbar icon menu. However, you can "
+"By default, vlccraft will show the statusbar icon menu. However, you can "
 "choose to disable it (restart required)."
 msgstr ""
 
@@ -16731,7 +16731,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:86
 msgid ""
-"By default, Hakone will allow you to switch to the next or previous item "
+"By default, vlccraft will allow you to switch to the next or previous item "
 "with the Apple Remote. You can disable this behavior with this option."
 msgstr ""
 
@@ -16742,7 +16742,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:89
 msgid ""
-"By default, Hakone can be controlled using the media keys on modern Apple "
+"By default, vlccraft can be controlled using the media keys on modern Apple "
 "keyboards."
 msgstr ""
 
@@ -16763,7 +16763,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:96
 msgid ""
-"By default, Hakone uses the fullscreen mode known from previous Mac OS X "
+"By default, vlccraft uses the fullscreen mode known from previous Mac OS X "
 "releases. It can also use the native fullscreen mode on Mac OS X 10.7 and "
 "later."
 msgstr ""
@@ -16859,7 +16859,7 @@ msgid "Control external music players"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:129
-msgid "Hakone will pause and resume supported music players on playback."
+msgid "vlccraft will pause and resume supported music players on playback."
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:131
@@ -16884,7 +16884,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:140
 msgid ""
-"Hakone will store playback positions of the last 30 items you played. If "
+"vlccraft will store playback positions of the last 30 items you played. If "
 "you re-open one of those, playback will continue."
 msgstr ""
 
@@ -16931,12 +16931,12 @@ msgid "Remove old preferences?"
 msgstr "Pašalinti seną konfigūraciją?"
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:102
-msgid "We just found an older version of Hakone's preferences files."
-msgstr "Mes ką tik aptikome senesnės Hakone versijos nustatymų failą."
+msgid "We just found an older version of vlccraft's preferences files."
+msgstr "Mes ką tik aptikome senesnės vlccraft versijos nustatymų failą."
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:103
-msgid "Move To Trash and Relaunch Hakone"
-msgstr "Perkelti į šiukšlinę ir iš naujo paleisti Hakone"
+msgid "Move To Trash and Relaunch vlccraft"
+msgstr "Perkelti į šiukšlinę ir iš naujo paleisti vlccraft"
 
 #: modules/gui/macosx/VLCMainMenu.m:240
 #, c-format
@@ -16976,8 +16976,8 @@ msgid "Services"
 msgstr "Paslaugos"
 
 #: modules/gui/macosx/VLCMainMenu.m:340
-msgid "Hide Hakone"
-msgstr "Slėpti Hakone"
+msgid "Hide vlccraft"
+msgstr "Slėpti vlccraft"
 
 #: modules/gui/macosx/VLCMainMenu.m:341
 msgid "Hide Others"
@@ -16989,7 +16989,7 @@ msgid "Show All"
 msgstr "Viską rodyti"
 
 #: modules/gui/macosx/VLCMainMenu.m:343
-msgid "Quit Hakone"
+msgid "Quit vlccraft"
 msgstr "Baigti"
 
 #: modules/gui/macosx/VLCMainMenu.m:345
@@ -17233,8 +17233,8 @@ msgid "Help"
 msgstr "Pagalba"
 
 #: modules/gui/macosx/VLCMainMenu.m:479
-msgid "Hakone Media Player Help..."
-msgstr "Hakone leistuvės žinynas..."
+msgid "vlccraft Media Player Help..."
+msgstr "vlccraft leistuvės žinynas..."
 
 #: modules/gui/macosx/VLCMainMenu.m:481
 msgid "Online Documentation..."
@@ -17502,14 +17502,14 @@ msgstr ""
 #: modules/gui/macosx/VLCOpenWindowController.m:190
 msgid ""
 "If you want to open a multicast stream, enter the respective IP address "
-"given by the stream provider. In unicast mode, Hakone will use your "
+"given by the stream provider. In unicast mode, vlccraft will use your "
 "machine's IP automatically.\n"
 "\n"
 "To open a stream using a different protocol, just press Cancel to close "
 "this sheet."
 msgstr ""
 "Jei norite atverti daugiaabonentinį srautą, įveskite atitinkamą IP adresą, "
-"kurį jums suteikė srauto savininkas. Vienaabonentiniu atveju Hakone "
+"kurį jums suteikė srauto savininkas. Vienaabonentiniu atveju vlccraft "
 "automatiškai jūsų sistemos IP.\n"
 "\n"
 "Norėdami atverti srautą atverti kitu protokolu, tiesiog spauskite "
@@ -17773,8 +17773,8 @@ msgid "Error while saving meta"
 msgstr "Įrašant metaduomenis įvyko klaida"
 
 #: modules/gui/macosx/VLCPlaylistInfo.m:358
-msgid "Hakone was unable to save the meta data."
-msgstr "Hakone negali įrašyti metaduomenų."
+msgid "vlccraft was unable to save the meta data."
+msgstr "vlccraft negali įrašyti metaduomenų."
 
 #: modules/gui/macosx/VLCRendererMenuController.m:72
 #: modules/gui/macosx/VLCRendererMenuController.m:144
@@ -19113,7 +19113,7 @@ msgstr "Paveikslo kaukė"
 #: modules/gui/qt/components/extended_panels.cpp:624
 msgid ""
 "No v4l2 instance found.\n"
-"Please check that the device has been opened with Hakone and is playing.\n"
+"Please check that the device has been opened with vlccraft and is playing.\n"
 "\n"
 "Controls will automatically appear here."
 msgstr ""
@@ -19452,7 +19452,7 @@ msgid ".*"
 msgstr ".*"
 
 #: modules/gui/qt/components/open_panels.cpp:894
-msgid "Use Hakone pace"
+msgid "Use vlccraft pace"
 msgstr ""
 
 #: modules/gui/qt/components/open_panels.cpp:914
@@ -19739,8 +19739,8 @@ msgid "Higher latency"
 msgstr "Ilgiausias užlaikymas"
 
 #: modules/gui/qt/components/simple_preferences.cpp:695
-msgid "This is Hakone's skinnable interface. You can download other skins at"
-msgstr "Tai Hakone sąsaja su keičiamais apipavidalinimais, kurių galite rasti"
+msgid "This is vlccraft's skinnable interface. You can download other skins at"
+msgstr "Tai vlccraft sąsaja su keičiamais apipavidalinimais, kurių galite rasti"
 
 #: modules/gui/qt/components/simple_preferences.cpp:697
 msgid "VLC skins website"
@@ -19805,7 +19805,7 @@ msgid "Create"
 msgstr "Sukurti"
 
 #: modules/gui/qt/components/sout/profile_selector.cpp:627
-msgid "This muxer is not provided directly by Hakone: It could be missing."
+msgid "This muxer is not provided directly by vlccraft: It could be missing."
 msgstr ""
 
 #: modules/gui/qt/components/sout/profile_selector.cpp:634
@@ -20102,16 +20102,16 @@ msgid "&No"
 msgstr "&Ne"
 
 #: modules/gui/qt/dialogs/help.cpp:222 modules/gui/qt/ui/update.h:147
-msgid "Hakone Media Player updates"
-msgstr "Hakone leistuvės atnaujinimai"
+msgid "vlccraft Media Player updates"
+msgstr "vlccraft leistuvės atnaujinimai"
 
 #: modules/gui/qt/dialogs/help.cpp:294
-msgid "A new version of Hakone (%1.%2.%3%4) is available."
-msgstr "Prieinama nauja Hakone versija (%1.%2.%3%4)."
+msgid "A new version of vlccraft (%1.%2.%3%4) is available."
+msgstr "Prieinama nauja vlccraft versija (%1.%2.%3%4)."
 
 #: modules/gui/qt/dialogs/help.cpp:319
-msgid "You have the latest version of Hakone Media Player."
-msgstr "Jūs turite naujausią Hakone versiją."
+msgid "You have the latest version of vlccraft Media Player."
+msgstr "Jūs turite naujausią vlccraft versiją."
 
 #: modules/gui/qt/dialogs/help.cpp:326
 msgid "An error occurred while checking for updates..."
@@ -20322,7 +20322,7 @@ msgid "No addons found"
 msgstr "Papildinių nerasta"
 
 #: modules/gui/qt/dialogs/plugins.cpp:813
-msgid "This addon has been installed manually. Hakone can't manage it by itself."
+msgid "This addon has been installed manually. vlccraft can't manage it by itself."
 msgstr ""
 
 #: modules/gui/qt/dialogs/plugins.cpp:1196
@@ -20408,8 +20408,8 @@ msgid "Preferences file could not be saved"
 msgstr "Nepavyksta įrašyti nustatymų failo"
 
 #: modules/gui/qt/dialogs/preferences.cpp:337
-msgid "Are you sure you want to reset your Hakone Media Player preferences?"
-msgstr "Ar jūs tikrai norite atkurti numatytąsias Hakone parinktis?"
+msgid "Are you sure you want to reset your vlccraft Media Player preferences?"
+msgstr "Ar jūs tikrai norite atkurti numatytąsias vlccraft parinktis?"
 
 #: modules/gui/qt/dialogs/sout.cpp:45 modules/gui/qt/ui/sout.h:201
 msgid "Stream Output"
@@ -20997,12 +20997,12 @@ msgid "&Playback"
 msgstr "&Grojimas"
 
 #: modules/gui/qt/menus.cpp:1171
-msgid "&Hide Hakone Media Player in taskbar"
-msgstr "Slėpti Hakone leistuvę &užduočių juostoje"
+msgid "&Hide vlccraft Media Player in taskbar"
+msgstr "Slėpti vlccraft leistuvę &užduočių juostoje"
 
 #: modules/gui/qt/menus.cpp:1177
-msgid "Sho&w Hakone Media Player"
-msgstr "&Rodyti Hakone leistuvę"
+msgid "Sho&w vlccraft Media Player"
+msgstr "&Rodyti vlccraft leistuvę"
 
 #: modules/gui/qt/menus.cpp:1188
 msgid "&Open Media"
@@ -21044,20 +21044,20 @@ msgstr "Ženkliukas sistemos dėkle"
 
 #: modules/gui/qt/qt.cpp:87
 msgid ""
-"Show an icon in the systray allowing you to control Hakone Media Player for "
+"Show an icon in the systray allowing you to control vlccraft Media Player for "
 "basic actions."
 msgstr ""
-"Kai Hakone ženkliukas rodomas sistemos dėkle, galite atlikti pagrindinius "
+"Kai vlccraft ženkliukas rodomas sistemos dėkle, galite atlikti pagrindinius "
 "leistuvės veiksmus."
 
 #: modules/gui/qt/qt.cpp:91
-msgid "Start Hakone with only a systray icon"
-msgstr "Hakone paleisti sistemos dėkle"
+msgid "Start vlccraft with only a systray icon"
+msgstr "vlccraft paleisti sistemos dėkle"
 
 #: modules/gui/qt/qt.cpp:92
 #, fuzzy
-msgid "Hakone will start with just an icon in your taskbar."
-msgstr "Paleidus Hakone, leistuvė bus rodoma tik sistemos dėkle"
+msgid "vlccraft will start with just an icon in your taskbar."
+msgstr "Paleidus vlccraft, leistuvė bus rodoma tik sistemos dėkle"
 
 #: modules/gui/qt/qt.cpp:101
 msgid "Show playing item name in window title"
@@ -21171,12 +21171,12 @@ msgstr "Paleidimo veiksenos ir išvaizdos pasirinkimas"
 
 #: modules/gui/qt/qt.cpp:145
 msgid ""
-"Start Hakone with:\n"
+"Start vlccraft with:\n"
 " - normal mode\n"
 " - a zone always present to show information as lyrics, album arts...\n"
 " - minimal mode with limited controls"
 msgstr ""
-"Hakone paleisti:\n"
+"vlccraft paleisti:\n"
 " - įprasta veiksena;\n"
 " - su zona, visada rodančia tokią informaciją kaip žodžiai, albumo "
 "viršeliai...;\n"
@@ -21238,8 +21238,8 @@ msgstr ""
 msgid ""
 "With this option checked, the volume up, volume down and mute buttons on "
 "your keyboard will always change your system volume. With this option "
-"unchecked, the volume buttons will change Hakone's volume when Hakone is "
-"selected and change the system volume when Hakone is not selected."
+"unchecked, the volume buttons will change vlccraft's volume when vlccraft is "
+"selected and change the system volume when vlccraft is not selected."
 msgstr ""
 
 #: modules/gui/qt/qt.cpp:188
@@ -21338,13 +21338,13 @@ msgstr ""
 "automatiškai, nekeiskite jos."
 
 #: modules/gui/skins2/src/skin_main.cpp:490
-msgid "Show a systray icon for Hakone"
-msgstr "Sistemos dėkle rodyti Hakone ženkliuką"
+msgid "Show a systray icon for vlccraft"
+msgstr "Sistemos dėkle rodyti vlccraft ženkliuką"
 
 #: modules/gui/skins2/src/skin_main.cpp:491
 #: modules/gui/skins2/src/skin_main.cpp:492
-msgid "Show Hakone on the taskbar"
-msgstr "Hakone rodyti užduočių juostoje"
+msgid "Show vlccraft on the taskbar"
+msgstr "vlccraft rodyti užduočių juostoje"
 
 #: modules/gui/skins2/src/skin_main.cpp:493
 msgid "Enable transparency effects"
@@ -21770,8 +21770,8 @@ msgid "Log to file"
 msgstr "Pranešimai į failą"
 
 #: modules/logger/file.c:206
-msgid "Log all Hakone messages to a text file."
-msgstr "Visus Hakone pranešimus rašyti į tekstinį failą."
+msgid "Log all vlccraft messages to a text file."
+msgstr "Visus vlccraft pranešimus rašyti į tekstinį failą."
 
 #: modules/logger/file.c:208
 msgid "Log filename"
@@ -22619,10 +22619,10 @@ msgstr "last.fm: atpažinimo klaida"
 #: modules/misc/audioscrobbler.c:567
 msgid ""
 "last.fm username or password is incorrect. Please verify your settings and "
-"relaunch Hakone."
+"relaunch vlccraft."
 msgstr ""
 "last.fm vartotojo vardas arba slaptažodis yra neteisingas. Prašome "
-"patikrinti nuostatas ir iš naujo paleisti Hakone."
+"patikrinti nuostatas ir iš naujo paleisti vlccraft."
 
 #: modules/misc/audioscrobbler.c:714
 msgid "Last.fm username not set"
@@ -26657,18 +26657,18 @@ msgstr "Išvedamų paveikslų formatas (png, jpeg...)."
 
 #: modules/video_filter/scene.c:63
 msgid ""
-"You can enforce the image width. By default (-1) Hakone will adapt to the "
+"You can enforce the image width. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
-"Galite nurodyti paveikslėlio plotį. Numatytuoju atveju (-1) Hakone "
+"Galite nurodyti paveikslėlio plotį. Numatytuoju atveju (-1) vlccraft "
 "pritaikys jį prie vaizdo savybių."
 
 #: modules/video_filter/scene.c:68
 msgid ""
-"You can enforce the image height. By default (-1) Hakone will adapt to the "
+"You can enforce the image height. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
-"Galite nurodyti paveikslėlio aukštį. Numatytuoju atveju (-1) Hakone "
+"Galite nurodyti paveikslėlio aukštį. Numatytuoju atveju (-1) vlccraft "
 "pritaikys jį prie vaizdo savybių."
 
 #: modules/video_filter/scene.c:72
@@ -27333,8 +27333,8 @@ msgid "VLC"
 msgstr "VLC"
 
 #: modules/video_output/xcb/window.c:467
-msgid "Hakone"
-msgstr "Hakone"
+msgid "vlccraft"
+msgstr "vlccraft"
 
 #: modules/video_output/xcb/window.c:700
 msgid "X11 display"
@@ -28082,8 +28082,8 @@ msgstr "Laikas:"
 
 #: share/lua/http/index.html:26 share/lua/http/mobile_browse.html:25
 #: share/lua/http/mobile_equalizer.html:25 share/lua/http/mobile_view.html:25
-msgid "Hakone Media Player - Web Interface"
-msgstr "Hakone leistuvė - saityno sąsaja"
+msgid "vlccraft Media Player - Web Interface"
+msgstr "vlccraft leistuvė - saityno sąsaja"
 
 #: share/lua/http/index.html:215
 msgid "Hide / Show Library"
@@ -28250,8 +28250,8 @@ msgid "Extra media"
 msgstr "Papildomas kūrinys"
 
 #: modules/gui/qt/ui/open.h:277
-msgid "Complete MRL for Hakone internal"
-msgstr "Pilnas MRL vidiniam naudojimui Hakone"
+msgid "Complete MRL for vlccraft internal"
+msgstr "Pilnas MRL vidiniam naudojimui vlccraft"
 
 #: modules/gui/qt/ui/open.h:280
 msgid "Select the file"
@@ -28897,8 +28897,8 @@ msgid "Clear List"
 msgstr "Išvalyti"
 
 #: modules/gui/qt/ui/update.h:148
-msgid "Check for Hakone updates"
-msgstr "Tikrinti, ar yra Hakone atnaujinimų"
+msgid "Check for vlccraft updates"
+msgstr "Tikrinti, ar yra vlccraft atnaujinimų"
 
 #: modules/gui/qt/ui/update.h:149
 msgid "Launching an update request..."
@@ -34700,5 +34700,5 @@ msgid "Choose a language for the interface. Changes apply at once. Text without 
 msgstr "Pasirinkite sąsajos kalbą. Pakeitimai pritaikomi iš karto. Neišverstas tekstas rodomas anglų kalba."
 
 #. Redesign translation by Codex (first pass; review welcome).
-msgid "Hakone cannot load this language."
-msgstr "Hakone negali įkelti šios kalbos."
+msgid "vlccraft cannot load this language."
+msgstr "vlccraft negali įkelti šios kalbos."

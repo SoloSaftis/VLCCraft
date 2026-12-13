@@ -40,8 +40,8 @@ msgstr ""
 "Програм је развио тим VideoLAN-а; погледајте датотеку AUTHORS.\n"
 
 #: include/vlc_config_cat.h:33
-msgid "Hakone preferences"
-msgstr "Поставке Hakone-а"
+msgid "vlccraft preferences"
+msgstr "Поставке vlccraft-а"
 
 #: include/vlc_config_cat.h:35
 msgid "Select \"Advanced Options\" to see all options."
@@ -55,8 +55,8 @@ msgid "Interface"
 msgstr "Интерфејс"
 
 #: include/vlc_config_cat.h:39
-msgid "Settings for Hakone's interfaces"
-msgstr "Поставке интерфејса Hakone-а"
+msgid "Settings for vlccraft's interfaces"
+msgstr "Поставке интерфејса vlccraft-а"
 
 #: include/vlc_config_cat.h:41
 msgid "Main interfaces settings"
@@ -75,8 +75,8 @@ msgid "Control interfaces"
 msgstr "Управљачки интерфејси"
 
 #: include/vlc_config_cat.h:47
-msgid "Settings for Hakone's control interfaces"
-msgstr "Поставке управљачких интерфејса Hakone-а"
+msgid "Settings for vlccraft's control interfaces"
+msgstr "Поставке управљачких интерфејса vlccraft-а"
 
 #: include/vlc_config_cat.h:49 include/vlc_config_cat.h:50
 #: modules/gui/macosx/VLCSimplePrefsController.m:230
@@ -226,7 +226,7 @@ msgstr "Филтери тока"
 #: include/vlc_config_cat.h:109
 msgid ""
 "Stream filters are special modules that allow advanced operations on the "
-"input side of Hakone. Use with care..."
+"input side of vlccraft. Use with care..."
 msgstr ""
 "Филтери за токове су посебни модули уз помоћ којих се могу вршити напредне "
 "операције над улазним датотекама. Користите с опрезом."
@@ -353,8 +353,8 @@ msgid "VOD"
 msgstr "Видео на захтев (VOD)"
 
 #: include/vlc_config_cat.h:169
-msgid "Hakone's implementation of Video On Demand"
-msgstr "Hakone-ово увођење видеа на захтев"
+msgid "vlccraft's implementation of Video On Demand"
+msgstr "vlccraft-ово увођење видеа на захтев"
 
 #: include/vlc_config_cat.h:173 src/libvlc-module.c:2053
 #: src/playlist/engine.c:233 modules/demux/playlist/playlist.c:64
@@ -782,7 +782,7 @@ msgid ""
 "  udp://[[<source address>]@[<bind address>][:<bind port>]]\n"
 "                                 UDP stream sent by a streaming server\n"
 "  vlc://pause:<seconds>          Pause the playlist for a certain time\n"
-"  vlc://quit                     Special item to quit Hakone\n"
+"  vlc://quit                     Special item to quit vlccraft\n"
 "\n"
 msgstr ""
 
@@ -824,8 +824,8 @@ msgstr ""
 
 #: src/config/help.c:721
 #, c-format
-msgid "Hakone version %s (%s)\n"
-msgstr "Hakone верзија %s (%s)\n"
+msgid "vlccraft version %s (%s)\n"
+msgstr "vlccraft верзија %s (%s)\n"
 
 #: src/config/help.c:722
 #, c-format
@@ -873,16 +873,16 @@ msgstr "Кодек није подржан"
 
 #: src/input/decoder.c:1878
 #, c-format
-msgid "Hakone could not decode the format \"%4.4s\" (%s)"
-msgstr "Hakone не може да декодира формат \"%4.4s\" (%s)"
+msgid "vlccraft could not decode the format \"%4.4s\" (%s)"
+msgstr "vlccraft не може да декодира формат \"%4.4s\" (%s)"
 
 #: src/input/decoder.c:1882
 msgid "Unidentified codec"
 msgstr "Неидентификовани кодек"
 
 #: src/input/decoder.c:1883
-msgid "Hakone could not identify the audio or video codec"
-msgstr "Hakone не може да идентификује аудио или видео кодек"
+msgid "vlccraft could not identify the audio or video codec"
+msgstr "vlccraft не може да идентификује аудио или видео кодек"
 
 #: src/input/decoder.c:1894
 msgid "packetizer"
@@ -900,12 +900,12 @@ msgstr "Емитовање/транскодирање није успело"
 
 #: src/input/decoder.c:1903
 #, c-format
-msgid "Hakone could not open the %s module."
-msgstr "Hakone не може да отвори модул %s."
+msgid "vlccraft could not open the %s module."
+msgstr "vlccraft не може да отвори модул %s."
 
 #: src/input/decoder.c:2184
-msgid "Hakone could not open the decoder module."
-msgstr "Hakone не може да отвори модул за декодирање."
+msgid "vlccraft could not open the decoder module."
+msgstr "vlccraft не може да отвори модул за декодирање."
 
 #: src/input/es_out.c:963 src/input/es_out.c:968 src/libvlc-module.c:239
 #: modules/gui/qt/components/open_panels.cpp:544
@@ -1252,9 +1252,9 @@ msgstr "Ваш улаз не може бити отворен"
 
 #: src/input/input.c:2658
 #, c-format
-msgid "Hakone is unable to open the MRL '%s'. Check the log for details."
+msgid "vlccraft is unable to open the MRL '%s'. Check the log for details."
 msgstr ""
-"Hakone не може да отвори MRL „%s“. Погледајте дневник за више информација."
+"vlccraft не може да отвори MRL „%s“. Погледајте дневник за више информација."
 
 #: src/input/meta.c:55 src/input/var.c:170 modules/gui/macosx/VLCMainMenu.m:399
 #: modules/gui/macosx/VLCMainMenu.m:400
@@ -1496,11 +1496,11 @@ msgstr "2:1 — двоструко"
 
 #: src/libvlc-module.c:64
 msgid ""
-"These options allow you to configure the interfaces used by Hakone. You can "
+"These options allow you to configure the interfaces used by vlccraft. You can "
 "select the main interface, additional interface modules, and define various "
 "related options."
 msgstr ""
-"Ове опције вам омогућавају да подесите сучеље које користи Hakone. Можете "
+"Ове опције вам омогућавају да подесите сучеље које користи vlccraft. Можете "
 "да изаберете главно сучеље, додатне модуле сучеља и одредите разне сродне "
 "опције."
 
@@ -1510,10 +1510,10 @@ msgstr "Модул сучеља"
 
 #: src/libvlc-module.c:70
 msgid ""
-"This is the main interface used by Hakone. The default behavior is to "
+"This is the main interface used by vlccraft. The default behavior is to "
 "automatically select the best module available."
 msgstr ""
-"Ово је главно сучеље које користи Hakone. Подразумевано понашање је да се "
+"Ово је главно сучеље које користи vlccraft. Подразумевано понашање је да се "
 "аутоматски изабере најбољи могући модул."
 
 #: src/libvlc-module.c:74 modules/control/ntservice.c:59
@@ -1522,19 +1522,19 @@ msgstr "Модули додатног сучеља"
 
 #: src/libvlc-module.c:76
 msgid ""
-"You can select \"additional interfaces\" for Hakone. They will be launched "
+"You can select \"additional interfaces\" for vlccraft. They will be launched "
 "in the background in addition to the default interface. Use a colon "
 "separated list of interface modules. (common values are \"rc\" (remote "
 "control), \"http\", \"gestures\" ...)"
 msgstr ""
-"Можете да изаберете додатне интерфејсе за Hakone. Они ће бити покренути у "
+"Можете да изаберете додатне интерфејсе за vlccraft. Они ће бити покренути у "
 "позадини поред подразумеваног интерфејса. Модуле интерфејса одвајајте "
 "двотачкама (уобичајене вредности: „rc“ (даљинско управљање), „http“, "
 "„gestures“…)"
 
 #: src/libvlc-module.c:83
-msgid "You can select control interfaces for Hakone."
-msgstr "Можете да изаберете управљачка сучеља за Hakone."
+msgid "You can select control interfaces for vlccraft."
+msgstr "Можете да изаберете управљачка сучеља за vlccraft."
 
 #: src/libvlc-module.c:85
 msgid "Verbosity (0,1,2)"
@@ -1553,8 +1553,8 @@ msgid "Default stream"
 msgstr "Подразумевани ток"
 
 #: src/libvlc-module.c:92
-msgid "This stream will always be opened at Hakone startup."
-msgstr "Овај ток ће увек бити отваран по покретању Hakone-а."
+msgid "This stream will always be opened at vlccraft startup."
+msgstr "Овај ток ће увек бити отваран по покретању vlccraft-а."
 
 #: src/libvlc-module.c:94
 msgid "Color messages"
@@ -1612,10 +1612,10 @@ msgstr "Модул звучног излаза"
 
 #: src/libvlc-module.c:125
 msgid ""
-"This is the audio output method used by Hakone. The default behavior is to "
+"This is the audio output method used by vlccraft. The default behavior is to "
 "automatically select the best method available."
 msgstr ""
-"Ово је аудио излазни метод који Hakone користи. Подразумевано понашање је "
+"Ово је аудио излазни метод који vlccraft користи. Подразумевано понашање је "
 "да аутоматски одабере најбољи метод који је доступан."
 
 #: src/libvlc-module.c:129
@@ -1700,11 +1700,11 @@ msgstr "Запамти јачину звука"
 
 #: src/libvlc-module.c:158
 msgid ""
-"The volume can be recorded and automatically restored next time Hakone is "
+"The volume can be recorded and automatically restored next time vlccraft is "
 "used."
 msgstr ""
 "Јачина звука може бити снимљена и аутоматски враћена следећи пут када "
-"користите Hakone."
+"користите vlccraft."
 
 #: src/libvlc-module.c:161
 msgid "Audio desynchronization compensation"
@@ -1882,10 +1882,10 @@ msgstr "Модул видео излаза"
 
 #: src/libvlc-module.c:255
 msgid ""
-"This is the the video output method used by Hakone. The default behavior is "
+"This is the the video output method used by vlccraft. The default behavior is "
 "to automatically select the best method available."
 msgstr ""
-"Ово је метод видео излаза који Hakone користи. Подразумевано понашање је да "
+"Ово је метод видео излаза који vlccraft користи. Подразумевано понашање је да "
 "се аутоматски одабере најбољи метод који је доступан."
 
 #: src/libvlc-module.c:258 modules/gui/macosx/VLCSimplePrefsController.m:346
@@ -2201,10 +2201,10 @@ msgstr "Украаси прозора"
 
 #: src/libvlc-module.c:380
 msgid ""
-"Hakone can avoid creating window caption, frames, etc... around the video, "
+"vlccraft can avoid creating window caption, frames, etc... around the video, "
 "giving a \"minimal\" window."
 msgstr ""
-"Hakone може да прескочи прављење наслова прозоа, оквира, итд... око видеа, "
+"vlccraft може да прескочи прављење наслова прозоа, оквира, итд... око видеа, "
 "дајући ми \"минимални\" прозор."
 
 #: src/libvlc-module.c:383
@@ -2311,13 +2311,13 @@ msgstr "Изворна пропорција односа"
 msgid ""
 "This forces the source aspect ratio. For instance, some DVDs claim to be "
 "16:9 while they are actually 4:3. This can also be used as a hint for "
-"Hakone when a movie does not have aspect ratio information. Accepted "
+"vlccraft when a movie does not have aspect ratio information. Accepted "
 "formats are x:y (4:3, 16:9, etc.) expressing the global image aspect, or a "
 "float value (1.25, 1.3333, etc.) expressing pixel squareness."
 msgstr ""
 "Ово приморава изворну пропорцију односа. На пример, на неким DVD-евима пише "
 "да су 16:9, ау ствари су 4:3. Ово такође може да се користи као савет који  "
-"Hakone користи када филм нема информацију о односу пропорције. Прихваћени "
+"vlccraft користи када филм нема информацију о односу пропорције. Прихваћени "
 "формати су x:y (4:3, 16:9, итд.) који изражавају целокупни однос слике, или "
 "float (реални број) вредност (1.25, 1.3333, итд.) за изражавање "
 "четвртастости пиксела."
@@ -2430,7 +2430,7 @@ msgid "Key press events"
 msgstr ""
 
 #: src/libvlc-module.c:489
-msgid "This enables Hakone hotkeys from the (non-embedded) video window."
+msgid "This enables vlccraft hotkeys from the (non-embedded) video window."
 msgstr ""
 
 #: src/libvlc-module.c:491 modules/spu/remoteosd.c:91
@@ -2917,10 +2917,10 @@ msgstr "Приказ на екрану"
 
 #: src/libvlc-module.c:723
 msgid ""
-"Hakone can display messages on the video. This is called OSD (On Screen "
+"vlccraft can display messages on the video. This is called OSD (On Screen "
 "Display)."
 msgstr ""
-"Hakone може да прикаже поруке на видеу. То се назива OSD (On Screen Display "
+"vlccraft може да прикаже поруке на видеу. То се назива OSD (On Screen Display "
 "- приказ на екрану)."
 
 #: src/libvlc-module.c:726
@@ -2929,10 +2929,10 @@ msgstr "Модул за рендеровање текста"
 
 #: src/libvlc-module.c:728
 msgid ""
-"Hakone normally uses Freetype for rendering, but this allows you to use svg "
+"vlccraft normally uses Freetype for rendering, but this allows you to use svg "
 "for instance."
 msgstr ""
-"Hakone обично користи Freetype за рендеровање, али можете да користите и "
+"vlccraft обично користи Freetype за рендеровање, али можете да користите и "
 "svg."
 
 #: src/libvlc-module.c:730
@@ -3265,12 +3265,12 @@ msgstr "Листа жељених декодера"
 
 #: src/libvlc-module.c:904
 msgid ""
-"List of codecs that Hakone will use in priority. For instance, 'dummy,a52' "
+"List of codecs that vlccraft will use in priority. For instance, 'dummy,a52' "
 "will try the dummy and a52 codecs before trying the other ones. Only "
 "advanced users should alter this option as it can break playback of all "
 "your streams."
 msgstr ""
-"Списак приоритетних кодека који ће Hakone користити. На пример: 'dummy,a52' "
+"Списак приоритетних кодека који ће vlccraft користити. На пример: 'dummy,a52' "
 "ће прво пробати псеудо и a52 кодек пре него што испроба остале.Само "
 "напредни корисници би требало да мењају ову опцију јер може да поквари "
 "начин емитовања свих ваших токова."
@@ -3389,10 +3389,10 @@ msgstr "Листа жељених паковаоца"
 
 #: src/libvlc-module.c:965
 msgid ""
-"This allows you to select the order in which Hakone will choose its "
+"This allows you to select the order in which vlccraft will choose its "
 "packetizers."
 msgstr ""
-"Ова опција Вам омогућава да изаберете редослед којим ће Hakone да бира "
+"Ова опција Вам омогућава да изаберете редослед којим ће vlccraft да бира "
 "паковаоце."
 
 #: src/libvlc-module.c:968
@@ -3550,8 +3550,8 @@ msgid "Use a plugins cache"
 msgstr "Користи кеш додатка"
 
 #: src/libvlc-module.c:1045
-msgid "Use a plugins cache which will greatly improve the startup time of Hakone."
-msgstr "Користи кеш додатака што ће знатно побољшати време покретања Hakone."
+msgid "Use a plugins cache which will greatly improve the startup time of vlccraft."
+msgstr "Користи кеш додатака што ће знатно побољшати време покретања vlccraft."
 
 #: src/libvlc-module.c:1047
 msgid "Scan for new plugins"
@@ -3560,7 +3560,7 @@ msgstr ""
 #: src/libvlc-module.c:1049
 msgid ""
 "Scan plugin directories for new plugins at startup. This increases the "
-"startup time of Hakone."
+"startup time of vlccraft."
 msgstr ""
 
 #: src/libvlc-module.c:1052
@@ -3570,9 +3570,9 @@ msgstr "Листа жељених паковаоца"
 
 #: src/libvlc-module.c:1054
 #, fuzzy
-msgid "List of keystores that Hakone will use in priority."
+msgid "List of keystores that vlccraft will use in priority."
 msgstr ""
-"Ово вам омогућава да одаберете списак приоритетних енкодера које ће Hakone "
+"Ово вам омогућава да одаберете списак приоритетних енкодера које ће vlccraft "
 "користити."
 
 #: src/libvlc-module.c:1056
@@ -3605,24 +3605,24 @@ msgstr "Дозволи покретање само једног примерка
 
 #: src/libvlc-module.c:1070
 msgid ""
-"Allowing only one running instance of Hakone can sometimes be useful, for "
-"example if you associated Hakone with some media types and you don't want a "
-"new instance of Hakone to be opened each time you open a file in your file "
+"Allowing only one running instance of vlccraft can sometimes be useful, for "
+"example if you associated vlccraft with some media types and you don't want a "
+"new instance of vlccraft to be opened each time you open a file in your file "
 "manager. This option will allow you to play the file with the already "
 "running instance or enqueue it."
 msgstr ""
-"Дозвољавање покретања само једног примерка Hakone-а може понекад бити "
-"корисно, на пример ако сте одредили Hakone да пушта одређене типове медиа "
-"фајлова и не желите да се отвара нови примерак Hakone-а сваки пут када два "
+"Дозвољавање покретања само једног примерка vlccraft-а може понекад бити "
+"корисно, на пример ако сте одредили vlccraft да пушта одређене типове медиа "
+"фајлова и не желите да се отвара нови примерак vlccraft-а сваки пут када два "
 "пута кликнете на фајл у претраживачу. Ова опција Вам дозвољава да пустите "
 "или додате фајл у већ покренутом примерку програма."
 
 #: src/libvlc-module.c:1076
-msgid "Hakone is started from file association"
+msgid "vlccraft is started from file association"
 msgstr ""
 
 #: src/libvlc-module.c:1078
-msgid "Tell Hakone that it is being launched due to a file association in the OS"
+msgid "Tell vlccraft that it is being launched due to a file association in the OS"
 msgstr ""
 
 #: src/libvlc-module.c:1081 modules/gui/qt/ui/sprefs_interface.h:551
@@ -3636,16 +3636,16 @@ msgstr "Повећајте приоритет процеса"
 #: src/libvlc-module.c:1085
 msgid ""
 "Increasing the priority of the process will very likely improve your "
-"playing experience as it allows Hakone not to be disturbed by other "
+"playing experience as it allows vlccraft not to be disturbed by other "
 "applications that could otherwise take too much processor time. However be "
-"advised that in certain circumstances (bugs) Hakone could take all the "
+"advised that in certain circumstances (bugs) vlccraft could take all the "
 "processor time and render the whole system unresponsive which might require "
 "a reboot of your machine."
 msgstr ""
 "Повећавање приритета процеса ће врло вероватно побољшати Ваше репродуктивно "
-"искуство и дозволиће Hakone-у да се не покреће са апликацијама које "
+"искуство и дозволиће vlccraft-у да се не покреће са апликацијама које "
 "одузимају превише процесорског времена. Ипак, саветујемо Вас да у одређеним "
-"околностима (грешке) Hakone може да заузме доста процесорског времена и "
+"околностима (грешке) vlccraft може да заузме доста процесорског времена и "
 "услови тиме поново покретање Ваше машине услед нереаговања Вашег система."
 
 #: src/libvlc-module.c:1093 modules/gui/qt/ui/sprefs_interface.h:554
@@ -3668,7 +3668,7 @@ msgid "Expose media player via D-Bus"
 msgstr "VLC медија плејер надоградња"
 
 #: src/libvlc-module.c:1099
-msgid "Allow other applications to control Hakone using the D-Bus MPRIS protocol."
+msgid "Allow other applications to control vlccraft using the D-Bus MPRIS protocol."
 msgstr ""
 
 #: src/libvlc-module.c:1108
@@ -3854,7 +3854,7 @@ msgstr "Користи библиотеку датотека"
 #: src/libvlc-module.c:1189
 msgid ""
 "The media library is automatically saved and reloaded each time you start "
-"Hakone."
+"vlccraft."
 msgstr ""
 
 #: src/libvlc-module.c:1192 modules/gui/qt/ui/sprefs_interface.h:552
@@ -3868,9 +3868,9 @@ msgid ""
 msgstr ""
 
 #: src/libvlc-module.c:1203
-msgid "These settings are the global Hakone key bindings, known as \"hotkeys\"."
+msgid "These settings are the global vlccraft key bindings, known as \"hotkeys\"."
 msgstr ""
-"Ова подешавања су опште Hakone везе кључева, познате као \"hotkeys\" тј. "
+"Ова подешавања су опште vlccraft везе кључева, познате као \"hotkeys\" тј. "
 "пречице."
 
 #: src/libvlc-module.c:1208 modules/gui/macosx/VLCMain+OldPrefs.m:103
@@ -5292,10 +5292,10 @@ msgstr "Преузета датотека \"%s\" је оштећена. Те ј�
 #: src/misc/update.c:723
 #, fuzzy
 msgid ""
-"The new version was successfully downloaded. Do you want to close Hakone "
+"The new version was successfully downloaded. Do you want to close vlccraft "
 "and install it now?"
 msgstr ""
-"Нова верзија је успешно преузета. Да ли желиш да затвориш Hakone и да га "
+"Нова верзија је успешно преузета. Да ли желиш да затвориш vlccraft и да га "
 "инсталираш сада?"
 
 #: src/misc/update.c:726 modules/gui/macosx/VLCAddonsWindowController.m:199
@@ -5303,8 +5303,8 @@ msgid "Install"
 msgstr "Инсталирај"
 
 #: src/misc/update.c:727
-msgid "Update Hakone Media Player"
-msgstr "Надоградња Hakone медија плејера"
+msgid "Update vlccraft Media Player"
+msgstr "Надоградња vlccraft медија плејера"
 
 #: src/playlist/engine.c:237 src/playlist/loadsave.c:159 lib/media_list.c:237
 #: modules/gui/macosx/VLCMainWindow.m:298
@@ -6647,7 +6647,7 @@ msgid "No video or audio device selected."
 msgstr ""
 
 #: modules/access/dshow/dshow.cpp:591
-msgid "Hakone cannot open ANY capture device. Check the error log for details."
+msgid "vlccraft cannot open ANY capture device. Check the error log for details."
 msgstr ""
 
 #: modules/access/dshow/dshow.cpp:1053
@@ -7208,7 +7208,7 @@ msgstr "Немогућност репродукције"
 
 #: modules/access/dvdnav.c:297
 msgid ""
-"Hakone cannot set the DVD's title. It possibly cannot decrypt the entire "
+"vlccraft cannot set the DVD's title. It possibly cannot decrypt the entire "
 "disc."
 msgstr ""
 
@@ -7340,11 +7340,11 @@ msgid "Network interaction failed"
 msgstr "Мрежна интеракција није успела"
 
 #: modules/access/ftp.c:370
-msgid "Hakone could not connect with the given server."
-msgstr "Hakone не може да се повеже са датим сервером."
+msgid "vlccraft could not connect with the given server."
+msgstr "vlccraft не може да се повеже са датим сервером."
 
 #: modules/access/ftp.c:386
-msgid "Hakone's connection to the given server was rejected."
+msgid "vlccraft's connection to the given server was rejected."
 msgstr ""
 
 #: modules/access/ftp.c:538
@@ -7609,7 +7609,7 @@ msgid "Pace"
 msgstr ""
 
 #: modules/access/jack.c:61
-msgid "Read the audio stream at Hakone pace rather than Jack pace."
+msgid "Read the audio stream at vlccraft pace rather than Jack pace."
 msgstr ""
 
 #: modules/access/jack.c:62 modules/gui/qt/components/open_panels.cpp:898
@@ -7617,7 +7617,7 @@ msgid "Auto connection"
 msgstr ""
 
 #: modules/access/jack.c:64
-msgid "Automatically connect Hakone input ports to available output ports."
+msgid "Automatically connect vlccraft input ports to available output ports."
 msgstr ""
 
 #: modules/access/jack.c:67
@@ -7705,7 +7705,7 @@ msgstr ""
 #: modules/access/live555.cpp:74
 msgid ""
 "Kasenna servers use an old and nonstandard dialect of RTSP. With this "
-"parameter Hakone will try this dialect, but then it cannot connect to "
+"parameter vlccraft will try this dialect, but then it cannot connect to "
 "normal RTSP servers."
 msgstr ""
 
@@ -7716,7 +7716,7 @@ msgstr ""
 #: modules/access/live555.cpp:79
 msgid ""
 "WMServer uses a nonstandard dialect of RTSP. Selecting this parameter will "
-"tell Hakone to assume some options contrary to RFC 2326 guidelines."
+"tell vlccraft to assume some options contrary to RFC 2326 guidelines."
 msgstr ""
 
 #: modules/access/live555.cpp:84
@@ -7841,8 +7841,8 @@ msgstr ""
 
 #: modules/access/mtp.c:168
 #, c-format
-msgid "Hakone could not read the file: %s"
-msgstr "Hakone није могао да прочита датотеку: %s"
+msgid "vlccraft could not read the file: %s"
+msgstr "vlccraft није могао да прочита датотеку: %s"
 
 #: modules/access/nfs.c:49
 msgid "Set NFS uid/guid automatically"
@@ -7850,7 +7850,7 @@ msgstr ""
 
 #: modules/access/nfs.c:50
 msgid ""
-"If uid/gid are not specified in the url, Hakone will automatically set a "
+"If uid/gid are not specified in the url, vlccraft will automatically set a "
 "uid/gid."
 msgstr ""
 
@@ -8910,13 +8910,13 @@ msgstr "VDR снимања"
 
 #: modules/access/vdr.c:380
 #, c-format
-msgid "Hakone could not read the file (%s)."
-msgstr "Hakone не може да прочита датотеку (%s)."
+msgid "vlccraft could not read the file (%s)."
+msgstr "vlccraft не може да прочита датотеку (%s)."
 
 #: modules/access/vdr.c:545
 #, c-format
-msgid "Hakone could not open the file \"%s\" (%s)."
-msgstr "Hakone не може да отвори датотеку \"%s\" (%s)."
+msgid "vlccraft could not open the file \"%s\" (%s)."
+msgstr "vlccraft не може да отвори датотеку \"%s\" (%s)."
 
 #: modules/access/vdr.c:820
 msgid "VDR Cut Marks"
@@ -10282,7 +10282,7 @@ msgstr "Име аудио уређаја"
 #: modules/audio_output/coreaudio_common.c:446
 msgid ""
 "You should configure your speaker layout with \"Audio Midi Setup\" in "
-"/Applications/Utilities. Hakone will output Stereo only."
+"/Applications/Utilities. vlccraft will output Stereo only."
 msgstr ""
 
 #: modules/audio_output/directsound.c:62
@@ -10447,7 +10447,7 @@ msgstr ""
 #: modules/audio_output/waveout.c:136
 msgid ""
 "Select special Audio device, or let windows decide (default), change needs "
-"Hakone restart to apply."
+"vlccraft restart to apply."
 msgstr ""
 
 #: modules/audio_output/waveout.c:149
@@ -11017,7 +11017,7 @@ msgid ""
 "%s.\n"
 "If you don't know how to fix this, ask for support from your distribution.\n"
 "\n"
-"This is not an error inside Hakone Media Player.\n"
+"This is not an error inside vlccraft Media Player.\n"
 "Do not contact the VideoLAN project about this issue.\n"
 msgstr ""
 
@@ -11039,7 +11039,7 @@ msgstr ""
 
 #: modules/codec/avcodec/encoder.c:886
 #, c-format
-msgid "Hakone could not open the %4.4s %s encoder."
+msgid "vlccraft could not open the %4.4s %s encoder."
 msgstr ""
 
 #: modules/codec/avcodec/vaapi.c:349
@@ -11359,7 +11359,7 @@ msgstr ""
 #: modules/codec/fluidsynth.c:151
 msgid ""
 "A sound font file (.SF2) is required for MIDI synthesis.\n"
-"Please install a sound font and configure it from the Hakone preferences "
+"Please install a sound font and configure it from the vlccraft preferences "
 "(Input / Codecs > Audio codecs > FluidSynth).\n"
 msgstr ""
 
@@ -11411,11 +11411,11 @@ msgstr "Форматирани Титлови"
 #: modules/codec/kate.c:192
 #, fuzzy
 msgid ""
-"Kate streams allow for text formatting. Hakone partly implements this, but "
+"Kate streams allow for text formatting. vlccraft partly implements this, but "
 "you can choose to disable all formatting. Note that this has no effect is "
 "rendering via Tiger is enabled."
 msgstr ""
-"Неки титл формати дозвољавају форматирање текста. Hakone делимично "
+"Неки титл формати дозвољавају форматирање текста. vlccraft делимично "
 "имплементира ово, али можете да изаберете да онемогућите сва форматирања."
 
 #: modules/codec/kate.c:199
@@ -11611,7 +11611,7 @@ msgstr ""
 msgid ""
 "Kate is a codec for text and image based overlays.\n"
 "The Tiger rendering library is needed to render complex Kate streams, but "
-"Hakone can still render static text and image based subtitles if it is not "
+"vlccraft can still render static text and image based subtitles if it is not "
 "available.\n"
 "Note that changing settings below will not take effect until a new stream "
 "is played. This will hopefully be fixed soon."
@@ -12681,10 +12681,10 @@ msgstr "CP1251"
 
 #: modules/codec/subsusf.c:45
 msgid ""
-"Some subtitle formats allow for text formatting. Hakone partly implements "
+"Some subtitle formats allow for text formatting. vlccraft partly implements "
 "this, but you can choose to disable all formatting."
 msgstr ""
-"Неки титл формати дозвољавају форматирање текста. Hakone делимично "
+"Неки титл формати дозвољавају форматирање текста. vlccraft делимично "
 "имплементира ово, али можете да изаберете да онемогућите сва форматирања."
 
 #: modules/codec/subsusf.c:50
@@ -13950,8 +13950,8 @@ msgstr ""
 #: modules/video_output/wayland/shell.c:348
 #: modules/video_output/wayland/xdg-shell.c:291
 #: modules/video_output/xcb/window.c:464
-msgid "Hakone Media Player"
-msgstr "Hakone медија плејер"
+msgid "vlccraft Media Player"
+msgstr "vlccraft медија плејер"
 
 #: modules/control/dummy.c:38 modules/control/oldrc.c:176
 msgid "Do not open a DOS command box interface"
@@ -14164,7 +14164,7 @@ msgstr "Брзина: %.2fx"
 msgid ""
 "\n"
 "Warning: if you cannot access the GUI anymore, open a command-line window, "
-"go to the directory where you installed Hakone and run \"hakone -I qt\"\n"
+"go to the directory where you installed vlccraft and run \"vlccraft -I qt\"\n"
 msgstr ""
 
 #: modules/control/lirc.c:47
@@ -14204,7 +14204,7 @@ msgstr ""
 
 #: modules/control/netsync.c:57
 msgid ""
-"When set, this Hakone instance will act as the master clock for "
+"When set, this vlccraft instance will act as the master clock for "
 "synchronization for clients listening"
 msgstr ""
 
@@ -14342,11 +14342,11 @@ msgstr ""
 msgid ""
 "By default the rc interface plugin will start a DOS command box. Enabling "
 "the quiet mode will not bring this command box but can also be pretty "
-"annoying when you want to stop Hakone and no video window is open."
+"annoying when you want to stop vlccraft and no video window is open."
 msgstr ""
 "По подразумеваном rc интерфејс додатак ће покренути DOS командни дијалог. "
 "Омогућавање тихог начина рада неће приказивати овај командни дијалог и може "
-"бити несносан ако желите да прекинете извршавање Hakone-а и ниједан видео "
+"бити несносан ако желите да прекинете извршавање vlccraft-а и ниједан видео "
 "прозор се не отвара."
 
 #: modules/control/oldrc.c:188
@@ -15424,11 +15424,11 @@ msgstr ""
 
 #: modules/demux/mpeg/ts.c:85
 msgid ""
-"Set the internal ID of each elementary stream handled by Hakone to the same "
+"Set the internal ID of each elementary stream handled by vlccraft to the same "
 "value as the PID in the TS stream, instead of 1, 2, 3, etc. Useful to do "
 "'#duplicate{..., select=\"es=<pid>\"}'."
 msgstr ""
-"Подесите унтурашњи ID сваког елементарног тока којим управља Hakone на исту "
+"Подесите унтурашњи ID сваког елементарног тока којим управља vlccraft на исту "
 "вредност као што је PID у TS току, уместо 1, 2, 3, итд. Корисно је "
 "'#duplicate{..., select=\"es=<pid>\"}'."
 
@@ -15955,8 +15955,8 @@ msgstr ""
 
 #: modules/gui/macosx/VLCAboutWindowController.m:99
 #: modules/gui/macosx/VLCMainMenu.m:330
-msgid "About Hakone Media Player"
-msgstr "Нешто о програму Hakone"
+msgid "About vlccraft Media Player"
+msgstr "Нешто о програму vlccraft"
 
 #: modules/gui/macosx/VLCAboutWindowController.m:102
 #: modules/gui/qt/dialogs/help.cpp:125
@@ -16456,7 +16456,7 @@ msgstr "Резолуција"
 #: modules/gui/macosx/VLCConvertAndSaveWindowController.m:166
 #: modules/gui/qt/ui/profiles.h:740
 msgid ""
-"You just need to fill one of the three following parameters, Hakone will "
+"You just need to fill one of the three following parameters, vlccraft will "
 "autodetect the other using the original aspect ratio"
 msgstr ""
 
@@ -16711,7 +16711,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:73
 msgid ""
-"By default, Hakone keeps a list of the last 10 items. This feature can be "
+"By default, vlccraft keeps a list of the last 10 items. This feature can be "
 "disabled here."
 msgstr ""
 
@@ -16721,7 +16721,7 @@ msgid "Control playback with the Apple Remote"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:77
-msgid "By default, Hakone can be remotely controlled with the Apple Remote."
+msgid "By default, vlccraft can be remotely controlled with the Apple Remote."
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:79
@@ -16731,18 +16731,18 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:80
 msgid ""
-"By default, Hakone will control its own volume with the Apple Remote. "
+"By default, vlccraft will control its own volume with the Apple Remote. "
 "However, you can choose to control the global system volume instead."
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:82
 #: modules/gui/macosx/VLCSimplePrefsController.m:314
-msgid "Display Hakone status menu icon"
+msgid "Display vlccraft status menu icon"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:83
 msgid ""
-"By default, Hakone will show the statusbar icon menu. However, you can "
+"By default, vlccraft will show the statusbar icon menu. However, you can "
 "choose to disable it (restart required)."
 msgstr ""
 
@@ -16752,7 +16752,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:86
 msgid ""
-"By default, Hakone will allow you to switch to the next or previous item "
+"By default, vlccraft will allow you to switch to the next or previous item "
 "with the Apple Remote. You can disable this behavior with this option."
 msgstr ""
 
@@ -16763,7 +16763,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:89
 msgid ""
-"By default, Hakone can be controlled using the media keys on modern Apple "
+"By default, vlccraft can be controlled using the media keys on modern Apple "
 "keyboards."
 msgstr ""
 
@@ -16784,7 +16784,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:96
 msgid ""
-"By default, Hakone uses the fullscreen mode known from previous Mac OS X "
+"By default, vlccraft uses the fullscreen mode known from previous Mac OS X "
 "releases. It can also use the native fullscreen mode on Mac OS X 10.7 and "
 "later."
 msgstr ""
@@ -16874,7 +16874,7 @@ msgid "Control external music players"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:129
-msgid "Hakone will pause and resume supported music players on playback."
+msgid "vlccraft will pause and resume supported music players on playback."
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:131
@@ -16899,7 +16899,7 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:140
 msgid ""
-"Hakone will store playback positions of the last 30 items you played. If "
+"vlccraft will store playback positions of the last 30 items you played. If "
 "you re-open one of those, playback will continue."
 msgstr ""
 
@@ -16946,11 +16946,11 @@ msgid "Remove old preferences?"
 msgstr ""
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:102
-msgid "We just found an older version of Hakone's preferences files."
+msgid "We just found an older version of vlccraft's preferences files."
 msgstr ""
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:103
-msgid "Move To Trash and Relaunch Hakone"
+msgid "Move To Trash and Relaunch vlccraft"
 msgstr ""
 
 #: modules/gui/macosx/VLCMainMenu.m:240
@@ -16991,8 +16991,8 @@ msgid "Services"
 msgstr "Сервиси"
 
 #: modules/gui/macosx/VLCMainMenu.m:340
-msgid "Hide Hakone"
-msgstr "Сакриј Hakone"
+msgid "Hide vlccraft"
+msgstr "Сакриј vlccraft"
 
 #: modules/gui/macosx/VLCMainMenu.m:341
 msgid "Hide Others"
@@ -17004,8 +17004,8 @@ msgid "Show All"
 msgstr "Прикажи Све"
 
 #: modules/gui/macosx/VLCMainMenu.m:343
-msgid "Quit Hakone"
-msgstr "Изађи из Hakone-а"
+msgid "Quit vlccraft"
+msgstr "Изађи из vlccraft-а"
 
 #: modules/gui/macosx/VLCMainMenu.m:345
 msgid "1:File"
@@ -17248,8 +17248,8 @@ msgid "Help"
 msgstr "Помоћ"
 
 #: modules/gui/macosx/VLCMainMenu.m:479
-msgid "Hakone Media Player Help..."
-msgstr "Hakone медија плејер помоћ..."
+msgid "vlccraft Media Player Help..."
+msgstr "vlccraft медија плејер помоћ..."
 
 #: modules/gui/macosx/VLCMainMenu.m:481
 msgid "Online Documentation..."
@@ -17514,7 +17514,7 @@ msgstr ""
 #: modules/gui/macosx/VLCOpenWindowController.m:190
 msgid ""
 "If you want to open a multicast stream, enter the respective IP address "
-"given by the stream provider. In unicast mode, Hakone will use your "
+"given by the stream provider. In unicast mode, vlccraft will use your "
 "machine's IP automatically.\n"
 "\n"
 "To open a stream using a different protocol, just press Cancel to close "
@@ -17779,7 +17779,7 @@ msgid "Error while saving meta"
 msgstr ""
 
 #: modules/gui/macosx/VLCPlaylistInfo.m:358
-msgid "Hakone was unable to save the meta data."
+msgid "vlccraft was unable to save the meta data."
 msgstr ""
 
 #: modules/gui/macosx/VLCRendererMenuController.m:72
@@ -19103,7 +19103,7 @@ msgstr ""
 #: modules/gui/qt/components/extended_panels.cpp:624
 msgid ""
 "No v4l2 instance found.\n"
-"Please check that the device has been opened with Hakone and is playing.\n"
+"Please check that the device has been opened with vlccraft and is playing.\n"
 "\n"
 "Controls will automatically appear here."
 msgstr ""
@@ -19442,7 +19442,7 @@ msgid ".*"
 msgstr ".*"
 
 #: modules/gui/qt/components/open_panels.cpp:894
-msgid "Use Hakone pace"
+msgid "Use vlccraft pace"
 msgstr ""
 
 #: modules/gui/qt/components/open_panels.cpp:914
@@ -19725,9 +19725,9 @@ msgid "Higher latency"
 msgstr ""
 
 #: modules/gui/qt/components/simple_preferences.cpp:695
-msgid "This is Hakone's skinnable interface. You can download other skins at"
+msgid "This is vlccraft's skinnable interface. You can download other skins at"
 msgstr ""
-"Ово је Hakone визуелно измењиви интерфејс. Остале изгледе је могуће скинути "
+"Ово је vlccraft визуелно измењиви интерфејс. Остале изгледе је могуће скинути "
 "са"
 
 #: modules/gui/qt/components/simple_preferences.cpp:697
@@ -19793,7 +19793,7 @@ msgid "Create"
 msgstr "Направи"
 
 #: modules/gui/qt/components/sout/profile_selector.cpp:627
-msgid "This muxer is not provided directly by Hakone: It could be missing."
+msgid "This muxer is not provided directly by vlccraft: It could be missing."
 msgstr ""
 
 #: modules/gui/qt/components/sout/profile_selector.cpp:634
@@ -20089,16 +20089,16 @@ msgid "&No"
 msgstr "&Не"
 
 #: modules/gui/qt/dialogs/help.cpp:222 modules/gui/qt/ui/update.h:147
-msgid "Hakone Media Player updates"
-msgstr "Hakone медија плејер надоградња"
+msgid "vlccraft Media Player updates"
+msgstr "vlccraft медија плејер надоградња"
 
 #: modules/gui/qt/dialogs/help.cpp:294
-msgid "A new version of Hakone (%1.%2.%3%4) is available."
-msgstr "Нова верзија Hakone (%1.%2.%3%4) је доступна."
+msgid "A new version of vlccraft (%1.%2.%3%4) is available."
+msgstr "Нова верзија vlccraft (%1.%2.%3%4) је доступна."
 
 #: modules/gui/qt/dialogs/help.cpp:319
-msgid "You have the latest version of Hakone Media Player."
-msgstr "Имаш последњу верзију Hakone медија плејера."
+msgid "You have the latest version of vlccraft Media Player."
+msgstr "Имаш последњу верзију vlccraft медија плејера."
 
 #: modules/gui/qt/dialogs/help.cpp:326
 msgid "An error occurred while checking for updates..."
@@ -20303,7 +20303,7 @@ msgid "No addons found"
 msgstr ""
 
 #: modules/gui/qt/dialogs/plugins.cpp:813
-msgid "This addon has been installed manually. Hakone can't manage it by itself."
+msgid "This addon has been installed manually. vlccraft can't manage it by itself."
 msgstr ""
 
 #: modules/gui/qt/dialogs/plugins.cpp:1196
@@ -20389,7 +20389,7 @@ msgid "Preferences file could not be saved"
 msgstr ""
 
 #: modules/gui/qt/dialogs/preferences.cpp:337
-msgid "Are you sure you want to reset your Hakone Media Player preferences?"
+msgid "Are you sure you want to reset your vlccraft Media Player preferences?"
 msgstr ""
 
 #: modules/gui/qt/dialogs/sout.cpp:45 modules/gui/qt/ui/sout.h:201
@@ -20975,12 +20975,12 @@ msgid "&Playback"
 msgstr "&Репродукција"
 
 #: modules/gui/qt/menus.cpp:1171
-msgid "&Hide Hakone Media Player in taskbar"
-msgstr "&Сакриј Hakone медија плејер у таскбар"
+msgid "&Hide vlccraft Media Player in taskbar"
+msgstr "&Сакриј vlccraft медија плејер у таскбар"
 
 #: modules/gui/qt/menus.cpp:1177
-msgid "Sho&w Hakone Media Player"
-msgstr "Прикаж&и Hakone медија плејер"
+msgid "Sho&w vlccraft Media Player"
+msgstr "Прикаж&и vlccraft медија плејер"
 
 #: modules/gui/qt/menus.cpp:1188
 msgid "&Open Media"
@@ -21020,16 +21020,16 @@ msgstr "Systray иконица"
 
 #: modules/gui/qt/qt.cpp:87
 msgid ""
-"Show an icon in the systray allowing you to control Hakone Media Player for "
+"Show an icon in the systray allowing you to control vlccraft Media Player for "
 "basic actions."
 msgstr ""
 
 #: modules/gui/qt/qt.cpp:91
-msgid "Start Hakone with only a systray icon"
+msgid "Start vlccraft with only a systray icon"
 msgstr ""
 
 #: modules/gui/qt/qt.cpp:92
-msgid "Hakone will start with just an icon in your taskbar."
+msgid "vlccraft will start with just an icon in your taskbar."
 msgstr ""
 
 #: modules/gui/qt/qt.cpp:101
@@ -21126,7 +21126,7 @@ msgstr ""
 
 #: modules/gui/qt/qt.cpp:145
 msgid ""
-"Start Hakone with:\n"
+"Start vlccraft with:\n"
 " - normal mode\n"
 " - a zone always present to show information as lyrics, album arts...\n"
 " - minimal mode with limited controls"
@@ -21187,8 +21187,8 @@ msgstr ""
 msgid ""
 "With this option checked, the volume up, volume down and mute buttons on "
 "your keyboard will always change your system volume. With this option "
-"unchecked, the volume buttons will change Hakone's volume when Hakone is "
-"selected and change the system volume when Hakone is not selected."
+"unchecked, the volume buttons will change vlccraft's volume when vlccraft is "
+"selected and change the system volume when vlccraft is not selected."
 msgstr ""
 
 #: modules/gui/qt/qt.cpp:188
@@ -21286,13 +21286,13 @@ msgstr ""
 "аутоматски се ажурира."
 
 #: modules/gui/skins2/src/skin_main.cpp:490
-msgid "Show a systray icon for Hakone"
-msgstr "Прикажи иконицу за Hakone у линији за систем"
+msgid "Show a systray icon for vlccraft"
+msgstr "Прикажи иконицу за vlccraft у линији за систем"
 
 #: modules/gui/skins2/src/skin_main.cpp:491
 #: modules/gui/skins2/src/skin_main.cpp:492
-msgid "Show Hakone on the taskbar"
-msgstr "Прикажи Hakone у линији задатака"
+msgid "Show vlccraft on the taskbar"
+msgstr "Прикажи vlccraft у линији задатака"
 
 #: modules/gui/skins2/src/skin_main.cpp:493
 msgid "Enable transparency effects"
@@ -21717,8 +21717,8 @@ msgid "Log to file"
 msgstr "Сачувај све поруке у фајл"
 
 #: modules/logger/file.c:206
-msgid "Log all Hakone messages to a text file."
-msgstr "Сачувај све поруке Hakone у текстуалном фајлу."
+msgid "Log all vlccraft messages to a text file."
+msgstr "Сачувај све поруке vlccraft у текстуалном фајлу."
 
 #: modules/logger/file.c:208
 msgid "Log filename"
@@ -22564,7 +22564,7 @@ msgstr ""
 #: modules/misc/audioscrobbler.c:567
 msgid ""
 "last.fm username or password is incorrect. Please verify your settings and "
-"relaunch Hakone."
+"relaunch vlccraft."
 msgstr ""
 
 #: modules/misc/audioscrobbler.c:714
@@ -26624,18 +26624,18 @@ msgstr ""
 
 #: modules/video_filter/scene.c:63
 msgid ""
-"You can enforce the image width. By default (-1) Hakone will adapt to the "
+"You can enforce the image width. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
-"Можете приморати ширину слике. По подразумеваном (-1) Hakone ће се "
+"Можете приморати ширину слике. По подразумеваном (-1) vlccraft ће се "
 "адаптирати карактеристикама видеа."
 
 #: modules/video_filter/scene.c:68
 msgid ""
-"You can enforce the image height. By default (-1) Hakone will adapt to the "
+"You can enforce the image height. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
-"Можете приморати висину слике. По подразумеваном (-1) Hakone ће се "
+"Можете приморати висину слике. По подразумеваном (-1) vlccraft ће се "
 "адаптирати карактеристикама видеа."
 
 #: modules/video_filter/scene.c:72
@@ -27308,8 +27308,8 @@ msgid "VLC"
 msgstr "VLC"
 
 #: modules/video_output/xcb/window.c:467
-msgid "Hakone"
-msgstr "Hakone"
+msgid "vlccraft"
+msgstr "vlccraft"
 
 #: modules/video_output/xcb/window.c:700
 msgid "X11 display"
@@ -28043,8 +28043,8 @@ msgstr "Време:"
 
 #: share/lua/http/index.html:26 share/lua/http/mobile_browse.html:25
 #: share/lua/http/mobile_equalizer.html:25 share/lua/http/mobile_view.html:25
-msgid "Hakone Media Player - Web Interface"
-msgstr "Hakone Media Player – веб сучеље"
+msgid "vlccraft Media Player - Web Interface"
+msgstr "vlccraft Media Player – веб сучеље"
 
 #: share/lua/http/index.html:215
 msgid "Hide / Show Library"
@@ -28211,7 +28211,7 @@ msgid "Extra media"
 msgstr ""
 
 #: modules/gui/qt/ui/open.h:277
-msgid "Complete MRL for Hakone internal"
+msgid "Complete MRL for vlccraft internal"
 msgstr ""
 
 #: modules/gui/qt/ui/open.h:280
@@ -28854,7 +28854,7 @@ msgid "Clear List"
 msgstr "Очисти списак"
 
 #: modules/gui/qt/ui/update.h:148
-msgid "Check for Hakone updates"
+msgid "Check for vlccraft updates"
 msgstr "Провери ажурирања"
 
 #: modules/gui/qt/ui/update.h:149
@@ -36266,5 +36266,5 @@ msgid "Choose a language for the interface. Changes apply at once. Text without 
 msgstr "Изаберите језик интерфејса. Промене се примењују одмах. Текст без превода се приказује на енглеском."
 
 #. Redesign translation by Codex (first pass; review welcome).
-msgid "Hakone cannot load this language."
-msgstr "Hakone не може да учита овај језик."
+msgid "vlccraft cannot load this language."
+msgstr "vlccraft не може да учита овај језик."
