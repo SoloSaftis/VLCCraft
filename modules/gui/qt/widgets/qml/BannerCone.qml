@@ -31,7 +31,7 @@ Image {
 
     sourceSize: Qt.size(VLCStyle.icon_normal, VLCStyle.icon_normal)
 
-    source: "qrc:///misc/hakone.svg"
+    source: "qrc:///misc/vlccraft.svg"
 
     focus: false
 }

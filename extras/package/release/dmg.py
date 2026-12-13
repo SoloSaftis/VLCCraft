@@ -34,7 +34,7 @@ def build(app, image):
         image.unlink()
     subprocess.run([dmgbuild_command(), '-s', str(ART / 'settings.py'),
                     '-D', f'app={app}', '-D', f'background={ART / "background.png"}',
-                    '-D', f'icon={ROOT / "share/icons/hakone.icns"}',
+                    '-D', f'icon={ROOT / "share/icons/vlccraft.icns"}',
                     VOLUME_NAME, str(image)], check=True)
     if not image.is_file() or image.stat().st_size == 0:
         raise RuntimeError(f'dmgbuild did not create {image}')

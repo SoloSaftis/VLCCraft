@@ -11,7 +11,7 @@
 	<key>CFBundleExecutable</key>
 	<string>Hakone</string>
 	<key>CFBundleIconFile</key>
-	<string>hakone.icns</string>
+	<string>vlccraft.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.hakone.hakone</string>
 	<key>CFBundleInfoDictionaryVersion</key>

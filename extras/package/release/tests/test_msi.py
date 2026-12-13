@@ -23,7 +23,7 @@ TAG = build_msi.validate_tag(None)['version']
 class MsiTests(unittest.TestCase):
     def package(self, root):
         package = root / 'hakone-win64'
-        for name in ('hakone.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'hakone.ico',
+        for name in ('hakone.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'vlccraft.ico',
                      'vlc-cache-gen.exe', 'vlc-preparser.exe', 'libstdc++-6.dll', 'vulkan-1.dll',
                      'README.txt', 'SOURCE_COMMIT.txt', 'libvlc.dll.a', 'plugins/codec/libavcodec_plugin.dll',
                      'lua/intf/cli.luac', 'share/vlc/addons/reference/episodes.zip',

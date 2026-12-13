@@ -106,7 +106,7 @@ FocusScope {
             sourceSize: Qt.size(0, orientation === Qt.Vertical ? VLCStyle.colWidth(1)
                                                                : button.implicitHeight * 1.618 * _eDPR) // 1.618 = golden ratio approximation
 
-            source: "qrc:///misc/hakone.svg"
+            source: "qrc:///misc/vlccraft.svg"
 
             Connections {
                 target: MainCtx

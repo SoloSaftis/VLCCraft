@@ -95,7 +95,7 @@ FocusScope {
         Image {
             id: logo
 
-            source: "qrc:///misc/hakone.svg"
+            source: "qrc:///misc/vlccraft.svg"
 
             anchors.centerIn: parent
             width: Math.min(parent.width / 2, sourceSize.width)

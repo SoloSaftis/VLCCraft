@@ -248,7 +248,7 @@ void VLCSystray::update()
     const bool started = player->isStarted();
     const bool playing = hasInput && player->getPlayingState() == PlayerController::PLAYING_STATE_PLAYING;
 #ifndef Q_OS_MAC
-    set("trayVisibility", m_ctx->interfaceVisibility() == QWindow::Hidden ? qtr("&Show Hakone") : qtr("&Hide Hakone"),QStringLiteral(":/logo/hakone16.png"));
+    set("trayVisibility", m_ctx->interfaceVisibility() == QWindow::Hidden ? qtr("&Show Hakone") : qtr("&Hide Hakone"),QStringLiteral(":/logo/vlccraft16.png"));
 #endif
     set("vlcMenuPlayPause", playing ? qtr("Pause") : qtr("&Play"), playing
         ? QStringLiteral(":/menu/ic_pause_filled.svg") : QStringLiteral(":/menu/redesign/play.svg"));

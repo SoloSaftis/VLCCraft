@@ -275,9 +275,9 @@ let
           | install -Dm444 /dev/stdin "$out/share/applications/$name"
       done
       for size in 16x16 32x32 48x48 128x128 256x256; do
-        install -Dm444 ../share/icons/$size/hakone.png "$out/share/icons/hicolor/$size/apps/hakone.png"
+        install -Dm444 ../share/icons/$size/vlccraft.png "$out/share/icons/hicolor/$size/apps/vlccraft.png"
       done
-      install -Dm444 ../share/icons/hakone.svg "$out/share/icons/hicolor/scalable/apps/hakone.svg"
+      install -Dm444 ../share/icons/vlccraft.svg "$out/share/icons/hicolor/scalable/apps/vlccraft.svg"
     '';
 
     # Wrap only the player. The add-on worker is started with an empty

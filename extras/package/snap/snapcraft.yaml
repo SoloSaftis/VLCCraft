@@ -115,9 +115,9 @@ parts:
 
       find ${CRAFT_PART_INSTALL}/usr/lib -name "*.la" -delete
 
-      cp ${CRAFT_PART_INSTALL}/usr/share/icons/hicolor/256x256/apps/hakone.png ${CRAFT_PART_INSTALL}/hakone.png
+      cp ${CRAFT_PART_INSTALL}/usr/share/icons/hicolor/256x256/apps/vlccraft.png ${CRAFT_PART_INSTALL}/vlccraft.png
       cp ${CRAFT_PART_INSTALL}/usr/share/applications/hakone.desktop ${CRAFT_PART_INSTALL}/hakone.desktop
-      sed -i 's/\(^Icon=\).*$/\1\/hakone.png/' ${CRAFT_PART_INSTALL}/hakone.desktop
+      sed -i 's/\(^Icon=\).*$/\1\/vlccraft.png/' ${CRAFT_PART_INSTALL}/hakone.desktop
       sed -i 's|TryExec=.*|TryExec=/snap/bin/vlc|' ${CRAFT_PART_INSTALL}/hakone.desktop
     build-packages:
       # build tools

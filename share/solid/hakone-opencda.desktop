@@ -7,5 +7,5 @@ Actions=open;
 Name=Open with Hakone Media Player
 Name[fr]=Ouvrir avec Lecteur multimédia Hakone
 Exec=hakone cdda://%d
-Icon=hakone
+Icon=vlccraft
 
