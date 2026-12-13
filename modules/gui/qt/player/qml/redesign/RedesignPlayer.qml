@@ -537,7 +537,9 @@ FocusScope {
         seekPreviewImagePosition: Player.seekPreviewPosition
         onSeekPreviewRequested: value => Player.requestSeekPreview(value)
         onSeekPreviewEnded: Player.cancelSeekPreview()
-        onTogglePlayback: MainPlaylistController.empty ? DialogsProvider.simpleOpenDialog() : MainPlaylistController.togglePlayPause()
+        // Play only plays and pauses. With nothing loaded it does nothing:
+        // media is opened from the tiger menu or the "Open media" button.
+        onTogglePlayback: if (!MainPlaylistController.empty) MainPlaylistController.togglePlayPause()
         onPrevious: MainPlaylistController.prevOrReset()
         onNext: MainPlaylistController.next()
         onSeekRequested: value => Player.jumpToPos(value)

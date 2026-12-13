@@ -54,10 +54,16 @@ detailed one for 128 pixels and up and a bolder one for smaller sizes:
 | `share/upnp_server/vlc.png`, `share/upnp_server/vlc512x512.png` | the icon the UPnP server shows to other devices |
 | `share/lua/http/favicon.ico`, `share/lua/http/images/vlc-48.png`, `vlc16x16.png` | web interface |
 
-The interface also has the logo built in as a shape (the welcome screen and
-the "Open file" button use it): the `"logo"` entry in
-`modules/gui/qt/player/qml/redesign/RedesignIcon.qml`. `extras/icon/glyph.py`
-traces it from the bold drawing; paste what it prints into that entry.
+The interface also has the logo built in as shapes, in
+`modules/gui/qt/player/qml/redesign/RedesignIcon.qml`: `"logo"` for large
+sizes (welcome screen, empty player) and `"logo-small"`, with only the bold
+lines, for the menu button. `extras/icon/glyph.py` traces both from the bold
+drawing as smooth curves; paste what it prints into those entries:
+
+```sh
+python3 extras/icon/glyph.py small-1024.png tol=0.5 min_area=60              # "logo"
+python3 extras/icon/glyph.py small-1024.png soften=4 tol=0.5 min_area=150    # "logo-small"
+```
 
 The SVG files hold a picture, not paths. The Windows and macOS files have
 not been tried in a build.

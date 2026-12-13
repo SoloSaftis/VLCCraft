@@ -15,7 +15,7 @@ T.Slider {
     enabled: volumeAvailable
     signal wheelRequested(var event)
     readonly property RedesignTheme theme: RedesignTheme { scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor }
-    implicitWidth: theme.dp(90)
+    implicitWidth: theme.dp(130)
     implicitHeight: theme.dp(28)
     from: 0
     to: 1.25
@@ -35,42 +35,54 @@ T.Slider {
             event.accepted = true
         }
     }
+    // A thin line filled with the accent colour up to the level, and the level
+    // in percent next to it.
+    readonly property real shownVolume: volumeAvailable ? (pressed ? value : currentVolume) : 0
+    rightPadding: theme.dp(40)
     background: Item {
-        id: coneBackground
-        // These sources depend only on geometry. Volume updates change the
-        // clip, so neither SVG needs to be decoded or uploaded again.
-        readonly property string artwork: {
-            if (width <= 0 || height <= 0) return ""
-            const path = "M2 " + (height * 0.35) + " L" + (width - 2) + " 1 Q" + width + " 1 " + width + " 4"
-                + " L" + width + " " + (height - 4) + " Q" + width + " " + (height - 1) + " " + (width - 2) + " " + (height - 1)
-                + " L2 " + (height * 0.65) + " Q0 " + (height * 0.65) + " 0 " + (height * 0.5) + " Z"
-            return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">'
-                + '<defs><linearGradient id="volume" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + width + '" y2="0">'
-                + '<stop offset="0" stop-color="#6d9c00"/><stop offset="0.7" stop-color="#d4b400"/><stop offset="1" stop-color="#d37918"/>'
-                + '</linearGradient></defs><path d="' + path + '" fill="%FILL%"/></svg>'
-        }
+        id: line
+        readonly property real trackWidth: Math.max(0, root.width - root.leftPadding - root.rightPadding)
         Item {
-            anchors.fill: parent
-            opacity: !root.enabled ? 0.35 : root.muted ? 0.3 : 1
-            RedesignSvg {
-                objectName: "volumeConeBackground"
-                anchors.fill: parent
-                svg: coneBackground.artwork.replace("%FILL%", "#090909")
+            x: root.leftPadding; width: line.trackWidth; height: parent.height
+            opacity: !root.enabled ? 0.35 : root.muted ? 0.4 : 1
+            Rectangle {
+                objectName: "volumeLineBackground"
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width; height: theme.dp(4); radius: height / 2
+                color: theme.hover
             }
-            Item {
-                objectName: "volumeConeClip"
-                x: 2
-                width: root.position * Math.max(0, coneBackground.width - 4)
-                height: parent.height
-                clip: true
-                RedesignSvg {
-                    objectName: "volumeConeFill"
-                    x: -2
-                    width: coneBackground.width
-                    height: coneBackground.height
-                    svg: coneBackground.artwork.replace("%FILL%", "url(#volume)")
-                }
+            Rectangle {
+                objectName: "volumeLineFill"
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.visualPosition * parent.width; height: theme.dp(4); radius: height / 2
+                color: theme.accent
             }
+            // 100 %: the range of the line goes above it.
+            Rectangle {
+                visible: root.to > 1
+                x: parent.width / root.to - width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: theme.dp(1); height: theme.dp(10)
+                color: theme.foreground; opacity: 0.6
+            }
+            Rectangle {
+                objectName: "volumeLineHandle"
+                x: root.visualPosition * parent.width - width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: theme.dp(root.hovered || root.pressed ? 12 : 8); height: width; radius: width / 2
+                color: theme.accent
+            }
+        }
+        Text {
+            objectName: "volumePercent"
+            x: root.leftPadding + line.trackWidth + theme.dp(8)
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.rightPadding - theme.dp(8)
+            text: root.volumeAvailable ? qsTr("%1%").arg(Math.round(root.shownVolume * 100)) : ""
+            color: root.lightTheme ? theme.bright : "#ffffff"
+            opacity: root.muted ? 0.5 : 1
+            font.pixelSize: theme.dp(12)
+            horizontalAlignment: Text.AlignLeft
         }
         Rectangle {
             anchors.fill: parent

@@ -656,8 +656,8 @@ FocusScope {
                 id: mainMenuButton
                 objectName: "mainMenuButton"
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                implicitWidth: theme.dp(58)
-                iconName: "logo"; iconSize: theme.dp(46); text: qsTr("Menu"); foreground: theme.accent
+                implicitWidth: theme.dp(46)
+                iconName: "logo-small"; iconSize: theme.dp(36); text: qsTr("Menu"); foreground: theme.accent
                 onClicked: root.menuRequested(this)
             }
             ChromeButton {
@@ -689,12 +689,14 @@ FocusScope {
             ChromeButton {
                 id: mediaFolderButton
                 objectName: "mediaFolderButton"
-                implicitWidth: theme.dp(40)
+                implicitWidth: theme.dp(32)
+                iconSize: theme.dp(20)
+                iconForeground: lightTheme ? theme.bright : "#ffffff"
                 property bool hasMediaFolder: root.started && root.canBrowseMedia && root.mediaFolderTitle.length > 0
                 visible: !root.presentationOnly && !root.libraryExpanded && root.width > theme.dp(700)
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 // A house, without a caption: it opens and closes the side panel.
-                iconName: root.libraryOpen ? "home-active" : "home"
+                iconName: "house"
                 Accessible.checkable: true; Accessible.checked: root.libraryOpen
                 text: root.libraryOpen ? qsTr("Hide library") : hasMediaFolder ? qsTr("Open media folder") : qsTr("Browse library")
                 onClicked: {
