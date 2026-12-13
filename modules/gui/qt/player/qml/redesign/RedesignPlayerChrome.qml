@@ -17,6 +17,9 @@ Item {
     property bool reserveEditingRow: true
     readonly property real controlsHeight: theme.dp((model.editing && reserveEditingRow) || (custom && renderedLayout.zones.above.length) ? 108 : 54)
     property var originalParents: ({})
+    // The controls in the order their bars declare them. The keys of
+    // `controls` cannot give it: Qt 6.12 hands them over sorted by name.
+    property var originalOrder: []
     property bool ready: false
     property bool applying: false
     readonly property string controlIds: JSON.stringify(Object.keys(allControls))
@@ -95,7 +98,7 @@ Item {
         // must keep their state when a layout moves a control to another bar.
         for (const id of Object.keys(allControls)) allControls[id].parent = root
         if (!isCustom) {
-            for (const id of Object.keys(controls)) controls[id].parent = originalParents[id]
+            for (const id of originalOrder) controls[id].parent = originalParents[id]
         } else {
             for (const zone of model.zones)
                 for (const id of next.zones[zone])
@@ -109,6 +112,14 @@ Item {
         const parents = {}
         for (const id of Object.keys(controls)) parents[id] = controls[id].parent
         originalParents = parents
+        const position = id => {
+            const siblings = parents[id] ? parents[id].children : []
+            for (let index = 0; index < siblings.length; ++index) if (siblings[index] === controls[id]) return index
+            return -1
+        }
+        const placed = {}
+        for (const id of Object.keys(controls)) placed[id] = position(id)
+        originalOrder = Object.keys(controls).sort((first, second) => placed[first] - placed[second])
         ready = true
         schedule()
     }
