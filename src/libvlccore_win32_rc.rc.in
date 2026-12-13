@@ -14,7 +14,7 @@ BEGIN
     BLOCK "040904E4"
     BEGIN
       VALUE "CompanyName", "VideoLAN"
-      VALUE "ProductName", "Hakone Media Player"
+      VALUE "ProductName", "vlccraft Media Player"
       VALUE "ProductVersion", VERSION_NUMBER_STR
       VALUE "FileVersion", "@VERSION@"
       VALUE "FileDescription", "LibVLC core library"

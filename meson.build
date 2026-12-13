@@ -6,9 +6,9 @@ project('VLC', ['c', 'cpp'],
 vlc_copyright_years = '1996-2026'
 vlc_version_codename = 'Otto Chriek'
 # The project version above is the LibVLC and core version, kept in step with
-# upstream VLC. Hakone's own version, codename and update generation follow.
-hakone_version = '1.0.0-beta.1'
-hakone_version_codename = 'Jiji'
+# upstream VLC. vlccraft's own version, codename and update generation follow.
+vlccraft_version = '1.0.0-beta.1'
+vlccraft_version_codename = 'Jiji'
 vlc_update_generation = 1
 
 # LibVLC library (ABI) version
@@ -43,14 +43,14 @@ vlc_version = vlc_version_short + ((vlc_version_type != '') ? f'-@vlc_version_ty
 
 vlc_package_name = meson.project_name().to_lower()
 
-hakone_version_parts = hakone_version.split('-')[0].split('.')
-if hakone_version_parts.length() != 3
-    error(f'Unexpected Hakone version "@hakone_version@".',
+vlccraft_version_parts = vlccraft_version.split('-')[0].split('.')
+if vlccraft_version_parts.length() != 3
+    error(f'Unexpected vlccraft version "@vlccraft_version@".',
           'Expected a format of major.minor.patch[-prerelease]')
 endif
-hakone_version_major    = hakone_version_parts[0].to_int()
-hakone_version_minor    = hakone_version_parts[1].to_int()
-hakone_version_revision = hakone_version_parts[2].to_int()
+vlccraft_version_major    = vlccraft_version_parts[0].to_int()
+vlccraft_version_minor    = vlccraft_version_parts[1].to_int()
+vlccraft_version_revision = vlccraft_version_parts[2].to_int()
 
 vlc_src_root = meson.current_source_dir()
 vlc_build_root = meson.current_build_dir()
@@ -1044,11 +1044,11 @@ cdata.set_quoted('PACKAGE_VERSION', vlc_version)
 cdata.set('PACKAGE_UPDATE_GENERATION', vlc_update_generation)
 cdata.set_quoted('VERSION_MESSAGE', f'@vlc_version@ @vlc_version_codename@')
 
-cdata.set_quoted('HAKONE_VERSION', hakone_version)
-cdata.set_quoted('HAKONE_VERSION_MESSAGE', f'@hakone_version@ @hakone_version_codename@')
-cdata.set('HAKONE_VERSION_MAJOR',    hakone_version_major)
-cdata.set('HAKONE_VERSION_MINOR',    hakone_version_minor)
-cdata.set('HAKONE_VERSION_REVISION', hakone_version_revision)
+cdata.set_quoted('HAKONE_VERSION', vlccraft_version)
+cdata.set_quoted('HAKONE_VERSION_MESSAGE', f'@vlccraft_version@ @vlccraft_version_codename@')
+cdata.set('HAKONE_VERSION_MAJOR',    vlccraft_version_major)
+cdata.set('HAKONE_VERSION_MINOR',    vlccraft_version_minor)
+cdata.set('HAKONE_VERSION_REVISION', vlccraft_version_revision)
 
 cdata.set('VERSION_MAJOR',      vlc_version_major)
 cdata.set('VERSION_MINOR',      vlc_version_minor)
@@ -1261,7 +1261,7 @@ if host_system == 'windows'
     rc_conf = configuration_data()
     rc_conf.merge_from(cdata)
     rc_conf.set('VERSION', vlc_version)
-    rc_conf.set('HAKONE_VERSION', hakone_version)
+    rc_conf.set('HAKONE_VERSION', vlccraft_version)
     rc_conf.set('COPYRIGHT_YEARS', vlc_copyright_years)
 endif
 

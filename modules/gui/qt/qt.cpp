@@ -161,11 +161,11 @@ static void ShowDialog   ( intf_thread_t *, int, int, intf_dialog_args_t * );
 
 #define SYSTRAY_TEXT N_( "Systray icon" )
 #define SYSTRAY_LONGTEXT N_( "Show an icon in the systray " \
-                             "allowing you to control Hakone Media Player " \
+                             "allowing you to control vlccraft Media Player " \
                              "for basic actions." )
 
-#define MINIMIZED_TEXT N_( "Start Hakone with only a systray icon" )
-#define MINIMIZED_LONGTEXT N_( "Hakone will start with just an icon in " \
+#define MINIMIZED_TEXT N_( "Start vlccraft with only a systray icon" )
+#define MINIMIZED_LONGTEXT N_( "vlccraft will start with just an icon in " \
                                "your taskbar." )
 
 #define KEEPSIZE_TEXT N_( "Resize interface to the native video size" )
@@ -179,7 +179,7 @@ static void ShowDialog   ( intf_thread_t *, int, int, intf_dialog_args_t * );
 #define NOTIFICATION_TEXT N_( "Show notification popup on track change" )
 #define NOTIFICATION_LONGTEXT N_( \
     "Show a notification popup with the artist and track name when " \
-    "the current play queue item changes, when Hakone is minimized or hidden." )
+    "the current play queue item changes, when vlccraft is minimized or hidden." )
 
 #define OPACITY_TEXT N_( "Windows opacity between 0.1 and 1" )
 #define OPACITY_LONGTEXT N_( "Sets the windows opacity between 0.1 and 1 " \
@@ -216,7 +216,7 @@ static void ShowDialog   ( intf_thread_t *, int, int, intf_dialog_args_t * );
         "the recent items played in the player." )
 
 #define QT_MODE_TEXT N_( "Selection of the starting mode and look" )
-#define QT_MODE_LONGTEXT N_( "Start Hakone with:\n" \
+#define QT_MODE_LONGTEXT N_( "Start vlccraft with:\n" \
                              " - normal mode\n"  \
                              " - a zone always present to show information " \
                                   "as lyrics, album arts...\n" \
@@ -246,8 +246,8 @@ static void ShowDialog   ( intf_thread_t *, int, int, intf_dialog_args_t * );
 #define QT_DISABLE_VOLUME_KEYS_LONGTEXT N_(                                             \
     "With this option checked, the volume up, volume down and mute buttons on your "    \
     "keyboard will always change your system volume. With this option unchecked, the "  \
-    "volume buttons will change Hakone's volume when Hakone is selected and change the "      \
-    "system volume when Hakone is not selected." )
+    "volume buttons will change vlccraft's volume when vlccraft is selected and change the "      \
+    "system volume when vlccraft is not selected." )
 
 #define QT_PAUSE_MINIMIZED_TEXT N_( "Pause the video playback when minimized" )
 #define QT_PAUSE_MINIMIZED_LONGTEXT N_( \
@@ -465,7 +465,7 @@ vlc_module_begin ()
     add_bool( "qt-error-dialogs", true, ERROR_TEXT,
               nullptr )
     add_bool( "qt-minor-warnings", false, N_("Show minor warnings"),
-              N_("Show short notices for warnings in Hakone's log. Warnings that arrive together share a notice.") )
+              N_("Show short notices for warnings in vlccraft's log. Warnings that arrive together share a notice.") )
 
     add_obsolete_string( "qt-slider-colours")
 
@@ -478,8 +478,8 @@ vlc_module_begin ()
     add_bool( "qt-autoload-extensions", true,
               QT_AUTOLOAD_EXTENSIONS_TEXT, QT_AUTOLOAD_EXTENSIONS_LONGTEXT )
 
-    add_bool( "qt-addon-registry", true, N_("Use the Hakone add-on registry"),
-              N_("Browse and update add-ons from the Hakone add-on registry. Turn this off to stop all requests to the registry. "
+    add_bool( "qt-addon-registry", true, N_("Use the vlccraft add-on registry"),
+              N_("Browse and update add-ons from the vlccraft add-on registry. Turn this off to stop all requests to the registry. "
                  "Add-ons are still installed and updated from their Git repositories.") )
     add_string( "qt-addon-registry-url", "https://api.hakone.org/v1", N_("Add-on registry address"),
                 N_("The address of the add-on registry API. It must use HTTPS; a registry on this computer, such as "
@@ -906,7 +906,7 @@ static void *Thread( void *obj )
 
     auto vlcQtMessageHandler = VlcQtMessageHandlerRegisterer{VLC_OBJECT(p_intf)};
 
-    char vlc_name[] = "hakone"; /* for WM_CLASS */
+    char vlc_name[] = "vlccraft"; /* for WM_CLASS */
     char *argv[5] = { nullptr };
     int argc = 0;
 
@@ -1206,7 +1206,7 @@ static void *Thread( void *obj )
     msg_Dbg(p_intf, "Qt settings file: %s", qtu(p_intf->mainSettings->fileName()));
 #ifdef __APPLE__
     /* Elsewhere the settings file sits in the configuration folder, which
-     * the core copies from the pre-Hakone one. On macOS it is a separate
+     * the core copies from the pre-vlccraft one. On macOS it is a separate
      * preferences domain, so copy it on the first start. Without fallbacks,
      * only the domain's own keys are listed, not the system-wide ones. */
     QSettings current( QSettings::NativeFormat, QSettings::UserScope,
@@ -1227,9 +1227,9 @@ static void *Thread( void *obj )
 #endif
 #ifdef _WIN32
     /* A portable folder keeps the settings file in a subfolder named after
-     * the settings organization, which was "vlc" before Hakone. The core only
+     * the settings organization, which was "vlc" before vlccraft. The core only
      * copies the %APPDATA% folders, so copy a portable folder's file here,
-     * when Hakone has none yet. */
+     * when vlccraft has none yet. */
     if( portableConfig && !QFileInfo::exists( p_intf->mainSettings->fileName() ) )
     {
         QSettings legacy( QSettings::IniFormat, QSettings::UserScope,
@@ -1550,12 +1550,12 @@ static void *Thread( void *obj )
     }
 #endif
 
-    app.setApplicationDisplayName( qtr("Hakone Media Player") );
+    app.setApplicationDisplayName( qtr("vlccraft Media Player") );
     app.setApplicationVersion( QString::fromUtf8(HAKONE_VERSION_MESSAGE) );
 
     app.setWindowIcon( QVLCAppIcon() );
 
-    app.setDesktopFileName( QStringLiteral( "hakone" ) );
+    app.setDesktopFileName( QStringLiteral( "vlccraft" ) );
 
     DialogErrorModel::getInstance( p_intf );
     VLCDialogModel::getInstance( p_intf );

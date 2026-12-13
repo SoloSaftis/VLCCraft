@@ -113,9 +113,9 @@ vlc_module_begin ()
     set_capability( "sout access", 0 )
     set_subcategory( SUBCAT_SOUT_ACO )
     add_shortcut( "shout" )
-    add_string( SOUT_CFG_PREFIX "name", "Hakone Media Player - Live stream",
+    add_string( SOUT_CFG_PREFIX "name", "vlccraft Media Player - Live stream",
                 NAME_TEXT, NAME_LONGTEXT )
-    add_string( SOUT_CFG_PREFIX "description", "Live stream from Hakone Media Player",
+    add_string( SOUT_CFG_PREFIX "description", "Live stream from vlccraft Media Player",
                 DESCRIPTION_TEXT, DESCRIPTION_LONGTEXT )
     add_bool(   SOUT_CFG_PREFIX "mp3", false,
                 MP3_TEXT, MP3_LONGTEXT )

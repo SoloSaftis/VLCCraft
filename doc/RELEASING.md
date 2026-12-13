@@ -4,10 +4,10 @@ The release pipeline builds four native targets:
 
 | Target | Download |
 | --- | --- |
-| Windows 10 (1809+) / 11, x86_64 | `hakone-<tag>-win64.zip` (portable `hakone-win64` folder with `hakone.exe`), `hakone-<tag>-win64.exe` (NSIS installer) or `hakone-<tag>-win64.msi` (MSI installer) |
-| macOS Apple Silicon | `hakone-<tag>-macos-arm64.dmg` (drag-to-install) or `hakone-<tag>-macos-arm64.zip` (`Hakone.app`) |
-| macOS Intel | `hakone-<tag>-macos-x86_64.dmg` (drag-to-install) or `hakone-<tag>-macos-x86_64.zip` (`Hakone.app`) |
-| Linux x86_64, glibc >= 2.35, GLIBCXX >= 3.4.30 | `hakone-<tag>-linux-x86_64.tar.gz` portable directory bundle |
+| Windows 10 (1809+) / 11, x86_64 | `vlccraft-<tag>-win64.zip` (portable `vlccraft-win64` folder with `vlccraft.exe`), `vlccraft-<tag>-win64.exe` (NSIS installer) or `vlccraft-<tag>-win64.msi` (MSI installer) |
+| macOS Apple Silicon | `vlccraft-<tag>-macos-arm64.dmg` (drag-to-install) or `vlccraft-<tag>-macos-arm64.zip` (`vlccraft.app`) |
+| macOS Intel | `vlccraft-<tag>-macos-x86_64.dmg` (drag-to-install) or `vlccraft-<tag>-macos-x86_64.zip` (`vlccraft.app`) |
+| Linux x86_64, glibc >= 2.35, GLIBCXX >= 3.4.30 | `vlccraft-<tag>-linux-x86_64.tar.gz` portable directory bundle |
 
 Releases up to `4.0.0-beta.5` used the `vlc-juxtopposed-<tag>-...` names and a
 `VLC Juxtopposed.app` bundle.
@@ -26,10 +26,10 @@ Silicon. Downloaded Mac apps remain subject to Gatekeeper's checks for unverifie
 publishers.
 
 Each Mac target also produces a drag-to-install disk image,
-`hakone-<tag>-macos-<arch>.dmg`, containing the same signed `Hakone.app` as the
+`vlccraft-<tag>-macos-<arch>.dmg`, containing the same signed `vlccraft.app` as the
 ZIP and an `Applications` link. Opening it shows a fixed-size Finder window
-("Install Hakone", "Drag to Applications") without toolbar, sidebar or status
-bar; the volume is named `Hakone` and uses `share/icons/vlccraft.icns`. The image
+("Install vlccraft", "Drag to Applications") without toolbar, sidebar or status
+bar; the volume is named `vlccraft` and uses `share/icons/vlccraft.icns`. The image
 itself is neither signed nor notarized, like the ZIP, so the same Gatekeeper
 steps apply after copying the app. It is built by `extras/package/release/dmg.py`
 with [dmgbuild](https://pypi.org/project/dmgbuild/) at the exact versions in
@@ -97,9 +97,9 @@ with their license notices. Windows build metadata lists the external imports.
 
 Windows also publishes two installers of the same files, without the
 `portable` folder, which would put an installed copy in portable mode, or the
-SDK. Both install to `Program Files\Hakone`. The Docker build makes the NSIS
-installer, `hakone-<tag>-win64.exe`, from the portable folder after packaging it.
-The `windows-smoke` job then builds the MSI, `hakone-<tag>-win64.msi`, natively
+SDK. Both install to `Program Files\vlccraft`. The Docker build makes the NSIS
+installer, `vlccraft-<tag>-win64.exe`, from the portable folder after packaging it.
+The `windows-smoke` job then builds the MSI, `vlccraft-<tag>-win64.msi`, natively
 with WiX 3.14 using `extras/package/release/build-msi.py`. It uses the runner's
 WiX when present and otherwise installs version 3.14.1 with Chocolatey.
 `extras/package/release/test-windows-installers.ps1` then installs each
@@ -174,24 +174,24 @@ There is no automatic image switch or guarantee that another pool has capacity.
 ## Dependency caches
 
 Release builds cache dependencies by default. Every run still compiles, packages
-and verifies Hakone. On **Run workflow**, check **bypass_cache** to skip cache restore
+and verifies vlccraft. On **Run workflow**, check **bypass_cache** to skip cache restore
 and save operations and build the Linux environment without cached layers. The
 first build for a new cache key remains a cold build; already-running jobs use
 their original workflow and cannot populate these caches retrospectively.
 
 Windows saves this fork's installed contrib libraries, installed native build
-tools (including Qt's QML tools), and Vulkan license files. It does not save Hakone's
+tools (including Qt's QML tools), and Vulkan license files. It does not save vlccraft's
 build tree, staged app, generated API-key header or dependency source/build trees.
 The cache key includes the digest-pinned container image, target, fixed container
 path, tracked contrib recipes/checksums/patches, build-tool sources and Windows
-release configuration. Changing only Hakone's version or application code keeps the
+release configuration. Changing only vlccraft's version or application code keeps the
 dependency key. Compiled SDK caches require an exact key and a matching inventory
 of file contents, permissions and symbolic links. An incomplete or modified SDK
 is discarded and its dependencies rebuilt normally. Source archive downloads use
 a separate cache; normal contrib checksum verification still applies.
 
 The Windows dependency phase runs without the OpenSubtitles secret and saves its
-cache before Hakone compilation. This preserves successfully built dependencies even
+cache before vlccraft compilation. This preserves successfully built dependencies even
 if later application packaging fails. The normal build then uses that validated
 installed SDK; local builds without a cache key retain the original build path.
 
@@ -319,14 +319,14 @@ An optional `doc/releases/<version>.json` file supplies release display fields:
 
 ```json
 {
-  "product_name": "Hakone",
-  "package_prefix": "hakone",
+  "product_name": "vlccraft",
+  "package_prefix": "vlccraft",
   "subtitle": "A short announcement for this release"
 }
 ```
 
-All three fields are optional. Without the file, the product name is `Hakone`, the
-package prefix is `hakone`, and no subtitle is shown. Product names and
+All three fields are optional. Without the file, the product name is `vlccraft`, the
+package prefix is `vlccraft`, and no subtitle is shown. Product names and
 subtitles are plain single-line text, with limits of 128 and 512 UTF-16 code
 units respectively. The prefix contains lowercase letters/numbers separated by
 hyphens, up to 64 characters. It must agree with the packages actually built;
@@ -337,7 +337,7 @@ Assembly adds `schema: 1`, the exact version tag, and the compiled update
 generation automatically. These fields cannot be overridden by the JSON file.
 `vlc_update_generation` in `meson.build` and `UPDATE_GENERATION` in `configure.ac`
 must agree. Generation one is the current value: it started with `1.0.0-beta.1`,
-when Hakone's own version sequence replaced the `4.0.0-beta.N` releases. Keep it
+when vlccraft's own version sequence replaced the `4.0.0-beta.N` releases. Keep it
 unchanged for ordinary releases. If a later release starts a new version
 sequence, increase both values in its source before building. The updater compares generation first, then
 normal semantic versions; never decrease or reuse a generation for an older
@@ -346,7 +346,7 @@ sequence. Stable builds continue to exclude prereleases across generations.
 Releases with no metadata block are treated as generation zero with the
 pre-rebrand `vlc-juxtopposed` package names, which is what releases published
 before the metadata block used. Clients from `4.0.0-beta.5` on read the prefix
-from the block, so they find the renamed `hakone-` packages. Invalid, duplicate, unsupported-schema or mismatched metadata
+from the block, so they find the renamed `vlccraft-` packages. Invalid, duplicate, unsupported-schema or mismatched metadata
 blocks make that release ineligible. Release-page and asset URLs must still
 belong to this repository, and an uploaded package for the current platform and
 architecture must exist. Metadata does not enable automatic installation.
@@ -357,14 +357,14 @@ stable so existing clients can continue checking it.
 
 ### Tagging
 
-Hakone's version is separate from the LibVLC version. The `meson.build` project
+vlccraft's version is separate from the LibVLC version. The `meson.build` project
 version and `configure.ac`'s `AC_INIT` / `VERSION_*` fields are the LibVLC and
 core version, kept in step with upstream VLC; LibVLC, its plugins, Lua's
 `vlc.misc.version()` and the engine's network user agents report it. Release
-tags, packages, the updater and the app's own version displays use Hakone's
+tags, packages, the updater and the app's own version displays use vlccraft's
 version, and its codename is Jiji.
 
-Before tagging, update `hakone_version` in `meson.build` and `configure.ac`'s
+Before tagging, update `vlccraft_version` in `meson.build` and `configure.ac`'s
 `HAKONE_VERSION` / `HAKONE_VERSION_*` fields together. Add
 `doc/releases/<version>.md`, then run:
 
@@ -379,7 +379,7 @@ version. Use `1.0.0-beta.N`, `1.0.0-rc.N`, or `1.0.0` (stable). Published histor
 committing the reviewed release source:
 
 ```sh
-git tag -a 1.0.0-beta.1 -m 'Hakone 1.0.0-beta.1'
+git tag -a 1.0.0-beta.1 -m 'vlccraft 1.0.0-beta.1'
 git show 1.0.0-beta.1 --stat
 ```
 
@@ -391,7 +391,7 @@ git push origin refs/tags/1.0.0-beta.1
 ```
 
 A pushed `1.0.0-beta.1` tag runs the same builds and creates a **draft prerelease** named
-`Hakone 1.0.0-beta.1`. It attaches only the four application
+`vlccraft 1.0.0-beta.1`. It attaches only the four application
 archives, the two Mac disk images, the two Windows installers, their `.sha256`
 files and `SHA256SUMS.txt`. Build metadata stays in the
 workflow artifacts; source downloads are provided automatically by GitHub.
@@ -413,7 +413,7 @@ Stable tags create draft stable releases; prerelease tags create draft prereleas
 
 ## Isolated add-on worker in release builds
 
-Release builds include `hakone-addon-worker` next to Hakone. The release also
+Release builds include `hakone-addon-worker` next to vlccraft. The release also
 contains the TheSubtitleDB reference package. The release setup script uses
 `addon-rust-version.txt`. This file selects
 [Rust 1.99.1](https://blog.rust-lang.org/releases/). Use Rust 1.97
@@ -501,19 +501,19 @@ modules are detected from the installed libraries; inspect Meson's summary.
 ```sh
 RELEASE_TAG=1.0.0-beta.1 JOBS=4 bash extras/package/release/build-native.sh
 python3 extras/package/release/verify.py \
-    'build-release-output/macos-arm64/Hakone.app/Contents/MacOS/hakone'
+    'build-release-output/macos-arm64/vlccraft.app/Contents/MacOS/vlccraft'
 ```
 
 To check the disk image as CI does, mount it read-only and compare its app with
 a fresh extraction of the ZIP (`hdiutil attach -nobrowse -readonly -mountpoint
 <dir> <image>`, then `python3 extras/package/release/dmg.py check <dir>
---reference <extracted>/Hakone.app`, then `hdiutil detach <dir>`). Opening the
+--reference <extracted>/vlccraft.app`, then `hdiutil detach <dir>`). Opening the
 image normally shows the Finder layout.
 
 For an Intel build, replace `macos-arm64` with `macos-x86_64`. `QT_ROOT_DIR` can
 select a Qt installation other than Homebrew. The script builds a private patched
 media library and stages the installation before bundling; it does not install
-Hakone into `/usr` or Homebrew. Remove the specific output app directory before
+vlccraft into `/usr` or Homebrew. Remove the specific output app directory before
 repackaging an existing build. To rebuild from clean dependency state, remove
 the corresponding `build-release-macos-deps` directory too.
 
@@ -579,7 +579,7 @@ twice using the same cache, to cover first launch and cached graphics startup.
 The saved graphics backend must be applied before constructing any Qt Quick
 windows. In particular, an Intel Mac runner can lack OpenGL 3.0 and use software
 rendering on its first launch; its second launch must retain that fallback.
-An aborted or timed-out verification prints the captured Hakone output before the
+An aborted or timed-out verification prints the captured vlccraft output before the
 failure reason, including the GUI attempt number and signal. For a local check,
 `--diagnostics-dir <directory>` also keeps each process's output in a separate
 file. CI uses its normal build log and does not upload crash-report files.
@@ -587,7 +587,7 @@ Linux requires a working Qt Quick OpenGL context on both X11 and native Wayland,
 using Mesa's software GPU driver in CI. This exercises EGL and the normal RHI
 rendering path; `QT_QUICK_BACKEND=software` is a separate fallback check. The
 verifier rejects graphics-context and missing-buffer-integration errors even
-when Hakone exits with status zero. The runtime audit also runs after extraction
+when vlccraft exits with status zero. The runtime audit also runs after extraction
 and relocation, without the build SDK's library paths. A required disposable
 Ubuntu 24.04 runtime test repeats Wayland/OpenGL, X11/OpenGL and software playback
 without system Qt or a build SDK. It uses the identical read-only package and
@@ -636,7 +636,7 @@ An asset must be uploaded, nonempty, and named exactly:
 - `<prefix>-<tag>-macos-universal.zip` (either supported macOS architecture)
 - `<prefix>-<tag>-linux-<x86_64|arm64>.tar.gz` (Linux portable directory)
 
-`<prefix>` is the release's metadata `package_prefix` (`hakone` by default), or
+`<prefix>` is the release's metadata `package_prefix` (`vlccraft` by default), or
 `vlc-juxtopposed` for a release without a metadata block.
 
 The current workflow produces Windows x86_64, both native macOS packages, and

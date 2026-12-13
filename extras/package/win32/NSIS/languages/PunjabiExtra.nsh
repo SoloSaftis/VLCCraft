@@ -19,29 +19,29 @@ ${LangFileString} Desc_Section02a \
 ${LangFileString} Desc_Section02b \
     "ਸੌਖੀ ਵਰਤੋਂ ਲਈ ਤੁਹਾਡੇ ਡੈਸਕਟਾਪ ਵਿੱਚ ਆਈਕਾਨ ਸ਼ਾਮਲ ਕਰੋ"
 ${LangFileString} Desc_Section04 \
-    "Hakone ActiveX ਪਲੱਗਇਨ"
+    "vlccraft ActiveX ਪਲੱਗਇਨ"
 ${LangFileString} Desc_Section05 \
     "DVD ਅਤੇ CD ਪਲੇਅਬੈਕ ਰਜਿਸਟਰੇਸ਼ਨ"
 ${LangFileString} Desc_Section06 \
-    "Hakone ਮੀਡਿਆ ਪਲੇਅਰ ਨੂੰ ਦਿੱਤੀ ਫਾਇਲ ਟਾਈਪ ਲਈ ਡਿਫਾਲਟ ਐਪਲੀਕੇਸ਼ਨ ਸੈੱਟ ਕਰੋ"
+    "vlccraft ਮੀਡਿਆ ਪਲੇਅਰ ਨੂੰ ਦਿੱਤੀ ਫਾਇਲ ਟਾਈਪ ਲਈ ਡਿਫਾਲਟ ਐਪਲੀਕੇਸ਼ਨ ਸੈੱਟ ਕਰੋ"
 ${LangFileString} Desc_Section07 \
-    "ਪਰਸੰਗ ਮੇਨੂ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ ('Hakone ਨਾਲ ਚਲਾਓ' ਅਤੇ 'Hakone ਦੀ ਪਲੇਅ-ਲਿਸਟ ਵਿੱਚ ਸ਼ਾਮਲ')"
+    "ਪਰਸੰਗ ਮੇਨੂ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ ('vlccraft ਨਾਲ ਚਲਾਓ' ਅਤੇ 'vlccraft ਦੀ ਪਲੇਅ-ਲਿਸਟ ਵਿੱਚ ਸ਼ਾਮਲ')"
 ${LangFileString} Desc_Section08 \
-    "Hakone ਮੀਡਿਆ ਪਲੇਅਰ ਪਸੰਦ ਅਤੇ ਕੈਸ਼ ਨੂੰ ਹਟਾਓ, ਜੋ ਕਿ ਪਿਛਲੀ ਇੰਸਟਾਲੇਸ਼ਨ ਤੋਂ ਬਚੀ ਹੈ"
+    "vlccraft ਮੀਡਿਆ ਪਲੇਅਰ ਪਸੰਦ ਅਤੇ ਕੈਸ਼ ਨੂੰ ਹਟਾਓ, ਜੋ ਕਿ ਪਿਛਲੀ ਇੰਸਟਾਲੇਸ਼ਨ ਤੋਂ ਬਚੀ ਹੈ"
 
 ${LangFileString} Name_Section91 "ਅਣ-ਇੰਸਟਾਲ ਕਰੋ"
 ${LangFileString} Name_Section92 "ਪਸੰਦ ਅਤੇ ਕੈਸ਼ ਹਟਾਓ"
 
 ${LangFileString} Desc_Section91 \
-"Hakone ਮੀਡਿਆ ਪਲੇਅਰ ਅਤੇ ਇਸ ਦੇ ਸਭ ਭਾਗ ਅਣ-ਇੰਸਟਾਲ ਕਰੋ"
+"vlccraft ਮੀਡਿਆ ਪਲੇਅਰ ਅਤੇ ਇਸ ਦੇ ਸਭ ਭਾਗ ਅਣ-ਇੰਸਟਾਲ ਕਰੋ"
 ${LangFileString} Desc_Section92 \
-"Deletes Hakone ਮੀਡਿਆ ਪਲੇਅਰ ਪਸੰਦ ਅਤੇ ਕੈਸ਼ ਫਾਇਲਾਂ ਹਟਾਓ"
+"Deletes vlccraft ਮੀਡਿਆ ਪਲੇਅਰ ਪਸੰਦ ਅਤੇ ਕੈਸ਼ ਫਾਇਲਾਂ ਹਟਾਓ"
 
 ${LangFileString} ShellAssociation_Play "ਚਲਾਓ"
-${LangFileString} ContextMenuEntry_PlayWith "Hakone ਮੀਡਿਆ ਪਲੇਅਰ ਨਾਲ ਚਲਾਓ"
-${LangFileString} ContextMenuEntry_AddToPlaylist "Hakone ਮੀਡਿਆ ਪਲੇਅਰ ਦੀ ਪਲੇਅ-ਲਿਸਟ ਵਿੱਚ ਸ਼ਾਮਲ"
+${LangFileString} ContextMenuEntry_PlayWith "vlccraft ਮੀਡਿਆ ਪਲੇਅਰ ਨਾਲ ਚਲਾਓ"
+${LangFileString} ContextMenuEntry_AddToPlaylist "vlccraft ਮੀਡਿਆ ਪਲੇਅਰ ਦੀ ਪਲੇਅ-ਲਿਸਟ ਵਿੱਚ ਸ਼ਾਮਲ"
 
-${LangFileString} Link_VisitWebsite "Hakone ਮੀਡਿਆ ਪਲੇਅਰ ਵੈੱਬਸਾਈਟ ਵੇਖੋ"
+${LangFileString} Link_VisitWebsite "vlccraft ਮੀਡਿਆ ਪਲੇਅਰ ਵੈੱਬਸਾਈਟ ਵੇਖੋ"
 
 ${LangFileString} Name_InstTypeRecommended "ਸਿਫਾਰਸ਼ੀ"
 ${LangFileString} Name_InstTypeMinimum "ਘੱਟੋ-ਘੱਟ"

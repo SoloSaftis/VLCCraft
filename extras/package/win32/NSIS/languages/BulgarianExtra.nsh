@@ -19,29 +19,29 @@ ${LangFileString} Desc_Section02a \
 ${LangFileString} Desc_Section02b \
     "Добавяне на икона на десктоп за бърз достъп"
 ${LangFileString} Desc_Section04 \
-    "Плъгин на Hakone за ActiveX"
+    "Плъгин на vlccraft за ActiveX"
 ${LangFileString} Desc_Section05 \
     "Възпроизвеждане на CD и DVD дискове"
 ${LangFileString} Desc_Section06 \
-    "Задаване на Hakone Media Player, като програма по подразбиране за определените типове файлове"
+    "Задаване на vlccraft Media Player, като програма по подразбиране за определените типове файлове"
 ${LangFileString} Desc_Section07 \
-    "Добавяне на елементи в контекстното меню ('Възпроизвеждане с Hakone' и 'Добавяне към плейлиста на Hakone')"
+    "Добавяне на елементи в контекстното меню ('Възпроизвеждане с vlccraft' и 'Добавяне към плейлиста на vlccraft')"
 ${LangFileString} Desc_Section08 \
-    "Изтриване на файловете с настройките и кеша на Hakone Media Player останали от предишните инсталации"
+    "Изтриване на файловете с настройките и кеша на vlccraft Media Player останали от предишните инсталации"
 
 ${LangFileString} Name_Section91 "Деинсталиране"
 ${LangFileString} Name_Section92 "Изтриване на настройките и кеша"
 
 ${LangFileString} Desc_Section91 \
-"Деинсталиране на Hakone Media Player и на всичките му компоненти"
+"Деинсталиране на vlccraft Media Player и на всичките му компоненти"
 ${LangFileString} Desc_Section92 \
-"Изтриване на файловете с настройките и кеша на Hakone Media Player"
+"Изтриване на файловете с настройките и кеша на vlccraft Media Player"
 
 ${LangFileString} ShellAssociation_Play "Възпроизвеждане"
-${LangFileString} ContextMenuEntry_PlayWith "Възпроизвеждане с Hakone Media Player"
-${LangFileString} ContextMenuEntry_AddToPlaylist "Добавяне към плейлиста на Hakone Media Player"
+${LangFileString} ContextMenuEntry_PlayWith "Възпроизвеждане с vlccraft Media Player"
+${LangFileString} ContextMenuEntry_AddToPlaylist "Добавяне към плейлиста на vlccraft Media Player"
 
-${LangFileString} Link_VisitWebsite "Посетете уебсайта на Hakone Media Player"
+${LangFileString} Link_VisitWebsite "Посетете уебсайта на vlccraft Media Player"
 
 ${LangFileString} Name_InstTypeRecommended "Препоръчителна"
 ${LangFileString} Name_InstTypeMinimum "Минимална"

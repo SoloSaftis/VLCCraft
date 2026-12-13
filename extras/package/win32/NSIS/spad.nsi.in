@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; "set program as default" script for hakone                                     ;
+; "set program as default" script for vlccraft                                     ;
 ; more infos at http://msdn.microsoft.com/en-us/library/bb776851%28VS.85%29.aspx ;
 ; and http://msdn.microsoft.com/en-us/library/bb776851%28VS.85%29.aspx           ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -119,29 +119,29 @@ FunctionEnd
 
 ; Remove shortcuts
 !macro HideIcons
-  WriteRegDWORD HKLM "Software\Clients\Media\Hakone\InstallInfo" "IconsVisible" 0
+  WriteRegDWORD HKLM "Software\Clients\Media\vlccraft\InstallInfo" "IconsVisible" 0
   SetShellVarContext all  ; Set $DESKTOP to All Users
-  ${Unless} ${FileExists} "$DESKTOP\Hakone Media Player.lnk"
+  ${Unless} ${FileExists} "$DESKTOP\vlccraft Media Player.lnk"
     SetShellVarContext current  ; Set $DESKTOP to the current user's desktop
   ${EndUnless}
-  ${If} ${FileExists} "$DESKTOP\Hakone Media Player.lnk"
-    Delete "$DESKTOP\Hakone Media Player.lnk"
+  ${If} ${FileExists} "$DESKTOP\vlccraft Media Player.lnk"
+    Delete "$DESKTOP\vlccraft Media Player.lnk"
   ${EndIf}
-  ${If} ${FileExists} "$QUICKLAUNCH\Hakone Media Player.lnk"
-    Delete "$QUICKLAUNCH\Hakone Media Player.lnk"
+  ${If} ${FileExists} "$QUICKLAUNCH\vlccraft Media Player.lnk"
+    Delete "$QUICKLAUNCH\vlccraft Media Player.lnk"
   ${EndIf}
 !macroend
 !define HideIcons "!insertmacro HideIcons"
 
 ; Adds shortcuts 
 !macro ShowIcons
-  WriteRegDWORD HKLM "Software\Clients\Media\Hakone\InstallInfo" "IconsVisible" 1
+  WriteRegDWORD HKLM "Software\Clients\Media\vlccraft\InstallInfo" "IconsVisible" 1
   SetShellVarContext all  ; Set $DESKTOP to All Users
-  ${Unless} ${FileExists} "$DESKTOP\Hakone Media Player.lnk"
-    CreateShortCut "$DESKTOP\Hakone Media Player.lnk" "$EXEDIR\hakone.exe" "" "$EXEDIR\hakone.exe" 0
+  ${Unless} ${FileExists} "$DESKTOP\vlccraft Media Player.lnk"
+    CreateShortCut "$DESKTOP\vlccraft Media Player.lnk" "$EXEDIR\vlccraft.exe" "" "$EXEDIR\vlccraft.exe" 0
   ${EndUnless}
-  ${Unless} ${FileExists} "$QUICKLAUNCH\Hakone Media Player.lnk"
-    CreateShortCut "$QUICKLAUNCH\Hakone Media Player.lnk" "$EXEDIR\hakone.exe" "" "$EXEDIR\hakone.exe" 0
+  ${Unless} ${FileExists} "$QUICKLAUNCH\vlccraft Media Player.lnk"
+    CreateShortCut "$QUICKLAUNCH\vlccraft Media Player.lnk" "$EXEDIR\vlccraft.exe" "" "$EXEDIR\vlccraft.exe" 0
   ${EndUnless}
 !macroend
 !define ShowIcons "!insertmacro ShowIcons"

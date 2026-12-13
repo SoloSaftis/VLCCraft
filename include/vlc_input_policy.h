@@ -8,7 +8,7 @@ extern "C" {
 
 typedef struct vlc_input_policy vlc_input_policy_t;
 /** Recognize source markers before a native policy is attached. The old name
- * remains restricted; only the Hakone name can receive source authority.
+ * remains restricted; only the vlccraft name can receive source authority.
  */
 static inline bool vlc_input_policy_IsAddonSourceURI(const char *uri)
 {

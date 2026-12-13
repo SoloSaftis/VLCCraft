@@ -1,12 +1,12 @@
-# Building hakone
+# Building vlccraft
 #
 if BUILD_VLC
 if HAVE_OSX
-bin_PROGRAMS = hakone-osx
-noinst_PROGRAMS = hakone-osx-static
+bin_PROGRAMS = vlccraft-osx
+noinst_PROGRAMS = vlccraft-osx-static
 else
-bin_PROGRAMS = hakone
-noinst_PROGRAMS = hakone-static
+bin_PROGRAMS = vlccraft
+noinst_PROGRAMS = vlccraft-static
 endif
 endif
 EXTRA_DIST = vlc_win32_rc.rc.in
@@ -25,70 +25,70 @@ AM_CFLAGS += -sMAIN_MODULE=1
 endif
 
 #
-# Main Hakone executable
+# Main vlccraft executable
 #
-hakone_LDADD = ../lib/libvlc.la ../src/libvlccore.la
-hakone_CPPFLAGS = $(AM_CPPFLAGS)
+vlccraft_LDADD = ../lib/libvlc.la ../src/libvlccore.la
+vlccraft_CPPFLAGS = $(AM_CPPFLAGS)
 if !HAVE_WIN32
-hakone_SOURCES = vlc.c override.c
-hakone_LDADD += $(LIBDL)
+vlccraft_SOURCES = vlc.c override.c
+vlccraft_LDADD += $(LIBDL)
 else
-hakone_SOURCES = winvlc.c
-EXTRA_hakone_DEPENDENCIES = vlc_win32_rc.$(OBJEXT)
-hakone_LDFLAGS = -mwindows -Wc,-static
-hakone_LDADD += -lole32 vlc_win32_rc.$(OBJEXT)
+vlccraft_SOURCES = winvlc.c
+EXTRA_vlccraft_DEPENDENCIES = vlc_win32_rc.$(OBJEXT)
+vlccraft_LDFLAGS = -mwindows -Wc,-static
+vlccraft_LDADD += -lole32 vlc_win32_rc.$(OBJEXT)
 libbreakpad_wrapper_la_SOURCES = breakpad.cpp
 libbreakpad_wrapper_la_LIBADD = $(BREAKPAD_LIBS)
 libbreakpad_wrapper_la_LDFLAGS = -static
 libbreakpad_wrapper_la_CXXFLAGS = $(AM_CXXFLAGS) $(BREAKPAD_CFLAGS) -DBREAKPAD_URL=\"@BREAKPAD_URL@\"
 if HAVE_BREAKPAD
 noinst_LTLIBRARIES += libbreakpad_wrapper.la
-hakone_LDADD += libbreakpad_wrapper.la -lstdc++ -lwininet
-EXTRA_hakone_DEPENDENCIES += libbreakpad_wrapper.la
-hakone_CPPFLAGS += -DHAVE_BREAKPAD
+vlccraft_LDADD += libbreakpad_wrapper.la -lstdc++ -lwininet
+EXTRA_vlccraft_DEPENDENCIES += libbreakpad_wrapper.la
+vlccraft_CPPFLAGS += -DHAVE_BREAKPAD
 endif
 endif
 
-hakone_osx_SOURCES = darwinvlc.m
-hakone_osx_CPPFLAGS = $(AM_CPPFLAGS)
-hakone_osx_LDFLAGS = $(LDFLAGS_vlc) -Wl,-framework,CoreFoundation,-framework,Cocoa
-hakone_osx_LDFLAGS += -Xlinker -rpath -Xlinker "$(libdir)"
+vlccraft_osx_SOURCES = darwinvlc.m
+vlccraft_osx_CPPFLAGS = $(AM_CPPFLAGS)
+vlccraft_osx_LDFLAGS = $(LDFLAGS_vlc) -Wl,-framework,CoreFoundation,-framework,Cocoa
+vlccraft_osx_LDFLAGS += -Xlinker -rpath -Xlinker "$(libdir)"
 if HAVE_BREAKPAD
-hakone_osx_LDFLAGS += -Wl,-framework,Breakpad
-hakone_osx_OBJCFLAGS = -F$(CONTRIB_DIR)/Frameworks
-hakone_osx_CPPFLAGS += -DHAVE_BREAKPAD
+vlccraft_osx_LDFLAGS += -Wl,-framework,Breakpad
+vlccraft_osx_OBJCFLAGS = -F$(CONTRIB_DIR)/Frameworks
+vlccraft_osx_CPPFLAGS += -DHAVE_BREAKPAD
 endif
-hakone_osx_LDADD = ../lib/libvlc.la
+vlccraft_osx_LDADD = ../lib/libvlc.la
 
-hakone_osx_static_SOURCES = $(hakone_osx_SOURCES)
-hakone_osx_static_CPPFLAGS = $(hakone_osx_CPPFLAGS)
-hakone_osx_static_OBJCFLAGS = $(AM_OBJCFLAGS) \
+vlccraft_osx_static_SOURCES = $(vlccraft_osx_SOURCES)
+vlccraft_osx_static_CPPFLAGS = $(vlccraft_osx_CPPFLAGS)
+vlccraft_osx_static_OBJCFLAGS = $(AM_OBJCFLAGS) \
 	-DTOP_BUILDDIR=\"$(abs_top_builddir)\" \
 	-DTOP_SRCDIR=\"$(abs_top_srcdir)\" \
 	$(NULL)
-hakone_osx_static_LDFLAGS = $(hakone_osx_LDFLAGS) -static
-hakone_osx_static_LDFLAGS += -Xlinker -rpath -Xlinker "@executable_path/../lib/.libs/"
-hakone_osx_static_LDFLAGS += -Xlinker -rpath -Xlinker "@executable_path/../src/.libs/"
-hakone_osx_static_LDFLAGS += -Xlinker -rpath -Xlinker "@executable_path/../Frameworks/"
-hakone_osx_static_LDADD = $(hakone_osx_LDADD)
+vlccraft_osx_static_LDFLAGS = $(vlccraft_osx_LDFLAGS) -static
+vlccraft_osx_static_LDFLAGS += -Xlinker -rpath -Xlinker "@executable_path/../lib/.libs/"
+vlccraft_osx_static_LDFLAGS += -Xlinker -rpath -Xlinker "@executable_path/../src/.libs/"
+vlccraft_osx_static_LDFLAGS += -Xlinker -rpath -Xlinker "@executable_path/../Frameworks/"
+vlccraft_osx_static_LDADD = $(vlccraft_osx_LDADD)
 if HAVE_BREAKPAD
-hakone_osx_static_LDFLAGS += -Wl,-framework,Breakpad
-hakone_osx_static_OBJCFLAGS += -F$(CONTRIB_DIR)/Frameworks
+vlccraft_osx_static_LDFLAGS += -Wl,-framework,Breakpad
+vlccraft_osx_static_OBJCFLAGS += -F$(CONTRIB_DIR)/Frameworks
 endif
 
 
 #
-# Static (debug) Hakone executable
+# Static (debug) vlccraft executable
 #
-hakone_static_SOURCES = $(hakone_SOURCES)
-hakone_static_CFLAGS = $(AM_CFLAGS) \
+vlccraft_static_SOURCES = $(vlccraft_SOURCES)
+vlccraft_static_CFLAGS = $(AM_CFLAGS) \
 	-DTOP_BUILDDIR=\"$(abs_top_builddir)\" \
 	-DTOP_SRCDIR=\"$(abs_top_srcdir)\" \
 	$(NULL)
-hakone_static_CPPFLAGS = $(hakone_CPPFLAGS)
-EXTRA_hakone_static_DEPENDENCIES = $(EXTRA_hakone_DEPENDENCIES)
-hakone_static_LDADD = $(hakone_LDADD)
-hakone_static_LDFLAGS = $(hakone_LDFLAGS) -no-install -static
+vlccraft_static_CPPFLAGS = $(vlccraft_CPPFLAGS)
+EXTRA_vlccraft_static_DEPENDENCIES = $(EXTRA_vlccraft_DEPENDENCIES)
+vlccraft_static_LDADD = $(vlccraft_LDADD)
+vlccraft_static_LDFLAGS = $(vlccraft_LDFLAGS) -no-install -static
 
 #
 # Root wrapper
@@ -96,18 +96,18 @@ hakone_static_LDFLAGS = $(hakone_LDFLAGS) -no-install -static
 if BUILD_VLC
 if !HAVE_WIN32
 if !HAVE_OS2
-bin_PROGRAMS += hakone-wrapper
+bin_PROGRAMS += vlccraft-wrapper
 endif
 endif
 endif
-hakone_wrapper_SOURCES = rootwrap.c
-hakone_wrapper_LDADD = $(SOCKET_LIBS)
+vlccraft_wrapper_SOURCES = rootwrap.c
+vlccraft_wrapper_LDADD = $(SOCKET_LIBS)
 
 vlc_win32_rc.rc: $(top_builddir)/config.status vlc_win32_rc.rc.in
 	cd "$(top_builddir)" && \
 	$(SHELL) ./config.status --file="bin/$@"
 
-vlc_win32_rc.$(OBJEXT): vlc_win32_rc.rc $(top_builddir)/extras/package/win32/hakone.exe.manifest
+vlc_win32_rc.$(OBJEXT): vlc_win32_rc.rc $(top_builddir)/extras/package/win32/vlccraft.exe.manifest
 	$(WINDRES) --include-dir $(top_srcdir)/share/icons --include-dir $(top_builddir)/extras/package/win32 -i $< -o $@
 
 #
@@ -130,11 +130,11 @@ endif
 if HAVE_PARTIAL_LINKING
 AM_CPPFLAGS += -DVLC_PARTIAL_LINKING -I $(builddir)/../modules/
 if !HAVE_WIN32
-hakone_SOURCES += vlc_static_modules.c
+vlccraft_SOURCES += vlc_static_modules.c
 endif
-hakone_osx_SOURCES += vlc_static_modules.c
-hakone_LDADD += ../modules/libvlc_static_modules.la
-hakone_osx_LDADD += ../modules/libvlc_static_modules.la
+vlccraft_osx_SOURCES += vlc_static_modules.c
+vlccraft_LDADD += ../modules/libvlc_static_modules.la
+vlccraft_osx_LDADD += ../modules/libvlc_static_modules.la
 endif
 
 #
@@ -148,7 +148,7 @@ MOSTLYCLEANFILES = $(noinst_DATA)
 if HAVE_OSX
 if BUILD_VLC
 install-data-local:
-	cd "$(DESTDIR)$(bindir)"; mv hakone-osx hakone
+	cd "$(DESTDIR)$(bindir)"; mv vlccraft-osx vlccraft
 
 endif
 endif

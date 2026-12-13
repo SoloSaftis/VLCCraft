@@ -11,8 +11,8 @@ BEGIN
   BEGIN
     BLOCK "040904E4"
     BEGIN
-      VALUE "CompanyName", "Hakone"
-      VALUE "ProductName", "Hakone Media Player"
+      VALUE "CompanyName", "vlccraft"
+      VALUE "ProductName", "vlccraft Media Player"
       VALUE "ProductVersion", VERSION_NUMBER_STR
       VALUE "FileVersion", "@VERSION@"
       VALUE "FileDescription", "LibVLC plugin"

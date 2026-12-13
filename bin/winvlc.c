@@ -190,9 +190,9 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
         HANDLE sem = CreateSemaphore(NULL, 0, 1, NULL);
 
         libvlc_SetExitHandler(vlc->p_libvlc_int, vlc_kill, &sem);
-        libvlc_set_app_id (vlc, "hakone", HAKONE_VERSION,
-                           "hakone");
-        libvlc_set_user_agent (vlc, "Hakone Media Player", "VLC/"PACKAGE_VERSION);
+        libvlc_set_app_id (vlc, "vlccraft", HAKONE_VERSION,
+                           "vlccraft");
+        libvlc_set_user_agent (vlc, "vlccraft Media Player", "VLC/"PACKAGE_VERSION);
         libvlc_InternalAddIntf (vlc->p_libvlc_int, NULL);
         libvlc_InternalPlay (vlc->p_libvlc_int);
 
@@ -202,9 +202,9 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
         libvlc_release (vlc);
     }
     else
-        MessageBox (NULL, TEXT("Hakone Media Player could not start.\n"
+        MessageBox (NULL, TEXT("vlccraft Media Player could not start.\n"
                     "Either the command line options were invalid or no plugins were found.\n"),
-                    TEXT("Hakone Media Player"),
+                    TEXT("vlccraft Media Player"),
                     MB_OK|MB_ICONERROR);
 
 

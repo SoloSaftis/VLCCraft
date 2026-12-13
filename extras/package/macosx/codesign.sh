@@ -31,7 +31,7 @@ usage()
 cat << EOF
 usage: $0 [options]
 
-Sign Hakone.app in the current directory
+Sign vlccraft.app in the current directory
 
 OPTIONS:
    -h            Show this help
@@ -104,75 +104,75 @@ sign()
 
 
 info "Cleaning frameworks"
-find Hakone.app/Contents/Frameworks -type f -name ".DS_Store" -exec rm '{}' \;
-find Hakone.app/Contents/Frameworks -type f -name "*.textile" -exec rm '{}' \;
-find Hakone.app/Contents/Frameworks -type f -name "*.txt" -exec rm '{}' \;
+find vlccraft.app/Contents/Frameworks -type f -name ".DS_Store" -exec rm '{}' \;
+find vlccraft.app/Contents/Frameworks -type f -name "*.textile" -exec rm '{}' \;
+find vlccraft.app/Contents/Frameworks -type f -name "*.txt" -exec rm '{}' \;
 
 info "Signing frameworks"
 
-if [ -e "Hakone.app/Contents/Frameworks/Sparkle.framework" ]; then
-    sign "Hakone.app/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate"
-    sign "Hakone.app/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app"
-    sign "Hakone.app/Contents/Frameworks/Sparkle.framework/"
+if [ -e "vlccraft.app/Contents/Frameworks/Sparkle.framework" ]; then
+    sign "vlccraft.app/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate"
+    sign "vlccraft.app/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app"
+    sign "vlccraft.app/Contents/Frameworks/Sparkle.framework/"
 fi
 
-if [ -e "Hakone.app/Contents/Frameworks/Breakpad.framework" ]; then
-    sign "Hakone.app/Contents/Frameworks/Breakpad.framework/Resources/breakpadUtilities.dylib"
-    sign "Hakone.app/Contents/Frameworks/Breakpad.framework/Resources/Inspector"
-    sign "Hakone.app/Contents/Frameworks/Breakpad.framework/Resources/crash_report_sender.app"
-    sign "Hakone.app/Contents/Frameworks/Breakpad.framework/Versions/A"
+if [ -e "vlccraft.app/Contents/Frameworks/Breakpad.framework" ]; then
+    sign "vlccraft.app/Contents/Frameworks/Breakpad.framework/Resources/breakpadUtilities.dylib"
+    sign "vlccraft.app/Contents/Frameworks/Breakpad.framework/Resources/Inspector"
+    sign "vlccraft.app/Contents/Frameworks/Breakpad.framework/Resources/crash_report_sender.app"
+    sign "vlccraft.app/Contents/Frameworks/Breakpad.framework/Versions/A"
 fi
 
 info "Signing the modules"
 
-for i in $(find Hakone.app/Contents/Frameworks/plugins -type f \( -name "*.dylib" -o -name "*.jar" \)  -exec echo {} \;)
+for i in $(find vlccraft.app/Contents/Frameworks/plugins -type f \( -name "*.dylib" -o -name "*.jar" \)  -exec echo {} \;)
 do
     sign "$i"
 done
 
 if [ ! -z "$VLCCACHEGEN" ]; then
-    $VLCCACHEGEN Hakone.app/Contents/Frameworks/plugins
-    sign "Hakone.app/Contents/Frameworks/plugins/plugins.dat"
+    $VLCCACHEGEN vlccraft.app/Contents/Frameworks/plugins
+    sign "vlccraft.app/Contents/Frameworks/plugins/plugins.dat"
 else
-    rm "Hakone.app/Contents/Frameworks/plugins/plugins.dat" || true
+    rm "vlccraft.app/Contents/Frameworks/plugins/plugins.dat" || true
 fi
 
 info "Signing the libraries"
 
-for i in $(find Hakone.app/Contents/Frameworks -type f -name "*.dylib" -d 1 -exec echo {} \;)
+for i in $(find vlccraft.app/Contents/Frameworks -type f -name "*.dylib" -d 1 -exec echo {} \;)
 do
     sign "$i"
 done
 
-for i in $(find Hakone.app/Contents/Frameworks/lua -type f -exec echo {} \;)
+for i in $(find vlccraft.app/Contents/Frameworks/lua -type f -exec echo {} \;)
 do
     sign "$i"
 done
 
 info "Signing the executables"
-sign "Hakone.app/Contents/MacOS/vlc-preparser"
-sign "Hakone.app"
+sign "vlccraft.app/Contents/MacOS/vlc-preparser"
+sign "vlccraft.app"
 
 
 info "all items signed, validating..."
 
 info "Validating frameworks"
-if [ -e "Hakone.app/Contents/Frameworks/Breakpad.framework" ]; then
-    codesign --verify -vv Hakone.app/Contents/Frameworks/Breakpad.framework
+if [ -e "vlccraft.app/Contents/Frameworks/Breakpad.framework" ]; then
+    codesign --verify -vv vlccraft.app/Contents/Frameworks/Breakpad.framework
 fi
 
-if [ -e "Hakone.app/Contents/Frameworks/Sparkle.framework" ]; then
-    codesign --verify -vv Hakone.app/Contents/Frameworks/Sparkle.framework
+if [ -e "vlccraft.app/Contents/Frameworks/Sparkle.framework" ]; then
+    codesign --verify -vv vlccraft.app/Contents/Frameworks/Sparkle.framework
 
     info "Validating autoupdate app"
-    codesign --verify -vv Hakone.app/Contents/Frameworks/Sparkle.framework/Versions/Current/Updater.app
+    codesign --verify -vv vlccraft.app/Contents/Frameworks/Sparkle.framework/Versions/Current/Updater.app
 fi
 
 info "Validating complete bundle"
-codesign --verify --deep --strict --verbose=4 Hakone.app
+codesign --verify --deep --strict --verbose=4 vlccraft.app
 
 if [ ! -z "$GK" ]; then
-    spctl -a -t exec -vv Hakone.app
+    spctl -a -t exec -vv vlccraft.app
 fi
 
 

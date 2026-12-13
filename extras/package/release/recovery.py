@@ -192,7 +192,7 @@ def validate_package(directory, target, version, source):
     if (directory / spec['metadata']).is_symlink():
         raise ValueError(f'{target}: symbolic links are not valid package metadata')
     metadata = json.loads((directory / spec['metadata']).read_text())
-    asset_name = f'hakone-{version}-{target}.{spec["extension"]}'
+    asset_name = f'vlccraft-{version}-{target}.{spec["extension"]}'
     for key, expected in dict(tag=version, version=version, platform=spec['platform'],
                               architecture=spec['architecture'], source_commit=source,
                               asset_name=asset_name).items():
@@ -201,7 +201,7 @@ def validate_package(directory, target, version, source):
     validate_asset(directory, f'{target}: archive', metadata, asset_name)
     for key, extension, label in spec['extras']:
         extra = metadata.get(key)
-        extra_name = f'hakone-{version}-{target}.{extension}'
+        extra_name = f'vlccraft-{version}-{target}.{extension}'
         if not isinstance(extra, dict) or extra.get('asset_name') != extra_name:
             # Packages built before this download existed cannot be reused.
             raise ValueError(f'{target}: {label} {extra_name!r} missing from package metadata; rebuild this target')
@@ -234,7 +234,7 @@ def file_digest(path):
 def target_asset_names(version, target):
     spec = TARGETS[target]
     extensions = [spec['extension']] + [extension for _, extension, _ in spec['extras']]
-    return [f'hakone-{version}-{target}.{extension}' for extension in extensions]
+    return [f'vlccraft-{version}-{target}.{extension}' for extension in extensions]
 
 
 def package_asset_names(version):
@@ -369,7 +369,7 @@ def main():
             flags = ['--prerelease'] if validate_tag(version)['channel'] != 'stable' else []
             assets = [str(p) for p in release_assets(args.output, version)]
             subprocess.run(['gh', 'release', 'create', version, '--target', current, '--draft', *flags,
-                            '--title', f'Hakone {version}',
+                            '--title', f'vlccraft {version}',
                             '--notes-file', str(args.output / 'RELEASE_NOTES.md'), *assets], check=True)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.error(str(error))

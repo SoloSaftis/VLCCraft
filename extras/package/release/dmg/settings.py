@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# dmgbuild settings for the drag-to-install Hakone disk image. dmgbuild executes
+# dmgbuild settings for the drag-to-install vlccraft disk image. dmgbuild executes
 # this file with a `defines` mapping; extras/package/release/dmg.py passes the
 # app, background and volume icon paths. Do not run it directly.
 import os.path

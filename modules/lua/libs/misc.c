@@ -113,7 +113,7 @@ static int vlclua_version( lua_State *L )
 }
 
 /*****************************************************************************
- * Get the Hakone version string
+ * Get the vlccraft version string
  *****************************************************************************/
 static int vlclua_app_version( lua_State *L )
 {

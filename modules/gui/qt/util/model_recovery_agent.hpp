@@ -73,7 +73,7 @@ public:
                 {
                     m_question = std::make_unique<QMessageBox>();
                     const auto name = modelIdentifier == QStringLiteral("Playlist") ? qtr("play queue") : modelIdentifier;
-                    m_question->setText(qtr("Hakone did not close normally.\nRestore the %1 saved on %2?").arg(name, fileInfo.lastModified().toString()));
+                    m_question->setText(qtr("vlccraft did not close normally.\nRestore the %1 saved on %2?").arg(name, fileInfo.lastModified().toString()));
                     m_question->setWindowTitle(qtr("Restore saved items"));
                     m_question->setIcon(QMessageBox::Question);
                     m_question->setStandardButtons(QMessageBox::Yes | QMessageBox::No);

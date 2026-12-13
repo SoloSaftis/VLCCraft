@@ -5,12 +5,12 @@
 param(
     [Parameter(Mandatory)] [string] $Downloads,
     [Parameter(Mandatory)] [string] $Tag,
-    # The extracted hakone-win64 folder of the same release
+    # The extracted vlccraft-win64 folder of the same release
     [Parameter(Mandatory)] [string] $Reference
 )
 $ErrorActionPreference = 'Stop'
-$installDir = Join-Path $env:ProgramFiles 'Hakone'
-$uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hakone Media Player'
+$installDir = Join-Path $env:ProgramFiles 'vlccraft'
+$uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\vlccraft Media Player'
 $version = Join-Path $PSScriptRoot 'version.py'
 
 # Files an installed copy must have: the portable package without its
@@ -27,24 +27,24 @@ function Invoke-Checked([string] $File, [string[]] $Arguments, [string] $What) {
 }
 
 function Assert-Installed([string] $Kind) {
-    $hakone = Join-Path $installDir 'hakone.exe'
-    if (-not (Test-Path $hakone)) { throw "$Kind did not install $hakone" }
+    $vlccraft = Join-Path $installDir 'vlccraft.exe'
+    if (-not (Test-Path $vlccraft)) { throw "$Kind did not install $vlccraft" }
     $missing = $expected | Where-Object { -not (Test-Path -LiteralPath (Join-Path $installDir $_)) }
     if ($missing) { throw "$Kind installed copy is missing: $($missing -join ', ')" }
     if (Test-Path (Join-Path $installDir 'portable')) { throw "$Kind installed a portable profile" }
-    python $version $Tag --executable $hakone --require-module qt --require-module avcodec --require-module medialibrary
+    python $version $Tag --executable $vlccraft --require-module qt --require-module avcodec --require-module medialibrary
     if ($LASTEXITCODE -ne 0) { throw "$Kind installed copy failed its version or module check" }
     Write-Host "$Kind installed $($expected.Count) package files and runs as $Tag"
 }
 
 function Assert-Removed([string] $Kind) {
-    foreach ($name in 'hakone.exe', 'libvlccore.dll', 'hakone-addon-worker.exe', 'plugins') {
+    foreach ($name in 'vlccraft.exe', 'libvlccore.dll', 'hakone-addon-worker.exe', 'plugins') {
         if (Test-Path (Join-Path $installDir $name)) { throw "$Kind uninstall left $name behind" }
     }
 }
 
 # NSIS. Without _? the uninstaller copies itself away and returns at once.
-Invoke-Checked (Join-Path $Downloads "hakone-$Tag-win64.exe") @('/S') 'The NSIS installer'
+Invoke-Checked (Join-Path $Downloads "vlccraft-$Tag-win64.exe") @('/S') 'The NSIS installer'
 Assert-Installed 'NSIS'
 if (-not (Test-Path $uninstallKey)) { throw 'The NSIS installer did not register its uninstaller' }
 Invoke-Checked (Join-Path $installDir 'uninstall.exe') @('/S', "_?=$installDir") 'The NSIS uninstaller'
@@ -53,10 +53,10 @@ if (Test-Path $uninstallKey) { throw 'The NSIS uninstaller left its uninstall en
 Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
 
 # MSI
-$msi = Join-Path $Downloads "hakone-$Tag-win64.msi"
+$msi = Join-Path $Downloads "vlccraft-$Tag-win64.msi"
 $logs = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
-Invoke-Checked 'msiexec.exe' @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$logs\hakone-msi-install.log`"") 'The MSI install'
+Invoke-Checked 'msiexec.exe' @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$logs\vlccraft-msi-install.log`"") 'The MSI install'
 Assert-Installed 'MSI'
-Invoke-Checked 'msiexec.exe' @('/x', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$logs\hakone-msi-uninstall.log`"") 'The MSI uninstall'
+Invoke-Checked 'msiexec.exe' @('/x', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$logs\vlccraft-msi-uninstall.log`"") 'The MSI uninstall'
 Assert-Removed 'MSI'
 Write-Host 'Both installers installed, ran and uninstalled cleanly'

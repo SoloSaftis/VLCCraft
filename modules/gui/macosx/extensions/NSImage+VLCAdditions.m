@@ -87,12 +87,12 @@ static NSImage *ImageFromEmoji(NSString *emoji, NSSize size)
 
 + (NSImage *)VLCAppIconImage
 {
-    return [NSImage imageNamed:@"hakone"];
+    return [NSImage imageNamed:@"vlccraft"];
 }
 
 + (NSImage *)VLCXmasAppIconImage
 {
-    return [NSImage imageNamed:@"hakone"];
+    return [NSImage imageNamed:@"vlccraft"];
 }
 
 + (NSImage *)VLCStatusBarIconImage

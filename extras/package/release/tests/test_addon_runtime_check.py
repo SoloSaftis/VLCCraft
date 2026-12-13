@@ -20,9 +20,9 @@ class AddonRuntimeCheckTests(unittest.TestCase):
             root = Path(temp)
             for executable, worker, module in (
                 ("AppDir/AppRun", "AppDir/usr/bin/hakone-addon-worker", "AppDir/usr/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm"),
-                ("Hakone.app/Contents/MacOS/hakone", "Hakone.app/Contents/MacOS/hakone-addon-worker", "Hakone.app/Contents/Resources/share/addons/reference/thesubtitledb/dist/addon.wasm"),
-                ("hakone-win64/hakone.exe", "hakone-win64/hakone-addon-worker.exe", "hakone-win64/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm"),
-                ("usr/bin/hakone", "usr/bin/hakone-addon-worker", "usr/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm")
+                ("vlccraft.app/Contents/MacOS/vlccraft", "vlccraft.app/Contents/MacOS/hakone-addon-worker", "vlccraft.app/Contents/Resources/share/addons/reference/thesubtitledb/dist/addon.wasm"),
+                ("vlccraft-win64/vlccraft.exe", "vlccraft-win64/hakone-addon-worker.exe", "vlccraft-win64/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm"),
+                ("usr/bin/vlccraft", "usr/bin/hakone-addon-worker", "usr/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm")
             ):
                 self.assertEqual(check.installation_files(root / executable), (root / worker, root / module))
 

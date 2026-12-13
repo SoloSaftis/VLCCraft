@@ -19,29 +19,29 @@ ${LangFileString} Desc_Section02a \
 ${LangFileString} Desc_Section02b \
     "Apondre una icòna sus lo burèu"
 ${LangFileString} Desc_Section04 \
-    "The Hakone ActiveX plugin"
+    "The vlccraft ActiveX plugin"
 ${LangFileString} Desc_Section05 \
     "DVD and CD playback registration"
 ${LangFileString} Desc_Section06 \
-    "Causir Hakone Media Player coma programa per defaut per aqueste tipe de fichièr"
+    "Causir vlccraft Media Player coma programa per defaut per aqueste tipe de fichièr"
 ${LangFileString} Desc_Section07 \
-    "Apondre los menuts ('Legir amb Hakone' e 'Apondre a la lista de lectura')"
+    "Apondre los menuts ('Legir amb vlccraft' e 'Apondre a la lista de lectura')"
 ${LangFileString} Desc_Section08 \
-    "Suprimir las preferéncias de Hakone Media Player e los fichièrs cache de las ancianas versions"
+    "Suprimir las preferéncias de vlccraft Media Player e los fichièrs cache de las ancianas versions"
 
 ${LangFileString} Name_Section91 "Desinstallar"
 ${LangFileString} Name_Section92 "Suprimir las preferéncias e lo cache"
 
 ${LangFileString} Desc_Section91 \
-"Suprimir Hakone Media Player e totes los sieus compausants"
+"Suprimir vlccraft Media Player e totes los sieus compausants"
 ${LangFileString} Desc_Section92 \
-"Suprimir las preferéncias de Hakone Media Player e los fichièrs cache"
+"Suprimir las preferéncias de vlccraft Media Player e los fichièrs cache"
 
 ${LangFileString} ShellAssociation_Play "Legir"
-${LangFileString} ContextMenuEntry_PlayWith "Legir amb Hakone"
-${LangFileString} ContextMenuEntry_AddToPlaylist "Apondre a la lista de lectura de Hakone"
+${LangFileString} ContextMenuEntry_PlayWith "Legir amb vlccraft"
+${LangFileString} ContextMenuEntry_AddToPlaylist "Apondre a la lista de lectura de vlccraft"
 
-${LangFileString} Link_VisitWebsite "Anar sul sit de Hakone Media Player"
+${LangFileString} Link_VisitWebsite "Anar sul sit de vlccraft Media Player"
 
 ${LangFileString} Name_InstTypeRecommended "Recomandat"
 ${LangFileString} Name_InstTypeMinimum "Minimum"

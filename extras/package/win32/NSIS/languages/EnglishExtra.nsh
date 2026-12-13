@@ -20,29 +20,29 @@ ${LangFileString} Desc_Section02a \
 ${LangFileString} Desc_Section02b \
     "Adds icon to your desktop for easy access"
 ${LangFileString} Desc_Section04 \
-    "The Hakone ActiveX plugin"
+    "The vlccraft ActiveX plugin"
 ${LangFileString} Desc_Section05 \
     "DVD and CD playback registration"
 ${LangFileString} Desc_Section06 \
-    "Sets Hakone Media Player as the default application for the specified file type"
+    "Sets vlccraft Media Player as the default application for the specified file type"
 ${LangFileString} Desc_Section07 \
-    "Add context menu items ('Play With Hakone' and 'Add To Hakone's Playlist')"
+    "Add context menu items ('Play With vlccraft' and 'Add To vlccraft's Playlist')"
 ${LangFileString} Desc_Section08 \
-    "Deletes Hakone Media Player preferences and cache files leftover from previous installations"
+    "Deletes vlccraft Media Player preferences and cache files leftover from previous installations"
 
 ${LangFileString} Name_Section91 "Uninstall"
 ${LangFileString} Name_Section92 "Delete preferences and cache"
 
 ${LangFileString} Desc_Section91 \
-"Uninstall Hakone Media Player and all its components"
+"Uninstall vlccraft Media Player and all its components"
 ${LangFileString} Desc_Section92 \
-"Deletes Hakone Media Player preferences and cache files"
+"Deletes vlccraft Media Player preferences and cache files"
 
 ${LangFileString} ShellAssociation_Play "Play"
-${LangFileString} ContextMenuEntry_PlayWith "Play with Hakone Media Player"
-${LangFileString} ContextMenuEntry_AddToPlaylist "Add to Hakone Media Player's Playlist"
+${LangFileString} ContextMenuEntry_PlayWith "Play with vlccraft Media Player"
+${LangFileString} ContextMenuEntry_AddToPlaylist "Add to vlccraft Media Player's Playlist"
 
-${LangFileString} Link_VisitWebsite "Visit the Hakone Media Player Website"
+${LangFileString} Link_VisitWebsite "Visit the vlccraft Media Player Website"
 
 ${LangFileString} Name_InstTypeRecommended "Recommended"
 ${LangFileString} Name_InstTypeMinimum "Minimum"
@@ -60,18 +60,18 @@ ${LangFileString} Action_OnArrivalBluray "Play Blu-ray"
 ${LangFileString} License_NextText "You are now aware of your rights. Click Next to continue."
 
 ${LangFileString} Detail_CheckProcesses "Checking processes..."
-${LangFileString} MessageBox_VLCRunning "Hakone appears to be running and will now be closed."
-${LangFileString} MessageBox_VLCUnableToClose "This installer was unable to close Hakone, please do it manually."
+${LangFileString} MessageBox_VLCRunning "vlccraft appears to be running and will now be closed."
+${LangFileString} MessageBox_VLCUnableToClose "This installer was unable to close vlccraft, please do it manually."
 ${LangFileString} MessageBox_InstallAborted "Installation aborted!"
 
 ${LangFileString} Reinstall_Headline "Already Installed"
-${LangFileString} Reinstall_HeadlineInstall "Choose how you want to install Hakone."
+${LangFileString} Reinstall_HeadlineInstall "Choose how you want to install vlccraft."
 ${LangFileString} Reinstall_HeadlineMaintenance "Choose the maintenance option to perform."
-${LangFileString} Reinstall_MessageOlder "An older version of Hakone is installed on your system. Select the operation you want to perform and click Next to continue."
-${LangFileString} Reinstall_MessageNewer "A newer version of Hakone is already installed! It is not recommended that you downgrade to an older version. Select the operation you want to perform and click Next to continue."
-${LangFileString} Reinstall_MessageSame "Hakone ${VERSION} is already installed. Select the operation you want to perform and click Next to continue."
-${LangFileString} Reinstall_OptionUpgrade "Upgrade Hakone using previous settings (recommended)"
-${LangFileString} Reinstall_OptionDowngrade "Downgrade Hakone using previous settings (recommended)"
+${LangFileString} Reinstall_MessageOlder "An older version of vlccraft is installed on your system. Select the operation you want to perform and click Next to continue."
+${LangFileString} Reinstall_MessageNewer "A newer version of vlccraft is already installed! It is not recommended that you downgrade to an older version. Select the operation you want to perform and click Next to continue."
+${LangFileString} Reinstall_MessageSame "vlccraft ${VERSION} is already installed. Select the operation you want to perform and click Next to continue."
+${LangFileString} Reinstall_OptionUpgrade "Upgrade vlccraft using previous settings (recommended)"
+${LangFileString} Reinstall_OptionDowngrade "Downgrade vlccraft using previous settings (recommended)"
 ${LangFileString} Reinstall_OptionComponents "Add/Remove/Reinstall components"
 ${LangFileString} Reinstall_OptionAdvanced "Change settings (advanced)"
-${LangFileString} Reinstall_OptionUninstall "Uninstall Hakone"
+${LangFileString} Reinstall_OptionUninstall "Uninstall vlccraft"

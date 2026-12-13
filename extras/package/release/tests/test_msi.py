@@ -22,8 +22,8 @@ TAG = build_msi.validate_tag(None)['version']
 
 class MsiTests(unittest.TestCase):
     def package(self, root):
-        package = root / 'hakone-win64'
-        for name in ('hakone.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'vlccraft.ico',
+        package = root / 'vlccraft-win64'
+        for name in ('vlccraft.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'vlccraft.ico',
                      'vlc-cache-gen.exe', 'vlc-preparser.exe', 'libstdc++-6.dll', 'vulkan-1.dll',
                      'README.txt', 'SOURCE_COMMIT.txt', 'libvlc.dll.a', 'plugins/codec/libavcodec_plugin.dll',
                      'lua/intf/cli.luac', 'share/vlc/addons/reference/episodes.zip',
@@ -88,7 +88,7 @@ class MsiTests(unittest.TestCase):
                 msi = build_msi.build(package, output, wix, TAG)
             # product, extensions, four folders and the top level, then one link.
             self.assertEqual(calls, ['candle.exe'] * 7 + ['light.exe'])
-            self.assertEqual(msi.name, f'hakone-{TAG}-win64.msi')
+            self.assertEqual(msi.name, f'vlccraft-{TAG}-win64.msi')
             digest = hashlib.sha256(b'msi').hexdigest()
             metadata = json.loads((output / 'windows-build.json').read_text())
             self.assertEqual(metadata['msi'], dict(asset_name=msi.name, size=3, sha256=digest,

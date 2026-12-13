@@ -3,7 +3,7 @@
 option('vlc',
     type : 'boolean',
     value : true,
-    description : 'Build the Hakone executable program.')
+    description : 'Build the vlccraft executable program.')
 
 option('tests',
     type : 'feature',

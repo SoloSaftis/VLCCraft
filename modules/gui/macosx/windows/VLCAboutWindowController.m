@@ -93,7 +93,7 @@
     [o_copyright_field setStringValue: copyrightText];
 
     /* l10n */
-    [[self window] setTitle: _NS("About Hakone Media Player")];
+    [[self window] setTitle: _NS("About vlccraft Media Player")];
     NSDictionary *stringAttributes = [NSDictionary dictionaryWithObjectsAndKeys:[NSNumber numberWithInt:NSUnderlineStyleSingle], NSUnderlineStyleAttributeName, [NSColor secondaryLabelColor], NSForegroundColorAttributeName, [NSFont systemFontOfSize:13], NSFontAttributeName, nil];
     NSAttributedString *attrStr;
     attrStr = [[NSAttributedString alloc] initWithString:_NS("Credits") attributes:stringAttributes];
@@ -128,10 +128,10 @@
 
     /* setup join us! */
     NSString *joinus = toNSStr(_(""
-                                 "<p>Hakone Media Player is a free and open source media player, encoder, and "
-                                 "streamer. Hakone is a fork of VLC media player, made by the volunteers of the "
+                                 "<p>vlccraft Media Player is a free and open source media player, encoder, and "
+                                 "streamer. vlccraft is a fork of VLC media player, made by the volunteers of the "
                                  "<a href=\"https://www.videolan.org/\"><span style=\" text-decoration: "
-                                 "underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>Hakone uses "
+                                 "underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>vlccraft uses "
                                  "its internal codecs, works on essentially every popular platform, and can "
                                  "read almost all files, CDs, DVDs, network streams, capture cards and other "
                                  "media formats!</p><p><a href=\"https://hakone.org/\"><span style=\" "

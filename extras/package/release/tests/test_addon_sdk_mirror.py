@@ -24,7 +24,7 @@ class MirrorTests(unittest.TestCase):
         os.environ.update(ENV)
         self.directory = tempfile.TemporaryDirectory()
         base = Path(self.directory.name)
-        self.source, self.remote = base / "hakone", base / "addon-sdk.git"
+        self.source, self.remote = base / "vlccraft", base / "addon-sdk.git"
         self.source.mkdir()
         self.git("init", "-q", "-b", "master")
         self.git("init", "-q", "--bare", str(self.remote))

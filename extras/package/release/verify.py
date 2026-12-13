@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory(prefix='vlc-release-smoke-') as temp:
         print(f'GUI startup {attempt + 1}/{args.gui_runs}', flush=True)
         gui = checked_run([executable, '--ignore-config', '--no-media-library',
             '--no-metadata-network-access', '-I', 'qt', *([] if args.video else ['--no-video']), '--aout=dummy',
-            # Without an update checker the option does not exist, and Hakone
+            # Without an update checker the option does not exist, and vlccraft
             # rejects unknown options.
             '--no-qt-privacy-ask', *([] if args.without_update_check else ['--no-qt-updates-notif']),
             '--play-and-exit',
@@ -120,7 +120,7 @@ with tempfile.TemporaryDirectory(prefix='vlc-release-smoke-') as temp:
                     raise SystemExit(f'Video playback missing: {required}')
             if 'using vout display module "vdummy"' in gui.stdout or 'video output display creation failed' in gui.stdout:
                 raise SystemExit('Video output did not render to a working display')
-        for failure in ('failed to load component', 'qqmlapplicationengine failed', 'is not installed', 'qml loading', 'cannot load the vlc interface', 'cannot load the hakone interface', 'svg icon plugin is not found',
+        for failure in ('failed to load component', 'qqmlapplicationengine failed', 'is not installed', 'qml loading', 'cannot load the vlc interface', 'cannot load the vlccraft interface', 'svg icon plugin is not found',
                         'failed to load client buffer integration', 'scene graph error:',
                         'failed to initialize graphics backend', 'failed to create opengl context',
                         'egl not available', 'failed to initialize egl display',

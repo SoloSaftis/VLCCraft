@@ -19,21 +19,21 @@
     IntOp $0 $0 + 1
     ReadRegStr $2 HKU "$1\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders" AppData
     StrCmp $2 "" "${Index}-Loop"
-    RMDir /r "$2\hakone"
+    RMDir /r "$2\vlccraft"
     Goto "${Index}-Loop"
   "${Index}-End:"
   !undef Index
 !macroend
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Start Hakone with dropped privileges ;
+; Start vlccraft with dropped privileges ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Function AppExecAs
   ${If} ${AtLeastWinVista}
-    Exec '"$WINDIR\explorer.exe" "$INSTDIR\hakone.exe"'
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\vlccraft.exe"'
   ${Else}
-    Exec '$INSTDIR\hakone.exe'
+    Exec '$INSTDIR\vlccraft.exe'
   ${Endif}
 FunctionEnd
 
@@ -288,17 +288,17 @@ Function RemoveEmptyDirs
 FunctionEnd
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Check if Hakone is running and kill it if necessary ;
+; Check if vlccraft is running and kill it if necessary ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Function CheckRunningProcesses
-    ${nsProcess::FindProcess} "hakone.exe" $R0
+    ${nsProcess::FindProcess} "vlccraft.exe" $R0
     StrCmp $R0 0 0 end
     IfSilent +3
     BringToFront
     MessageBox MB_OKCANCEL|MB_ICONQUESTION "$(MessageBox_VLCRunning)" IDCANCEL stop
 
-    ${nsProcess::CloseProcess} "hakone.exe" $R0
+    ${nsProcess::CloseProcess} "vlccraft.exe" $R0
     IfSilent end
     StrCmp $R0 0 end 0      ; Success
     StrCmp $R0 603 end 0    ; Not running

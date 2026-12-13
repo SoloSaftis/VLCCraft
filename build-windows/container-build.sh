@@ -61,7 +61,7 @@ INSTALL
         make -C win64 package-win-common INSTALL_STRIP_FLAG=-s INSTALL=/work/runtime-install/install "${metadata_bundle[@]}"
         ;;
     qt)
-        [[ -f "$package/hakone.exe" || -f "$package/vlc.exe" ]] || { echo 'Run full or make to create a complete package first.' >&2; exit 1; }
+        [[ -f "$package/vlccraft.exe" || -f "$package/vlc.exe" ]] || { echo 'Run full or make to create a complete package first.' >&2; exit 1; }
         make -C win64/modules/gui/qt -j"$JOBS" QT_LOW_MEMORY_LDFLAGS=-Wl,--no-keep-memory,--strip-debug
         # Keep the unstripped DLL in the build tree. Export only its runtime
         # contents, instead of copying ~1.4 GiB of debug data before stripping.
@@ -70,12 +70,12 @@ INSTALL
             win64/modules/gui/qt/.libs/libqt_plugin.dll
         mv "$package/plugins/gui/libqt_plugin.dll.next" "$package/plugins/gui/libqt_plugin.dll"
         ;;
-    repackage) [[ -f "$package/hakone.exe" || -f "$package/vlc.exe" ]] || exit 1 ;;
+    repackage) [[ -f "$package/vlccraft.exe" || -f "$package/vlc.exe" ]] || exit 1 ;;
 esac
 # Select the launcher declared by this checkout, rather than a previous brand.
 programs=$(make --no-print-directory -s -C win64/bin --eval 'local-print-programs:; @echo $(bin_PROGRAMS)' local-print-programs)
 case " $programs " in
-    *" hakone.exe "*) launcher=hakone.exe ;;
+    *" vlccraft.exe "*) launcher=vlccraft.exe ;;
     *" vlc.exe "*) launcher=vlc.exe ;;
     *) echo "Cannot identify the application launcher: $programs" >&2; exit 1 ;;
 esac
@@ -83,7 +83,7 @@ installed="$build/win64/_win32/bin/$launcher"
 if [[ -f "$installed" ]] && ! cmp -s "$installed" "$package/$launcher"; then
     cp -p "$installed" "$package/$launcher"
 fi
-for obsolete in vlc.exe hakone.exe; do
+for obsolete in vlc.exe vlccraft.exe; do
     [[ "$obsolete" == "$launcher" ]] || rm -f "$package/$obsolete"
 done
 python3 - /work/build-info.json "$launcher" <<'PYMETA'
@@ -103,7 +103,7 @@ for path in (package / 'lua').rglob('*.luac'):
     if not (source / path.relative_to(package).with_suffix('.lua')).is_file():
         path.unlink()
 PY
-[[ -f "$package/$launcher" && -f "$package/plugins/gui/libqt_plugin.dll" ]] || { echo 'The build did not produce Hakone and its Qt plugin.' >&2; exit 1; }
+[[ -f "$package/$launcher" && -f "$package/plugins/gui/libqt_plugin.dll" ]] || { echo 'The build did not produce vlccraft and its Qt plugin.' >&2; exit 1; }
 # VLC deliberately searches System32 for plugin dependencies. Contrib pkg-config
 # files that request a shared GCC runtime must use the static exception runtime.
 runtime_changes=$(python3 /host/scripts/local_files.py normalize-runtime "$build")

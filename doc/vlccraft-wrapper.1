@@ -2,7 +2,7 @@
 .\" First parameter, NAME, should be all caps
 .\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
 .\" other parameters are allowed: see man(7), man(1)
-.TH HAKONE\-WRAPPER 1 "Nov 3, 2026"
+.TH VLCCRAFT\-WRAPPER 1 "Nov 3, 2026"
 .\" Please adjust this date whenever revising the manpage.
 .\"
 .\" Some roff macros, for reference:
@@ -16,19 +16,19 @@
 .\" .sp <n>    insert n+1 empty lines
 .\" for manpage-specific macros, see man(7)
 .SH NAME
-hakone-wrapper \- a wrapper to drop privileges with Hakone
+vlccraft-wrapper \- a wrapper to drop privileges with vlccraft
 .SH SYNOPSIS
-.B hakone-wrapper
+.B vlccraft-wrapper
 .RI [ OPTIONS ]
 .SH DESCRIPTION
 This manual page documents briefly the
-.B Hakone
+.B vlccraft
 wrapper to open privileged network ports.
 The ports it can open are 80, 443 and 554.
 
 .SH OPTIONS
 They will be passed to
-.B hakone
+.B vlccraft
 with no modification.
 
 .SH USAGE
@@ -37,16 +37,16 @@ The preferred way is to use
 .B sudo
 :
 .PP
-\& $ sudo hakone-wrapper \-\-option1 \-\-option2
+\& $ sudo vlccraft-wrapper \-\-option1 \-\-option2
 .PP
 You can also set the SUDO_UID environment variable:
 .PP
-\& # SUDO_UID=1000 hakone-wrapper \-\-option1 \-\-option2
+\& # SUDO_UID=1000 vlccraft-wrapper \-\-option1 \-\-option2
 .PP
 
 
 .SH SEE ALSO
-.BR hakone (1),
+.BR vlccraft (1),
 .BR sudo (8)
 
 .PP

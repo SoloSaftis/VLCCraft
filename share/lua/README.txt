@@ -207,7 +207,7 @@ Misc (Interfaces only)
 ---
 ----------------------------------------------------------------
 misc.version(): Get the LibVLC version string.
-misc.app_version(): Get the Hakone version string.
+misc.app_version(): Get the vlccraft version string.
 misc.copyright(): Get the VLC copyright statement.
 misc.license(): Get the VLC license.
 

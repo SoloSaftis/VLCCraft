@@ -9,17 +9,17 @@
 	<key>NSRequiresAquaSystemAppearance</key>
 	<false/>
 	<key>CFBundleExecutable</key>
-	<string>Hakone</string>
+	<string>vlccraft</string>
 	<key>CFBundleIconFile</key>
 	<string>vlccraft.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.hakone.hakone</string>
+	<string>io.github.solosaftis.vlccraft</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Hakone</string>
+	<string>vlccraft</string>
 	<key>CFBundleDisplayName</key>
-	<string>Hakone</string>
+	<string>vlccraft</string>
 	<key>CFBundleShortVersionString</key>
 	<string>@HAKONE_VERSION@</string>
 	<key>CFBundlePackageType</key>
@@ -27,9 +27,9 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>BreakpadProduct</key>
-	<string>Hakone</string>
+	<string>vlccraft</string>
 	<key>BreakpadVendor</key>
-	<string>Hakone</string>
+	<string>vlccraft</string>
 	<key>BreakpadRequestComments</key>
 	<string>1</string>
 	<key>BreakpadURL</key>
@@ -60,21 +60,21 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright (c) @COPYRIGHT_YEARS@ VLC authors and VideoLAN</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Hakone wants to access the camera as requested by the user.</string>
+	<string>vlccraft wants to access the camera as requested by the user.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hakone wants to access the microphone as requested by the user.</string>
+	<string>vlccraft wants to access the microphone as requested by the user.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Hakone wants to pause and resume external media players.</string>
+	<string>vlccraft wants to pause and resume external media players.</string>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Hakone wants to access the desktop folder as requested by the user.</string>
+	<string>vlccraft wants to access the desktop folder as requested by the user.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Hakone wants to access the documents folder as requested by the user.</string>
+	<string>vlccraft wants to access the documents folder as requested by the user.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Hakone wants to access the downloads folder as requested by the user.</string>
+	<string>vlccraft wants to access the downloads folder as requested by the user.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>Hakone wants to access a network volume as requested by the user.</string>
+	<string>vlccraft wants to access a network volume as requested by the user.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>Hakone wants to access a removable volume as requested by the user.</string>
+	<string>vlccraft wants to access a removable volume as requested by the user.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
