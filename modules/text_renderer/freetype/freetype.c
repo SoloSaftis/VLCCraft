@@ -653,6 +653,16 @@ static void RenderCharAXYZ( filter_t *p_filter,
             int sy = (int)lrintf(p_sys->f_shadow_vector_y * (float)i_font_ref);
             i_glyph_x += sx;
             i_glyph_y += sy;
+
+            /* Local patch: the region was sized without this shifted copy, so
+             * it can land outside the picture (seen: 6 lines above the top,
+             * SIGSEGV in BlendRGBAPixel). Skip it when it is invisible or
+             * does not fit. */
+            if( i_a == 0 ||
+                i_glyph_x < 0 || i_glyph_y < 0 ||
+                i_glyph_x + (int)p_glyph->bitmap.width > (int)p_picture->format.i_visible_width ||
+                i_glyph_y + (int)p_glyph->bitmap.rows  > (int)p_picture->format.i_visible_height )
+                continue;
         }
 
         draw->blend( p_picture, i_glyph_x, i_glyph_y,
