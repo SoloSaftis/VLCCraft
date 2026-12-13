@@ -32,7 +32,7 @@ msgstr ""
 "یوس ویڈیو لین ٹیمن لیچھمْژ چھ؛ آتھر فایل وْچھیو۔\n"
 
 #: include/vlc_config_cat.h:33
-msgid "Hakone preferences"
+msgid "vlccraft preferences"
 msgstr "وی ایل سی ترجیحات"
 
 #: include/vlc_config_cat.h:35
@@ -47,7 +47,7 @@ msgid "Interface"
 msgstr "اِنٹر فیس"
 
 #: include/vlc_config_cat.h:39
-msgid "Settings for Hakone's interfaces"
+msgid "Settings for vlccraft's interfaces"
 msgstr "سیٹینگ وی ایل سی اِنٹرفیس باپت"
 
 #: include/vlc_config_cat.h:41
@@ -67,7 +67,7 @@ msgid "Control interfaces"
 msgstr "کنٹرول کْریو اِنٹرفیس"
 
 #: include/vlc_config_cat.h:47
-msgid "Settings for Hakone's control interfaces"
+msgid "Settings for vlccraft's control interfaces"
 msgstr "سیٹینگ وی ایل سی چین کنٹرول اِنٹرفیسن باپت"
 
 #: include/vlc_config_cat.h:49 include/vlc_config_cat.h:50
@@ -220,7 +220,7 @@ msgstr "سِٹریم فلٹر"
 #: include/vlc_config_cat.h:109
 msgid ""
 "Stream filters are special modules that allow advanced operations on the "
-"input side of Hakone. Use with care..."
+"input side of vlccraft. Use with care..."
 msgstr ""
 "سِٹریم فلٹر چھ خاص ماڈیول تم ذن اجازت دوان چھ ایڈوانسْڈ آپریشنن وی ایل سی "
 "کِس اِنپُٹ سایڈس۔ استعمال کْریو خیال سان۔ ۔ ۔"
@@ -355,7 +355,7 @@ msgid "VOD"
 msgstr "VOD"
 
 #: include/vlc_config_cat.h:169
-msgid "Hakone's implementation of Video On Demand"
+msgid "vlccraft's implementation of Video On Demand"
 msgstr "وی ایل سی یُک لاگو کرُن ویڈیو آن ڈیمانڈ"
 
 #: include/vlc_config_cat.h:173 src/libvlc-module.c:2053
@@ -783,7 +783,7 @@ msgid ""
 "  udp://[[<source address>]@[<bind address>][:<bind port>]]\n"
 "                                 UDP stream sent by a streaming server\n"
 "  vlc://pause:<seconds>          Pause the playlist for a certain time\n"
-"  vlc://quit                     Special item to quit Hakone\n"
+"  vlc://quit                     Special item to quit vlccraft\n"
 "\n"
 msgstr ""
 "استعمال: %s [options] [stream] ...\n"
@@ -858,7 +858,7 @@ msgstr ""
 
 #: src/config/help.c:721
 #, c-format
-msgid "Hakone version %s (%s)\n"
+msgid "vlccraft version %s (%s)\n"
 msgstr "وی ایل سی وْرجن %s (%s)\n"
 
 #: src/config/help.c:722
@@ -907,7 +907,7 @@ msgstr "کوڈیکس چُھ نْہ تعاون"
 
 #: src/input/decoder.c:1878
 #, c-format
-msgid "Hakone could not decode the format \"%4.4s\" (%s)"
+msgid "vlccraft could not decode the format \"%4.4s\" (%s)"
 msgstr "وی ایل سی ہیوک نْہ  ڈیکوڈ  کْرتھ فارمیٹ \"%4.4s\" (%s)     "
 
 #: src/input/decoder.c:1882
@@ -915,7 +915,7 @@ msgid "Unidentified codec"
 msgstr "پہچان بغیر کوڈیک"
 
 #: src/input/decoder.c:1883
-msgid "Hakone could not identify the audio or video codec"
+msgid "vlccraft could not identify the audio or video codec"
 msgstr "وی ایل سی ہیوک نْہ پہچان کْرتھ آڈیو یا ویڈیو کوڈیکس     "
 
 #: src/input/decoder.c:1894
@@ -934,11 +934,11 @@ msgstr "سِٹریمینگ یا ٹرانسکوڈینگ گْے ناکام"
 
 #: src/input/decoder.c:1903
 #, c-format
-msgid "Hakone could not open the %s module."
+msgid "vlccraft could not open the %s module."
 msgstr "وی ایل سی ہیوک نْہ اوپْن کْرتھ  %s  ماڈیول۔  "
 
 #: src/input/decoder.c:2184
-msgid "Hakone could not open the decoder module."
+msgid "vlccraft could not open the decoder module."
 msgstr "وی ایل سی ہیوک نْہ اوپْن کْرتھ ڈیکوڈر ماڈیول۔    "
 
 #: src/input/es_out.c:963 src/input/es_out.c:968 src/libvlc-module.c:239
@@ -1287,7 +1287,7 @@ msgstr "تُہند اِن پُٹ ہیکو نْہ اوپْن کْرتھ"
 
 #: src/input/input.c:2658
 #, c-format
-msgid "Hakone is unable to open the MRL '%s'. Check the log for details."
+msgid "vlccraft is unable to open the MRL '%s'. Check the log for details."
 msgstr "وی ایل سی ہیکِہ نْہ اوپْن کْرتھ MRL '%s' ۔ چک کْریو لاگ تفصیلن باپت۔"
 
 #: src/input/meta.c:55 src/input/var.c:170 modules/gui/macosx/VLCMainMenu.m:399
@@ -1529,7 +1529,7 @@ msgstr "2:1 ڈبُل"
 
 #: src/libvlc-module.c:64
 msgid ""
-"These options allow you to configure the interfaces used by Hakone. You can "
+"These options allow you to configure the interfaces used by vlccraft. You can "
 "select the main interface, additional interface modules, and define various "
 "related options."
 msgstr ""
@@ -1543,7 +1543,7 @@ msgstr "اِنٹرفیس ماڈیول"
 
 #: src/libvlc-module.c:70
 msgid ""
-"This is the main interface used by Hakone. The default behavior is to "
+"This is the main interface used by vlccraft. The default behavior is to "
 "automatically select the best module available."
 msgstr ""
 "یہ چُھ مین اِنٹرفیس یوس وی ایل سی استعمال کران چُھ۔ ڈیفالٹْہ طریق کار چُھ "
@@ -1555,7 +1555,7 @@ msgstr "اضأفی اِنٹرفیس ماڈیول"
 
 #: src/libvlc-module.c:76
 msgid ""
-"You can select \"additional interfaces\" for Hakone. They will be launched "
+"You can select \"additional interfaces\" for vlccraft. They will be launched "
 "in the background in addition to the default interface. Use a colon "
 "separated list of interface modules. (common values are \"rc\" (remote "
 "control), \"http\", \"gestures\" ...)"
@@ -1566,7 +1566,7 @@ msgstr ""
 "\"http\", \"اشار\" ...)"
 
 #: src/libvlc-module.c:83
-msgid "You can select control interfaces for Hakone."
+msgid "You can select control interfaces for vlccraft."
 msgstr "توہیہ ہیکیو ژأرتھ کنٹرول اِنٹرفیس وی ایل سی یس باپت"
 
 #: src/libvlc-module.c:85
@@ -1584,7 +1584,7 @@ msgid "Default stream"
 msgstr "ڈیفالٹْہ سٹریم"
 
 #: src/libvlc-module.c:92
-msgid "This stream will always be opened at Hakone startup."
+msgid "This stream will always be opened at vlccraft startup."
 msgstr "یہ سٹریم گژھ ہمیشْہ ییلہ وی ایل سی شروعاتس پیٹھ۔"
 
 #: src/libvlc-module.c:94
@@ -1642,7 +1642,7 @@ msgstr "آڈیو آوٹ پُٹ ماڈیول"
 
 #: src/libvlc-module.c:125
 msgid ""
-"This is the audio output method used by Hakone. The default behavior is to "
+"This is the audio output method used by vlccraft. The default behavior is to "
 "automatically select the best method available."
 msgstr ""
 "یہ چُھ آڈیو آوٹ پُٹ میتھڈ یوس وی ایل سی استعمال کران چُھ۔ ڈیفالٹْہ میتھڈ "
@@ -1729,7 +1729,7 @@ msgstr "آڈیو والیوم تھأیو یاد"
 
 #: src/libvlc-module.c:158
 msgid ""
-"The volume can be recorded and automatically restored next time Hakone is "
+"The volume can be recorded and automatically restored next time vlccraft is "
 "used."
 msgstr ""
 "یہ والیوم ہیکو ریکارڈ کْرتھ تْہ آٹومیٹیکلی ریسٹور کْرتھ بْیہ سات ییلہ وی "
@@ -1911,7 +1911,7 @@ msgstr "ویڈیو آوٹ پُٹ ماڈیول"
 
 #: src/libvlc-module.c:255
 msgid ""
-"This is the the video output method used by Hakone. The default behavior is "
+"This is the the video output method used by vlccraft. The default behavior is "
 "to automatically select the best method available."
 msgstr ""
 "یہ چُھ ویڈیو آوٹ پُٹ میتھڈ یوس وی ایل سی استعمال کران چُھ۔ ڈیفالٹہ طریق کار "
@@ -2231,7 +2231,7 @@ msgstr "وینڈو ڈیکریشن"
 
 #: src/libvlc-module.c:380
 msgid ""
-"Hakone can avoid creating window caption, frames, etc... around the video, "
+"vlccraft can avoid creating window caption, frames, etc... around the video, "
 "giving a \"minimal\" window."
 msgstr ""
 " وی ایل سی ہیکہ یک طرف ترأوِتھ بناوْنئ وینڈو کیپشن، فریم، وغیر۔ ۔ ۔ ویڈیوہس "
@@ -2339,7 +2339,7 @@ msgstr "سورس آسپیکٹْہ ریشیو "
 msgid ""
 "This forces the source aspect ratio. For instance, some DVDs claim to be "
 "16:9 while they are actually 4:3. This can also be used as a hint for "
-"Hakone when a movie does not have aspect ratio information. Accepted "
+"vlccraft when a movie does not have aspect ratio information. Accepted "
 "formats are x:y (4:3, 16:9, etc.) expressing the global image aspect, or a "
 "float value (1.25, 1.3333, etc.) expressing pixel squareness."
 msgstr ""
@@ -2463,7 +2463,7 @@ msgid "Key press events"
 msgstr "کی پریس ایوینٹ"
 
 #: src/libvlc-module.c:489
-msgid "This enables Hakone hotkeys from the (non-embedded) video window."
+msgid "This enables vlccraft hotkeys from the (non-embedded) video window."
 msgstr "یہ چُھ اینیبْل کران وی ایل سی ہاٹ کی(نان۔ایمبیڈیڈ)  ویڈیو وینڈو پیٹھ۔"
 
 #: src/libvlc-module.c:491 modules/spu/remoteosd.c:91
@@ -2970,7 +2970,7 @@ msgstr "آن سکرین ڈیسپْلے"
 
 #: src/libvlc-module.c:723
 msgid ""
-"Hakone can display messages on the video. This is called OSD (On Screen "
+"vlccraft can display messages on the video. This is called OSD (On Screen "
 "Display)."
 msgstr ""
 "وی ایل سی ہیکہ ڈیسپْلے کْرتھ مسیج ویڈیوہس پیٹھ۔ اتھ چھ ونان او ایس ڈی (آن "
@@ -2982,7 +2982,7 @@ msgstr "متن رینڈرینگ ماڈیول"
 
 #: src/libvlc-module.c:728
 msgid ""
-"Hakone normally uses Freetype for rendering, but this allows you to use svg "
+"vlccraft normally uses Freetype for rendering, but this allows you to use svg "
 "for instance."
 msgstr ""
 "وی ایل سی چُھ عام پأٹھ استعمال کران فری ٹایِپ رینڈرینگ باپت، مگر یہ چُھ "
@@ -3338,7 +3338,7 @@ msgstr "ترجیح وألئ ڈیکوڈر لِسٹْہ"
 
 #: src/libvlc-module.c:904
 msgid ""
-"List of codecs that Hakone will use in priority. For instance, 'dummy,a52' "
+"List of codecs that vlccraft will use in priority. For instance, 'dummy,a52' "
 "will try the dummy and a52 codecs before trying the other ones. Only "
 "advanced users should alter this option as it can break playback of all "
 "your streams."
@@ -3464,7 +3464,7 @@ msgstr "ترجیح کرنْہ آمُت پیکیٹایزر لِسٹْہ"
 
 #: src/libvlc-module.c:965
 msgid ""
-"This allows you to select the order in which Hakone will choose its "
+"This allows you to select the order in which vlccraft will choose its "
 "packetizers."
 msgstr "یہ چُھ توہیہ اجازت دِوان ژارنس آڈر یتھ منز وی ایل سی ژارِ پنْین پیکیٹایزر۔"
 
@@ -3628,7 +3628,7 @@ msgid "Use a plugins cache"
 msgstr "اکھ پْلگ اِن کیشے کْریو استعمال"
 
 #: src/libvlc-module.c:1045
-msgid "Use a plugins cache which will greatly improve the startup time of Hakone."
+msgid "Use a plugins cache which will greatly improve the startup time of vlccraft."
 msgstr ""
 "اکھ پْلگ اِن کیشے کْریو استعمال یوس ذن  واریاہ بہتر بناوِ شروع ٹایم وی ایل "
 "سی یُک۔"
@@ -3640,7 +3640,7 @@ msgstr ""
 #: src/libvlc-module.c:1049
 msgid ""
 "Scan plugin directories for new plugins at startup. This increases the "
-"startup time of Hakone."
+"startup time of vlccraft."
 msgstr ""
 
 #: src/libvlc-module.c:1052
@@ -3650,7 +3650,7 @@ msgstr "ترجیح کرنْہ آمُت پیکیٹایزر لِسٹْہ"
 
 #: src/libvlc-module.c:1054
 #, fuzzy
-msgid "List of keystores that Hakone will use in priority."
+msgid "List of keystores that vlccraft will use in priority."
 msgstr ""
 "یہ چُھ توہیہ اجازت دِوان ژارنس اکھ لِسٹْہ اینکوڈرن ہُند یوس وی ایل سی "
 "استعمال کرِ ترجیحی طور۔"
@@ -3685,9 +3685,9 @@ msgstr "اجازت دِیو صرف أکس رنینگ مثالِہ"
 
 #: src/libvlc-module.c:1070
 msgid ""
-"Allowing only one running instance of Hakone can sometimes be useful, for "
-"example if you associated Hakone with some media types and you don't want a "
-"new instance of Hakone to be opened each time you open a file in your file "
+"Allowing only one running instance of vlccraft can sometimes be useful, for "
+"example if you associated vlccraft with some media types and you don't want a "
+"new instance of vlccraft to be opened each time you open a file in your file "
 "manager. This option will allow you to play the file with the already "
 "running instance or enqueue it."
 msgstr ""
@@ -3698,11 +3698,11 @@ msgstr ""
 "کرنس فایل گوڈے چلوْنئ مثالِہ سْیت یا تھاوِ اتھ کیوہس منز۔"
 
 #: src/libvlc-module.c:1076
-msgid "Hakone is started from file association"
+msgid "vlccraft is started from file association"
 msgstr "وی ایل سی چُھ شروع کرنْہ یوان فایل ایسوسیشنْہ سْیت"
 
 #: src/libvlc-module.c:1078
-msgid "Tell Hakone that it is being launched due to a file association in the OS"
+msgid "Tell vlccraft that it is being launched due to a file association in the OS"
 msgstr ""
 "وی ایل سی یس وْنیو ذِ یہ چُھ لانچ کرنْہ یوان  کیازِ کہ اتھ چھ اکھ فایل "
 "ایسوسیشن او ایسس منز"
@@ -3718,9 +3718,9 @@ msgstr "پراسیس ہْنز ترجیح بڑھأیو"
 #: src/libvlc-module.c:1085
 msgid ""
 "Increasing the priority of the process will very likely improve your "
-"playing experience as it allows Hakone not to be disturbed by other "
+"playing experience as it allows vlccraft not to be disturbed by other "
 "applications that could otherwise take too much processor time. However be "
-"advised that in certain circumstances (bugs) Hakone could take all the "
+"advised that in certain circumstances (bugs) vlccraft could take all the "
 "processor time and render the whole system unresponsive which might require "
 "a reboot of your machine."
 msgstr ""
@@ -3748,7 +3748,7 @@ msgid "Expose media player via D-Bus"
 msgstr "وی ایل سی میڈیا پْلییر اپڈیٹ "
 
 #: src/libvlc-module.c:1099
-msgid "Allow other applications to control Hakone using the D-Bus MPRIS protocol."
+msgid "Allow other applications to control vlccraft using the D-Bus MPRIS protocol."
 msgstr ""
 
 #: src/libvlc-module.c:1108
@@ -3934,7 +3934,7 @@ msgstr "میڈیا لایبری کْریو استعمال"
 #: src/libvlc-module.c:1189
 msgid ""
 "The media library is automatically saved and reloaded each time you start "
-"Hakone."
+"vlccraft."
 msgstr ""
 "میڈیا لایبری چھ آٹومیٹیکلی محفوظ گژھان تْہ ری لوڈ کرنْہ یوان پریتھ وِز ییلہ "
 "توہیہ شروع کران چھیو وی ایل سی۔"
@@ -3952,7 +3952,7 @@ msgstr ""
 "ڈکشنری ہْند کنٹینٹ۔"
 
 #: src/libvlc-module.c:1203
-msgid "These settings are the global Hakone key bindings, known as \"hotkeys\"."
+msgid "These settings are the global vlccraft key bindings, known as \"hotkeys\"."
 msgstr "یم سیٹینگ چھ گلوبل وی ایل سی کی باینڈینگ، یمن ونان چھ \"hotkeys\"  ۔ "
 
 #: src/libvlc-module.c:1208 modules/gui/macosx/VLCMain+OldPrefs.m:103
@@ -5397,7 +5397,7 @@ msgstr "ڈاون لوڈیڈ فایل أسئ خراب۔ امہ موجوب آیہ 
 #: src/misc/update.c:723
 #, fuzzy
 msgid ""
-"The new version was successfully downloaded. Do you want to close Hakone "
+"The new version was successfully downloaded. Do you want to close vlccraft "
 "and install it now?"
 msgstr ""
 "نُو وْرجن آو کامیأبی سان ڈاون لوڈ کرنْہ۔ کیاہ توہیہ چھیو یژھان بند کرُن وی "
@@ -5408,7 +5408,7 @@ msgid "Install"
 msgstr "انسٹال کْریو "
 
 #: src/misc/update.c:727
-msgid "Update Hakone Media Player"
+msgid "Update vlccraft Media Player"
 msgstr "اپڈیٹ کْریو وی ایل سی میڈیا پْلییر "
 
 #: src/playlist/engine.c:237 src/playlist/loadsave.c:159 lib/media_list.c:237
@@ -6792,7 +6792,7 @@ msgid "No video or audio device selected."
 msgstr "کانہہ ویڈیو یا آڈیو ڈیوایس آو نْہ ژارنْہ۔"
 
 #: modules/access/dshow/dshow.cpp:591
-msgid "Hakone cannot open ANY capture device. Check the error log for details."
+msgid "vlccraft cannot open ANY capture device. Check the error log for details."
 msgstr ""
 "وی ایل سی ہیکِہ نْہ اوپْن کْرتھ  کانہہ کیپچر ڈیوایِس۔ ایرر لاگ وْچھو "
 "تفصیلاتن باپت"
@@ -7394,7 +7394,7 @@ msgstr "پْلے بیک فیلیر "
 
 #: modules/access/dvdnav.c:297
 msgid ""
-"Hakone cannot set the DVD's title. It possibly cannot decrypt the entire "
+"vlccraft cannot set the DVD's title. It possibly cannot decrypt the entire "
 "disc."
 msgstr ""
 "وی ایل سی ہیکِہ نْہ سیٹ کْرتھ ڈی وی ڈی ٹایٹل۔ یہ ہیکِہ نْہ مُمکنن ڈیکریپٹْہ "
@@ -7532,11 +7532,11 @@ msgid "Network interaction failed"
 msgstr "نیٹوْرک اِنٹر ایکشن گْے ناکام"
 
 #: modules/access/ftp.c:370
-msgid "Hakone could not connect with the given server."
+msgid "vlccraft could not connect with the given server."
 msgstr "وی ایل سی ہیوک نْہ کنیکٹْہ کْرتھ دِنْہ آمتِس سْرورس سْیت۔"
 
 #: modules/access/ftp.c:386
-msgid "Hakone's connection to the given server was rejected."
+msgid "vlccraft's connection to the given server was rejected."
 msgstr "وی ایل سی یُک کنیکشن دِنْہ آمتِس سْرورس سْیت آو رد کرنْہ۔"
 
 #: modules/access/ftp.c:538
@@ -7809,7 +7809,7 @@ msgid "Pace"
 msgstr "رفتار "
 
 #: modules/access/jack.c:61
-msgid "Read the audio stream at Hakone pace rather than Jack pace."
+msgid "Read the audio stream at vlccraft pace rather than Jack pace."
 msgstr "ریڈ کْریو آڈیو سِٹریم وی ایل سی رفتارس پیٹھ نْہ کِہ جیک رفتارس پیٹھ۔"
 
 #: modules/access/jack.c:62 modules/gui/qt/components/open_panels.cpp:898
@@ -7817,7 +7817,7 @@ msgid "Auto connection"
 msgstr "آٹو کنیکشن"
 
 #: modules/access/jack.c:64
-msgid "Automatically connect Hakone input ports to available output ports."
+msgid "Automatically connect vlccraft input ports to available output ports."
 msgstr "آٹومیٹیکلی کْریو کنیکٹْہ وی ایل سی اِنپُٹ پورٹ دستیاب آوٹ پُٹ پورٹن۔"
 
 #: modules/access/jack.c:67
@@ -7912,7 +7912,7 @@ msgstr "کسینا آر ٹی ایس پی بولئ"
 #: modules/access/live555.cpp:74
 msgid ""
 "Kasenna servers use an old and nonstandard dialect of RTSP. With this "
-"parameter Hakone will try this dialect, but then it cannot connect to "
+"parameter vlccraft will try this dialect, but then it cannot connect to "
 "normal RTSP servers."
 msgstr ""
 "کسینا سْرور چھ استعمال کران اکھ پرونئ تْہ غیر معیأری بولئ آر ٹی ایس پی یِچ۔ "
@@ -7926,7 +7926,7 @@ msgstr "WMServer RTSP بولئ"
 #: modules/access/live555.cpp:79
 msgid ""
 "WMServer uses a nonstandard dialect of RTSP. Selecting this parameter will "
-"tell Hakone to assume some options contrary to RFC 2326 guidelines."
+"tell vlccraft to assume some options contrary to RFC 2326 guidelines."
 msgstr ""
 "ڈبلیو ایم سرور چُھ استعمال کران اکھ غیر معیأری بولئ آر ٹی ایس پی یِچ۔یہ "
 "پیرامیٹر  ژارنْہ سْیت یِیہ وی ایل سی یس وننْہ کینہہ اوپشن ماننُک  یم ذن "
@@ -8065,7 +8065,7 @@ msgstr "فایل ریڈینگ گْے ناکام"
 
 #: modules/access/mtp.c:168
 #, c-format
-msgid "Hakone could not read the file: %s"
+msgid "vlccraft could not read the file: %s"
 msgstr "وی ایل سی ہیوک نْہ ریڈ کْرتھ یہ فایل:%s"
 
 #: modules/access/nfs.c:49
@@ -8074,7 +8074,7 @@ msgstr ""
 
 #: modules/access/nfs.c:50
 msgid ""
-"If uid/gid are not specified in the url, Hakone will automatically set a "
+"If uid/gid are not specified in the url, vlccraft will automatically set a "
 "uid/gid."
 msgstr ""
 
@@ -9185,12 +9185,12 @@ msgstr "وی ڈی آر ریکارڈینگ   "
 
 #: modules/access/vdr.c:380
 #, c-format
-msgid "Hakone could not read the file (%s)."
+msgid "vlccraft could not read the file (%s)."
 msgstr "وی ایل سی ہیوک نْہ ریڈ کْرتھ فایل (%s)  ۔ "
 
 #: modules/access/vdr.c:545
 #, c-format
-msgid "Hakone could not open the file \"%s\" (%s)."
+msgid "vlccraft could not open the file \"%s\" (%s)."
 msgstr "وی ایل سی ہیوک نْہ اوپْن کْرتھ فایل \"%s\" (%s)  ۔ "
 
 #: modules/access/vdr.c:820
@@ -10618,7 +10618,7 @@ msgstr "آڈیو ڈیوایس چُھ نْہ کنفیگر کْرتھ"
 #: modules/audio_output/coreaudio_common.c:446
 msgid ""
 "You should configure your speaker layout with \"Audio Midi Setup\" in "
-"/Applications/Utilities. Hakone will output Stereo only."
+"/Applications/Utilities. vlccraft will output Stereo only."
 msgstr ""
 "توہیہ پزِ کنفیگر کرُن پنُن سُپیکر لے آوٹ   \"آڈیو میڈی سیٹ اپ\"  سْیت  "
 "/ایپلیکیشنْہ/  یوٹیلیٹین منز۔ وی ایل سی کرِ آوٹ پُٹ سیٹیریو صرف۔"
@@ -10795,7 +10795,7 @@ msgstr "آڈیو ڈیوایس ژأریو "
 #: modules/audio_output/waveout.c:136
 msgid ""
 "Select special Audio device, or let windows decide (default), change needs "
-"Hakone restart to apply."
+"vlccraft restart to apply."
 msgstr ""
 "ژأریو خاص آڈیو ڈیوایِس، یا دِیو اجازت وینڈوہس فیصلْہ کرنُک (ڈیفالٹْہ)، "
 "تبدیلین چُھ ضرورت ذِ وی ایل سی ریسِٹارٹ گژھ لاگو گژھُن۔"
@@ -11392,7 +11392,7 @@ msgid ""
 "%s.\n"
 "If you don't know how to fix this, ask for support from your distribution.\n"
 "\n"
-"This is not an error inside Hakone Media Player.\n"
+"This is not an error inside vlccraft Media Player.\n"
 "Do not contact the VideoLAN project about this issue.\n"
 msgstr ""
 " انسٹالیشنس منز چھ باسان کمی ییمہ اینکوڈرْچ: Libav/FFmpeg (libavcodec)\n"
@@ -11421,7 +11421,7 @@ msgstr "سب پیکچر "
 
 #: modules/codec/avcodec/encoder.c:886
 #, c-format
-msgid "Hakone could not open the %4.4s %s encoder."
+msgid "vlccraft could not open the %4.4s %s encoder."
 msgstr "وی ایل سی ہیکِہ نْہ اوپْن کْرتھ %4.4s %s اینکوڈر۔ "
 
 #: modules/codec/avcodec/vaapi.c:349
@@ -11756,7 +11756,7 @@ msgstr "میڈی سینتھیسیز چُھ نْہ سیٹ اپ "
 #: modules/codec/fluidsynth.c:151
 msgid ""
 "A sound font file (.SF2) is required for MIDI synthesis.\n"
-"Please install a sound font and configure it from the Hakone preferences "
+"Please install a sound font and configure it from the vlccraft preferences "
 "(Input / Codecs > Audio codecs > FluidSynth).\n"
 msgstr ""
 " ۔(.SF2)سینتھیسیز باپت چھ ضرورت اکھ ساوُنڈ فانٹ فایل MIDI \n"
@@ -11816,7 +11816,7 @@ msgstr "فارمیٹِڈ سب ٹایٹل "
 #: modules/codec/kate.c:192
 #, fuzzy
 msgid ""
-"Kate streams allow for text formatting. Hakone partly implements this, but "
+"Kate streams allow for text formatting. vlccraft partly implements this, but "
 "you can choose to disable all formatting. Note that this has no effect is "
 "rendering via Tiger is enabled."
 msgstr ""
@@ -12034,7 +12034,7 @@ msgstr ""
 msgid ""
 "Kate is a codec for text and image based overlays.\n"
 "The Tiger rendering library is needed to render complex Kate streams, but "
-"Hakone can still render static text and image based subtitles if it is not "
+"vlccraft can still render static text and image based subtitles if it is not "
 "available.\n"
 "Note that changing settings below will not take effect until a new stream "
 "is played. This will hopefully be fixed soon."
@@ -13188,7 +13188,7 @@ msgstr "CP1252"
 
 #: modules/codec/subsusf.c:45
 msgid ""
-"Some subtitle formats allow for text formatting. Hakone partly implements "
+"Some subtitle formats allow for text formatting. vlccraft partly implements "
 "this, but you can choose to disable all formatting."
 msgstr ""
 "کینہ سب ٹایٹل فارمیٹ چھ اجازت دِوان متن فارمیٹینگ۔ وی ایل سی چُھھ پارٹلی "
@@ -14532,7 +14532,7 @@ msgstr "ڈی۔بس کنٹرول اِنٹرفیس "
 #: modules/video_output/wayland/shell.c:348
 #: modules/video_output/wayland/xdg-shell.c:291
 #: modules/video_output/xcb/window.c:464
-msgid "Hakone Media Player"
+msgid "vlccraft Media Player"
 msgstr "وی ایل سی میڈیا پْلییر"
 
 #: modules/control/dummy.c:38 modules/control/oldrc.c:176
@@ -14749,7 +14749,7 @@ msgstr "سُپیڈ:%.2fx"
 msgid ""
 "\n"
 "Warning: if you cannot access the GUI anymore, open a command-line window, "
-"go to the directory where you installed Hakone and run \"hakone -I qt\"\n"
+"go to the directory where you installed vlccraft and run \"vlccraft -I qt\"\n"
 msgstr ""
 "\n"
 "آگأہی: اگر نْہ توہیہ وْنئ ایسیس ہیکیو کْرتھ جی یو آی، اکھ کمانڈ۔لایِن "
@@ -14797,7 +14797,7 @@ msgstr "نیٹوْرک ماسٹر کُلاک "
 
 #: modules/control/netsync.c:57
 msgid ""
-"When set, this Hakone instance will act as the master clock for "
+"When set, this vlccraft instance will act as the master clock for "
 "synchronization for clients listening"
 msgstr ""
 "ییلہ سیٹ کْرتھ آسِہ، یہ وی ایل سی مثال کرِ کأم بطور ماسٹر کُلاک "
@@ -14940,7 +14940,7 @@ msgstr ""
 msgid ""
 "By default the rc interface plugin will start a DOS command box. Enabling "
 "the quiet mode will not bring this command box but can also be pretty "
-"annoying when you want to stop Hakone and no video window is open."
+"annoying when you want to stop vlccraft and no video window is open."
 msgstr ""
 "ڈیفالٹْہ ذریعہ کرِ آر سی اِنٹرفیس پْلگ اِن شروع اکھ ڈاس کمانڈ بوکْس۔ خاموش "
 "موڈ اینیبْل کرنْہ سْیت  یِیہ نْہ اننْہ کمانڈ بوکْس مگر ہیکہ أسِتھ واریاہ "
@@ -16025,7 +16025,7 @@ msgstr "ای ایسْچ آی ڈی کْریو سیٹ پی آی ڈی یس کُن"
 
 #: modules/demux/mpeg/ts.c:85
 msgid ""
-"Set the internal ID of each elementary stream handled by Hakone to the same "
+"Set the internal ID of each elementary stream handled by vlccraft to the same "
 "value as the PID in the TS stream, instead of 1, 2, 3, etc. Useful to do "
 "'#duplicate{..., select=\"es=<pid>\"}'."
 msgstr ""
@@ -16572,7 +16572,7 @@ msgstr "سلایڈْ (امیج)"
 
 #: modules/gui/macosx/VLCAboutWindowController.m:99
 #: modules/gui/macosx/VLCMainMenu.m:330
-msgid "About Hakone Media Player"
+msgid "About vlccraft Media Player"
 msgstr "وی ایل سی میڈیا پْلییرس مُتلق "
 
 #: modules/gui/macosx/VLCAboutWindowController.m:102
@@ -17074,7 +17074,7 @@ msgstr "ریزولوشن"
 #: modules/gui/macosx/VLCConvertAndSaveWindowController.m:166
 #: modules/gui/qt/ui/profiles.h:740
 msgid ""
-"You just need to fill one of the three following parameters, Hakone will "
+"You just need to fill one of the three following parameters, vlccraft will "
 "autodetect the other using the original aspect ratio"
 msgstr ""
 "توہیہ چھ صرف فِل کرُن اکھ یِمو ترییو پیرامیٹرو منز، وی ایل سی کرِ "
@@ -17337,7 +17337,7 @@ msgstr "تازْ آیٹم تھأیو "
 
 #: modules/gui/macosx/macosx.m:73
 msgid ""
-"By default, Hakone keeps a list of the last 10 items. This feature can be "
+"By default, vlccraft keeps a list of the last 10 items. This feature can be "
 "disabled here."
 msgstr ""
 "ڈیفالٹْہ ذریعہ، وی ایل سی چُھ تھاوان اکھ لِسٹْہ پْتمین ۱۰ آیٹمن ہُند۔ یہ "
@@ -17349,7 +17349,7 @@ msgid "Control playback with the Apple Remote"
 msgstr "کنٹرول  کْریو پْلے بیک ایپْل ریموٹ سْیت "
 
 #: modules/gui/macosx/macosx.m:77
-msgid "By default, Hakone can be remotely controlled with the Apple Remote."
+msgid "By default, vlccraft can be remotely controlled with the Apple Remote."
 msgstr "ڈیفالٹْہ ذریعہ، ہیکو وی ایل سی کنٹرول کْرتھ ریموٹلی ایپْل ریموٹ سْیتئ۔"
 
 #: modules/gui/macosx/macosx.m:79
@@ -17359,7 +17359,7 @@ msgstr "کنٹرول  کْریو  سسٹم والیوم  ایپْل ریموٹ �
 
 #: modules/gui/macosx/macosx.m:80
 msgid ""
-"By default, Hakone will control its own volume with the Apple Remote. "
+"By default, vlccraft will control its own volume with the Apple Remote. "
 "However, you can choose to control the global system volume instead."
 msgstr ""
 "ڈیفالٹْہ ذریعہ ، کرِ وی ایل سی کنٹرول پنُن والیوم ایپْل ریموٹ سْیت۔ اماپوز، "
@@ -17367,13 +17367,13 @@ msgstr ""
 
 #: modules/gui/macosx/macosx.m:82
 #: modules/gui/macosx/VLCSimplePrefsController.m:314
-msgid "Display Hakone status menu icon"
+msgid "Display vlccraft status menu icon"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:83
 #, fuzzy
 msgid ""
-"By default, Hakone will show the statusbar icon menu. However, you can "
+"By default, vlccraft will show the statusbar icon menu. However, you can "
 "choose to disable it (restart required)."
 msgstr ""
 "ڈیفالٹْہ ذریعہ ، کرِ وی ایل سی کنٹرول پنُن والیوم ایپْل ریموٹ سْیت۔ اماپوز، "
@@ -17385,7 +17385,7 @@ msgstr "کنٹرول  کْریو پْلے لِسٹْہ آیٹم  ایپْل ری
 
 #: modules/gui/macosx/macosx.m:86
 msgid ""
-"By default, Hakone will allow you to switch to the next or previous item "
+"By default, vlccraft will allow you to switch to the next or previous item "
 "with the Apple Remote. You can disable this behavior with this option."
 msgstr ""
 "ڈیفالٹہ ذریعہ، وی ایل سی دِیہ توہیہ اجازت سوچ کرنس منز برونہمِس یا پْتمِس "
@@ -17399,7 +17399,7 @@ msgstr "پْلے بیک کْریو کنٹرول میڈیا کی یو ذریعہ"
 
 #: modules/gui/macosx/macosx.m:89
 msgid ""
-"By default, Hakone can be controlled using the media keys on modern Apple "
+"By default, vlccraft can be controlled using the media keys on modern Apple "
 "keyboards."
 msgstr ""
 "ڈیفالٹہ ذریعہ، ہیکو وی ایل سی کنٹرول کْرتھ استعمال کْرتھ میڈیا کی ماڈرن "
@@ -17424,7 +17424,7 @@ msgstr "استعمال کْریو نیٹیو فُل سکرین موڈ "
 
 #: modules/gui/macosx/macosx.m:96
 msgid ""
-"By default, Hakone uses the fullscreen mode known from previous Mac OS X "
+"By default, vlccraft uses the fullscreen mode known from previous Mac OS X "
 "releases. It can also use the native fullscreen mode on Mac OS X 10.7 and "
 "later."
 msgstr ""
@@ -17525,7 +17525,7 @@ msgid "Control external music players"
 msgstr "کنٹرول کْریو ایکْسٹرنل میوزِک پْلییر "
 
 #: modules/gui/macosx/macosx.m:129
-msgid "Hakone will pause and resume supported music players on playback."
+msgid "vlccraft will pause and resume supported music players on playback."
 msgstr "وی ایل سی کرِ پاز تْہ ریزیوم تعاون وول میوزِک پْلییر پْلے بیکس پیٹھ"
 
 #: modules/gui/macosx/macosx.m:131
@@ -17550,7 +17550,7 @@ msgstr "جأری تھأیو پْلے بیک ییتنس توہیہ ترومُت �
 
 #: modules/gui/macosx/macosx.m:140
 msgid ""
-"Hakone will store playback positions of the last 30 items you played. If "
+"vlccraft will store playback positions of the last 30 items you played. If "
 "you re-open one of those, playback will continue."
 msgstr ""
 "وی ایل سی کرِ سِٹور پْلے بیک جایہ پْتمین ۳۰ آیٹمن ہْنز یم توہیہ پْلے کْر۔ "
@@ -17599,11 +17599,11 @@ msgid "Remove old preferences?"
 msgstr "پرانِہ ترجیح ہٹاوواہ؟"
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:102
-msgid "We just found an older version of Hakone's preferences files."
+msgid "We just found an older version of vlccraft's preferences files."
 msgstr "اسہ لوب وْنئ اکھ پرونئ وْرجن وی ایل سی ترجیحات فایلن ہُند۔"
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:103
-msgid "Move To Trash and Relaunch Hakone"
+msgid "Move To Trash and Relaunch vlccraft"
 msgstr "ٹریشش کُن پکنؤیو تْہ ریلانچ کْریو وی ایل سی"
 
 #: modules/gui/macosx/VLCMainMenu.m:240
@@ -17644,7 +17644,7 @@ msgid "Services"
 msgstr "سْروس "
 
 #: modules/gui/macosx/VLCMainMenu.m:340
-msgid "Hide Hakone"
+msgid "Hide vlccraft"
 msgstr "وی ایل سی کْریو ہایِڈ "
 
 #: modules/gui/macosx/VLCMainMenu.m:341
@@ -17657,7 +17657,7 @@ msgid "Show All"
 msgstr "تمام ہأیو "
 
 #: modules/gui/macosx/VLCMainMenu.m:343
-msgid "Quit Hakone"
+msgid "Quit vlccraft"
 msgstr "وی ایل سی کْریو بند "
 
 #: modules/gui/macosx/VLCMainMenu.m:345
@@ -17901,7 +17901,7 @@ msgid "Help"
 msgstr "مدد "
 
 #: modules/gui/macosx/VLCMainMenu.m:479
-msgid "Hakone Media Player Help..."
+msgid "vlccraft Media Player Help..."
 msgstr "وی ایل سی میڈیا پْلییر مدد ۔ ۔ ۔"
 
 #: modules/gui/macosx/VLCMainMenu.m:481
@@ -18182,7 +18182,7 @@ msgstr ""
 #: modules/gui/macosx/VLCOpenWindowController.m:190
 msgid ""
 "If you want to open a multicast stream, enter the respective IP address "
-"given by the stream provider. In unicast mode, Hakone will use your "
+"given by the stream provider. In unicast mode, vlccraft will use your "
 "machine's IP automatically.\n"
 "\n"
 "To open a stream using a different protocol, just press Cancel to close "
@@ -18457,7 +18457,7 @@ msgid "Error while saving meta"
 msgstr "ایرر ییلہ محفوظ کران أسئ میٹا "
 
 #: modules/gui/macosx/VLCPlaylistInfo.m:358
-msgid "Hakone was unable to save the meta data."
+msgid "vlccraft was unable to save the meta data."
 msgstr "وی ایل سی ہیوک نْہ محفوظ کْرتھ میٹا ڈاٹا "
 
 #: modules/gui/macosx/VLCRendererMenuController.m:72
@@ -19805,7 +19805,7 @@ msgstr "امیج ماسْک "
 #: modules/gui/qt/components/extended_panels.cpp:624
 msgid ""
 "No v4l2 instance found.\n"
-"Please check that the device has been opened with Hakone and is playing.\n"
+"Please check that the device has been opened with vlccraft and is playing.\n"
 "\n"
 "Controls will automatically appear here."
 msgstr ""
@@ -20153,7 +20153,7 @@ msgid ".*"
 msgstr ".*"
 
 #: modules/gui/qt/components/open_panels.cpp:894
-msgid "Use Hakone pace"
+msgid "Use vlccraft pace"
 msgstr "اسعمال کْریو وی ایل سی پیس "
 
 #: modules/gui/qt/components/open_panels.cpp:914
@@ -20448,7 +20448,7 @@ msgid "Higher latency"
 msgstr "ہایر لیٹینسی "
 
 #: modules/gui/qt/components/simple_preferences.cpp:695
-msgid "This is Hakone's skinnable interface. You can download other skins at"
+msgid "This is vlccraft's skinnable interface. You can download other skins at"
 msgstr ""
 "یہ چُھ وی ایل سی یُک سیکینیبْل اِنٹرفیس۔ توہیہ ہیکیو باقی سیکین ڈاون لوڈ "
 "کْرتھ پیٹھ "
@@ -20516,7 +20516,7 @@ msgid "Create"
 msgstr "بنأیو "
 
 #: modules/gui/qt/components/sout/profile_selector.cpp:627
-msgid "This muxer is not provided directly by Hakone: It could be missing."
+msgid "This muxer is not provided directly by vlccraft: It could be missing."
 msgstr ""
 "یہ مکزر چُھ نْہ ڈاریکٹلی فراہم کرنْہ یوان وی ایل سی ذریعہ: یہ ہیکِہ میسینگ "
 "أسِتھ۔"
@@ -20826,15 +20826,15 @@ msgid "&No"
 msgstr "نا &"
 
 #: modules/gui/qt/dialogs/help.cpp:222 modules/gui/qt/ui/update.h:147
-msgid "Hakone Media Player updates"
+msgid "vlccraft Media Player updates"
 msgstr "وی ایل سی میڈیا پْلییر اپڈیٹ "
 
 #: modules/gui/qt/dialogs/help.cpp:294
-msgid "A new version of Hakone (%1.%2.%3%4) is available."
+msgid "A new version of vlccraft (%1.%2.%3%4) is available."
 msgstr "دستیاب چُھ اکھ نُو وْرجن وی ایل سی(%1.%2.%3%4) "
 
 #: modules/gui/qt/dialogs/help.cpp:319
-msgid "You have the latest version of Hakone Media Player."
+msgid "You have the latest version of vlccraft Media Player."
 msgstr "توہیہ چُھ تازْ ترین وْرجن وی ایل سی میڈیا پْلییرُک۔"
 
 #: modules/gui/qt/dialogs/help.cpp:326
@@ -21054,7 +21054,7 @@ msgid "No addons found"
 msgstr "کانہہ ایڈ آن آو نْہ لبنْہ "
 
 #: modules/gui/qt/dialogs/plugins.cpp:813
-msgid "This addon has been installed manually. Hakone can't manage it by itself."
+msgid "This addon has been installed manually. vlccraft can't manage it by itself."
 msgstr ""
 "یہ ایڈ آن چُھ انسٹال کرنْہ آمُت مینولی۔ وی ایل سی ہیکِہ نْہ یہ پانْہ منیج "
 "کْرتھ۔"
@@ -21142,7 +21142,7 @@ msgid "Preferences file could not be saved"
 msgstr "ترجیحات فایل ہیچ نْہ محفوظ کْرتھ "
 
 #: modules/gui/qt/dialogs/preferences.cpp:337
-msgid "Are you sure you want to reset your Hakone Media Player preferences?"
+msgid "Are you sure you want to reset your vlccraft Media Player preferences?"
 msgstr ""
 "کیاہ توہیہ چھیو پْز پأتھ یژھان ریسیٹ کرنِہ پننِہ وی ایل سی میڈیا پْلییرْچ "
 "ترجیحات؟"
@@ -21736,11 +21736,11 @@ msgid "&Playback"
 msgstr "پْلے بیک &"
 
 #: modules/gui/qt/menus.cpp:1171
-msgid "&Hide Hakone Media Player in taskbar"
+msgid "&Hide vlccraft Media Player in taskbar"
 msgstr "ہایِڈ کْریو وی ایل سی میڈیا پْلییر ٹاسْک بارس منز & "
 
 #: modules/gui/qt/menus.cpp:1177
-msgid "Sho&w Hakone Media Player"
+msgid "Sho&w vlccraft Media Player"
 msgstr "وی ایل سی میڈیا پْلییر ہأیِو &"
 
 #: modules/gui/qt/menus.cpp:1188
@@ -21783,19 +21783,19 @@ msgstr "سسٹرے آیکن "
 
 #: modules/gui/qt/qt.cpp:87
 msgid ""
-"Show an icon in the systray allowing you to control Hakone Media Player for "
+"Show an icon in the systray allowing you to control vlccraft Media Player for "
 "basic actions."
 msgstr ""
 "اکھ آیکن ہأیو سسٹرے منز یوس توہیہ اجازت دِیہ کنٹرول کرنْہ باپت وی ایل سی "
 "میڈیا پْلییر بُنیأدی ایکشنن باپت۔"
 
 #: modules/gui/qt/qt.cpp:91
-msgid "Start Hakone with only a systray icon"
+msgid "Start vlccraft with only a systray icon"
 msgstr "وی ایل سی کْریو شروع صرف أکس سسٹرے آیکنس سْیت "
 
 #: modules/gui/qt/qt.cpp:92
 #, fuzzy
-msgid "Hakone will start with just an icon in your taskbar."
+msgid "vlccraft will start with just an icon in your taskbar."
 msgstr "وی ایل سی گژھ شروع صرف أکس آیکنس سْیت تُہندس ٹاسْک بارس منز "
 
 #: modules/gui/qt/qt.cpp:101
@@ -21911,7 +21911,7 @@ msgstr "ژأر شروع موڈ تْہ لوکُک "
 
 #: modules/gui/qt/qt.cpp:145
 msgid ""
-"Start Hakone with:\n"
+"Start vlccraft with:\n"
 " - normal mode\n"
 " - a zone always present to show information as lyrics, album arts...\n"
 " - minimal mode with limited controls"
@@ -21981,8 +21981,8 @@ msgstr "یک طرف ترأیو کی بورڈ والیوم بوٹن۔"
 msgid ""
 "With this option checked, the volume up, volume down and mute buttons on "
 "your keyboard will always change your system volume. With this option "
-"unchecked, the volume buttons will change Hakone's volume when Hakone is "
-"selected and change the system volume when Hakone is not selected."
+"unchecked, the volume buttons will change vlccraft's volume when vlccraft is "
+"selected and change the system volume when vlccraft is not selected."
 msgstr ""
 "یہ اوپشن ییلہ چکْڈ آسِہ، والیوم اپ، والیوم ڈاون تْہ میوٹ بوٹن تُہندِس کی "
 "بورڈس پیٹھ کرِ ہمیشہ تبدیل تُہند سسٹم والیوم۔ یہ اوپشن ییلہ ان چکْڈ آسِہ، "
@@ -22084,12 +22084,12 @@ msgstr ""
 "آٹومیٹیکلی، اتھ مْہ کْریو تھپ۔"
 
 #: modules/gui/skins2/src/skin_main.cpp:490
-msgid "Show a systray icon for Hakone"
+msgid "Show a systray icon for vlccraft"
 msgstr "وی ایل سی س باپت ہأیو اکھ سسٹرے آیکن "
 
 #: modules/gui/skins2/src/skin_main.cpp:491
 #: modules/gui/skins2/src/skin_main.cpp:492
-msgid "Show Hakone on the taskbar"
+msgid "Show vlccraft on the taskbar"
 msgstr "ٹاسْک بارس پیٹھ ہأیو وی ایل سی "
 
 #: modules/gui/skins2/src/skin_main.cpp:493
@@ -22521,7 +22521,7 @@ msgid "Log to file"
 msgstr "فایلِہ کُن کْریو لاگ"
 
 #: modules/logger/file.c:206
-msgid "Log all Hakone messages to a text file."
+msgid "Log all vlccraft messages to a text file."
 msgstr "لاگ کْریو تمام وی ایل سی مسیج  أکس متن فایلہ کُن۔"
 
 #: modules/logger/file.c:208
@@ -23381,7 +23381,7 @@ msgstr "پْتیم ڈاٹ ایف ایم: تصدیق گْے ناکام"
 #: modules/misc/audioscrobbler.c:567
 msgid ""
 "last.fm username or password is incorrect. Please verify your settings and "
-"relaunch Hakone."
+"relaunch vlccraft."
 msgstr ""
 "پْتیم ڈاٹ ایف ایم یوزر ناو یا پاس وأرڈ چُھ غلط۔ مہربأنی کْرتھ کْریو تصدیق "
 "پننین سیٹینگن تْہ ریلانچ کْریو وی ایل سی۔"
@@ -27679,7 +27679,7 @@ msgstr "فارمیٹ آوٹ پُٹ امیجن ہُند  (png, jpeg, ...)  ۔ "
 
 #: modules/video_filter/scene.c:63
 msgid ""
-"You can enforce the image width. By default (-1) Hakone will adapt to the "
+"You can enforce the image width. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
 "توہیہ ہیکیو لاگو کْرتھ امیج کھجر۔ ڈیفالٹْہ ذریعہ (منفی۱) کرِ وی ایل سی "
@@ -27687,7 +27687,7 @@ msgstr ""
 
 #: modules/video_filter/scene.c:68
 msgid ""
-"You can enforce the image height. By default (-1) Hakone will adapt to the "
+"You can enforce the image height. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
 "توہیہ ہیکیو لاگو کْرتھ امیج تھزر۔ ڈیفالٹْہ ذریعہ (منفی۱) کرِ وی ایل سی "
@@ -28401,8 +28401,8 @@ msgid "VLC"
 msgstr "VLC"
 
 #: modules/video_output/xcb/window.c:467
-msgid "Hakone"
-msgstr "Hakone"
+msgid "vlccraft"
+msgstr "vlccraft"
 
 #: modules/video_output/xcb/window.c:700
 msgid "X11 display"
@@ -29162,7 +29162,7 @@ msgstr "ٹایم "
 
 #: share/lua/http/index.html:26 share/lua/http/mobile_browse.html:25
 #: share/lua/http/mobile_equalizer.html:25 share/lua/http/mobile_view.html:25
-msgid "Hakone Media Player - Web Interface"
+msgid "vlccraft Media Player - Web Interface"
 msgstr "وی ایل سی میڈیا پْلییر۔ ویب اِنٹرفیس "
 
 #: share/lua/http/index.html:215
@@ -29340,7 +29340,7 @@ msgid "Extra media"
 msgstr "ایکْسٹرا"
 
 #: modules/gui/qt/ui/open.h:277
-msgid "Complete MRL for Hakone internal"
+msgid "Complete MRL for vlccraft internal"
 msgstr "مُکمل کْریو  ایم آر ایل وی ایل سی اِنٹْرنلس باپت "
 
 #: modules/gui/qt/ui/open.h:280
@@ -29983,7 +29983,7 @@ msgid "Clear List"
 msgstr "لِسٹْہ کْریو کْلیر "
 
 #: modules/gui/qt/ui/update.h:148
-msgid "Check for Hakone updates"
+msgid "Check for vlccraft updates"
 msgstr "وی ایل سی اپڈیٹن باپت کْریو چک "
 
 #: modules/gui/qt/ui/update.h:149

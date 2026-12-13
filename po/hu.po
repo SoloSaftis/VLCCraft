@@ -36,8 +36,8 @@ msgstr ""
 "Írta a VideoLAN csapat; lásd az AUTHORS fájlt.\n"
 
 #: include/vlc_config_cat.h:33
-msgid "Hakone preferences"
-msgstr "A Hakone beállításai"
+msgid "vlccraft preferences"
+msgstr "A vlccraft beállításai"
 
 #: include/vlc_config_cat.h:35
 msgid "Select \"Advanced Options\" to see all options."
@@ -53,8 +53,8 @@ msgid "Interface"
 msgstr "Kezelőfelület"
 
 #: include/vlc_config_cat.h:39
-msgid "Settings for Hakone's interfaces"
-msgstr "A Hakone felületeinek beállításai"
+msgid "Settings for vlccraft's interfaces"
+msgstr "A vlccraft felületeinek beállításai"
 
 #: include/vlc_config_cat.h:41
 msgid "Main interfaces settings"
@@ -73,8 +73,8 @@ msgid "Control interfaces"
 msgstr "Vezérlőfelületek"
 
 #: include/vlc_config_cat.h:47
-msgid "Settings for Hakone's control interfaces"
-msgstr "A Hakone kezelőfelületeinek beállításai"
+msgid "Settings for vlccraft's control interfaces"
+msgstr "A vlccraft kezelőfelületeinek beállításai"
 
 #: include/vlc_config_cat.h:49 include/vlc_config_cat.h:50
 #: modules/gui/macosx/VLCSimplePrefsController.m:230
@@ -226,10 +226,10 @@ msgstr "Folyamszűrők"
 #: include/vlc_config_cat.h:109
 msgid ""
 "Stream filters are special modules that allow advanced operations on the "
-"input side of Hakone. Use with care..."
+"input side of vlccraft. Use with care..."
 msgstr ""
 "A folyamszűrők különleges modulok, amelyek speciális műveleteket tesznek "
-"lehetővé a Hakone bemeneti oldalán. Óvatosan használja."
+"lehetővé a vlccraft bemeneti oldalán. Óvatosan használja."
 
 #: include/vlc_config_cat.h:112
 msgid "Demuxers"
@@ -364,8 +364,8 @@ msgid "VOD"
 msgstr "VOD"
 
 #: include/vlc_config_cat.h:169
-msgid "Hakone's implementation of Video On Demand"
-msgstr "A Video On Demand Hakone-féle megvalósítása"
+msgid "vlccraft's implementation of Video On Demand"
+msgstr "A Video On Demand vlccraft-féle megvalósítása"
 
 #: include/vlc_config_cat.h:173 src/libvlc-module.c:2053
 #: src/playlist/engine.c:233 modules/demux/playlist/playlist.c:64
@@ -797,7 +797,7 @@ msgid ""
 "  udp://[[<source address>]@[<bind address>][:<bind port>]]\n"
 "                                 UDP stream sent by a streaming server\n"
 "  vlc://pause:<seconds>          Pause the playlist for a certain time\n"
-"  vlc://quit                     Special item to quit Hakone\n"
+"  vlc://quit                     Special item to quit vlccraft\n"
 "\n"
 msgstr ""
 "Használat: %s [kapcsolók] [folyam] …\n"
@@ -833,7 +833,7 @@ msgstr ""
 "folyam.\n"
 "  vlc://pause:<másodpercek>      Speciális elem, adott időre szünetelteti a "
 "lejátszást\n"
-"  vlc://quit                     Speciális elem, kilépés a Hakone-ből\n"
+"  vlc://quit                     Speciális elem, kilépés a vlccraft-ből\n"
 "\n"
 
 #: src/config/help.c:490
@@ -875,8 +875,8 @@ msgstr ""
 
 #: src/config/help.c:721
 #, c-format
-msgid "Hakone version %s (%s)\n"
-msgstr "Hakone %s (%s) verzió\n"
+msgid "vlccraft version %s (%s)\n"
+msgstr "vlccraft %s (%s) verzió\n"
 
 #: src/config/help.c:722
 #, c-format
@@ -924,16 +924,16 @@ msgstr "A kodek nem támogatott"
 
 #: src/input/decoder.c:1878
 #, c-format
-msgid "Hakone could not decode the format \"%4.4s\" (%s)"
-msgstr "A Hakone nem tudta dekódolni a(z) „%4.4s” formátumot (%s)"
+msgid "vlccraft could not decode the format \"%4.4s\" (%s)"
+msgstr "A vlccraft nem tudta dekódolni a(z) „%4.4s” formátumot (%s)"
 
 #: src/input/decoder.c:1882
 msgid "Unidentified codec"
 msgstr "Azonosítatlan kodek"
 
 #: src/input/decoder.c:1883
-msgid "Hakone could not identify the audio or video codec"
-msgstr "A Hakone nem tudta azonosítani a hang- vagy videokodeket"
+msgid "vlccraft could not identify the audio or video codec"
+msgstr "A vlccraft nem tudta azonosítani a hang- vagy videokodeket"
 
 #: src/input/decoder.c:1894
 msgid "packetizer"
@@ -951,12 +951,12 @@ msgstr "A közvetítés/átkódolás meghiúsult"
 
 #: src/input/decoder.c:1903
 #, c-format
-msgid "Hakone could not open the %s module."
-msgstr "A Hakone nem tudta megnyitni a modult (%s)."
+msgid "vlccraft could not open the %s module."
+msgstr "A vlccraft nem tudta megnyitni a modult (%s)."
 
 #: src/input/decoder.c:2184
-msgid "Hakone could not open the decoder module."
-msgstr "A Hakone nem tudta megnyitni a dekódoló modult."
+msgid "vlccraft could not open the decoder module."
+msgstr "A vlccraft nem tudta megnyitni a dekódoló modult."
 
 #: src/input/es_out.c:963 src/input/es_out.c:968 src/libvlc-module.c:239
 #: modules/gui/qt/components/open_panels.cpp:544
@@ -1307,8 +1307,8 @@ msgstr "A bemenet nem nyitható meg"
 
 #: src/input/input.c:2658
 #, c-format
-msgid "Hakone is unable to open the MRL '%s'. Check the log for details."
-msgstr "A Hakone nem képes megnyitni a(z) „%s” MRL-t."
+msgid "vlccraft is unable to open the MRL '%s'. Check the log for details."
+msgstr "A vlccraft nem képes megnyitni a(z) „%s” MRL-t."
 
 #: src/input/meta.c:55 src/input/var.c:170 modules/gui/macosx/VLCMainMenu.m:399
 #: modules/gui/macosx/VLCMainMenu.m:400
@@ -1550,11 +1550,11 @@ msgstr "2:1 Kétszeres"
 
 #: src/libvlc-module.c:64
 msgid ""
-"These options allow you to configure the interfaces used by Hakone. You can "
+"These options allow you to configure the interfaces used by vlccraft. You can "
 "select the main interface, additional interface modules, and define various "
 "related options."
 msgstr ""
-"Ezekkel az opciókkal a Hakone felhasználó felületeit konfigurálhatja. "
+"Ezekkel az opciókkal a vlccraft felhasználó felületeit konfigurálhatja. "
 "Kiválaszthatja az elsődleges felületet, további felületi modulokat, és "
 "különböző kapcsolódó opciókat határozhat meg."
 
@@ -1564,11 +1564,11 @@ msgstr "Felületmodul"
 
 #: src/libvlc-module.c:70
 msgid ""
-"This is the main interface used by Hakone. The default behavior is to "
+"This is the main interface used by vlccraft. The default behavior is to "
 "automatically select the best module available."
 msgstr ""
-"Itt adható meg a Hakone által használandó elsődleges felület. "
-"Alapértelmezésben a Hakone kiválasztja az elérhető legjobb modult."
+"Itt adható meg a vlccraft által használandó elsődleges felület. "
+"Alapértelmezésben a vlccraft kiválasztja az elérhető legjobb modult."
 
 #: src/libvlc-module.c:74 modules/control/ntservice.c:59
 msgid "Extra interface modules"
@@ -1576,19 +1576,19 @@ msgstr "További felületi modulok"
 
 #: src/libvlc-module.c:76
 msgid ""
-"You can select \"additional interfaces\" for Hakone. They will be launched "
+"You can select \"additional interfaces\" for vlccraft. They will be launched "
 "in the background in addition to the default interface. Use a colon "
 "separated list of interface modules. (common values are \"rc\" (remote "
 "control), \"http\", \"gestures\" ...)"
 msgstr ""
-"Kiválaszthat további, a Hakone által használandó felületeket. Ezek az "
+"Kiválaszthat további, a vlccraft által használandó felületeket. Ezek az "
 "alapértelmezett felület mellett a háttérben lesznek elindítva. Használja a "
 "felületmodulok vesszővel elválasztott listáját. (gyakori értékek az „rc” "
 "(távirányítás), „http”, „gestures” …)"
 
 #: src/libvlc-module.c:83
-msgid "You can select control interfaces for Hakone."
-msgstr "Vezérlőfelületeket választhat ki a Hakone-hez."
+msgid "You can select control interfaces for vlccraft."
+msgstr "Vezérlőfelületeket választhat ki a vlccraft-hez."
 
 #: src/libvlc-module.c:85
 msgid "Verbosity (0,1,2)"
@@ -1607,8 +1607,8 @@ msgid "Default stream"
 msgstr "Alapértelmezett folyam"
 
 #: src/libvlc-module.c:92
-msgid "This stream will always be opened at Hakone startup."
-msgstr "Ez a folyam alapértelmezetten megnyitásra kerül a Hakone indításakor."
+msgid "This stream will always be opened at vlccraft startup."
+msgstr "Ez a folyam alapértelmezetten megnyitásra kerül a vlccraft indításakor."
 
 #: src/libvlc-module.c:94
 msgid "Color messages"
@@ -1667,11 +1667,11 @@ msgstr "Hangkimeneti modul"
 
 #: src/libvlc-module.c:125
 msgid ""
-"This is the audio output method used by Hakone. The default behavior is to "
+"This is the audio output method used by vlccraft. The default behavior is to "
 "automatically select the best method available."
 msgstr ""
-"Itt adható meg a Hakone által használandó hangkimeneti mód. "
-"Alapértelmezésben a Hakone kiválasztja az elérhető legjobb módot."
+"Itt adható meg a vlccraft által használandó hangkimeneti mód. "
+"Alapértelmezésben a vlccraft kiválasztja az elérhető legjobb módot."
 
 #: src/libvlc-module.c:129
 #, fuzzy
@@ -1755,10 +1755,10 @@ msgstr "Hangerő megjegyzése"
 
 #: src/libvlc-module.c:158
 msgid ""
-"The volume can be recorded and automatically restored next time Hakone is "
+"The volume can be recorded and automatically restored next time vlccraft is "
 "used."
 msgstr ""
-"A hangerő elmenthető, és a Hakone következő használatakor automatikusan "
+"A hangerő elmenthető, és a vlccraft következő használatakor automatikusan "
 "visszaállítható."
 
 #: src/libvlc-module.c:161
@@ -1941,11 +1941,11 @@ msgstr "Videokimeneti modul"
 
 #: src/libvlc-module.c:255
 msgid ""
-"This is the the video output method used by Hakone. The default behavior is "
+"This is the the video output method used by vlccraft. The default behavior is "
 "to automatically select the best method available."
 msgstr ""
-"Itt adható meg a Hakone által használt videokimeneti mód. Alapértelmezésben "
-"a Hakone kiválasztja a legjobb módot."
+"Itt adható meg a vlccraft által használt videokimeneti mód. Alapértelmezésben "
+"a vlccraft kiválasztja a legjobb módot."
 
 #: src/libvlc-module.c:258 modules/gui/macosx/VLCSimplePrefsController.m:346
 #: modules/stream_out/display.c:42 modules/gui/qt/ui/sprefs_video.h:312
@@ -2264,10 +2264,10 @@ msgstr "Ablakdekorációk"
 
 #: src/libvlc-module.c:380
 msgid ""
-"Hakone can avoid creating window caption, frames, etc... around the video, "
+"vlccraft can avoid creating window caption, frames, etc... around the video, "
 "giving a \"minimal\" window."
 msgstr ""
-"A Hakone megelőzheti az ablakcímke, kereteket stb. rajzolását a videó köré, "
+"A vlccraft megelőzheti az ablakcímke, kereteket stb. rajzolását a videó köré, "
 "így egy minimális ablakot biztosít."
 
 #: src/libvlc-module.c:383
@@ -2374,13 +2374,13 @@ msgstr "Forrás méretaránya"
 msgid ""
 "This forces the source aspect ratio. For instance, some DVDs claim to be "
 "16:9 while they are actually 4:3. This can also be used as a hint for "
-"Hakone when a movie does not have aspect ratio information. Accepted "
+"vlccraft when a movie does not have aspect ratio information. Accepted "
 "formats are x:y (4:3, 16:9, etc.) expressing the global image aspect, or a "
 "float value (1.25, 1.3333, etc.) expressing pixel squareness."
 msgstr ""
 "Ez kényszeríti a forrás méretarányát. Például egyes DVD-k azt állítják, "
 "hogy 16:9 arányúak, miközben az arány 4:3. Ez tanácsként is használható a "
-"Hakone számára, ha nem állnak rendelkezésre méretarány-információk. Az "
+"vlccraft számára, ha nem állnak rendelkezésre méretarány-információk. Az "
 "elfogadott formátumok az x:y (4:3, 16:9, stb.) amely a globális méretarányt "
 "fejezi ki, vagy egy lebegőpontos érték (1.25, 1.3333, stb.) amely a képpont "
 "négyzetességét fejezi ki."
@@ -2500,9 +2500,9 @@ msgid "Key press events"
 msgstr "Billentyűesemények"
 
 #: src/libvlc-module.c:489
-msgid "This enables Hakone hotkeys from the (non-embedded) video window."
+msgid "This enables vlccraft hotkeys from the (non-embedded) video window."
 msgstr ""
-"A Hakone gyorsbillentyűinek engedélyezése a be nem ágyazott videoablakban."
+"A vlccraft gyorsbillentyűinek engedélyezése a be nem ágyazott videoablakban."
 
 #: src/libvlc-module.c:491 modules/spu/remoteosd.c:91
 msgid "Mouse events"
@@ -3011,10 +3011,10 @@ msgstr "Képernyőkijelzés (OSD)"
 
 #: src/libvlc-module.c:723
 msgid ""
-"Hakone can display messages on the video. This is called OSD (On Screen "
+"vlccraft can display messages on the video. This is called OSD (On Screen "
 "Display)."
 msgstr ""
-"A Hakone képes üzeneteket megjeleníteni a videón. Ennek neve "
+"A vlccraft képes üzeneteket megjeleníteni a videón. Ennek neve "
 "képernyőkijelzés (OSD)."
 
 #: src/libvlc-module.c:726
@@ -3023,10 +3023,10 @@ msgstr "Szövegmegjelenítési modul"
 
 #: src/libvlc-module.c:728
 msgid ""
-"Hakone normally uses Freetype for rendering, but this allows you to use svg "
+"vlccraft normally uses Freetype for rendering, but this allows you to use svg "
 "for instance."
 msgstr ""
-"A Hakone általában a Freetype-ot használja a megjelenítéshez, de ez "
+"A vlccraft általában a Freetype-ot használja a megjelenítéshez, de ez "
 "lehetővé teszi például SVG használatát."
 
 #: src/libvlc-module.c:730
@@ -3374,12 +3374,12 @@ msgstr "Előnyben részesített dekódolók listája"
 
 #: src/libvlc-module.c:904
 msgid ""
-"List of codecs that Hakone will use in priority. For instance, 'dummy,a52' "
+"List of codecs that vlccraft will use in priority. For instance, 'dummy,a52' "
 "will try the dummy and a52 codecs before trying the other ones. Only "
 "advanced users should alter this option as it can break playback of all "
 "your streams."
 msgstr ""
-"Azon kodekek listája, amelyeket a Hakone sorrendben fog használni. Például "
+"Azon kodekek listája, amelyeket a vlccraft sorrendben fog használni. Például "
 "„dummy,a52” ekkor előbb a dummy és a52 kodekeket fogja kipróbálni mielőtt "
 "másokkal próbálkozna. Csak a haladó felhasználók módosítsák ezt a "
 "beállítást, mert az összes folyam lejátszását elronthatja."
@@ -3501,10 +3501,10 @@ msgstr "Előnyben részesített darabolólista"
 
 #: src/libvlc-module.c:965
 msgid ""
-"This allows you to select the order in which Hakone will choose its "
+"This allows you to select the order in which vlccraft will choose its "
 "packetizers."
 msgstr ""
-"Ez lehetővé teszi azon sorrend megadását, amelyben a Hakone a darabolókat "
+"Ez lehetővé teszi azon sorrend megadását, amelyben a vlccraft a darabolókat "
 "kiválasztja."
 
 #: src/libvlc-module.c:968
@@ -3668,9 +3668,9 @@ msgid "Use a plugins cache"
 msgstr "Bővítmény-gyorsítótár használata"
 
 #: src/libvlc-module.c:1045
-msgid "Use a plugins cache which will greatly improve the startup time of Hakone."
+msgid "Use a plugins cache which will greatly improve the startup time of vlccraft."
 msgstr ""
-"Bővítmény-gyorsítótár használata, amely lényegesen javítja a Hakone "
+"Bővítmény-gyorsítótár használata, amely lényegesen javítja a vlccraft "
 "indulási idejét."
 
 #: src/libvlc-module.c:1047
@@ -3680,7 +3680,7 @@ msgstr ""
 #: src/libvlc-module.c:1049
 msgid ""
 "Scan plugin directories for new plugins at startup. This increases the "
-"startup time of Hakone."
+"startup time of vlccraft."
 msgstr ""
 
 #: src/libvlc-module.c:1052
@@ -3690,9 +3690,9 @@ msgstr "Előnyben részesített darabolólista"
 
 #: src/libvlc-module.c:1054
 #, fuzzy
-msgid "List of keystores that Hakone will use in priority."
+msgid "List of keystores that vlccraft will use in priority."
 msgstr ""
-"Ez lehetővé teszi azon kódolók listájának kiválasztását, amelyeket a Hakone "
+"Ez lehetővé teszi azon kódolók listájának kiválasztását, amelyeket a vlccraft "
 "sorrendben használni fog."
 
 #: src/libvlc-module.c:1056
@@ -3725,26 +3725,26 @@ msgstr "Csak egy futó példány engedélyezése"
 
 #: src/libvlc-module.c:1070
 msgid ""
-"Allowing only one running instance of Hakone can sometimes be useful, for "
-"example if you associated Hakone with some media types and you don't want a "
-"new instance of Hakone to be opened each time you open a file in your file "
+"Allowing only one running instance of vlccraft can sometimes be useful, for "
+"example if you associated vlccraft with some media types and you don't want a "
+"new instance of vlccraft to be opened each time you open a file in your file "
 "manager. This option will allow you to play the file with the already "
 "running instance or enqueue it."
 msgstr ""
-"A Hakone egyetlen példányának engedélyezése néha hasznos lehet, például ha "
-"a Hakone-t társította néhány médiatípushoz és nem akar egy új Hakone "
+"A vlccraft egyetlen példányának engedélyezése néha hasznos lehet, például ha "
+"a vlccraft-t társította néhány médiatípushoz és nem akar egy új vlccraft "
 "példányt nyitni minden alkalommal, amikor megnyit egy fájlt a "
 "fájlkezelőben. Ez az opció lehetővé teszi a fájl lejátszását a már futó "
 "példányban, vagy a sorba állítását."
 
 #: src/libvlc-module.c:1076
-msgid "Hakone is started from file association"
-msgstr "A Hakone fájltársításból indult"
+msgid "vlccraft is started from file association"
+msgstr "A vlccraft fájltársításból indult"
 
 #: src/libvlc-module.c:1078
-msgid "Tell Hakone that it is being launched due to a file association in the OS"
+msgid "Tell vlccraft that it is being launched due to a file association in the OS"
 msgstr ""
-"Közli a Hakone-vel, hogy az operációs rendszer fájltársításán keresztül "
+"Közli a vlccraft-vel, hogy az operációs rendszer fájltársításán keresztül "
 "indult"
 
 #: src/libvlc-module.c:1081 modules/gui/qt/ui/sprefs_interface.h:551
@@ -3758,16 +3758,16 @@ msgstr "A folyamat prioritásának növelése"
 #: src/libvlc-module.c:1085
 msgid ""
 "Increasing the priority of the process will very likely improve your "
-"playing experience as it allows Hakone not to be disturbed by other "
+"playing experience as it allows vlccraft not to be disturbed by other "
 "applications that could otherwise take too much processor time. However be "
-"advised that in certain circumstances (bugs) Hakone could take all the "
+"advised that in certain circumstances (bugs) vlccraft could take all the "
 "processor time and render the whole system unresponsive which might require "
 "a reboot of your machine."
 msgstr ""
 "A folyamat prioritásának növelése nagy valószínűséggel növeli a lejátszás "
 "hatékonyságát, mivel megakadályozza, hogy más alkalmazások túl sok "
-"processzoridőt vegyenek el a Hakone elől. Mindazonáltal vegye figyelembe, "
-"hogy bizonyos esetekben (egy hiba miatt) a Hakone lefoglalhatja az összes "
+"processzoridőt vegyenek el a vlccraft elől. Mindazonáltal vegye figyelembe, "
+"hogy bizonyos esetekben (egy hiba miatt) a vlccraft lefoglalhatja az összes "
 "processzoridőt, ezáltal az egész rendszer válaszadási képessége annyira "
 "leromolhat, hogy szükségessé teheti a gép újraindítását."
 
@@ -3789,7 +3789,7 @@ msgid "Expose media player via D-Bus"
 msgstr "VLC médialejátszó frissítése"
 
 #: src/libvlc-module.c:1099
-msgid "Allow other applications to control Hakone using the D-Bus MPRIS protocol."
+msgid "Allow other applications to control vlccraft using the D-Bus MPRIS protocol."
 msgstr ""
 
 #: src/libvlc-module.c:1108
@@ -3979,9 +3979,9 @@ msgstr "Médiatár használata"
 #: src/libvlc-module.c:1189
 msgid ""
 "The media library is automatically saved and reloaded each time you start "
-"Hakone."
+"vlccraft."
 msgstr ""
-"A médiatár automatikusan mentésre és újratöltésre kerül a Hakone minden "
+"A médiatár automatikusan mentésre és újratöltésre kerül a vlccraft minden "
 "indításakor."
 
 #: src/libvlc-module.c:1192 modules/gui/qt/ui/sprefs_interface.h:552
@@ -3997,9 +3997,9 @@ msgstr ""
 "tartalmának kategorizálására."
 
 #: src/libvlc-module.c:1203
-msgid "These settings are the global Hakone key bindings, known as \"hotkeys\"."
+msgid "These settings are the global vlccraft key bindings, known as \"hotkeys\"."
 msgstr ""
-"Ezek a beállítások a globális Hakone billentyű-hozzárendelések, "
+"Ezek a beállítások a globális vlccraft billentyű-hozzárendelések, "
 "gyorsbillentyű néven is ismertek."
 
 #: src/libvlc-module.c:1208 modules/gui/macosx/VLCMain+OldPrefs.m:103
@@ -5484,10 +5484,10 @@ msgstr "A letöltött „%s” fájl sérült volt. Emiatt törlésre került."
 #: src/misc/update.c:723
 #, fuzzy
 msgid ""
-"The new version was successfully downloaded. Do you want to close Hakone "
+"The new version was successfully downloaded. Do you want to close vlccraft "
 "and install it now?"
 msgstr ""
-"Az új verzió sikeresen letöltve. Be szeretné zárni a Hakone-t, és "
+"Az új verzió sikeresen letöltve. Be szeretné zárni a vlccraft-t, és "
 "telepíteni most?"
 
 #: src/misc/update.c:726 modules/gui/macosx/VLCAddonsWindowController.m:199
@@ -5495,8 +5495,8 @@ msgid "Install"
 msgstr "Telepítés"
 
 #: src/misc/update.c:727
-msgid "Update Hakone Media Player"
-msgstr "Hakone médialejátszó frissítése"
+msgid "Update vlccraft Media Player"
+msgstr "vlccraft médialejátszó frissítése"
 
 #: src/playlist/engine.c:237 src/playlist/loadsave.c:159 lib/media_list.c:237
 #: modules/gui/macosx/VLCMainWindow.m:298
@@ -6888,9 +6888,9 @@ msgid "No video or audio device selected."
 msgstr "Nincs kiválasztva video- vagy hangeszköz."
 
 #: modules/access/dshow/dshow.cpp:591
-msgid "Hakone cannot open ANY capture device. Check the error log for details."
+msgid "vlccraft cannot open ANY capture device. Check the error log for details."
 msgstr ""
-"A Hakone nem képes megnyitni egyetlen rögzítőeszközt sem. Részletekért "
+"A vlccraft nem képes megnyitni egyetlen rögzítőeszközt sem. Részletekért "
 "nézze meg a naplót."
 
 #: modules/access/dshow/dshow.cpp:1053
@@ -7493,10 +7493,10 @@ msgstr "Lejátszási hiba"
 
 #: modules/access/dvdnav.c:297
 msgid ""
-"Hakone cannot set the DVD's title. It possibly cannot decrypt the entire "
+"vlccraft cannot set the DVD's title. It possibly cannot decrypt the entire "
 "disc."
 msgstr ""
-"A Hakone nem tudja beállítani a DVD címét. Valószínűleg nem tudja "
+"A vlccraft nem tudja beállítani a DVD címét. Valószínűleg nem tudja "
 "visszafejteni a teljes lemezt."
 
 #: modules/access/dvdread.c:76
@@ -7631,12 +7631,12 @@ msgid "Network interaction failed"
 msgstr "A hálózati interakció meghiúsult"
 
 #: modules/access/ftp.c:370
-msgid "Hakone could not connect with the given server."
-msgstr "A Hakone nem tudott csatlakozni a megadott kiszolgálóhoz."
+msgid "vlccraft could not connect with the given server."
+msgstr "A vlccraft nem tudott csatlakozni a megadott kiszolgálóhoz."
 
 #: modules/access/ftp.c:386
-msgid "Hakone's connection to the given server was rejected."
-msgstr "A Hakone csatlakozása a megadott kiszolgálóhoz vissza lett utasítva."
+msgid "vlccraft's connection to the given server was rejected."
+msgstr "A vlccraft csatlakozása a megadott kiszolgálóhoz vissza lett utasítva."
 
 #: modules/access/ftp.c:538
 msgid "Your account was rejected."
@@ -7910,17 +7910,17 @@ msgid "Pace"
 msgstr "Sebesség"
 
 #: modules/access/jack.c:61
-msgid "Read the audio stream at Hakone pace rather than Jack pace."
-msgstr "A hangfolyam olvasása a Hakone sebességével a Jack sebessége helyett."
+msgid "Read the audio stream at vlccraft pace rather than Jack pace."
+msgstr "A hangfolyam olvasása a vlccraft sebességével a Jack sebessége helyett."
 
 #: modules/access/jack.c:62 modules/gui/qt/components/open_panels.cpp:898
 msgid "Auto connection"
 msgstr "Automatikus csatlakozás"
 
 #: modules/access/jack.c:64
-msgid "Automatically connect Hakone input ports to available output ports."
+msgid "Automatically connect vlccraft input ports to available output ports."
 msgstr ""
-"A Hakone bemeneti portjainak automatikus csatlakoztatása az elérhető "
+"A vlccraft bemeneti portjainak automatikus csatlakoztatása az elérhető "
 "kimeneti portokra."
 
 #: modules/access/jack.c:67
@@ -8012,11 +8012,11 @@ msgstr "Kasenna RTSP dialektus"
 #: modules/access/live555.cpp:74
 msgid ""
 "Kasenna servers use an old and nonstandard dialect of RTSP. With this "
-"parameter Hakone will try this dialect, but then it cannot connect to "
+"parameter vlccraft will try this dialect, but then it cannot connect to "
 "normal RTSP servers."
 msgstr ""
 "A Kasenna kiszolgálók egy régi és nem szabványos RTSP dialektust "
-"használnak. Ezzel paraméterrel a Hakone kipróbálja ezt a dialektust a "
+"használnak. Ezzel paraméterrel a vlccraft kipróbálja ezt a dialektust a "
 "kommunikációhoz. Ebben a módban nem csatlakozhat a normál módú "
 "RTSP-kiszolgálókhoz."
 
@@ -8027,10 +8027,10 @@ msgstr "WMServer RTSP dialektus"
 #: modules/access/live555.cpp:79
 msgid ""
 "WMServer uses a nonstandard dialect of RTSP. Selecting this parameter will "
-"tell Hakone to assume some options contrary to RFC 2326 guidelines."
+"tell vlccraft to assume some options contrary to RFC 2326 guidelines."
 msgstr ""
 "A WMServer kiszolgálók egy nem szabványos RTSP dialektust használnak. Ezzel "
-"paraméterrel a Hakone kipróbál néhány, az RFC 2326 irányelveinek "
+"paraméterrel a vlccraft kipróbál néhány, az RFC 2326 irányelveinek "
 "ellentmondó beállítást."
 
 #: modules/access/live555.cpp:84
@@ -8164,8 +8164,8 @@ msgstr "A fájl olvasása meghiúsult"
 
 #: modules/access/mtp.c:168
 #, c-format
-msgid "Hakone could not read the file: %s"
-msgstr "A Hakone nem tudta beolvasni a fájlt: %s"
+msgid "vlccraft could not read the file: %s"
+msgstr "A vlccraft nem tudta beolvasni a fájlt: %s"
 
 #: modules/access/nfs.c:49
 msgid "Set NFS uid/guid automatically"
@@ -8173,7 +8173,7 @@ msgstr ""
 
 #: modules/access/nfs.c:50
 msgid ""
-"If uid/gid are not specified in the url, Hakone will automatically set a "
+"If uid/gid are not specified in the url, vlccraft will automatically set a "
 "uid/gid."
 msgstr ""
 
@@ -9284,13 +9284,13 @@ msgstr "VDR-felvételek"
 
 #: modules/access/vdr.c:380
 #, c-format
-msgid "Hakone could not read the file (%s)."
-msgstr "A Hakone nem tudta beolvasni a(z) „%s” fájlt."
+msgid "vlccraft could not read the file (%s)."
+msgstr "A vlccraft nem tudta beolvasni a(z) „%s” fájlt."
 
 #: modules/access/vdr.c:545
 #, c-format
-msgid "Hakone could not open the file \"%s\" (%s)."
-msgstr "A Hakone nem tudta megnyitni a(z) „%s” fájlt (%s)."
+msgid "vlccraft could not open the file \"%s\" (%s)."
+msgstr "A vlccraft nem tudta megnyitni a(z) „%s” fájlt (%s)."
 
 #: modules/access/vdr.c:820
 msgid "VDR Cut Marks"
@@ -10725,10 +10725,10 @@ msgstr "A hangeszköz nincs beállítva"
 #: modules/audio_output/coreaudio_common.c:446
 msgid ""
 "You should configure your speaker layout with \"Audio Midi Setup\" in "
-"/Applications/Utilities. Hakone will output Stereo only."
+"/Applications/Utilities. vlccraft will output Stereo only."
 msgstr ""
 "A hangszóró-elrendezést az /Alkalmazások/Kellékek menüpont alatt a „Midi "
-"hangbeállító” használatával állítsa be. A Hakone most csak sztereó "
+"hangbeállító” használatával állítsa be. A vlccraft most csak sztereó "
 "kimenetet ad."
 
 #: modules/audio_output/directsound.c:62
@@ -10903,10 +10903,10 @@ msgstr "Válasszon hangeszközt"
 #: modules/audio_output/waveout.c:136
 msgid ""
 "Select special Audio device, or let windows decide (default), change needs "
-"Hakone restart to apply."
+"vlccraft restart to apply."
 msgstr ""
 "Válasszon speciális hangeszközt, vagy hagyja hogy a Windows válasszon, a "
-"módosítás a Hakone újraindításakor lép életbe."
+"módosítás a vlccraft újraindításakor lép életbe."
 
 #: modules/audio_output/waveout.c:149
 msgid "WaveOut audio output"
@@ -11510,7 +11510,7 @@ msgid ""
 "%s.\n"
 "If you don't know how to fix this, ask for support from your distribution.\n"
 "\n"
-"This is not an error inside Hakone Media Player.\n"
+"This is not an error inside vlccraft Media Player.\n"
 "Do not contact the VideoLAN project about this issue.\n"
 msgstr ""
 "Úgy tűnik, a telepített Libav/FFmpeg (libavcodec) nem tartalmazza a "
@@ -11519,8 +11519,8 @@ msgstr ""
 "Ha nem tudja, hogyan javíthatja ezt, kérjen segítséget a "
 "disztribúciójától.\n"
 "\n"
-"Ez nem a Hakone médialejátszó hibája.\n"
-"A problémával kapcsolatban ne kérje a Hakone fejlesztők segítségét.\n"
+"Ez nem a vlccraft médialejátszó hibája.\n"
+"A problémával kapcsolatban ne kérje a vlccraft fejlesztők segítségét.\n"
 
 #: modules/codec/avcodec/encoder.c:872
 msgid "unknown"
@@ -11540,8 +11540,8 @@ msgstr "alkép"
 
 #: modules/codec/avcodec/encoder.c:886
 #, c-format
-msgid "Hakone could not open the %4.4s %s encoder."
-msgstr "A Hakone nem tudta megnyitni a(z) %4.4s %s kódolót."
+msgid "vlccraft could not open the %4.4s %s encoder."
+msgstr "A vlccraft nem tudta megnyitni a(z) %4.4s %s kódolót."
 
 #: modules/codec/avcodec/vaapi.c:349
 msgid "VA-API video decoder via DRM"
@@ -11875,11 +11875,11 @@ msgstr "A MIDI szintetizálás nincs beállítva"
 #: modules/codec/fluidsynth.c:151
 msgid ""
 "A sound font file (.SF2) is required for MIDI synthesis.\n"
-"Please install a sound font and configure it from the Hakone preferences "
+"Please install a sound font and configure it from the vlccraft preferences "
 "(Input / Codecs > Audio codecs > FluidSynth).\n"
 msgstr ""
 "A MIDI szintetizáláshoz egy hangkészletfájl (.SF2) szükséges.\n"
-"Telepítsen egy hangkészletet, és állítsa be a Hakone beállításaiban (Hang / "
+"Telepítsen egy hangkészletet, és állítsa be a vlccraft beállításaiban (Hang / "
 "Kodekek → Hangkodekek → Fluidsynth).\n"
 
 #: modules/codec/g711.c:46
@@ -11938,11 +11938,11 @@ msgstr "Formázott feliratok"
 #: modules/codec/kate.c:192
 #, fuzzy
 msgid ""
-"Kate streams allow for text formatting. Hakone partly implements this, but "
+"Kate streams allow for text formatting. vlccraft partly implements this, but "
 "you can choose to disable all formatting. Note that this has no effect is "
 "rendering via Tiger is enabled."
 msgstr ""
-"A Kate folyamok lehetővé teszik a szövegformázást. A Hakone részben "
+"A Kate folyamok lehetővé teszik a szövegformázást. A vlccraft részben "
 "megvalósítja ezt, de le is tilthatja az összes formázást. Ne feledje, hogy "
 "ennek nincs hatása, ha a Tigert használó megjelenítés engedélyezett."
 
@@ -12158,14 +12158,14 @@ msgstr ""
 msgid ""
 "Kate is a codec for text and image based overlays.\n"
 "The Tiger rendering library is needed to render complex Kate streams, but "
-"Hakone can still render static text and image based subtitles if it is not "
+"vlccraft can still render static text and image based subtitles if it is not "
 "available.\n"
 "Note that changing settings below will not take effect until a new stream "
 "is played. This will hopefully be fixed soon."
 msgstr ""
 "A Kate kodek szöveg- és kép alapú átfedésekhez készült.\n"
 "A Tiger megjelenítő-programkönyvtár szükséges az összetett Kate folyamok "
-"megjelenítéséhez, de a Hakone ennek hiányában is képes a statikus szöveg- "
+"megjelenítéséhez, de a vlccraft ennek hiányában is képes a statikus szöveg- "
 "és képalapú feliratok megjelenítésére.\n"
 "Ne feledje, hogy az alábbi beállítások módosítása nem lép életbe új folyam "
 "lejátszásáig. Ez a hiányosság remélhetőleg hamarosan javításra kerül."
@@ -13308,10 +13308,10 @@ msgstr "CP1250"
 
 #: modules/codec/subsusf.c:45
 msgid ""
-"Some subtitle formats allow for text formatting. Hakone partly implements "
+"Some subtitle formats allow for text formatting. vlccraft partly implements "
 "this, but you can choose to disable all formatting."
 msgstr ""
-"Egyes feliratformátumok lehetővé teszik a szövegformázást. A Hakone részben "
+"Egyes feliratformátumok lehetővé teszik a szövegformázást. A vlccraft részben "
 "megvalósítja ezt, de le is tilthatja az összes formázást."
 
 #: modules/codec/subsusf.c:50
@@ -14673,8 +14673,8 @@ msgstr "D-Bus vezérlőfelület"
 #: modules/video_output/wayland/shell.c:348
 #: modules/video_output/wayland/xdg-shell.c:291
 #: modules/video_output/xcb/window.c:464
-msgid "Hakone Media Player"
-msgstr "Hakone médialejátszó"
+msgid "vlccraft Media Player"
+msgstr "vlccraft médialejátszó"
 
 #: modules/control/dummy.c:38 modules/control/oldrc.c:176
 msgid "Do not open a DOS command box interface"
@@ -14891,11 +14891,11 @@ msgstr "Sebesség: %.2fx"
 msgid ""
 "\n"
 "Warning: if you cannot access the GUI anymore, open a command-line window, "
-"go to the directory where you installed Hakone and run \"hakone -I qt\"\n"
+"go to the directory where you installed vlccraft and run \"vlccraft -I qt\"\n"
 msgstr ""
 "\n"
 "Figyelmeztetés: ha nem tudja többé elérni a grafikus felületet, akkor "
-"nyisson egy parancssori ablakot, lépjen be a Hakone telepítési könyvtárába, "
+"nyisson egy parancssori ablakot, lépjen be a vlccraft telepítési könyvtárába, "
 "és adja ki a „vlc -I qt” parancsot.\n"
 
 #: modules/control/lirc.c:47
@@ -14939,10 +14939,10 @@ msgstr "Elsődleges hálózati óra"
 
 #: modules/control/netsync.c:57
 msgid ""
-"When set, this Hakone instance will act as the master clock for "
+"When set, this vlccraft instance will act as the master clock for "
 "synchronization for clients listening"
 msgstr ""
-"Bejelölve a Hakone-példány szinkronizálási céllal elsődleges óraként fog "
+"Bejelölve a vlccraft-példány szinkronizálási céllal elsődleges óraként fog "
 "viselkedni a figyelő kliensek irányába."
 
 #: modules/control/netsync.c:61
@@ -15086,11 +15086,11 @@ msgstr ""
 msgid ""
 "By default the rc interface plugin will start a DOS command box. Enabling "
 "the quiet mode will not bring this command box but can also be pretty "
-"annoying when you want to stop Hakone and no video window is open."
+"annoying when you want to stop vlccraft and no video window is open."
 msgstr ""
 "Alapértelmezés szerint az rc felület bővítménye egy DOS parancssori ablakot "
 "nyit. A csendes mód beállítása nem nyitja meg ezt az ablakot, de bosszantó "
-"is lehet, ha le akarja állítani a Hakone-t és nincs megnyitott videoablak."
+"is lehet, ha le akarja állítani a vlccraft-t és nincs megnyitott videoablak."
 
 #: modules/control/oldrc.c:188
 msgid "RC"
@@ -16171,11 +16171,11 @@ msgstr "Az ES azonosító PID-re állítása"
 
 #: modules/demux/mpeg/ts.c:85
 msgid ""
-"Set the internal ID of each elementary stream handled by Hakone to the same "
+"Set the internal ID of each elementary stream handled by vlccraft to the same "
 "value as the PID in the TS stream, instead of 1, 2, 3, etc. Useful to do "
 "'#duplicate{..., select=\"es=<pid>\"}'."
 msgstr ""
-"A Hakone által kezelt elemi folyamok belső azonosítóját ugyanarra az "
+"A vlccraft által kezelt elemi folyamok belső azonosítóját ugyanarra az "
 "értékre állítja, mint a TS folyam PID-je, az 1, 2, 3, stb helyett. Hasznos "
 "lehet a „#duplicate{…, select=\"es=<pid>\"}” végrehajtásához."
 
@@ -16726,8 +16726,8 @@ msgstr "Diák (képek)"
 
 #: modules/gui/macosx/VLCAboutWindowController.m:99
 #: modules/gui/macosx/VLCMainMenu.m:330
-msgid "About Hakone Media Player"
-msgstr "Hakone médialejátszó névjegye"
+msgid "About vlccraft Media Player"
+msgstr "vlccraft médialejátszó névjegye"
 
 #: modules/gui/macosx/VLCAboutWindowController.m:102
 #: modules/gui/qt/dialogs/help.cpp:125
@@ -17225,10 +17225,10 @@ msgstr "Felbontás"
 #: modules/gui/macosx/VLCConvertAndSaveWindowController.m:166
 #: modules/gui/qt/ui/profiles.h:740
 msgid ""
-"You just need to fill one of the three following parameters, Hakone will "
+"You just need to fill one of the three following parameters, vlccraft will "
 "autodetect the other using the original aspect ratio"
 msgstr ""
-"A következő három paraméter közül csak egyet kell kitöltenie, a Hakone a "
+"A következő három paraméter közül csak egyet kell kitöltenie, a vlccraft a "
 "többit automatikusan felismeri az eredeti képarány alapján."
 
 #: modules/gui/macosx/VLCConvertAndSaveWindowController.m:169
@@ -17487,10 +17487,10 @@ msgstr "A legutóbbi elemek megtartása"
 
 #: modules/gui/macosx/macosx.m:73
 msgid ""
-"By default, Hakone keeps a list of the last 10 items. This feature can be "
+"By default, vlccraft keeps a list of the last 10 items. This feature can be "
 "disabled here."
 msgstr ""
-"Alapértelmezésben a Hakone az utolsó 10 elem listáját tárolja. Ez a "
+"Alapértelmezésben a vlccraft az utolsó 10 elem listáját tárolja. Ez a "
 "szolgáltatás itt kikapcsolható."
 
 #: modules/gui/macosx/macosx.m:76
@@ -17499,8 +17499,8 @@ msgid "Control playback with the Apple Remote"
 msgstr "Lejátszás vezérlése az Apple távirányítóval"
 
 #: modules/gui/macosx/macosx.m:77
-msgid "By default, Hakone can be remotely controlled with the Apple Remote."
-msgstr "Alapértelmezésben a Hakone távirányítható az Apple távirányítóval."
+msgid "By default, vlccraft can be remotely controlled with the Apple Remote."
+msgstr "Alapértelmezésben a vlccraft távirányítható az Apple távirányítóval."
 
 #: modules/gui/macosx/macosx.m:79
 #: modules/gui/macosx/VLCSimplePrefsController.m:313
@@ -17509,24 +17509,24 @@ msgstr "Rendszerhangerő vezérlése az Apple távirányítóval"
 
 #: modules/gui/macosx/macosx.m:80
 msgid ""
-"By default, Hakone will control its own volume with the Apple Remote. "
+"By default, vlccraft will control its own volume with the Apple Remote. "
 "However, you can choose to control the global system volume instead."
 msgstr ""
-"Alapesetben a Hakone a saját hangerejét vezérli az Apple távirányítóval. "
+"Alapesetben a vlccraft a saját hangerejét vezérli az Apple távirányítóval. "
 "Azonban dönthet úgy, hogy a inkább a globális rendszerhangerőt vezérli vele."
 
 #: modules/gui/macosx/macosx.m:82
 #: modules/gui/macosx/VLCSimplePrefsController.m:314
-msgid "Display Hakone status menu icon"
+msgid "Display vlccraft status menu icon"
 msgstr ""
 
 #: modules/gui/macosx/macosx.m:83
 #, fuzzy
 msgid ""
-"By default, Hakone will show the statusbar icon menu. However, you can "
+"By default, vlccraft will show the statusbar icon menu. However, you can "
 "choose to disable it (restart required)."
 msgstr ""
-"Alapesetben a Hakone a saját hangerejét vezérli az Apple távirányítóval. "
+"Alapesetben a vlccraft a saját hangerejét vezérli az Apple távirányítóval. "
 "Azonban dönthet úgy, hogy a inkább a globális rendszerhangerőt vezérli vele."
 
 #: modules/gui/macosx/macosx.m:85
@@ -17535,10 +17535,10 @@ msgstr "Lejátszólista-elemek vezérlése az Apple távirányítóval"
 
 #: modules/gui/macosx/macosx.m:86
 msgid ""
-"By default, Hakone will allow you to switch to the next or previous item "
+"By default, vlccraft will allow you to switch to the next or previous item "
 "with the Apple Remote. You can disable this behavior with this option."
 msgstr ""
-"Alapesetben a Hakone lehetővé teszi, hogy a következő vagy előző elemre "
+"Alapesetben a vlccraft lehetővé teszi, hogy a következő vagy előző elemre "
 "váltson az Apple távirányítóval. Ezt a viselkedést itt letilthatja."
 
 #: modules/gui/macosx/macosx.m:88
@@ -17548,10 +17548,10 @@ msgstr "Lejátszás vezérlése a médiabillentyűkkel"
 
 #: modules/gui/macosx/macosx.m:89
 msgid ""
-"By default, Hakone can be controlled using the media keys on modern Apple "
+"By default, vlccraft can be controlled using the media keys on modern Apple "
 "keyboards."
 msgstr ""
-"Alapértelmezésben a Hakone irányítható a modern Apple billentyűzetek "
+"Alapértelmezésben a vlccraft irányítható a modern Apple billentyűzetek "
 "médiabillentyűivel."
 
 #: modules/gui/macosx/macosx.m:92
@@ -17573,11 +17573,11 @@ msgstr "A natív teljes képernyős mód használata"
 
 #: modules/gui/macosx/macosx.m:96
 msgid ""
-"By default, Hakone uses the fullscreen mode known from previous Mac OS X "
+"By default, vlccraft uses the fullscreen mode known from previous Mac OS X "
 "releases. It can also use the native fullscreen mode on Mac OS X 10.7 and "
 "later."
 msgstr ""
-"Alapesetben a Hakone a korábbi Mac OS X kiadásokból ismert teljes képernyős "
+"Alapesetben a vlccraft a korábbi Mac OS X kiadásokból ismert teljes képernyős "
 "módot használja. Képes a Mac OS X 10.7 és újabbak natív teljes képernyős "
 "módjának használatára is."
 
@@ -17671,9 +17671,9 @@ msgid "Control external music players"
 msgstr "Külső zenelejátszók vezérlése"
 
 #: modules/gui/macosx/macosx.m:129
-msgid "Hakone will pause and resume supported music players on playback."
+msgid "vlccraft will pause and resume supported music players on playback."
 msgstr ""
-"A Hakone szünetelteti és folytatja a támogatott zenelejátszók működését "
+"A vlccraft szünetelteti és folytatja a támogatott zenelejátszók működését "
 "lejátszáskor."
 
 #: modules/gui/macosx/macosx.m:131
@@ -17698,10 +17698,10 @@ msgstr "Lejátszás folytatása ahol félbehagyta"
 
 #: modules/gui/macosx/macosx.m:140
 msgid ""
-"Hakone will store playback positions of the last 30 items you played. If "
+"vlccraft will store playback positions of the last 30 items you played. If "
 "you re-open one of those, playback will continue."
 msgstr ""
-"A Hakone eltárolja az utoljára lejátszott 30 elem lejátszási pozícióit. Ha "
+"A vlccraft eltárolja az utoljára lejátszott 30 elem lejátszási pozícióit. Ha "
 "az egyiket újranyitja, a lejátszás folytatódni fog."
 
 #: modules/gui/macosx/macosx.m:145 modules/gui/qt/qt.cpp:206
@@ -17747,12 +17747,12 @@ msgid "Remove old preferences?"
 msgstr "Eltávolítja a régi beállításokat?"
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:102
-msgid "We just found an older version of Hakone's preferences files."
-msgstr "A Hakone beállításfájljának régebbi változata is megtalálható."
+msgid "We just found an older version of vlccraft's preferences files."
+msgstr "A vlccraft beállításfájljának régebbi változata is megtalálható."
 
 #: modules/gui/macosx/VLCMain+OldPrefs.m:103
-msgid "Move To Trash and Relaunch Hakone"
-msgstr "Áthelyezés a Lomtárba és a Hakone újraindítása"
+msgid "Move To Trash and Relaunch vlccraft"
+msgstr "Áthelyezés a Lomtárba és a vlccraft újraindítása"
 
 #: modules/gui/macosx/VLCMainMenu.m:240
 #, c-format
@@ -17792,8 +17792,8 @@ msgid "Services"
 msgstr "Szolgáltatások"
 
 #: modules/gui/macosx/VLCMainMenu.m:340
-msgid "Hide Hakone"
-msgstr "A Hakone elrejtése"
+msgid "Hide vlccraft"
+msgstr "A vlccraft elrejtése"
 
 #: modules/gui/macosx/VLCMainMenu.m:341
 msgid "Hide Others"
@@ -17805,8 +17805,8 @@ msgid "Show All"
 msgstr "Összes megjelenítése"
 
 #: modules/gui/macosx/VLCMainMenu.m:343
-msgid "Quit Hakone"
-msgstr "Kilépés a Hakone-ből"
+msgid "Quit vlccraft"
+msgstr "Kilépés a vlccraft-ből"
 
 #: modules/gui/macosx/VLCMainMenu.m:345
 msgid "1:File"
@@ -18049,8 +18049,8 @@ msgid "Help"
 msgstr "Súgó"
 
 #: modules/gui/macosx/VLCMainMenu.m:479
-msgid "Hakone Media Player Help..."
-msgstr "Hakone médialejátszó súgója…"
+msgid "vlccraft Media Player Help..."
+msgstr "vlccraft médialejátszó súgója…"
 
 #: modules/gui/macosx/VLCMainMenu.m:481
 msgid "Online Documentation..."
@@ -18331,14 +18331,14 @@ msgstr ""
 #: modules/gui/macosx/VLCOpenWindowController.m:190
 msgid ""
 "If you want to open a multicast stream, enter the respective IP address "
-"given by the stream provider. In unicast mode, Hakone will use your "
+"given by the stream provider. In unicast mode, vlccraft will use your "
 "machine's IP automatically.\n"
 "\n"
 "To open a stream using a different protocol, just press Cancel to close "
 "this sheet."
 msgstr ""
 "Multicast folyam megnyitásához írja beg a folyamszolgáltató által megadott "
-"megfelelő IP-címet. Unicast módban a Hakone automatikusan a gépének "
+"megfelelő IP-címet. Unicast módban a vlccraft automatikusan a gépének "
 "IP-címét fogja használni.\n"
 "\n"
 "A folyam más protokoll használatával való megnyitásához nyomja meg a Mégse "
@@ -18606,8 +18606,8 @@ msgid "Error while saving meta"
 msgstr "Hiba a metaadatok mentésekor"
 
 #: modules/gui/macosx/VLCPlaylistInfo.m:358
-msgid "Hakone was unable to save the meta data."
-msgstr "A Hakone nem tudta elmenteni a metaadatokat."
+msgid "vlccraft was unable to save the meta data."
+msgstr "A vlccraft nem tudta elmenteni a metaadatokat."
 
 #: modules/gui/macosx/VLCRendererMenuController.m:72
 #: modules/gui/macosx/VLCRendererMenuController.m:144
@@ -19954,12 +19954,12 @@ msgstr "Képmaszk"
 #: modules/gui/qt/components/extended_panels.cpp:624
 msgid ""
 "No v4l2 instance found.\n"
-"Please check that the device has been opened with Hakone and is playing.\n"
+"Please check that the device has been opened with vlccraft and is playing.\n"
 "\n"
 "Controls will automatically appear here."
 msgstr ""
 "Nem található v4l2 példány.\n"
-"Ellenőrizze, hogy az eszköz a Hakone-vel megnyitásra került-e, és "
+"Ellenőrizze, hogy az eszköz a vlccraft-vel megnyitásra került-e, és "
 "lejátszik-e.\n"
 "\n"
 "A vezérlőelemek itt jelennek meg automatikusan."
@@ -20303,8 +20303,8 @@ msgid ".*"
 msgstr ".*"
 
 #: modules/gui/qt/components/open_panels.cpp:894
-msgid "Use Hakone pace"
-msgstr "Hakone sebesség használata"
+msgid "Use vlccraft pace"
+msgstr "vlccraft sebesség használata"
 
 #: modules/gui/qt/components/open_panels.cpp:914
 msgid "TV - digital"
@@ -20599,9 +20599,9 @@ msgid "Higher latency"
 msgstr "Nagyobb késleltetés"
 
 #: modules/gui/qt/components/simple_preferences.cpp:695
-msgid "This is Hakone's skinnable interface. You can download other skins at"
+msgid "This is vlccraft's skinnable interface. You can download other skins at"
 msgstr ""
-"Ez a Hakone sminkelhető felülete. Sminkeket a következő címről tölthet le:"
+"Ez a vlccraft sminkelhető felülete. Sminkeket a következő címről tölthet le:"
 
 #: modules/gui/qt/components/simple_preferences.cpp:697
 msgid "VLC skins website"
@@ -20666,8 +20666,8 @@ msgid "Create"
 msgstr "Létrehozás"
 
 #: modules/gui/qt/components/sout/profile_selector.cpp:627
-msgid "This muxer is not provided directly by Hakone: It could be missing."
-msgstr "Ezt az egyesítőt nem közvetlenül a Hakone biztosítja: Hiányozhat."
+msgid "This muxer is not provided directly by vlccraft: It could be missing."
+msgstr "Ezt az egyesítőt nem közvetlenül a vlccraft biztosítja: Hiányozhat."
 
 #: modules/gui/qt/components/sout/profile_selector.cpp:634
 msgid "This muxer is missing. Using this profile will fail"
@@ -20972,16 +20972,16 @@ msgid "&No"
 msgstr "&Nem"
 
 #: modules/gui/qt/dialogs/help.cpp:222 modules/gui/qt/ui/update.h:147
-msgid "Hakone Media Player updates"
-msgstr "Hakone médialejátszó frissítése"
+msgid "vlccraft Media Player updates"
+msgstr "vlccraft médialejátszó frissítése"
 
 #: modules/gui/qt/dialogs/help.cpp:294
-msgid "A new version of Hakone (%1.%2.%3%4) is available."
-msgstr "A Hakone új verziója (%1.%2.%3%4) elérhető."
+msgid "A new version of vlccraft (%1.%2.%3%4) is available."
+msgstr "A vlccraft új verziója (%1.%2.%3%4) elérhető."
 
 #: modules/gui/qt/dialogs/help.cpp:319
-msgid "You have the latest version of Hakone Media Player."
-msgstr "A Hakone médialejátszó legfrissebb változatával rendelkezik."
+msgid "You have the latest version of vlccraft Media Player."
+msgstr "A vlccraft médialejátszó legfrissebb változatával rendelkezik."
 
 #: modules/gui/qt/dialogs/help.cpp:326
 msgid "An error occurred while checking for updates..."
@@ -21201,9 +21201,9 @@ msgid "No addons found"
 msgstr "Nem találhatók kiegészítők"
 
 #: modules/gui/qt/dialogs/plugins.cpp:813
-msgid "This addon has been installed manually. Hakone can't manage it by itself."
+msgid "This addon has been installed manually. vlccraft can't manage it by itself."
 msgstr ""
-"Ezt a kiegészítőt saját kezűleg telepítette. A Hakone nem tudja önállóan "
+"Ezt a kiegészítőt saját kezűleg telepítette. A vlccraft nem tudja önállóan "
 "kezelni."
 
 #: modules/gui/qt/dialogs/plugins.cpp:1196
@@ -21289,8 +21289,8 @@ msgid "Preferences file could not be saved"
 msgstr "A beállításfájl nem menthető"
 
 #: modules/gui/qt/dialogs/preferences.cpp:337
-msgid "Are you sure you want to reset your Hakone Media Player preferences?"
-msgstr "Biztosan visszaállítja a Hakone médialejátszó beállításait?"
+msgid "Are you sure you want to reset your vlccraft Media Player preferences?"
+msgstr "Biztosan visszaállítja a vlccraft médialejátszó beállításait?"
 
 #: modules/gui/qt/dialogs/sout.cpp:45 modules/gui/qt/ui/sout.h:201
 msgid "Stream Output"
@@ -21880,12 +21880,12 @@ msgid "&Playback"
 msgstr "&Lejátszás"
 
 #: modules/gui/qt/menus.cpp:1171
-msgid "&Hide Hakone Media Player in taskbar"
-msgstr "&Hakone médialejátszó elrejtése"
+msgid "&Hide vlccraft Media Player in taskbar"
+msgstr "&vlccraft médialejátszó elrejtése"
 
 #: modules/gui/qt/menus.cpp:1177
-msgid "Sho&w Hakone Media Player"
-msgstr "Hakone médialejátszó &megjelenítése"
+msgid "Sho&w vlccraft Media Player"
+msgstr "vlccraft médialejátszó &megjelenítése"
 
 #: modules/gui/qt/menus.cpp:1188
 msgid "&Open Media"
@@ -21927,20 +21927,20 @@ msgstr "Rendszertálca-ikon"
 
 #: modules/gui/qt/qt.cpp:87
 msgid ""
-"Show an icon in the systray allowing you to control Hakone Media Player for "
+"Show an icon in the systray allowing you to control vlccraft Media Player for "
 "basic actions."
 msgstr ""
-"Ikon megjelenítése a rendszertálcán, amely lehetővé teszi a Hakone "
+"Ikon megjelenítése a rendszertálcán, amely lehetővé teszi a vlccraft "
 "vezérlését alapvető műveletekkel."
 
 #: modules/gui/qt/qt.cpp:91
-msgid "Start Hakone with only a systray icon"
-msgstr "A Hakone indítása csak tálcaikonként"
+msgid "Start vlccraft with only a systray icon"
+msgstr "A vlccraft indítása csak tálcaikonként"
 
 #: modules/gui/qt/qt.cpp:92
 #, fuzzy
-msgid "Hakone will start with just an icon in your taskbar."
-msgstr "A Hakone csak egy tálcaikonként fog indulni"
+msgid "vlccraft will start with just an icon in your taskbar."
+msgstr "A vlccraft csak egy tálcaikonként fog indulni"
 
 #: modules/gui/qt/qt.cpp:101
 msgid "Show playing item name in window title"
@@ -22056,12 +22056,12 @@ msgstr "A kiindulómód és kinézet kiválasztása "
 
 #: modules/gui/qt/qt.cpp:145
 msgid ""
-"Start Hakone with:\n"
+"Start vlccraft with:\n"
 " - normal mode\n"
 " - a zone always present to show information as lyrics, album arts...\n"
 " - minimal mode with limited controls"
 msgstr ""
-"A Hakone indítható:\n"
+"A vlccraft indítható:\n"
 " – normál módban\n"
 " – mindig jelenlévő zónával, amely a szöveget, borítógrafikát stb. jeleníti "
 "meg\n"
@@ -22127,13 +22127,13 @@ msgstr "Billentyűzet hangerőbillentyűinek figyelmen kívül hagyása."
 msgid ""
 "With this option checked, the volume up, volume down and mute buttons on "
 "your keyboard will always change your system volume. With this option "
-"unchecked, the volume buttons will change Hakone's volume when Hakone is "
-"selected and change the system volume when Hakone is not selected."
+"unchecked, the volume buttons will change vlccraft's volume when vlccraft is "
+"selected and change the system volume when vlccraft is not selected."
 msgstr ""
 "Ha be van jelölve, akkor a billentyűzet hangerő növelése/csökkentés és "
 "némítás billentyűi mindig megváltoztatják a rendszer hangerejét. Ha nincs "
-"bejelölve, akkor a hangerőbillentyűk nem fogják megváltoztatni a Hakone "
-"hangerejét, de csak amikor a Hakone van kiválasztva."
+"bejelölve, akkor a hangerőbillentyűk nem fogják megváltoztatni a vlccraft "
+"hangerejét, de csak amikor a vlccraft van kiválasztva."
 
 #: modules/gui/qt/qt.cpp:188
 #, fuzzy
@@ -22228,13 +22228,13 @@ msgstr ""
 "automatikusan frissítésre kerül, ne módosítsa."
 
 #: modules/gui/skins2/src/skin_main.cpp:490
-msgid "Show a systray icon for Hakone"
-msgstr "A Hakone rendszertálca-ikonjának megjelenítése"
+msgid "Show a systray icon for vlccraft"
+msgstr "A vlccraft rendszertálca-ikonjának megjelenítése"
 
 #: modules/gui/skins2/src/skin_main.cpp:491
 #: modules/gui/skins2/src/skin_main.cpp:492
-msgid "Show Hakone on the taskbar"
-msgstr "A Hakone megjelenítése a tálcán"
+msgid "Show vlccraft on the taskbar"
+msgstr "A vlccraft megjelenítése a tálcán"
 
 #: modules/gui/skins2/src/skin_main.cpp:493
 msgid "Enable transparency effects"
@@ -22676,8 +22676,8 @@ msgid "Log to file"
 msgstr "Naplózás fájlba"
 
 #: modules/logger/file.c:206
-msgid "Log all Hakone messages to a text file."
-msgstr "Minden Hakone üzenet naplózása szövegfájlba."
+msgid "Log all vlccraft messages to a text file."
+msgstr "Minden vlccraft üzenet naplózása szövegfájlba."
 
 #: modules/logger/file.c:208
 msgid "Log filename"
@@ -23536,10 +23536,10 @@ msgstr "last.fm: A hitelesítés meghiúsult"
 #: modules/misc/audioscrobbler.c:567
 msgid ""
 "last.fm username or password is incorrect. Please verify your settings and "
-"relaunch Hakone."
+"relaunch vlccraft."
 msgstr ""
 "A last.fm felhasználónév vagy jelszó hibás, ellenőrizze a beállításait és "
-"indítsa újra a Hakone-t."
+"indítsa újra a vlccraft-t."
 
 #: modules/misc/audioscrobbler.c:714
 msgid "Last.fm username not set"
@@ -27847,18 +27847,18 @@ msgstr "A kimeneti képek formátuma (pgn, jpeg, …)."
 
 #: modules/video_filter/scene.c:63
 msgid ""
-"You can enforce the image width. By default (-1) Hakone will adapt to the "
+"You can enforce the image width. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
-"Ezzel kikényszerítheti a kép szélességét. Alapértelmezésben (-1) a Hakone a "
+"Ezzel kikényszerítheti a kép szélességét. Alapértelmezésben (-1) a vlccraft a "
 "videó jellemzőihez fog alkalmazkodni."
 
 #: modules/video_filter/scene.c:68
 msgid ""
-"You can enforce the image height. By default (-1) Hakone will adapt to the "
+"You can enforce the image height. By default (-1) vlccraft will adapt to the "
 "video characteristics."
 msgstr ""
-"Ezzel kikényszerítheti a kép magasságát. Alapértelmezésben (-1) a Hakone a "
+"Ezzel kikényszerítheti a kép magasságát. Alapértelmezésben (-1) a vlccraft a "
 "videó jellemzőihez fog alkalmazkodni."
 
 #: modules/video_filter/scene.c:72
@@ -28568,8 +28568,8 @@ msgid "VLC"
 msgstr "VLC"
 
 #: modules/video_output/xcb/window.c:467
-msgid "Hakone"
-msgstr "Hakone"
+msgid "vlccraft"
+msgstr "vlccraft"
 
 #: modules/video_output/xcb/window.c:700
 msgid "X11 display"
@@ -29348,8 +29348,8 @@ msgstr "Idő:"
 
 #: share/lua/http/index.html:26 share/lua/http/mobile_browse.html:25
 #: share/lua/http/mobile_equalizer.html:25 share/lua/http/mobile_view.html:25
-msgid "Hakone Media Player - Web Interface"
-msgstr "Hakone médialejátszó – webes felület"
+msgid "vlccraft Media Player - Web Interface"
+msgstr "vlccraft médialejátszó – webes felület"
 
 #: share/lua/http/index.html:215
 msgid "Hide / Show Library"
@@ -29528,8 +29528,8 @@ msgid "Extra media"
 msgstr "Extra média"
 
 #: modules/gui/qt/ui/open.h:277
-msgid "Complete MRL for Hakone internal"
-msgstr "Teljes MRL a Hakone belső használatára"
+msgid "Complete MRL for vlccraft internal"
+msgstr "Teljes MRL a vlccraft belső használatára"
 
 #: modules/gui/qt/ui/open.h:280
 msgid "Select the file"
@@ -30166,8 +30166,8 @@ msgid "Clear List"
 msgstr "Lista törlése"
 
 #: modules/gui/qt/ui/update.h:148
-msgid "Check for Hakone updates"
-msgstr "Hakone-frissítések keresése"
+msgid "Check for vlccraft updates"
+msgstr "vlccraft-frissítések keresése"
 
 #: modules/gui/qt/ui/update.h:149
 msgid "Launching an update request..."
@@ -38566,5 +38566,5 @@ msgid "Choose a language for the interface. Changes apply at once. Text without 
 msgstr "Válassza ki a felület nyelvét. A módosítások azonnal érvénybe lépnek. A le nem fordított szöveg angolul jelenik meg."
 
 #. Redesign translation by Codex (first pass; review welcome).
-msgid "Hakone cannot load this language."
-msgstr "A Hakone nem tudja betölteni ezt a nyelvet."
+msgid "vlccraft cannot load this language."
+msgstr "A vlccraft nem tudja betölteni ezt a nyelvet."
