@@ -27,7 +27,30 @@ def place(tree_path, flat_name):
 
 
 def at(size):
-    return (big if size >= 128 else small).resize((size, size), Image.LANCZOS)
+    """The drawing at one size, with an edge that every renderer draws right.
+
+    Qt 6.12 hands the window icon to a Wayland compositor as if its colours
+    were already multiplied by the alpha. A pixel of the orange square that is
+    not fully opaque then has more red than alpha, and KWin on an HDR screen
+    draws it bright green: green dots around the rounded corners.
+
+    So the square is fully opaque inside, and the few pixels of its rounded
+    edge carry colours that are multiplied by their alpha. Read the wrong way
+    they are exactly right; read the normal way the edge is a shade darker.
+    Faint leftovers of the scaling are removed.
+    """
+    source = big if size >= 128 else small
+    image = source.convert('RGBa').resize((size, size), Image.LANCZOS)      # colours multiplied by alpha
+    alpha = image.split()[3].point(lambda value: 0 if value < 40 else 255 if value >= 248 else value)
+    straight = image.convert('RGBA').convert('RGB')
+    edge = Image.merge('RGB', image.split()[:3])
+    mask_opaque = alpha.point(lambda value: 255 if value == 255 else 0)
+    mask_edge = alpha.point(lambda value: 255 if 0 < value < 255 else 0)
+    result = Image.new('RGB', image.size, (0, 0, 0))
+    result.paste(edge, mask=mask_edge)
+    result.paste(straight, mask=mask_opaque)
+    result.putalpha(alpha)
+    return result
 
 
 def svg(image, path):
