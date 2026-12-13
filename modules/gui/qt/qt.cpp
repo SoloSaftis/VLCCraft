@@ -1014,7 +1014,14 @@ static void *Thread( void *obj )
     // Pick X11 before QApplication starts; a running QPA cannot be replaced.
     bool waylandIntegration = false;
 #ifdef QT_HAS_WAYLAND_COMPOSITOR
-    waylandIntegration = module_exists("qt_wayland");
+    // Look the module up by what it provides: its name depends on the build
+    // system (an autotools build calls it "qt_wayland_plugin_la_qt_wayland").
+    {
+        module_t **mods = nullptr;
+        const ssize_t count = vlc_module_match("qtwayland", nullptr, false, &mods, nullptr);
+        waylandIntegration = count > 0;
+        free(mods);
+    }
 #endif
     if (!waylandIntegration && compositor && !strcmp(compositor, "auto")
         && var_InheritBool(p_intf, "embedded-video")

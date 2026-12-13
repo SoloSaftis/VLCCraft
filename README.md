@@ -29,7 +29,13 @@ they still talk to Hakone's servers.
 - **Crash when a file opens:** the title text no longer crashes the text
   renderer. `modules/text_renderer/freetype/freetype.c`
 
-Both are small and are meant to be offered upstream.
+- **Native Wayland, and with it HDR, in an autotools build:** the interface
+  looked for its Wayland video integration under a name that only a Meson
+  build gives it, did not find it, and started through X11, where HDR output
+  is not available. It now looks for what the module provides.
+  `modules/gui/qt/qt.cpp`
+
+The first two are small and are meant to be offered upstream.
 
 ## Icon
 
