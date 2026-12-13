@@ -8,6 +8,7 @@ import VLC.Style
 import VLC.Util
 import VLC.Dialogs
 import VLC.Network
+import VLC.Menus as Menus
 import VLC.Widgets as Widgets
 
 FocusScope {
@@ -586,7 +587,8 @@ FocusScope {
             }
         }
         addonVisualizerActive: typeof AddonVisualizers !== "undefined" && AddonVisualizers.active
-        onMenuRequested: anchor => mediaMenu.toggleFrom(anchor, view)
+        onMenuRequested: anchor => mediaMenu.toggleFrom(anchor)
+        onOpenMenuRequested: anchor => openMenu.toggleFrom(anchor, view)
         onContextMenuRequested: globalPosition => audioContextMenu.popup(globalPosition)
         onResumeRequested: resume => {
             if (resume) Player.restorePlaybackPos()
@@ -793,40 +795,90 @@ FocusScope {
         videoBackdropContent: rootPlayer.menuBackdropContent
         scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
     }
-    RedesignMenu {
+    function menuAction(action) {
+        switch (action) {
+        case "file": DialogsProvider.simpleOpenDialog(); break
+        case "directory": DialogsProvider.PLOpenDir(); break
+        case "disc": DialogsProvider.openDiscDialog(); break
+        case "network": DialogsProvider.openNetDialog(); break
+        case "capture": DialogsProvider.openCaptureDialog(); break
+        case "convert": DialogsProvider.openAndTranscodingDialogs(); break
+        case "customize": rootPlayer.beginCustomization(); break
+        case "new-profile": profileEditor.namePreset("create", "", ""); break
+        case "shortcuts": shortcutEditor.open(); break
+        case "settings": DialogsProvider.prefsDialog(); break
+        case "about": DialogsProvider.aboutDialog(); break
+        }
+    }
+    // The tiger opens VLC's classic menus (Media, Playback, Audio, Video,
+    // Subtitle, Tools, View, Help), followed by the entries of this interface.
+    Menus.QmlGlobalMenu {
         id: mediaMenu
+        ctx: MainCtx
+        readonly property bool visible: shown
+        readonly property bool recentFilesEnabled: { playerPreferences.revision; return !!playerPreferences.value("save-recentplay") }
+        readonly property var profiles: { applicationProfiles.revision; return applicationProfiles.playerPresets }
+        readonly property string selectedProfile: { applicationProfiles.revision; return applicationProfiles.selectedPlayerPreset }
+        readonly property var addonCommands: {
+            const registry = typeof redesignAddonUi === "undefined" ? null : redesignAddonUi
+            if (!registry) return []
+            registry.revision
+            return registry.commands.filter(entry => entry.document.hook === "player.actions@1").slice(0, 16)
+        }
+        readonly property bool discoveryAvailable: {
+            const backend = typeof redesignDiscoveryService === "undefined" ? null : redesignDiscoveryService
+            if (!backend) return false
+            backend.revision
+            return backend.sources.length > 0
+        }
+        property point anchorPoint
+        function dismiss() { close() }
+        function toggleFrom(anchor) {
+            if (shown) { close(); return }
+            anchorPoint = anchor.mapToItem(view, 0, anchor.height)
+            popup(anchor.mapToGlobal(0, anchor.height))
+        }
+        extraActions: {
+            const rows = profiles.length ? profiles : [{id: "", name: qsTr("Default Profile")}]
+            const current = rows.find(profile => profile.id === selectedProfile)
+            const profileRows = rows.map(profile => ({id: "profile:" + profile.id, text: profile.name, checked: profile.id === selectedProfile}))
+            profileRows.push({text: ""})
+            if (current && current.id) profileRows.push({id: "profile-actions", text: qsTr("Rename or Delete “%1”…").arg(current.name)})
+            profileRows.push({id: "new-profile", text: qsTr("New Profile…")})
+            const result = [{id: "profiles", text: qsTr("Profile (%1)").arg(current ? current.name : qsTr("Default Profile")), children: profileRows},
+                {id: "customize", text: qsTr("Customize Player")},
+                {id: "shortcuts", text: qsTr("Keyboard Shortcuts")}]
+            if (discoveryAvailable) result.push({id: "discovery", text: qsTr("Find media")})
+            for (const command of addonCommands)
+                result.push({id: "addon:" + command.id, text: qsTr("Add-on: %1").arg(command.name || command.id)})
+            return result
+        }
+        onExtraActionTriggered: id => {
+            if (id.startsWith("profile:")) {
+                const profileId = id.slice(8)
+                if (!applicationProfiles.selectPlayerPreset(profileId)) profileEditor.retrySelection(profileId)
+            } else if (id === "profile-actions") {
+                const current = profiles.find(profile => profile.id === selectedProfile)
+                if (current) profileEditor.openProfileActions(current.id, current.name, anchorPoint.x, anchorPoint.y)
+            } else if (id === "discovery") discoveryWindow.openSource("")
+            else if (id.startsWith("addon:")) redesignAddonUi.triggerCommand(id.slice(6), {})
+            else rootPlayer.menuAction(id)
+        }
+    }
+    // The same ways to open media, from the "Open media" button of an empty player.
+    RedesignMenu {
+        id: openMenu
         parent: view
-        triggerItem: view.mainMenuTrigger
+        openOnly: true
+        triggerItem: view.openMenuTrigger
         videoBackdropContent: rootPlayer.menuBackdropContent
         scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
         recentModel: recentMenuModel.item
         recentFilesAvailable: MainCtx.mediaLibraryAvailable
-        recentFilesEnabled: { playerPreferences.revision; return !!playerPreferences.value("save-recentplay") }
-        profiles: { applicationProfiles.revision; return applicationProfiles.playerPresets }
-        selectedProfile: { applicationProfiles.revision; return applicationProfiles.selectedPlayerPreset }
-        onDiscoveryRequested: discoveryWindow.openSource("")
+        recentFilesEnabled: mediaMenu.recentFilesEnabled
         onRecentRequested: mediaId => { if (recentMenuModel.item) recentMenuModel.item.playMedia(mediaId) }
         onClearRecentRequested: if (recentMenuModel.item) recentMenuModel.item.clearHistory()
-        onProfileActionsRequested: (profileId, name, x, y) => profileEditor.openProfileActions(profileId, name, x, y)
-        onProfileRequested: profileId => {
-            if (!applicationProfiles.selectPlayerPreset(profileId))
-                profileEditor.retrySelection(profileId)
-        }
-        onActionRequested: action => {
-            switch (action) {
-            case "file": DialogsProvider.simpleOpenDialog(); break
-            case "directory": DialogsProvider.PLOpenDir(); break
-            case "disc": DialogsProvider.openDiscDialog(); break
-            case "network": DialogsProvider.openNetDialog(); break
-            case "capture": DialogsProvider.openCaptureDialog(); break
-            case "convert": DialogsProvider.openAndTranscodingDialogs(); break
-            case "customize": rootPlayer.beginCustomization(); break
-            case "new-profile": profileEditor.namePreset("create", "", ""); break
-            case "shortcuts": shortcutEditor.open(); break
-            case "settings": DialogsProvider.prefsDialog(); break
-            case "about": DialogsProvider.aboutDialog(); break
-            }
-        }
+        onActionRequested: action => rootPlayer.menuAction(action)
     }
     // VideoSurface continues to provide VLC's native context menu and hotkeys.
     QmlAudioContextMenu { id: audioContextMenu; ctx: MainCtx }

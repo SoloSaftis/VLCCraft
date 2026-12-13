@@ -33,6 +33,7 @@
 
 // Qt includes
 #include <QPainter>
+#include <functional>
 #include <QSignalMapper>
 #include <QScreen>
 #include <QActionGroup>
@@ -313,6 +314,31 @@ void QmlGlobalMenu::popup(QPoint pos)
 
     submenu = m_menu->addMenu(qtr( "&Help" ));
     HelpMenu( p_intf, submenu );
+
+    if (!m_extraActions.isEmpty())
+    {
+        m_menu->addSeparator();
+        std::function<void(QMenu*, const QVariantList&)> addRows =
+            [this, &addRows](QMenu* menu, const QVariantList& rows) {
+            for (const QVariant& value : rows)
+            {
+                const QVariantMap row = value.toMap();
+                const QString text = row.value(QStringLiteral("text")).toString();
+                if (text.isEmpty()) { menu->addSeparator(); continue; }
+                const QVariantList children = row.value(QStringLiteral("children")).toList();
+                if (!children.isEmpty()) { addRows(menu->addMenu(text), children); continue; }
+                QAction* action = menu->addAction(text);
+                if (row.contains(QStringLiteral("checked")))
+                {
+                    action->setCheckable(true);
+                    action->setChecked(row.value(QStringLiteral("checked")).toBool());
+                }
+                const QString id = row.value(QStringLiteral("id")).toString();
+                connect(action, &QAction::triggered, this, [this, id]() { emit extraActionTriggered(id); });
+            }
+        };
+        addRows(m_menu.get(), m_extraActions);
+    }
 
     styleRedesignMenus(m_menu.get(), m_ctx);
     m_menu->popup(pos);

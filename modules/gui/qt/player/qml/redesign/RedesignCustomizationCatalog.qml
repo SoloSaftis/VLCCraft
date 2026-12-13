@@ -38,7 +38,7 @@ QtObject {
         {id: "bookmark", label: qsTr("Bookmark"), icon: "bookmark"},
         {id: "bookmarks", label: qsTr("Bookmarks"), icon: "bookmarks"},
         {id: "playlists", label: qsTr("Playlists"), icon: "playlist"},
-        {id: "menu", label: qsTr("Menu"), icon: "more"},
+        {id: "menu", label: qsTr("Menu"), icon: "logo"},
         {id: "library", label: qsTr("Library"), icon: "sidebar"},
         {id: "folder", label: qsTr("Media Folder"), icon: "folder"},
         {id: "title", label: qsTr("Media Title"), kind: "text", icon: "info"},
