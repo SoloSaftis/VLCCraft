@@ -15,7 +15,7 @@ class SeekPreviewCache
 public:
     struct Frame { QUrl image; qint64 time; };
     static constexpr qint64 Bucket = 500000;
-    static constexpr int MaximumSamples = 24;
+    static constexpr int MaximumSamples = 60;
 
     void clear() { m_precise.clear(); m_sampled.clear(); }
     bool insert(qint64 requested, const QUrl& image, qint64 decoded, bool sampled) {

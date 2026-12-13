@@ -3,6 +3,7 @@
 # include "config.h"
 #endif
 
+#include "util/second_read.hpp"
 #include "audio_waveform_scanner.hpp"
 #include <vlc_aout.h>
 #include <vlc_block.h>
@@ -21,7 +22,7 @@
 bool canScanAudioWaveform(const QUrl& url, vlc_tick_t duration)
 {
     // Qt also uses file: URLs for Windows UNC paths and mapped shares.
-    return url.isLocalFile() && duration > 0;
+    return duration > 0 && mediaAllowsSecondRead(url);
 }
 
 namespace {

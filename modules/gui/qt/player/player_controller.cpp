@@ -34,6 +34,7 @@
 #include "playlist/playlist_controller.hpp"
 #include "playlist/media.hpp"
 #include "util/seek_preview_image_provider.hpp"
+#include "util/second_read.hpp"
 
 #include <vlc_actions.h>           /* ACTION_ID */
 #include <vlc_artwork_policy.h>
@@ -1541,6 +1542,16 @@ void PlayerControllerPrivate::readSubtitleTimeline()
             source.uri = uri;
             external = true;
         }
+        if (!external) {
+            // The track is inside the media: scanning it reads the media again.
+            QByteArray mediaUri;
+            { vlc_mutex_locker itemLock{&m_currentItem->lock}; mediaUri = m_currentItem->psz_uri; }
+            if (!mediaAllowsSecondRead(QUrl::fromEncoded(mediaUri))) {
+                m_subtitleTimelineState = QStringLiteral("unavailable");
+                emit q_ptr->subtitleTimelineChanged();
+                return;
+            }
+        }
         const QByteArray id = vlc_es_id_GetStrId(selected->es_id);
         const qsizetype split = id.indexOf("/spu/");
         const QByteArray prefix = split < 0 ? QByteArray() : id.first(split + 1);
@@ -1969,16 +1980,18 @@ void PlayerControllerPrivate::updateSeekSampling()
         m_seekSampleLength = length;
         m_seekSampleFailures = 0;
     }
-    if (!m_seekPreviewActive && !m_seekRequest && !m_seekSamplePoints.empty()
+    // The whole set is made once, right after the media is loaded, and kept in
+    // memory. Nothing reads the media a second time after that.
+    if (!m_seekRequest && !m_seekSamplePoints.empty()
         && m_seekSampleFailures < 3 && !m_seekSampleTimer.isActive())
-        m_seekSampleTimer.start(first ? 1500 : 500);
+        m_seekSampleTimer.start(first ? 300 : 20);
 }
 
 void PlayerControllerPrivate::sampleSeekPreview()
 {
-    if (m_seekPreviewActive || m_seekRequest || m_seekSamplePoints.empty()) return;
+    if (m_seekRequest || m_seekSamplePoints.empty()) return;
     if (!startSeekPreview(m_seekSamplePoints.front(), true)) {
-        m_seekSamplePoints.removeFirst();
+        if (!m_seekSamplePoints.empty()) m_seekSamplePoints.removeFirst();
         ++m_seekSampleFailures;
         updateSeekSampling();
     }
@@ -2006,32 +2019,28 @@ void PlayerController::requestSeekPreview(double position)
         cancelSeekPreview();
         return;
     }
-    d->m_seekPreviewActive = true;
-    d->m_seekSampleTimer.stop();
+    // Show the nearest picture of the set made when the media was loaded.
+    // The pointer never starts a new decode: that would read the media a
+    // second time during playback.
     const vlc_tick_t length = d->m_length.toVLCTick();
     const vlc_tick_t time = std::min(length - 1, vlc_tick_t(position * length));
     const vlc_tick_t bucket = time / SeekPreviewCache::Bucket * SeekPreviewCache::Bucket;
-    const auto exact = d->m_seekPreviewCache.exact(bucket);
-    const auto cached = exact ? exact : d->m_seekPreviewCache.nearest(bucket);
-    if (cached) {
-        d->m_seekPreview = cached->image;
-        d->m_seekPreviewPosition = double(cached->time) / length;
-        emit seekPreviewChanged();
-    }
-    if (exact) {
-        // An older in-flight frame must not replace this cached pointer target.
-        d->cancelSeekRequest();
-        d->m_pendingSeekPosition = -1;
-        return;
-    }
-    // Coarse work yields to the pointer. Finish an active precise decode so
-    // continuous movement cannot cancel every frame before it is available.
-    if (d->m_seekRequestBackground) d->cancelSeekRequest();
-    if (d->m_seekRequest) {
-        d->m_pendingSeekPosition = position;
-        return;
-    }
-    d->startSeekPreview(bucket, false);
+    const auto cached = d->m_seekPreviewCache.nearest(bucket);
+    if (!cached) return;
+    const double shown = double(cached->time) / length;
+    if (d->m_seekPreview == cached->image && d->m_seekPreviewPosition == shown) return;
+    d->m_seekPreview = cached->image;
+    d->m_seekPreviewPosition = shown;
+    emit seekPreviewChanged();
+}
+
+static bool seekPreviewSource(input_item_t* item)
+{
+    char* uri = item ? input_item_GetURI(item) : nullptr;
+    if (!uri) return false;
+    const QUrl url = QUrl::fromEncoded(uri);
+    free(uri);
+    return mediaAllowsSecondRead(url);
 }
 
 bool PlayerControllerPrivate::startSeekPreview(vlc_tick_t bucket, bool background)
@@ -2047,6 +2056,10 @@ bool PlayerControllerPrivate::startSeekPreview(vlc_tick_t bucket, bool backgroun
         media = m_currentItem;
     }
     if (!media) return false;
+    if (!seekPreviewSource(media.get())) {
+        m_seekSamplePoints.clear();
+        return false;
+    }
     ++m_seekGeneration;
     if (!d->m_seekPreparser) {
         vlc_preparser_cfg cfg{};

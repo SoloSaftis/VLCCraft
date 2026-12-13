@@ -657,6 +657,7 @@ libqt_plugin_la_SOURCES = \
 	player/series_model.cpp player/series_model.hpp \
 	player/episode_metadata.cpp player/episode_metadata.hpp \
 	util/seek_preview_cache.hpp util/seek_preview_image_provider.hpp \
+	util/second_read.hpp \
 	util/subtitle_source_service.hpp util/subtitle_source_service.cpp \
 	util/thumbnail_cache.hpp util/thumbnail_cache.cpp \
 	util/github_release_service.hpp util/github_release_service.cpp \
