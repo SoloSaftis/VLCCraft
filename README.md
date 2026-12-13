@@ -44,6 +44,9 @@ detailed one for 128 pixels and up and a bolder one for smaller sizes:
 | `share/icons/<size>/vlccraft.xpm` | skins2 interface on X11 |
 | `share/icons/vlccraft.ico`, `extras/package/win32/NSIS/vlccraft_branding.bmp` | Windows program and installer |
 | `share/icons/vlccraft.icns`, `modules/gui/macosx/Resources/App-Icons/vlccraft.icns` | macOS |
+| `share/vlc512x512.png` | packaging |
+| `share/upnp_server/vlc.png`, `share/upnp_server/vlc512x512.png` | the icon the UPnP server shows to other devices |
+| `share/lua/http/favicon.ico`, `share/lua/http/images/vlc-48.png`, `vlc16x16.png` | web interface |
 
 The SVG files hold a picture, not paths. The Windows and macOS files have
 not been tried in a build.
