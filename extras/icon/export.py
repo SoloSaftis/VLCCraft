@@ -47,7 +47,7 @@ def xpm(image, name, path):
     alpha = image.getchannel('A')
     pal = image.convert('RGB').quantize(60)
     colours = pal.getpalette()
-    used = sorted(set(pal.getdata()))
+    used = sorted(set(pal.tobytes()))
     key = {c: chars[i] for i, c in enumerate(used)}
     rows = []
     for y in range(h):
@@ -65,6 +65,16 @@ def xpm(image, name, path):
 # PNG, as installed under share/icons/hicolor and built into the Qt interface
 for s in (16, 32, 48, 128, 256):
     at(s).save(place(f'share/icons/{s}x{s}/vlccraft.png', f'vlccraft-{s}.png'), optimize=True)
+
+# the same icon where the tree keeps it under other names
+at(512).save(place('share/vlc512x512.png', 'vlc512x512.png'), optimize=True)                    # packaging
+at(512).save(place('share/upnp_server/vlc512x512.png', 'upnp-vlc512x512.png'), optimize=True)   # UPnP server
+at(32).save(place('share/upnp_server/vlc.png', 'upnp-vlc.png'), optimize=True)
+at(128).save(place('share/lua/http/images/vlc-48.png', 'http-vlc-48.png'), optimize=True)       # web interface
+at(16).save(place('share/lua/http/images/vlc16x16.png', 'http-vlc16x16.png'), optimize=True)
+web_sizes = (16, 32, 48, 64, 128)
+at(128).save(place('share/lua/http/favicon.ico', 'http-favicon.ico'), format='ICO',
+             sizes=[(s, s) for s in web_sizes], append_images=[at(s) for s in web_sizes[:-1]])
 
 # SVG: a picture inside an SVG, because the drawing is not made of paths
 svg(big, place('share/icons/vlccraft.svg', 'vlccraft.svg'))
