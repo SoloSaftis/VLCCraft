@@ -147,6 +147,22 @@ Notes:
 - The Vulkan output needs the Vulkan headers (`vulkan-headers`), not only the
   loader. Without the package, point `CPPFLAGS=-I<dir>/include` at a copy of
   [Khronos' Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers).
+- The library pages need VideoLAN's medialibrary 0.14.1 with the patches in
+  `contrib/src/medialibrary`. It is not in the Arch repositories. Build it
+  with Meson (`meson`, `ninja`) as a static library and point `PKG_CONFIG_PATH`
+  at it before running `configure`; without it the player is built without a
+  media library:
+
+  ```sh
+  curl -LO https://code.videolan.org/videolan/medialibrary/-/archive/0.14.1/medialibrary-0.14.1.tar.bz2
+  sha512sum medialibrary-0.14.1.tar.bz2   # compare with contrib/src/medialibrary/SHA512SUMS
+  mkdir ml && tar -xjf medialibrary-0.14.1.tar.bz2 -C ml --strip-components=1 && cd ml
+  for p in ../vlccraft/contrib/src/medialibrary/000*.patch; do patch -p1 < "$p"; done
+  meson setup build --prefix="$PWD/install" --libdir=lib --default-library=static \
+      --buildtype=release -Dlibvlc=disabled -Dtests=disabled -Dlibtool_workaround=true
+  ninja -C build install
+  export PKG_CONFIG_PATH="$PWD/install/lib/pkgconfig"
+  ```
 - `--disable-addon-runtime` leaves out the add-on worker, which needs Rust and
   downloads crates. Leave the option out to build it.
 - `--disable-debug` also turns assertions off.
