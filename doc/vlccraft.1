@@ -2,7 +2,7 @@
 .\" First parameter, NAME, should be all caps
 .\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
 .\" other parameters are allowed: see man(7), man(1)
-.TH HAKONE 1 "Nov 3, 2026"
+.TH VLCCRAFT 1 "Nov 3, 2026"
 .\" Please adjust this date whenever revising the manpage.
 .\"
 .\" Some roff macros, for reference:
@@ -16,14 +16,14 @@
 .\" .sp <n>    insert n+1 empty lines
 .\" for manpage-specific macros, see man(7)
 .SH NAME
-hakone, qvlc, svlc, nvlc, rvlc, cvlc \- Hakone Media Player
+vlccraft, qvlc, svlc, nvlc, rvlc, cvlc \- vlccraft Media Player
 .SH SYNOPSIS
-.B hakone
+.B vlccraft
 .RI [ OPTIONS ]
 .RI [ ITEMS ]...
 .SH DESCRIPTION
 This manual page documents briefly
-.BR "Hakone Media Player" ,
+.BR "vlccraft Media Player" ,
 a multimedia player and server based on VLC.
 .PP
 The
@@ -34,24 +34,24 @@ The
 and
 .B cvlc
 commands start
-.B hakone
+.B vlccraft
 with the Qt, skins, ncurses, remote control and dummy interfaces
 respectively.
 
 .SH OPTIONS
-.B Hakone
+.B vlccraft
 follows the usual GNU command line syntax, with long
 options starting with two dashes (`-').
-For a precise description of options, please use "hakone \-\-help".
+For a precise description of options, please use "vlccraft \-\-help".
 
 The complete list of
-.B Hakone
+.B vlccraft
 options depends on what plugins are installed because they automatically
-add their own options. Please use "hakone \-\-longhelp" for a
+add their own options. Please use "vlccraft \-\-longhelp" for a
 complete list of available options.
 
 .SH ITEMS
-.B Hakone
+.B vlccraft
 recognizes several URL-style items:
 .TP
 .B *.mpg, *.vob, *.avi, *.mp3, *.ogg, *.opus
@@ -65,7 +65,7 @@ must have been prepared beforehand.
 VCD device (for instance vcd:///dev/cdrom).
 .TP
 .B udp://[@[<multicast address>][:<local port>]]
-UDP stream, such as one sent by VLS, VLC or another Hakone.
+UDP stream, such as one sent by VLS, VLC or another vlccraft.
 Usually "udp://" is enough.
 .TP
 .B http://<server address>[:<server port>]/[<file>]
@@ -79,10 +79,10 @@ Execute a playlist command. Commands are:
 .B pause
 (pause execution of other items), and
 .B quit
-(close Hakone).
+(close vlccraft).
 
 .SH ENVIRONMENT VARIABLES
-The following environment variables may affect Hakone:
+The following environment variables may affect vlccraft:
 
 .TP
 .B DISPLAY

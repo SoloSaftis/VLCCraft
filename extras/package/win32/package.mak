@@ -16,12 +16,12 @@ build-npapi: package-win-install
 endif
 
 if HAVE_ARM64
-WINVERSION=hakone-$(HAKONE_VERSION)-winarm64
+WINVERSION=vlccraft-$(HAKONE_VERSION)-winarm64
 else
 if HAVE_WIN64
-WINVERSION=hakone-$(HAKONE_VERSION)-win64
+WINVERSION=vlccraft-$(HAKONE_VERSION)-win64
 else
-WINVERSION=hakone-$(HAKONE_VERSION)-win32
+WINVERSION=vlccraft-$(HAKONE_VERSION)-win32
 endif
 endif
 
@@ -199,7 +199,7 @@ package-win32-release: package-win32-src $(win32_destdir)/NSIS/nsProcess.dll pac
 .PHONY: package-win-install package-win-common package-win-strip package-win32-src package-win32-exe package-win32-zip package-win32-debug-zip package-win32-7zip package-win32-debug-7zip package-win32-cleanup package-win32 package-win32-debug
 
 EXTRA_DIST += \
-	extras/package/win32/hakone.exe.manifest.in \
+	extras/package/win32/vlccraft.exe.manifest.in \
 	extras/package/win32/libvlc.dll.manifest.in \
 	extras/package/win32/libvlccore.dll.manifest.in \
 	extras/package/win32/configure.sh \

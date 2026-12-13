@@ -11,8 +11,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
 ART = Path(__file__).resolve().parent / 'dmg'
-VOLUME_NAME = 'Hakone'
-APP_NAME = 'Hakone.app'
+VOLUME_NAME = 'vlccraft'
+APP_NAME = 'vlccraft.app'
 
 
 def dmgbuild_command():
@@ -94,7 +94,7 @@ def main():
     create.add_argument('image', type=Path)
     check = commands.add_parser('check', help='Check a disk image mounted at VOLUME')
     check.add_argument('volume', type=Path)
-    check.add_argument('--reference', type=Path, help='Require the app to match this verified Hakone.app')
+    check.add_argument('--reference', type=Path, help='Require the app to match this verified vlccraft.app')
     args = parser.parse_args()
     try:
         if args.command == 'build':

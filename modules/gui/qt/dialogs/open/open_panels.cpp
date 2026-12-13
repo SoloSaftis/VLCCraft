@@ -1332,7 +1332,7 @@ void CaptureOpenPanel::initialize()
     /* Jack Props panel */
 
     /* Pace */
-    jackPace = captureText<QCheckBox>(N_("Use Hakone pace"), this);
+    jackPace = captureText<QCheckBox>(N_("Use vlccraft pace"), this);
     jackPropLayout->addRow(jackPace);
 
     /* Auto Connect */

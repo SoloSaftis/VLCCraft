@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#define VLC_LUA_METADATA_IO_KEY "hakone.native-artwork-io"
+#define VLC_LUA_METADATA_IO_KEY "vlccraft.native-artwork-io"
 #define VLC_LUA_METADATA_IO_LIMIT 64u
 struct vlclua_metadata_io {
     unsigned attempts, incomplete;

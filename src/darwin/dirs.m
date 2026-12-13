@@ -208,7 +208,7 @@ static char *getAppDependentDir(vlc_userdir_t type)
     }
 
     // Default fallback
-    NSString *identifier = @"org.hakone.hakone";
+    NSString *identifier = @"io.github.solosaftis.vlccraft";
     NSBundle *mainBundle = [NSBundle mainBundle];
     if (mainBundle) {
         NSString *bundleId = mainBundle.bundleIdentifier;

@@ -12,11 +12,11 @@ mkdir -p "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/256x2
     "$appdir/usr/share/icons/hicolor/scalable/apps"
 cp "$root/share/icons/256x256/vlccraft.png" "$appdir/usr/share/icons/hicolor/256x256/apps/vlccraft.png"
 cp "$root/share/icons/vlccraft.svg" "$appdir/usr/share/icons/hicolor/scalable/apps/vlccraft.svg"
-cat > "$appdir/usr/share/applications/hakone.desktop" <<'EOF'
+cat > "$appdir/usr/share/applications/vlccraft.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Hakone Media Player
-Exec=hakone
+Name=vlccraft Media Player
+Exec=vlccraft
 Icon=vlccraft
 Categories=AudioVideo;Player;
 Terminal=false
@@ -60,7 +60,7 @@ export EXTRA_PLATFORM_PLUGINS='libqwayland-egl.so;libqwayland-generic.so;libqoff
 export LD_LIBRARY_PATH="$stage/lib:$stage/lib/vlc:${RELEASE_DEPS_DIR:-$root/build-release-linux-deps}/prefix/lib:${LD_LIBRARY_PATH:-}"
 # linuxdeploy recursively scans the installed VLC modules in AppDir.
 "$output/tools/linuxdeploy" --appdir "$appdir" \
-    --executable "$appdir/usr/bin/hakone" \
+    --executable "$appdir/usr/bin/vlccraft" \
     --executable "$appdir/usr/bin/hakone-addon-worker" \
     --executable "$appdir/usr/libexec/vlc/vlc-preparser" \
     --executable "$appdir/usr/libexec/vlc/vlc-cache-gen" \
@@ -72,14 +72,14 @@ python3 "$root/extras/package/release/bundle-linux-runtime.py" "$appdir" \
 cp "$root/COPYING" "$root/COPYING.LIB" "$root/README.md" "$appdir/"
 cp "$root/modules/gui/qt/fonts/LICENSE.txt" "$appdir/Inter-LICENSE.txt"
 git -C "$root" rev-parse HEAD > "$appdir/SOURCE_COMMIT.txt"
-tar -C "$(dirname "$appdir")" -czf "$output/hakone-$tag-linux-x86_64.tar.gz" AppDir
+tar -C "$(dirname "$appdir")" -czf "$output/vlccraft-$tag-linux-x86_64.tar.gz" AppDir
 cd "$output"
-sha256sum "hakone-$tag-linux-x86_64.tar.gz" > "hakone-$tag-linux-x86_64.tar.gz.sha256"
+sha256sum "vlccraft-$tag-linux-x86_64.tar.gz" > "vlccraft-$tag-linux-x86_64.tar.gz.sha256"
 python3 - "$tag" <<'PYMETA'
 import hashlib, json, os, pathlib, subprocess, sys
 metadata_path = pathlib.Path("linux-build.json")
 metadata = json.loads(metadata_path.read_text())
-archive = pathlib.Path(f"hakone-{sys.argv[1]}-linux-x86_64.tar.gz")
+archive = pathlib.Path(f"vlccraft-{sys.argv[1]}-linux-x86_64.tar.gz")
 digest = hashlib.sha256()
 with archive.open("rb") as stream:
     for block in iter(lambda: stream.read(1024 * 1024), b""):

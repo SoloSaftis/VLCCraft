@@ -550,19 +550,19 @@
 /* Simple version string */
 #mesondefine VERSION_MESSAGE
 
-/* Hakone version */
+/* vlccraft version */
 #mesondefine HAKONE_VERSION
 
-/* Hakone version and codename */
+/* vlccraft version and codename */
 #mesondefine HAKONE_VERSION_MESSAGE
 
-/* Hakone version major number */
+/* vlccraft version major number */
 #mesondefine HAKONE_VERSION_MAJOR
 
-/* Hakone version minor number */
+/* vlccraft version minor number */
 #mesondefine HAKONE_VERSION_MINOR
 
-/* Hakone version revision number */
+/* vlccraft version revision number */
 #mesondefine HAKONE_VERSION_REVISION
 
 /* compiler */

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Version=1.0
-Name=Hakone Media Player (VCD)
-Name[fr]=Lecteur multimédia Hakone (VCD)
+Name=vlccraft Media Player (VCD)
+Name[fr]=Lecteur multimédia vlccraft (VCD)
 NoDisplay=true
-Exec=@bindir@/hakone --started-from-file vcd://%f
+Exec=@bindir@/vlccraft --started-from-file vcd://%f
 Icon=vlccraft
 Terminal=false
 Type=Application

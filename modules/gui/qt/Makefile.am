@@ -2760,7 +2760,7 @@ check_PROGRAMS += test_qt_addon_manager_writes
 TESTS += test_qt_addon_manager_writes
 
 if HAVE_LINUX
-test_qt_addon_manager_writes_CPPFLAGS += -DHAKONE_MANAGER_WRITE_WRAP
+test_qt_addon_manager_writes_CPPFLAGS += -DVLCCRAFT_MANAGER_WRITE_WRAP
 test_qt_addon_manager_writes_LDFLAGS += -Wl,--wrap=_ZN9QSaveFile6commitEv
 endif
 
@@ -2852,10 +2852,10 @@ check_PROGRAMS += test_qt_addon_store_profile_packages
 TESTS += test_qt_addon_store_profile_packages
 
 if HAVE_LINUX
-test_qt_addon_store_profile_packages_CPPFLAGS += -DHAKONE_PROFILE_SAVEFILE_WRAP
+test_qt_addon_store_profile_packages_CPPFLAGS += -DVLCCRAFT_PROFILE_SAVEFILE_WRAP
 test_qt_addon_store_profile_packages_LDFLAGS += -Wl,--wrap=_ZN9QSaveFile6commitEv
 tests/test_addon_store_profile_packages.moc: $(srcdir)/tests/test_addon_store_profile_packages.cpp
-	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_PROFILE_SAVEFILE_WRAP $< -o $@
+	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_PROFILE_SAVEFILE_WRAP $< -o $@
 endif
 
 test_qt_addon_store_profile_lifecycle_SOURCES = tests/test_addon_store_profile_lifecycle.cpp
@@ -2870,10 +2870,10 @@ check_PROGRAMS += test_qt_addon_store_profile_lifecycle
 TESTS += test_qt_addon_store_profile_lifecycle
 
 if HAVE_LINUX
-test_qt_addon_store_profile_lifecycle_CPPFLAGS += -DHAKONE_PROFILE_SAVEFILE_WRAP
+test_qt_addon_store_profile_lifecycle_CPPFLAGS += -DVLCCRAFT_PROFILE_SAVEFILE_WRAP
 test_qt_addon_store_profile_lifecycle_LDFLAGS += -Wl,--wrap=_ZN9QSaveFile6commitEv
 tests/test_addon_store_profile_lifecycle.moc: $(srcdir)/tests/test_addon_store_profile_lifecycle.cpp
-	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_PROFILE_SAVEFILE_WRAP $< -o $@
+	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_PROFILE_SAVEFILE_WRAP $< -o $@
 endif
 
 test_qt_addon_catalogue_native_SOURCES = tests/test_addon_catalogue_native.cpp
@@ -2944,24 +2944,24 @@ check_PROGRAMS += test_qt_addon_display_catalogue
 TESTS += test_qt_addon_display_catalogue
 
 if HAVE_LINUX
-test_qt_addon_display_catalogue_CPPFLAGS += -DHAKONE_DISPLAY_READER_LOCK_WRAP
+test_qt_addon_display_catalogue_CPPFLAGS += -DVLCCRAFT_DISPLAY_READER_LOCK_WRAP
 test_qt_addon_display_catalogue_LDFLAGS += -Wl,--wrap=open -Wl,--wrap=open64
 tests/test_addon_display_catalogue.moc: $(srcdir)/tests/test_addon_display_catalogue.cpp
-	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_DISPLAY_READER_LOCK_WRAP $< -o $@
+	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_DISPLAY_READER_LOCK_WRAP $< -o $@
 endif
 
 if HAVE_LINUX
-test_qt_addon_display_integration_CPPFLAGS += -DHAKONE_DISPLAY_CREDENTIAL_CREATE_WRAP -DHAKONE_DISPLAY_ACQUIRE_WRAP
+test_qt_addon_display_integration_CPPFLAGS += -DVLCCRAFT_DISPLAY_CREDENTIAL_CREATE_WRAP -DVLCCRAFT_DISPLAY_ACQUIRE_WRAP
 test_qt_addon_display_integration_LDFLAGS += -Wl,--wrap=_ZN3vlc6addons15CredentialStore6createERK7QStringS4_RK10QByteArrayb -Wl,--wrap=_ZN3vlc6addons18AddonCatalogueView15acquireSettingsERK7QString
 tests/test_addon_display_integration.moc: $(srcdir)/tests/test_addon_display_integration.cpp
-	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_DISPLAY_CREDENTIAL_CREATE_WRAP -DHAKONE_DISPLAY_ACQUIRE_WRAP $< -o $@
+	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_DISPLAY_CREDENTIAL_CREATE_WRAP -DVLCCRAFT_DISPLAY_ACQUIRE_WRAP $< -o $@
 endif
 
 if HAVE_LINUX
-test_qt_addon_distribution_bootstrap_CPPFLAGS += -DHAKONE_BOOTSTRAP_RUN_WRAP
+test_qt_addon_distribution_bootstrap_CPPFLAGS += -DVLCCRAFT_BOOTSTRAP_RUN_WRAP
 test_qt_addon_distribution_bootstrap_LDFLAGS += -Wl,--wrap=_ZN3vlc6addons21distributionBootstrap3runENS0_12PackageStoreE5QListINS0_26DistributionBootstrapEntryEE
 tests/test_addon_distribution_bootstrap.moc: $(srcdir)/tests/test_addon_distribution_bootstrap.cpp
-	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_BOOTSTRAP_RUN_WRAP $< -o $@
+	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_BOOTSTRAP_RUN_WRAP $< -o $@
 endif
 
 test_qt_addon_metadata_catalogue_SOURCES = tests/test_addon_metadata_catalogue.cpp
@@ -2973,10 +2973,10 @@ test_qt_addon_metadata_catalogue_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_qt_addon_metadata_catalogue_LDADD = libqt_addon_host.la $(QT_QTEST_COMMON_ldadd) $(ADDON_PLATFORM_LIBS)
 test_qt_addon_metadata_catalogue_LDFLAGS = $(QT_QTEST_COMMON_ldflags) $(ADDON_PLATFORM_LDFLAGS)
 if HAVE_LINUX
-test_qt_addon_metadata_catalogue_CPPFLAGS += -DHAKONE_CATALOGUE_OPEN_PROBE
+test_qt_addon_metadata_catalogue_CPPFLAGS += -DVLCCRAFT_CATALOGUE_OPEN_PROBE
 test_qt_addon_metadata_catalogue_LDFLAGS += -Wl,--wrap=open -Wl,--wrap=open64
 tests/test_addon_metadata_catalogue.moc: $(srcdir)/tests/test_addon_metadata_catalogue.cpp
-	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_CATALOGUE_OPEN_PROBE -o $@ $<
+	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_CATALOGUE_OPEN_PROBE -o $@ $<
 endif
 check_PROGRAMS += test_qt_addon_metadata_catalogue
 TESTS += test_qt_addon_metadata_catalogue
@@ -3002,10 +3002,10 @@ nodist_test_qt_addon_metadata_attempt_SOURCES = tests/test_addon_metadata_attemp
 BUILT_SOURCES += tests/test_addon_metadata_attempt.moc
 CLEANFILES += tests/test_addon_metadata_attempt.moc
 test_qt_addon_metadata_attempt_CPPFLAGS = $(QT_QTEST_COMMON_cppflags) \
-    -DHAKONE_ATTEMPT_PROCESS_FIXTURE='"$(abs_builddir)/addon_metadata_attempt_process$(EXEEXT)"' \
-    -DHAKONE_ATTEMPT_FIXTURE_DIR='"$(abs_srcdir)/tests/fixtures/metadata-attempt"' \
-    -DHAKONE_ATTEMPT_RUST_WORKER='"$(abs_builddir)/hakone-addon-worker$(EXEEXT)"' \
-    -DHAKONE_ATTEMPT_FRENCH_TV_WASM='"$(abs_top_srcdir)/modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm"'
+    -DVLCCRAFT_ATTEMPT_PROCESS_FIXTURE='"$(abs_builddir)/addon_metadata_attempt_process$(EXEEXT)"' \
+    -DVLCCRAFT_ATTEMPT_FIXTURE_DIR='"$(abs_srcdir)/tests/fixtures/metadata-attempt"' \
+    -DVLCCRAFT_ATTEMPT_RUST_WORKER='"$(abs_builddir)/hakone-addon-worker$(EXEEXT)"' \
+    -DVLCCRAFT_ATTEMPT_FRENCH_TV_WASM='"$(abs_top_srcdir)/modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm"'
 test_qt_addon_metadata_attempt_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_qt_addon_metadata_attempt_LDADD = libqt_addon_host.la $(QT_QTEST_COMMON_ldadd) $(ADDON_PLATFORM_LIBS)
 test_qt_addon_metadata_attempt_LDFLAGS = $(QT_QTEST_COMMON_ldflags) $(ADDON_PLATFORM_LDFLAGS)
@@ -3020,17 +3020,17 @@ nodist_test_qt_addon_prepared_metadata_invocation_SOURCES = tests/test_addon_pre
 BUILT_SOURCES += tests/test_addon_prepared_metadata_invocation.moc
 CLEANFILES += tests/test_addon_prepared_metadata_invocation.moc
 test_qt_addon_prepared_metadata_invocation_CPPFLAGS = $(QT_QTEST_COMMON_cppflags) \
-    -DHAKONE_PREPARED_OWNER_WRAP -DHAKONE_METADATA_PREPARATION_WRAP -DHAKONE_ARTWORK_READ_WRAP \
-    -DHAKONE_PREPARED_PROCESS_FIXTURE='"$(abs_builddir)/addon_prepared_metadata_process$(EXEEXT)"' \
-    -DHAKONE_PREPARED_RUST_WORKER='"$(abs_builddir)/hakone-addon-worker$(EXEEXT)"' \
-    -DHAKONE_PREPARED_FRENCH_TV_WASM='"$(abs_top_srcdir)/modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm"' \
-    -DHAKONE_ATTEMPT_FIXTURE_DIR='"$(abs_srcdir)/tests/fixtures/metadata-attempt"'
+    -DVLCCRAFT_PREPARED_OWNER_WRAP -DVLCCRAFT_METADATA_PREPARATION_WRAP -DVLCCRAFT_ARTWORK_READ_WRAP \
+    -DVLCCRAFT_PREPARED_PROCESS_FIXTURE='"$(abs_builddir)/addon_prepared_metadata_process$(EXEEXT)"' \
+    -DVLCCRAFT_PREPARED_RUST_WORKER='"$(abs_builddir)/hakone-addon-worker$(EXEEXT)"' \
+    -DVLCCRAFT_PREPARED_FRENCH_TV_WASM='"$(abs_top_srcdir)/modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm"' \
+    -DVLCCRAFT_ATTEMPT_FIXTURE_DIR='"$(abs_srcdir)/tests/fixtures/metadata-attempt"'
 test_qt_addon_prepared_metadata_invocation_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_qt_addon_prepared_metadata_invocation_LDADD = libqt_addon_host.la $(QT_QTEST_COMMON_ldadd) $(ADDON_PLATFORM_LIBS)
 test_qt_addon_prepared_metadata_invocation_LDFLAGS = $(QT_QTEST_COMMON_ldflags) $(ADDON_PLATFORM_LDFLAGS) -Wl,--wrap=_ZN3vlc6addons11AddonWorker23enablePreparedLifecycleEv -Wl,--wrap=_ZNK3vlc6addons12PackageStore23metadataCatalogueReaderEv -Wl,--wrap=_ZNK3vlc6addons12AddonManager21nativeAuthorityReaderERK7QString -Wl,--wrap=_ZN12QImageReader4readEv
 test_qt_addon_prepared_metadata_invocation$(EXEEXT): addon_prepared_metadata_process$(EXEEXT) hakone-addon-worker$(EXEEXT)
 tests/test_addon_prepared_metadata_invocation.moc: $(srcdir)/tests/test_addon_prepared_metadata_invocation.cpp
-	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_PREPARED_OWNER_WRAP -DHAKONE_METADATA_PREPARATION_WRAP -DHAKONE_ARTWORK_READ_WRAP $< -o $@
+	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_PREPARED_OWNER_WRAP -DVLCCRAFT_METADATA_PREPARATION_WRAP -DVLCCRAFT_ARTWORK_READ_WRAP $< -o $@
 check_PROGRAMS += test_qt_addon_prepared_metadata_invocation
 TESTS += test_qt_addon_prepared_metadata_invocation
 endif
@@ -3144,10 +3144,10 @@ check_PROGRAMS += test_qt_addon_native_player_analysis
 TESTS += test_qt_addon_native_player_analysis
 
 if HAVE_LINUX
-test_qt_addon_native_player_analysis_CPPFLAGS += -DHAKONE_ANALYSIS_OBSERVER_WRAP
+test_qt_addon_native_player_analysis_CPPFLAGS += -DVLCCRAFT_ANALYSIS_OBSERVER_WRAP
 test_qt_addon_native_player_analysis_LDFLAGS += -Wl,--wrap=vlc_player_AddTimer -Wl,--wrap=vlc_player_RemoveTimer -Wl,--wrap=vlc_player_aout_AddListener -Wl,--wrap=vlc_player_aout_RemoveListener -Wl,--wrap=vlc_player_AddListener -Wl,--wrap=vlc_player_RemoveListener
 tests/test_addon_native_player_analysis.moc: $(srcdir)/tests/test_addon_native_player_analysis.cpp
-	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_ANALYSIS_OBSERVER_WRAP $< -o $@
+	$(AM_V_GEN)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_ANALYSIS_OBSERVER_WRAP $< -o $@
 endif
 
 test_qt_addon_visualizer_clock_SOURCES = tests/test_addon_visualizer_clock.cpp
@@ -3365,10 +3365,10 @@ nodist_test_qt_addon_artwork_attempt_aggregate_SOURCES = tests/test_addon_artwor
 BUILT_SOURCES += tests/test_addon_artwork_attempt_aggregate.moc
 CLEANFILES += tests/test_addon_artwork_attempt_aggregate.moc
 test_qt_addon_artwork_attempt_aggregate_CPPFLAGS = $(QT_QTEST_COMMON_cppflags) -I$(top_srcdir) -I$(top_srcdir)/src \
-    -DHAKONE_AGGREGATE_PROCESS_FIXTURE='"$(abs_builddir)/addon_metadata_attempt_process$(EXEEXT)"' \
-    -DHAKONE_ATTEMPT_FIXTURE_DIR='"$(srcdir)/tests/fixtures/metadata-attempt"' \
-    -DHAKONE_AGGREGATE_RUST_WORKER='"$(abs_builddir)/hakone-addon-worker$(EXEEXT)"' \
-    -DHAKONE_AGGREGATE_FRENCH_TV_WASM='"$(abs_top_srcdir)/modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm"'
+    -DVLCCRAFT_AGGREGATE_PROCESS_FIXTURE='"$(abs_builddir)/addon_metadata_attempt_process$(EXEEXT)"' \
+    -DVLCCRAFT_ATTEMPT_FIXTURE_DIR='"$(srcdir)/tests/fixtures/metadata-attempt"' \
+    -DVLCCRAFT_AGGREGATE_RUST_WORKER='"$(abs_builddir)/hakone-addon-worker$(EXEEXT)"' \
+    -DVLCCRAFT_AGGREGATE_FRENCH_TV_WASM='"$(abs_top_srcdir)/modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm"'
 test_qt_addon_artwork_attempt_aggregate_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_qt_addon_artwork_attempt_aggregate_LDADD = libqt_addon_host.la $(QT_QTEST_COMMON_ldadd) $(ADDON_PLATFORM_LIBS) $(top_builddir)/lib/libvlc.la
 test_qt_addon_artwork_attempt_aggregate_LDFLAGS = $(QT_QTEST_COMMON_ldflags) $(ADDON_PLATFORM_LDFLAGS)
@@ -3382,7 +3382,7 @@ test_qt_addon_native_provider_context_SOURCES = tests/test_addon_native_provider
 nodist_test_qt_addon_native_provider_context_SOURCES = tests/test_addon_native_provider_context.moc
 BUILT_SOURCES += tests/test_addon_native_provider_context.moc
 CLEANFILES += tests/test_addon_native_provider_context.moc
-test_qt_addon_native_provider_context_CPPFLAGS = $(QT_QTEST_COMMON_cppflags) -I$(top_srcdir) -I$(top_srcdir)/src -DHAKONE_NATIVE_OUTCOME_WRAP
+test_qt_addon_native_provider_context_CPPFLAGS = $(QT_QTEST_COMMON_cppflags) -I$(top_srcdir) -I$(top_srcdir)/src -DVLCCRAFT_NATIVE_OUTCOME_WRAP
 test_qt_addon_native_provider_context_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_qt_addon_native_provider_context_LDADD = libqt_addon_host.la $(QT_QTEST_COMMON_ldadd) $(ADDON_PLATFORM_LIBS)
 test_qt_addon_native_provider_context_LDFLAGS = $(QT_QTEST_COMMON_ldflags) $(ADDON_PLATFORM_LDFLAGS) -Wl,--wrap=vlc_metadata_native_claim_AdmitOutcome
@@ -3390,7 +3390,7 @@ check_PROGRAMS += test_qt_addon_native_provider_context
 TESTS += test_qt_addon_native_provider_context
 
 tests/test_addon_native_provider_context.moc: $(srcdir)/tests/test_addon_native_provider_context.cpp
-	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_NATIVE_OUTCOME_WRAP -o $@ $<
+	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_NATIVE_OUTCOME_WRAP -o $@ $<
 
 test_qt_addon_native_metadata_owner_SOURCES = tests/test_addon_native_metadata_owner.cpp tests/fixtures/addon_native_provider_fixture.c $(top_srcdir)/src/preparser/metadata_native_provider.c
 nodist_test_qt_addon_native_metadata_owner_SOURCES = tests/test_addon_native_metadata_owner.moc
@@ -3982,10 +3982,10 @@ test_qt_subtitle_sources_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_qt_subtitle_sources_LDADD = libqt_addon_host.la $(QT_QTEST_COMMON_ldadd) $(ADDON_PLATFORM_LIBS)
 test_qt_subtitle_sources_LDFLAGS = $(QT_QTEST_COMMON_ldflags) $(ADDON_PLATFORM_LDFLAGS)
 if HAVE_LINUX
-test_qt_subtitle_sources_CPPFLAGS += -DHAKONE_METADATA_PREPARATION_WRAP
+test_qt_subtitle_sources_CPPFLAGS += -DVLCCRAFT_METADATA_PREPARATION_WRAP
 test_qt_subtitle_sources_LDFLAGS += -Wl,--wrap=_ZNK3vlc6addons12PackageStore23metadataCatalogueReaderEv -Wl,--wrap=_ZNK3vlc6addons12AddonManager21nativeAuthorityReaderERK7QString
 tests/test_subtitle_sources.moc: $(srcdir)/tests/test_subtitle_sources.cpp
-	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -DHAKONE_METADATA_PREPARATION_WRAP -o $@ $<
+	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -DVLCCRAFT_METADATA_PREPARATION_WRAP -o $@ $<
 endif
 check_PROGRAMS += test_qt_subtitle_sources
 TESTS += test_qt_subtitle_sources

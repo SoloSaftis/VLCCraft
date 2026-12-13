@@ -70,24 +70,24 @@ LUA_MODULES_PKGDATA = \
 
 desktopdir = $(datadir)/applications
 if KDE_SOLID
-desktop_DATA = hakone.desktop hakone-openbd.desktop hakone-opendvd.desktop hakone-openvcd.desktop hakone-opencda.desktop
+desktop_DATA = vlccraft.desktop vlccraft-openbd.desktop vlccraft-opendvd.desktop vlccraft-openvcd.desktop vlccraft-opencda.desktop
 appdatadir = $(datarootdir)/metainfo
-appdata_DATA = org.hakone.hakone.appdata.xml
+appdata_DATA = io.github.solosaftis.vlccraft.appdata.xml
 endif
 
-EXTRA_DIST += hakone.desktop.in hakone.desktop.mimetypes
-EXTRA_DIST += hakone-openbd.desktop.in hakone-opendvd.desktop.in hakone-openvcd.desktop.in hakone-opencda.desktop.in
+EXTRA_DIST += vlccraft.desktop.in vlccraft.desktop.mimetypes
+EXTRA_DIST += vlccraft-openbd.desktop.in vlccraft-opendvd.desktop.in vlccraft-openvcd.desktop.in vlccraft-opencda.desktop.in
 CLEANFILES += $(desktop_DATA) $(appdata_DATA)
 
 %.desktop: %.desktop.in $(top_builddir)/config.status
-	$(AM_V_GEN)mimetypes="$$(sed 's/\s*#.*$$//g' $(srcdir)/hakone.desktop.mimetypes | $(EGREP) -v '^$$' | tr "\n" ';')"; \
+	$(AM_V_GEN)mimetypes="$$(sed 's/\s*#.*$$//g' $(srcdir)/vlccraft.desktop.mimetypes | $(EGREP) -v '^$$' | tr "\n" ';')"; \
 	sed \
 		-e 's,\@bindir\@,$(bindir),g' \
 		 -e "s,\@MIMETYPES\@,$$mimetypes,g" < "$<" > tmp-$@
 	$(AM_V_at)$(DESKTOP_FILE_VALIDATE) tmp-$@
 	$(AM_V_at)mv -f tmp-$@ $@
 
-org.hakone.hakone.appdata.xml: org.hakone.hakone.appdata.xml.in
+io.github.solosaftis.vlccraft.appdata.xml: io.github.solosaftis.vlccraft.appdata.xml.in
 	$(AM_V_GEN)$(MSGFMT) --xml --template "$<" -d "$(top_srcdir)/po" \
 			-o "$@.tmp" || \
 		cp $< $@.tmp
@@ -289,10 +289,10 @@ EXTRA_DIST += \
 	$(NULL)
 
 DIST_solid = \
-	solid/hakone-openbd.desktop \
-	solid/hakone-opencda.desktop \
-	solid/hakone-opendvd.desktop \
-	solid/hakone-openvcd.desktop
+	solid/vlccraft-openbd.desktop \
+	solid/vlccraft-opencda.desktop \
+	solid/vlccraft-opendvd.desktop \
+	solid/vlccraft-openvcd.desktop
 
 EXTRA_DIST += \
         hrtfs/dodeca_and_7channel_3DSL_HRTF.sofa

@@ -35,7 +35,7 @@
 #include <vlc_charset.h>
 #include <vlc_memstream.h>
 
-#define VLCSERVICENAME "Hakone Media Player"
+#define VLCSERVICENAME "vlccraft Media Player"
 
 /*****************************************************************************
  * Module descriptor

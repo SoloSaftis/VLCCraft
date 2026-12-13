@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Hakone built from this source tree. flake.nix calls this file.
+# vlccraft built from this source tree. flake.nix calls this file.
 #
 # The meson options follow extras/package/release/build-native.sh (Linux),
 # except that the update check is off: Nix, not the app, updates Nix installs.
@@ -111,12 +111,12 @@ let
     (flakeRoot + "/contrib-addons/tvmaze/Cargo.lock")
   ];
   cargoVendor = symlinkJoin {
-    name = "hakone-cargo-vendor";
+    name = "vlccraft-cargo-vendor";
     paths = map (lockFile: rustPlatform.importCargoLock { inherit lockFile; }) cargoLockFiles;
   };
 
-  hakone = stdenv.mkDerivation {
-    pname = "hakone-unwrapped";
+  vlccraft = stdenv.mkDerivation {
+    pname = "vlccraft-unwrapped";
     inherit version src;
 
     nativeBuildInputs = [
@@ -242,7 +242,7 @@ let
       (lib.mesonEnable "skins2" false)
       (lib.mesonEnable "zvbi" false)
       (lib.mesonEnable "rust" false)
-      # protobuf's abseil headers need C++20; Hakone builds as C++17.
+      # protobuf's abseil headers need C++20; vlccraft builds as C++17.
       (lib.mesonEnable "chromecast" false)
       (lib.mesonEnable "tests" false)
     ];
@@ -268,8 +268,8 @@ let
     # The meson install has no desktop entries or icons yet (the Autotools
     # build in share/Makefile.am does), so make them from the same templates.
     postInstall = ''
-      mimetypes="$(sed 's/\s*#.*$//g' ../share/hakone.desktop.mimetypes | grep -v '^$' | tr '\n' ';')"
-      for template in ../share/hakone*.desktop.in; do
+      mimetypes="$(sed 's/\s*#.*$//g' ../share/vlccraft.desktop.mimetypes | grep -v '^$' | tr '\n' ';')"
+      for template in ../share/vlccraft*.desktop.in; do
         name="$(basename "$template" .in)"
         sed -e "s,@bindir@,$out/bin,g" -e "s,@MIMETYPES@,$mimetypes,g" "$template" \
           | install -Dm444 /dev/stdin "$out/share/applications/$name"
@@ -284,7 +284,7 @@ let
     # environment and must stay a plain executable beside it.
     dontWrapQtApps = true;
     postFixup = ''
-      wrapQtApp "$out/bin/hakone"
+      wrapQtApp "$out/bin/vlccraft"
 
       # The xcb plugins link libvlc_xcb_events.so from lib/vlc, which is not
       # in their RUNPATH.
@@ -302,37 +302,37 @@ let
     passthru = { inherit cargoVendor; };
 
     meta = {
-      description = "Hakone media player (unwrapped build with its private libraries)";
+      description = "vlccraft media player (unwrapped build with its private libraries)";
       homepage = "https://github.com/hakone-org/hakone";
       license = with lib.licenses; [
         gpl2Plus
         lgpl21Plus
       ];
-      mainProgram = "hakone";
+      mainProgram = "vlccraft";
       platforms = lib.platforms.linux;
     };
   };
 in
 # The build installs libvlc, its plug-ins and share/vlc under VLC's own
-# names. Expose only the player, desktop entries and icons, so Hakone can sit
-# in the same profile as nixpkgs' vlc. Settings already live in ~/.config/hakone.
-runCommand "hakone-${version}"
+# names. Expose only the player, desktop entries and icons, so vlccraft can sit
+# in the same profile as nixpkgs' vlc. Settings already live in ~/.config/vlccraft.
+runCommand "vlccraft-${version}"
   {
-    pname = "hakone";
+    pname = "vlccraft";
     inherit version;
     nativeBuildInputs = [ makeWrapper ];
     passthru = {
-      unwrapped = hakone;
+      unwrapped = vlccraft;
       inherit medialibrary;
     };
-    meta = hakone.meta // {
-      description = "Media player based on VLC 4 with the Hakone interface";
+    meta = vlccraft.meta // {
+      description = "Media player based on VLC 4 with the vlccraft interface";
     };
   }
   ''
     mkdir -p $out/bin $out/share
-    ln -s ${hakone}/bin/hakone $out/bin/hakone
-    cp -r --no-preserve=mode ${hakone}/share/applications $out/share/applications
-    substituteInPlace $out/share/applications/*.desktop --replace-quiet ${hakone}/bin $out/bin
-    ln -s ${hakone}/share/icons $out/share/icons
+    ln -s ${vlccraft}/bin/vlccraft $out/bin/vlccraft
+    cp -r --no-preserve=mode ${vlccraft}/share/applications $out/share/applications
+    substituteInPlace $out/share/applications/*.desktop --replace-quiet ${vlccraft}/bin $out/bin
+    ln -s ${vlccraft}/share/icons $out/share/icons
   ''

@@ -57,9 +57,9 @@
 {
     if ([self.playQueueController.playerController activeVideoPlayback]) {
         if (error != NULL) {
-            *error = [NSError errorWithDomain:@"org.hakone.hakone.Sparkle"
+            *error = [NSError errorWithDomain:@"io.github.solosaftis.vlccraft.Sparkle"
                                           code:1
-                                      userInfo:@{NSLocalizedDescriptionKey: _NS("Hakone is currently playing video.")}];
+                                      userInfo:@{NSLocalizedDescriptionKey: _NS("vlccraft is currently playing video.")}];
         }
         return NO;
     }
@@ -67,7 +67,7 @@
     return YES;
 }
 
-/* Sparkle reads the feed from SUFeedURL in Info.plist. Hakone publishes no
+/* Sparkle reads the feed from SUFeedURL in Info.plist. vlccraft publishes no
  * Sparkle feed, and must never follow VLC's. */
 
 - (void)updaterDidNotFindUpdate:(SPUUpdater *)updater error:(NSError *)error

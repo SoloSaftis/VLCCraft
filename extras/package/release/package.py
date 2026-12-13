@@ -64,7 +64,7 @@ def sign_macos_adhoc(app, all_binaries):
                     if main.is_file():
                         main_executables.add(main.resolve())
                 break
-    # Signing Contents/MacOS/hakone directly can seal the app before its nested
+    # Signing Contents/MacOS/vlccraft directly can seal the app before its nested
     # libraries are signed. Framework executables must also be signed via their
     # bundle, including versioned frameworks whose top-level executable is a link.
     targets = code_bundles | {p for p in all_binaries if p.resolve() not in main_executables}
@@ -79,7 +79,7 @@ def sign_macos_adhoc(app, all_binaries):
 
 def macos(stage, output, tag, commit, reuse_qt=False):
     arch = run('uname', '-m')
-    app = output / f'macos-{arch}' / 'Hakone.app'
+    app = output / f'macos-{arch}' / 'vlccraft.app'
     if app.exists() and not reuse_qt:
         raise SystemExit(f'Remove the old package before rebuilding: {app}')
     contents = app / 'Contents'
@@ -94,7 +94,7 @@ def macos(stage, output, tag, commit, reuse_qt=False):
             existing_qt = plistlib.load(stream)['CFBundleVersion']
         if existing_qt != run(qt / 'bin/qmake', '-query', 'QT_VERSION'):
             raise SystemExit('Cannot reuse a deployment from a different Qt version')
-    copy(stage / 'bin/hakone', binaries / 'hakone')
+    copy(stage / 'bin/vlccraft', binaries / 'vlccraft')
     # Copy the worker before the dependency checks, Qt deployment and code signature.
     copy(stage / 'bin/hakone-addon-worker', binaries / 'hakone-addon-worker')
     for helper in ('vlc-preparser', 'vlc-cache-gen', 'vlc-qt-check'):
@@ -115,13 +115,13 @@ def macos(stage, output, tag, commit, reuse_qt=False):
     (resources / 'SOURCE_COMMIT.txt').write_text(commit + '\n')
     # The Qt plugin has greater interface priority than minimal_macosx.
     # Keep a native main executable so NSBundle, Finder file events and AppKit work.
-    info = dict(CFBundleExecutable='hakone', CFBundleName='Hakone',
-                CFBundleDisplayName='Hakone', CFBundlePackageType='APPL',
-                CFBundleIdentifier='org.hakone.hakone', CFBundleIconFile='vlccraft.icns',
+    info = dict(CFBundleExecutable='vlccraft', CFBundleName='vlccraft',
+                CFBundleDisplayName='vlccraft', CFBundlePackageType='APPL',
+                CFBundleIdentifier='io.github.solosaftis.vlccraft', CFBundleIconFile='vlccraft.icns',
                 CFBundleVersion=bundle_version(tag),
                 CFBundleShortVersionString=tag.split('-')[0], NSHighResolutionCapable=True,
-                NSMicrophoneUsageDescription='Hakone can play and record audio from input devices.',
-                NSCameraUsageDescription='Hakone can play and record video from input devices.')
+                NSMicrophoneUsageDescription='vlccraft can play and record audio from input devices.',
+                NSCameraUsageDescription='vlccraft can play and record video from input devices.')
     with (contents / 'Info.plist').open('wb') as stream:
         plistlib.dump(info, stream)
     deploy = qt / 'bin/macdeployqt'
@@ -247,7 +247,7 @@ def macos(stage, output, tag, commit, reuse_qt=False):
         tag=tag, version=tag, channel=validate_tag(tag)['channel'], platform='macos', source_commit=commit,
         architecture=arch, minimum_macos=minimum, qt=run(qt / 'bin/qmake', '-query', 'QT_VERSION'),
         signing='ad-hoc; no Developer ID or notarization'), indent=2) + '\n')
-    archive = output / f'hakone-{tag}-macos-{arch}.zip'
+    archive = output / f'vlccraft-{tag}-macos-{arch}.zip'
     subprocess.run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(archive)], check=True)
     # The drag-to-install image carries the same signed bundle as the ZIP.
     dmg.build(app, disk_image_path(archive))
@@ -278,11 +278,11 @@ def top_level_ignore(root, ignored):
 
 
 def windows(stage, output, tag, commit):
-    target = output / 'hakone-win64'
+    target = output / 'vlccraft-win64'
     if target.exists():
         raise SystemExit(f'Remove the old package before rebuilding: {target}')
     shutil.copytree(stage, target, symlinks=True, ignore=top_level_ignore(stage, NSIS_SUPPORT))
-    for required in ('hakone.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'plugins'):
+    for required in ('vlccraft.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'plugins'):
         if not (target / required).exists():
             raise RuntimeError(f'Windows installation missing {required}')
     # MinGW's compiler runtimes are not part of a stock Windows installation.
@@ -322,7 +322,7 @@ def windows(stage, output, tag, commit):
     (target / 'SOURCE_COMMIT.txt').write_text(commit + '\n')
     copy(ROOT / 'modules/gui/qt/fonts/LICENSE.txt', target / 'Inter-LICENSE.txt')
     # Zip entries preserve the empty portable folder.
-    archive = output / f'hakone-{tag}-win64.zip'
+    archive = output / f'vlccraft-{tag}-win64.zip'
     shutil.make_archive(str(archive.with_suffix('')), 'zip', output, target.name)
     return archive
 
@@ -331,7 +331,7 @@ def windows_installer(stage, output, tag):
     """Build the NSIS installer from the portable package's files."""
     if not all((stage / name).exists() for name in NSIS_SUPPORT):
         raise RuntimeError('The installation has no NSIS scripts; configure with -Dnsis=enabled')
-    package = output / 'hakone-win64'
+    package = output / 'vlccraft-win64'
     work = output / 'nsis'
     if work.exists():
         raise SystemExit(f'Remove the old installer stage before rebuilding: {work}')
@@ -341,10 +341,10 @@ def windows_installer(stage, output, tag):
         copy(stage / name, work / name)
     # spad-setup.exe handles Windows' "Set Program Access and Defaults" and is
     # installed with the other executables. The main script writes its
-    # installer beside the stage, as hakone-<version>-win64.exe.
+    # installer beside the stage, as vlccraft-<version>-win64.exe.
     for script in ('spad.nsi', 'vlc.win32.nsi'):
         subprocess.run(['makensis', '-V2', str(work / script)], check=True)
-    installer = output / f'hakone-{tag}-win64.exe'
+    installer = output / f'vlccraft-{tag}-win64.exe'
     if not installer.is_file():
         raise RuntimeError(f'makensis did not write {installer.name}')
     shutil.rmtree(work)

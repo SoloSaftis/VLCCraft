@@ -23,7 +23,7 @@ import subprocess
 import sys
 
 PREFIX = "contrib-addons/sdk"
-MIRROR_REF = "refs/hakone/addon-sdk-mirror"
+MIRROR_REF = "refs/vlccraft/addon-sdk-mirror"
 
 
 def git(*args, check=True, input=None):
@@ -85,15 +85,15 @@ def main(argv=None):
         tag, major = f"v{release}", f"v{release.split('.')[0]}"
         existing = git("ls-remote", "--tags", args.remote, f"refs/tags/{tag}^{{}}", check=False).stdout.split()
         if existing:
-            git("fetch", "--quiet", "--depth=1", args.remote, f"+refs/tags/{tag}:refs/hakone/addon-sdk-tag")
-            if git("rev-parse", "refs/hakone/addon-sdk-tag^{tree}").stdout.strip() != tree:
+            git("fetch", "--quiet", "--depth=1", args.remote, f"+refs/tags/{tag}:refs/vlccraft/addon-sdk-tag")
+            if git("rev-parse", "refs/vlccraft/addon-sdk-tag^{tree}").stdout.strip() != tree:
                 raise SystemExit(f"addon-sdk-mirror: the mirror has {tag} with other files; a release tag never moves.")
             print(f"addon-sdk-mirror: the mirror has {tag} already.")
         else:
             tag_object = git("mktag", input=(
                 f"object {commit}\ntype commit\ntag {tag}\n"
                 f"tagger {git('var', 'GIT_COMMITTER_IDENT').stdout.strip()}\n\n"
-                f"Hakone add-on SDK {release}\n\nSource: {args.source_name} {args.release_tag}\n")).stdout.strip()
+                f"vlccraft add-on SDK {release}\n\nSource: {args.source_name} {args.release_tag}\n")).stdout.strip()
             pushes.append(f"{tag_object}:refs/tags/{tag}")
         # The moving major tag: add-ons that use @vX get each compatible release.
         pushes.append(f"+{commit}:refs/tags/{major}")

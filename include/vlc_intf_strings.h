@@ -73,16 +73,16 @@
 /*************** Video filters **************/
 
 #define I_LONGHELP N_("<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" /></head><body>" \
-    "<h2>Welcome to Hakone Media Player Help</h2>" \
+    "<h2>Welcome to vlccraft Media Player Help</h2>" \
         "<h3>Documentation</h3>" \
-            "<p>You can find news, downloads and information about Hakone on the <a href=\"https://hakone.org/\">Hakone website</a>.</p>" \
-            "<p>Hakone is based on VLC media player, so most of VLC's documentation on VideoLAN's <a href=\"https://wiki.videolan.org\">wiki</a> website also applies.</p>" \
+            "<p>You can find news, downloads and information about vlccraft on the <a href=\"https://github.com/SoloSaftis/vlccraft\">vlccraft website</a>.</p>" \
+            "<p>vlccraft is based on VLC media player, so most of VLC's documentation on VideoLAN's <a href=\"https://wiki.videolan.org\">wiki</a> website also applies.</p>" \
             "<p>For all the saving, converting, transcoding, encoding, muxing and streaming tasks, you should find useful information in VLC's <a href=\"https://wiki.videolan.org/Documentation:Streaming_HowTo\">Streaming Documentation</a>.</p>" \
             "<p>If you are unsure about terminology, please consult VLC's <a href=\"https://wiki.videolan.org/Knowledge_Base\">knowledge base</a>.</p>" \
         "<h3>Help</h3>" \
-            "<p>To report a problem or ask a question, please use the <a href=\"https://github.com/hakone-org/hakone/issues\">Hakone issue tracker</a>. Please do not ask VideoLAN for help with Hakone.</p>" \
+            "<p>To report a problem or ask a question, please use the <a href=\"https://github.com/SoloSaftis/vlccraft/issues\">vlccraft issue tracker</a>. Please do not ask VideoLAN for help with vlccraft.</p>" \
         "<h3>Contribute to the project</h3>" \
-            "<p>Hakone is free software developed on <a href=\"https://github.com/hakone-org/hakone\">GitHub</a>. You can help by giving some of your time to test, report bugs, translate and code. And of course, you can <b>promote</b> Hakone Media Player.</p>" \
+            "<p>vlccraft is free software developed on <a href=\"https://github.com/SoloSaftis/vlccraft\">GitHub</a>. You can help by giving some of your time to test, report bugs, translate and code. And of course, you can <b>promote</b> vlccraft Media Player.</p>" \
     "</body></html>")
 
 #endif

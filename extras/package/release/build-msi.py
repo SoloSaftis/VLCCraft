@@ -21,7 +21,7 @@ from version import ROOT, validate_tag
 MSI_SOURCES = ROOT / 'extras/package/win32/msi'
 # The heat fragments product.wxs references, by folder.
 FOLDERS = ('Plugins', 'Visualization', 'Locale', 'Lua', 'Skins', 'Hrtfs', 'Share', 'Licenses')
-REQUIRED = ('hakone.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'vlccraft.ico', 'plugins', 'lua')
+REQUIRED = ('vlccraft.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'vlccraft.ico', 'plugins', 'lua')
 
 
 def config_wxi(package, info):
@@ -56,7 +56,7 @@ def build(package, output, wix, tag):
     metadata = json.loads(metadata_path.read_text())
     if metadata.get('version') != info['version']:
         raise ValueError(f'Package metadata is for {metadata.get("version")!r}, not {info["version"]!r}')
-    msi = output / f'hakone-{info["version"]}-win64.msi'
+    msi = output / f'vlccraft-{info["version"]}-win64.msi'
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         include = work / 'extras/package/win32/msi'
@@ -84,7 +84,7 @@ def build(package, output, wix, tag):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('package', type=Path, help='The extracted hakone-win64 folder, without portable')
+    parser.add_argument('package', type=Path, help='The extracted vlccraft-win64 folder, without portable')
     parser.add_argument('--output', type=Path, required=True,
                         help='The folder with windows-build.json, which receives the MSI')
     parser.add_argument('--wix', type=Path, default=Path(os.environ.get('WIX', '')) / 'bin',

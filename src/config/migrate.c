@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 /*****************************************************************************
- * migrate.c: Copy settings and data from the folders used before Hakone
+ * migrate.c: Copy settings and data from the folders used before vlccraft
  *****************************************************************************/
 
 #ifdef HAVE_CONFIG_H
@@ -27,8 +27,8 @@ static const struct
     const char *name;
     const char *legacy;
 } legacy_names[] = {
-    { "hakone", "vlc" },
-    { "org.hakone.hakone", "org.juxtopposed.vlc" },
+    { "vlccraft", "vlc" },
+    { "io.github.solosaftis.vlccraft", "org.juxtopposed.vlc" },
 };
 
 static char *LegacyDir(const char *dir)
@@ -202,7 +202,7 @@ void config_MigrateLegacyDirs(vlc_object_t *obj)
     char *legacy_config = config != NULL ? LegacyDir(config) : NULL;
     char *legacy_data = data != NULL ? LegacyDir(data) : NULL;
 
-    /* Only before the first start: after that Hakone keeps its own folders. */
+    /* Only before the first start: after that vlccraft keeps its own folders. */
     if (legacy_config == NULL || legacy_data == NULL
      || Exists(config) || Exists(data) || !IsVLC4Profile(legacy_config))
         goto out;

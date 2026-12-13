@@ -1,8 +1,8 @@
 <?xml version='1.0'?>
 <Include>
-    <?define ShortProductName = "Hakone" ?>
-    <?define ProductName = "Hakone Media Player" ?>
-    <?define Manufacturer = "Hakone" ?>
+    <?define ShortProductName = "vlccraft" ?>
+    <?define ProductName = "vlccraft Media Player" ?>
+    <?define Manufacturer = "vlccraft" ?>
     <?define AboutURL = "https://hakone.org/" ?>
     <?define SupportURL = "https://hakone.org/" ?>
     <?define UpdatesURL = "https://hakone.org/" ?>
@@ -41,7 +41,7 @@
         <?define PlatformProgramFilesFolder = "ProgramFiles64Folder" ?>
     <?endif ?>
 
-    <?define AppFolder = "Hakone" ?>
+    <?define AppFolder = "vlccraft" ?>
 
 
     <?define BaseGuid = "f47ce203-4aca-4e52-9f0f-16c4ab24a7" ?>

@@ -1,11 +1,11 @@
-# Building Hakone on macOS (Meson)
+# Building vlccraft on macOS (Meson)
 
-These steps build Hakone and its redesigned Qt interface from source on macOS with
+These steps build vlccraft and its redesigned Qt interface from source on macOS with
 Homebrew dependencies and run it from the build tree. They were tested on
 Apple Silicon (arm64) with macOS 27, the Xcode Command Line Tools (full
 Xcode is not needed), Homebrew Qt 6.12.0, FFmpeg 8.0 and Meson 1.12.1.
 
-This is a development build, not a distributable `Hakone.app`: it uses the
+This is a development build, not a distributable `vlccraft.app`: it uses the
 Homebrew libraries on the machine that built it. On macOS the redesign is the
 Qt interface (`-I qt`), not the Cocoa `macosx` interface.
 
@@ -66,8 +66,8 @@ export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$(brew --prefi
 export PKG_CONFIG_PATH="$(brew --prefix qt)/lib/pkgconfig:$(brew --prefix)/lib/pkgconfig"
 
 git clone https://github.com/hakone-org/hakone.git
-cd hakone
-meson setup build --prefix="$HOME/.local/hakone-dev" \
+cd vlccraft
+meson setup build --prefix="$HOME/.local/vlccraft-dev" \
     -Dqt=enabled -Dtests=disabled -Dbuildtype=release
 ninja -C build
 ```
@@ -82,19 +82,19 @@ tree (`/opt/homebrew` on Apple Silicon, `/usr/local` on Intel).
 
 ## Running from the build tree
 
-Use `build/bin/hakone-static`. It sets the plugin, library and `vlc-preparser`
-paths to the build tree itself. `build/bin/hakone` looks in the install prefix
+Use `build/bin/vlccraft-static`. It sets the plugin, library and `vlc-preparser`
+paths to the build tree itself. `build/bin/vlccraft` looks in the install prefix
 and exits with `cannot start any interface. Exiting.` when nothing is
 installed there.
 
 ```sh
-build/bin/hakone-static -I qt /path/to/video.mp4
+build/bin/vlccraft-static -I qt /path/to/video.mp4
 ```
 
 A quick headless check that decoding works:
 
 ```sh
-build/bin/hakone-static -I dummy --no-video --aout=dummy --play-and-exit /path/to/video.mp4
+build/bin/vlccraft-static -I dummy --no-video --aout=dummy --play-and-exit /path/to/video.mp4
 ```
 
 Use `--no-video` for headless runs: `--vout=dummy` with the dummy interface

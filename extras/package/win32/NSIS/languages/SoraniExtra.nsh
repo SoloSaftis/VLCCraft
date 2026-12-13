@@ -19,29 +19,29 @@ ${LangFileString} Desc_Section02a \
 ${LangFileString} Desc_Section02b \
     "ئایکۆن بۆ ڕوومێزەکەت زیاد ئەکات بۆ پێگەیشتنی بە ئاسانی"
 ${LangFileString} Desc_Section04 \
-    "پێوەکراوی ActiveX ـی Hakone"
+    "پێوەکراوی ActiveX ـی vlccraft"
 ${LangFileString} Desc_Section05 \
     "خۆتۆمارکردنی لێدانی CD و DVD"
 ${LangFileString} Desc_Section06 \
-    "لێدەری ڕەنگاڵەی Hakone دەکاتە پۆگرامی بنەڕەتی بۆ لێدانی جۆرە پەڕگە دیاریکراوەکان"
+    "لێدەری ڕەنگاڵەی vlccraft دەکاتە پۆگرامی بنەڕەتی بۆ لێدانی جۆرە پەڕگە دیاریکراوەکان"
 ${LangFileString} Desc_Section07 \
-    "دانەکانی ('لێدان لەگەڵ Hakone' و 'زیادکردن بۆ لیستی لێدانی Hakone') بۆ مێنیو زیاد دەکات"
+    "دانەکانی ('لێدان لەگەڵ vlccraft' و 'زیادکردن بۆ لیستی لێدانی vlccraft') بۆ مێنیو زیاد دەکات"
 ${LangFileString} Desc_Section08 \
-    "ویستراوەکان و پەڕگەکانی کاشی لێدەری ڕەنگاڵەی Hakone دەسڕێتەوە بۆ هەمیشە کە پێشتر دامەزراوە"
+    "ویستراوەکان و پەڕگەکانی کاشی لێدەری ڕەنگاڵەی vlccraft دەسڕێتەوە بۆ هەمیشە کە پێشتر دامەزراوە"
 
 ${LangFileString} Name_Section91 "سڕینەوە"
 ${LangFileString} Name_Section92 "ویستراوەکان و کاش بسڕەوە"
 
 ${LangFileString} Desc_Section91 \
-"لێدەری ڕەنگاڵەی Hakone و هەموو پێکهاتەکانی بسڕەوە"
+"لێدەری ڕەنگاڵەی vlccraft و هەموو پێکهاتەکانی بسڕەوە"
 ${LangFileString} Desc_Section92 \
-"ویستراوەکان و پەڕگەکانی کاشی لێدەری ڕەنگاڵەی Hakone دەسڕێتەوە"
+"ویستراوەکان و پەڕگەکانی کاشی لێدەری ڕەنگاڵەی vlccraft دەسڕێتەوە"
 
 ${LangFileString} ShellAssociation_Play "لێدان"
-${LangFileString} ContextMenuEntry_PlayWith "لێیبدە لەگەڵ لێدەری ڕەنگاڵەی Hakone"
-${LangFileString} ContextMenuEntry_AddToPlaylist "زیادی بکە بۆ لیستی لێدانی لێدەری ڕەنگاڵەی Hakone"
+${LangFileString} ContextMenuEntry_PlayWith "لێیبدە لەگەڵ لێدەری ڕەنگاڵەی vlccraft"
+${LangFileString} ContextMenuEntry_AddToPlaylist "زیادی بکە بۆ لیستی لێدانی لێدەری ڕەنگاڵەی vlccraft"
 
-${LangFileString} Link_VisitWebsite "سەردانی وێبگەی لێدەری ڕەنگاڵەی Hakone بکە"
+${LangFileString} Link_VisitWebsite "سەردانی وێبگەی لێدەری ڕەنگاڵەی vlccraft بکە"
 
 ${LangFileString} Name_InstTypeRecommended "ئامۆژگاریراو"
 ${LangFileString} Name_InstTypeMinimum "کەمترین"

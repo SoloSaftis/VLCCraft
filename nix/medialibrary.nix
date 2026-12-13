@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# The VideoLAN media library with the patches Hakone carries in contrib.
+# The VideoLAN media library with the patches vlccraft carries in contrib.
 # nixpkgs does not package it. Keep the version and patch list equal to
 # contrib/src/medialibrary/rules.mak and extras/package/release/build-medialibrary.sh.
 {
@@ -49,7 +49,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   mesonBuildType = "release";
   mesonFlags = [
-    # Hakone loads the media library, not the other way round.
+    # vlccraft loads the media library, not the other way round.
     (lib.mesonEnable "libvlc" false)
     (lib.mesonEnable "tests" false)
   ];
@@ -57,7 +57,7 @@ stdenv.mkDerivation (finalAttrs: {
   strictDeps = true;
 
   meta = {
-    description = "Media library used by Hakone (VideoLAN medialibrary with Hakone patches)";
+    description = "Media library used by vlccraft (VideoLAN medialibrary with vlccraft patches)";
     homepage = "https://code.videolan.org/videolan/medialibrary";
     license = lib.licenses.lgpl21Plus;
     platforms = lib.platforms.linux;

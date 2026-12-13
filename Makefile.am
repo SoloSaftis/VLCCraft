@@ -129,7 +129,7 @@ CLEANFILES =
 DISTCLEANFILES = $(BUILT_SOURCES_distclean) compile doltcompile doltlibtool
 MAINTAINERCLEANFILES = ChangeLog
 
-# Shortcut for developers to rebuild the core (libvlc + hakone)
+# Shortcut for developers to rebuild the core (libvlc + vlccraft)
 # Don't use it if you don't know what it is about.
 # Don't complain if it doesn't work. -- Courmisch
 libcompat:
@@ -141,8 +141,8 @@ libvlccore: libcompat
 libvlc: libvlccore
 	cd lib && $(MAKE) $(AM_MAKEFLAGS) libvlc.la
 
-core: libvlc hakone$(EXEEXT)
-	cd bin && $(MAKE) $(AM_MAKEFLAGS) hakone$(EXEEXT) hakone-static$(EXEEXT)
+core: libvlc vlccraft$(EXEEXT)
+	cd bin && $(MAKE) $(AM_MAKEFLAGS) vlccraft$(EXEEXT) vlccraft-static$(EXEEXT)
 
 doc:
 	cd doc && $(MAKE) $(AM_MAKEFLAGS) doc
@@ -180,14 +180,14 @@ nvlc: make-alias Makefile
 	$(AM_V_GEN)$(MKALIAS) ncurses
 
 if BUILD_VLC
-noinst_SCRIPTS = hakone$(EXEEXT)
+noinst_SCRIPTS = vlccraft$(EXEEXT)
 endif
 
-hakone$(EXEEXT):
+vlccraft$(EXEEXT):
 if HAVE_DARWIN
-	$(AM_V_GEN)$(LN_S) -f bin/hakone-osx-static hakone
+	$(AM_V_GEN)$(LN_S) -f bin/vlccraft-osx-static vlccraft
 else
-	$(AM_V_GEN)$(LN_S) -f bin/hakone-static$(EXEEXT) hakone$(EXEEXT)
+	$(AM_V_GEN)$(LN_S) -f bin/vlccraft-static$(EXEEXT) vlccraft$(EXEEXT)
 endif
 
 TESTS = test/run_vlc.sh

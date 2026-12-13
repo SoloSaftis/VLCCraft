@@ -160,19 +160,19 @@ static inline QString QVLCUserDir( vlc_userdir_t type )
 }
 
 /* QSettings organization for the interface settings. On Linux and Windows
- * it is also the folder name, so the file sits beside the core's hakone
+ * it is also the folder name, so the file sits beside the core's vlccraft
  * configuration directory. */
-#define QT_SETTINGS_ORGANIZATION "hakone"
+#define QT_SETTINGS_ORGANIZATION "vlccraft"
 
-/* Application icon: the platform theme's "hakone" icon when one is
+/* Application icon: the platform theme's "vlccraft" icon when one is
  * installed, otherwise the bundled renders. */
 static inline QIcon QVLCAppIcon()
 {
     QIcon fallback;
     for( int size : { 16, 32, 48, 128, 256 } )
-        fallback.addFile( QStringLiteral( ":/logo/hakone%1.png" ).arg( size ),
+        fallback.addFile( QStringLiteral( ":/logo/vlccraft%1.png" ).arg( size ),
                           QSize( size, size ) );
-    return QIcon::fromTheme( QStringLiteral( "hakone" ), fallback );
+    return QIcon::fromTheme( QStringLiteral( "vlccraft" ), fallback );
 }
 
 /* After this day of the year, the winter snow easter egg is available. */

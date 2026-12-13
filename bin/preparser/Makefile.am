@@ -21,16 +21,16 @@ vlc_preparser_SOURCES = \
 		preparser/cmdline.h \
 		preparser/main.c
 
-vlc_preparser_CFLAGS = $(hakone_CFLAGS)
+vlc_preparser_CFLAGS = $(vlccraft_CFLAGS)
 
 vlc_preparser_LDADD = \
 		../compat/libcompat.la \
 		$(SOCKET_LIBS) \
-		$(hakone_LDADD)
+		$(vlccraft_LDADD)
 
-vlc_preparser_LDFLAGS = $(hakone_LDFLAGS)
+vlc_preparser_LDFLAGS = $(vlccraft_LDFLAGS)
 vlc_preparser_DEPENDENCIES = \
-		$(hakone_DEPENDENCIES)
+		$(vlccraft_DEPENDENCIES)
 
 if HAVE_OSX
 vlc_preparser_LDFLAGS += -Wl,-framework,CoreFoundation,-framework,Cocoa

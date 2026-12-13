@@ -39,8 +39,8 @@ class PackageTests(unittest.TestCase):
 
     def test_macos_signs_nested_code_before_bundles_without_identity(self):
         with tempfile.TemporaryDirectory() as temp:
-            app = Path(temp) / 'Hakone.app'
-            launcher = self.make_bundle(app, 'hakone')
+            app = Path(temp) / 'vlccraft.app'
+            launcher = self.make_bundle(app, 'vlccraft')
             framework = app / 'Contents/Frameworks/QtCore.framework'
             framework_main = self.make_bundle(framework, 'QtCore', framework=True)
             helper = framework / 'Helpers/Helper.app'
@@ -68,8 +68,8 @@ class PackageTests(unittest.TestCase):
 
     def test_macos_invalid_adhoc_signature_stops_packaging(self):
         with tempfile.TemporaryDirectory() as temp:
-            app = Path(temp) / 'Hakone.app'
-            launcher = self.make_bundle(app, 'hakone')
+            app = Path(temp) / 'vlccraft.app'
+            launcher = self.make_bundle(app, 'vlccraft')
             error = subprocess.CalledProcessError(1, ['codesign'])
             with mock.patch.object(package.subprocess, 'run', side_effect=error) as tool:
                 with self.assertRaises(subprocess.CalledProcessError):
@@ -82,7 +82,7 @@ class PackageTests(unittest.TestCase):
                 root = Path(temp)
                 stage, output, qt, sources = [root / p for p in ('stage', 'output', 'qt', 'sources')]
                 output.mkdir()
-                for name in ('bin/hakone', 'bin/hakone-addon-worker', 'libexec/vlc/vlc-preparser', 'libexec/vlc/vlc-cache-gen',
+                for name in ('bin/vlccraft', 'bin/hakone-addon-worker', 'libexec/vlc/vlc-preparser', 'libexec/vlc/vlc-cache-gen',
                              'libexec/vlc/vlc-qt-check', 'lib/libvlc.dylib',
                              'lib/vlc/plugins/gui/libqt_plugin.dylib'):
                     path = stage / name
@@ -96,7 +96,7 @@ class PackageTests(unittest.TestCase):
                     path = sources / name
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(b'fixture')
-                app = output / f'macos-{arch}/Hakone.app'
+                app = output / f'macos-{arch}/vlccraft.app'
                 verified = False
                 sealed_info = None
                 signed_paths = []
@@ -141,7 +141,7 @@ class PackageTests(unittest.TestCase):
                         self.assertTrue(verified and zipped)
                         self.assertEqual((app / 'Contents/Info.plist').read_bytes(), sealed_info)
                         self.assertIn(f'app={app}', args)
-                        self.assertEqual(args[-2], 'Hakone')
+                        self.assertEqual(args[-2], 'vlccraft')
                         imaged.append(Path(args[-1]))
                         Path(args[-1]).write_bytes(b'image')
 
@@ -166,7 +166,7 @@ class PackageTests(unittest.TestCase):
             root = Path(temp)
             stage = root / 'stage'
             stage.mkdir()
-            for name in ('hakone.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll',
+            for name in ('vlccraft.exe', 'hakone-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll',
                          'vlc.win32.nsi', 'spad.nsi'):
                 (stage / name).write_bytes(b'fixture')
             for name in ('plugins', 'NSIS', 'helpers', 'languages', 'sdk', 'share/vlc/addons'):
@@ -187,7 +187,7 @@ class PackageTests(unittest.TestCase):
                 self.assertFalse((script.parent / 'portable').exists())
                 self.assertFalse((script.parent / 'sdk').exists())
                 if script.name == 'vlc.win32.nsi':
-                    (output / f'hakone-{tag}-win64.exe').write_bytes(b'installer')
+                    (output / f'vlccraft-{tag}-win64.exe').write_bytes(b'installer')
 
             def tool(*args):
                 if args[0] == 'git':
@@ -204,14 +204,14 @@ class PackageTests(unittest.TestCase):
                 package.main()
             self.assertEqual(scripts, ['spad.nsi', 'vlc.win32.nsi'])
             self.assertFalse((output / 'nsis').exists())
-            archive = output / f'hakone-{tag}-win64.zip'
+            archive = output / f'vlccraft-{tag}-win64.zip'
             self.assertTrue(archive.is_file())
             with zipfile.ZipFile(archive) as bundled:
-                self.assertIn('hakone-win64/portable/', bundled.namelist())
-                self.assertIn('hakone-win64/hakone-addon-worker.exe', bundled.namelist())
+                self.assertIn('vlccraft-win64/portable/', bundled.namelist())
+                self.assertIn('vlccraft-win64/hakone-addon-worker.exe', bundled.namelist())
                 for name in ('vlc.win32.nsi', 'spad.nsi', 'NSIS/', 'helpers/', 'languages/'):
-                    self.assertNotIn('hakone-win64/' + name, bundled.namelist())
-                self.assertEqual(bundled.read('hakone-win64/SOURCE_COMMIT.txt'), ('a' * 40 + '\n').encode())
+                    self.assertNotIn('vlccraft-win64/' + name, bundled.namelist())
+                self.assertEqual(bundled.read('vlccraft-win64/SOURCE_COMMIT.txt'), ('a' * 40 + '\n').encode())
             metadata = json.loads((output / 'windows-build.json').read_text())
             self.assertEqual(metadata['version'], tag)
             self.assertEqual(metadata['asset_name'], archive.name)
@@ -219,7 +219,7 @@ class PackageTests(unittest.TestCase):
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             self.assertEqual(metadata['sha256'], digest)
             self.assertEqual(archive.with_suffix('.zip.sha256').read_text(), f'{digest}  {archive.name}\n')
-            installer = output / f'hakone-{tag}-win64.exe'
+            installer = output / f'vlccraft-{tag}-win64.exe'
             digest = hashlib.sha256(b'installer').hexdigest()
             self.assertEqual(metadata['installer'], dict(asset_name=installer.name, size=len(b'installer'),
                                                          sha256=digest, package_type='nsis-installer'))
@@ -239,7 +239,7 @@ class PackageTests(unittest.TestCase):
 
             def fake_macos(stage, out, version, commit, reuse_qt):
                 (out / 'macos-arm64-build.json').write_text(json.dumps(dict(tag=version, platform='macos')))
-                archive = out / f'hakone-{version}-macos-arm64.zip'
+                archive = out / f'vlccraft-{version}-macos-arm64.zip'
                 archive.write_bytes(b'zip archive')
                 archive.with_suffix('.dmg').write_bytes(b'disk image')
                 return archive
@@ -257,7 +257,7 @@ class PackageTests(unittest.TestCase):
                     mock.patch('sys.stdout'):
                 package.main()
             metadata = json.loads((output / 'macos-arm64-build.json').read_text())
-            archive, image = (output / f'hakone-{tag}-macos-arm64.{ext}' for ext in ('zip', 'dmg'))
+            archive, image = (output / f'vlccraft-{tag}-macos-arm64.{ext}' for ext in ('zip', 'dmg'))
             # The ZIP stays the primary asset that update metadata refers to.
             self.assertEqual(metadata['asset_name'], archive.name)
             self.assertEqual(metadata['package_type'], 'portable-zip')

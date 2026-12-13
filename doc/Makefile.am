@@ -85,8 +85,8 @@ CHANGELOGS = \
 	$(NULL)
 
 man1_MANS = \
-	   hakone.1 \
-	   hakone-wrapper.1
+	   vlccraft.1 \
+	   vlccraft-wrapper.1
 
 EXTRA_DIST = subtitle-identification.md \
 	$(CHANGELOGS) \

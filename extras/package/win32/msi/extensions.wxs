@@ -3,896 +3,896 @@
     <Fragment>
         <DirectoryRef Id="APPLICATIONFOLDER">
             <Component Id='CompAudioFileAssociation' Guid='6ae5ef1b-7bad-4e9a-8547-cfe507b994f6'>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".3ga" Value="Hakone.3ga.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".3ga" Value="" Type="string" />
-                <ProgId Id='Hakone.3ga.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".3ga" Value="vlccraft.3ga.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".3ga" Value="" Type="string" />
+                <ProgId Id='vlccraft.3ga.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='3ga'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".669" Value="Hakone.669.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".669" Value="" Type="string" />
-                <ProgId Id='Hakone.669.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".669" Value="vlccraft.669.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".669" Value="" Type="string" />
+                <ProgId Id='vlccraft.669.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='669'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".a52" Value="Hakone.a52.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".a52" Value="" Type="string" />
-                <ProgId Id='Hakone.a52.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".a52" Value="vlccraft.a52.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".a52" Value="" Type="string" />
+                <ProgId Id='vlccraft.a52.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='a52'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".aac" Value="Hakone.aac.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".aac" Value="" Type="string" />
-                <ProgId Id='Hakone.aac.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".aac" Value="vlccraft.aac.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".aac" Value="" Type="string" />
+                <ProgId Id='vlccraft.aac.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='aac'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ac3" Value="Hakone.ac3.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ac3" Value="" Type="string" />
-                <ProgId Id='Hakone.ac3.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ac3" Value="vlccraft.ac3.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ac3" Value="" Type="string" />
+                <ProgId Id='vlccraft.ac3.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ac3'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".adt" Value="Hakone.adt.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".adt" Value="" Type="string" />
-                <ProgId Id='Hakone.adt.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".adt" Value="vlccraft.adt.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".adt" Value="" Type="string" />
+                <ProgId Id='vlccraft.adt.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='adt'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".adts" Value="Hakone.adts.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".adts" Value="" Type="string" />
-                <ProgId Id='Hakone.adts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".adts" Value="vlccraft.adts.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".adts" Value="" Type="string" />
+                <ProgId Id='vlccraft.adts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='adts'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".aif" Value="Hakone.aif.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".aif" Value="" Type="string" />
-                <ProgId Id='Hakone.aif.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".aif" Value="vlccraft.aif.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".aif" Value="" Type="string" />
+                <ProgId Id='vlccraft.aif.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='aif'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".aifc" Value="Hakone.aifc.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".aifc" Value="" Type="string" />
-                <ProgId Id='Hakone.aifc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".aifc" Value="vlccraft.aifc.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".aifc" Value="" Type="string" />
+                <ProgId Id='vlccraft.aifc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='aifc'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".aiff" Value="Hakone.aiff.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".aiff" Value="" Type="string" />
-                <ProgId Id='Hakone.aiff.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".aiff" Value="vlccraft.aiff.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".aiff" Value="" Type="string" />
+                <ProgId Id='vlccraft.aiff.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='aiff'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".au" Value="Hakone.au.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".au" Value="" Type="string" />
-                <ProgId Id='Hakone.au.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".au" Value="vlccraft.au.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".au" Value="" Type="string" />
+                <ProgId Id='vlccraft.au.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='au'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".amr" Value="Hakone.amr.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".amr" Value="" Type="string" />
-                <ProgId Id='Hakone.amr.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".amr" Value="vlccraft.amr.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".amr" Value="" Type="string" />
+                <ProgId Id='vlccraft.amr.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='amr'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".aob" Value="Hakone.aob.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".aob" Value="" Type="string" />
-                <ProgId Id='Hakone.aob.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".aob" Value="vlccraft.aob.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".aob" Value="" Type="string" />
+                <ProgId Id='vlccraft.aob.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='aob'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ape" Value="Hakone.ape.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ape" Value="" Type="string" />
-                <ProgId Id='Hakone.ape.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ape" Value="vlccraft.ape.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ape" Value="" Type="string" />
+                <ProgId Id='vlccraft.ape.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ape'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".caf" Value="Hakone.caf.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".caf" Value="" Type="string" />
-                <ProgId Id='Hakone.caf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".caf" Value="vlccraft.caf.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".caf" Value="" Type="string" />
+                <ProgId Id='vlccraft.caf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='caf'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".cda" Value="Hakone.cda.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".cda" Value="" Type="string" />
-                <ProgId Id='Hakone.cda.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".cda" Value="vlccraft.cda.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".cda" Value="" Type="string" />
+                <ProgId Id='vlccraft.cda.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='cda'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".dts" Value="Hakone.dts.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".dts" Value="" Type="string" />
-                <ProgId Id='Hakone.dts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".dts" Value="vlccraft.dts.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".dts" Value="" Type="string" />
+                <ProgId Id='vlccraft.dts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='dts'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".dsf" Value="Hakone.dsf.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".dsf" Value="" Type="string" />
-                <ProgId Id='Hakone.dsf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".dsf" Value="vlccraft.dsf.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".dsf" Value="" Type="string" />
+                <ProgId Id='vlccraft.dsf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='dsf'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".dff" Value="Hakone.dff.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".dff" Value="" Type="string" />
-                <ProgId Id='Hakone.dff.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".dff" Value="vlccraft.dff.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".dff" Value="" Type="string" />
+                <ProgId Id='vlccraft.dff.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='dff'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".flac" Value="Hakone.flac.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".flac" Value="" Type="string" />
-                <ProgId Id='Hakone.flac.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".flac" Value="vlccraft.flac.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".flac" Value="" Type="string" />
+                <ProgId Id='vlccraft.flac.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='flac'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".it" Value="Hakone.it.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".it" Value="" Type="string" />
-                <ProgId Id='Hakone.it.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".it" Value="vlccraft.it.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".it" Value="" Type="string" />
+                <ProgId Id='vlccraft.it.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='it'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m4a" Value="Hakone.m4a.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m4a" Value="" Type="string" />
-                <ProgId Id='Hakone.m4a.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m4a" Value="vlccraft.m4a.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m4a" Value="" Type="string" />
+                <ProgId Id='vlccraft.m4a.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m4a'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m4p" Value="Hakone.m4p.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m4p" Value="" Type="string" />
-                <ProgId Id='Hakone.m4p.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m4p" Value="vlccraft.m4p.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m4p" Value="" Type="string" />
+                <ProgId Id='vlccraft.m4p.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m4p'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mid" Value="Hakone.mid.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mid" Value="" Type="string" />
-                <ProgId Id='Hakone.mid.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mid" Value="vlccraft.mid.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mid" Value="" Type="string" />
+                <ProgId Id='vlccraft.mid.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mid'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mka" Value="Hakone.mka.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mka" Value="" Type="string" />
-                <ProgId Id='Hakone.mka.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mka" Value="vlccraft.mka.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mka" Value="" Type="string" />
+                <ProgId Id='vlccraft.mka.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mka'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mlp" Value="Hakone.mlp.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mlp" Value="" Type="string" />
-                <ProgId Id='Hakone.mlp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mlp" Value="vlccraft.mlp.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mlp" Value="" Type="string" />
+                <ProgId Id='vlccraft.mlp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mlp'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mod" Value="Hakone.mod.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mod" Value="" Type="string" />
-                <ProgId Id='Hakone.mod.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mod" Value="vlccraft.mod.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mod" Value="" Type="string" />
+                <ProgId Id='vlccraft.mod.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mod'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mp1" Value="Hakone.mp1.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mp1" Value="" Type="string" />
-                <ProgId Id='Hakone.mp1.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mp1" Value="vlccraft.mp1.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mp1" Value="" Type="string" />
+                <ProgId Id='vlccraft.mp1.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mp1'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mp3" Value="Hakone.mp3.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mp3" Value="" Type="string" />
-                <ProgId Id='Hakone.mp3.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mp3" Value="vlccraft.mp3.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mp3" Value="" Type="string" />
+                <ProgId Id='vlccraft.mp3.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mp3'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpc" Value="Hakone.mpc.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpc" Value="" Type="string" />
-                <ProgId Id='Hakone.mpc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpc" Value="vlccraft.mpc.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpc" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpc'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".oma" Value="Hakone.oma.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".oma" Value="" Type="string" />
-                <ProgId Id='Hakone.oma.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".oma" Value="vlccraft.oma.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".oma" Value="" Type="string" />
+                <ProgId Id='vlccraft.oma.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='oma'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".oga" Value="Hakone.oga.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".oga" Value="" Type="string" />
-                <ProgId Id='Hakone.oga.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".oga" Value="vlccraft.oga.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".oga" Value="" Type="string" />
+                <ProgId Id='vlccraft.oga.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='oga'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".qcp" Value="Hakone.qcp.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".qcp" Value="" Type="string" />
-                <ProgId Id='Hakone.qcp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".qcp" Value="vlccraft.qcp.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".qcp" Value="" Type="string" />
+                <ProgId Id='vlccraft.qcp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='qcp'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".rmi" Value="Hakone.rmi.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".rmi" Value="" Type="string" />
-                <ProgId Id='Hakone.rmi.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".rmi" Value="vlccraft.rmi.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".rmi" Value="" Type="string" />
+                <ProgId Id='vlccraft.rmi.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='rmi'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".snd" Value="Hakone.snd.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".snd" Value="" Type="string" />
-                <ProgId Id='Hakone.snd.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".snd" Value="vlccraft.snd.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".snd" Value="" Type="string" />
+                <ProgId Id='vlccraft.snd.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='snd'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".s3m" Value="Hakone.s3m.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".s3m" Value="" Type="string" />
-                <ProgId Id='Hakone.s3m.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".s3m" Value="vlccraft.s3m.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".s3m" Value="" Type="string" />
+                <ProgId Id='vlccraft.s3m.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='s3m'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".spx" Value="Hakone.spx.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".spx" Value="" Type="string" />
-                <ProgId Id='Hakone.spx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".spx" Value="vlccraft.spx.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".spx" Value="" Type="string" />
+                <ProgId Id='vlccraft.spx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='spx'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".tta" Value="Hakone.tta.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".tta" Value="" Type="string" />
-                <ProgId Id='Hakone.tta.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".tta" Value="vlccraft.tta.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".tta" Value="" Type="string" />
+                <ProgId Id='vlccraft.tta.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='tta'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".voc" Value="Hakone.voc.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".voc" Value="" Type="string" />
-                <ProgId Id='Hakone.voc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".voc" Value="vlccraft.voc.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".voc" Value="" Type="string" />
+                <ProgId Id='vlccraft.voc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='voc'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".vqf" Value="Hakone.vqf.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".vqf" Value="" Type="string" />
-                <ProgId Id='Hakone.vqf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".vqf" Value="vlccraft.vqf.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".vqf" Value="" Type="string" />
+                <ProgId Id='vlccraft.vqf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='vqf'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".w64" Value="Hakone.w64.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".w64" Value="" Type="string" />
-                <ProgId Id='Hakone.w64.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".w64" Value="vlccraft.w64.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".w64" Value="" Type="string" />
+                <ProgId Id='vlccraft.w64.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='w64'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".wav" Value="Hakone.wav.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".wav" Value="" Type="string" />
-                <ProgId Id='Hakone.wav.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".wav" Value="vlccraft.wav.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".wav" Value="" Type="string" />
+                <ProgId Id='vlccraft.wav.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='wav'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".wma" Value="Hakone.wma.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".wma" Value="" Type="string" />
-                <ProgId Id='Hakone.wma.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".wma" Value="vlccraft.wma.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".wma" Value="" Type="string" />
+                <ProgId Id='vlccraft.wma.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='wma'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".wv" Value="Hakone.wv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".wv" Value="" Type="string" />
-                <ProgId Id='Hakone.wv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".wv" Value="vlccraft.wv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".wv" Value="" Type="string" />
+                <ProgId Id='vlccraft.wv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='wv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".xa" Value="Hakone.xa.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".xa" Value="" Type="string" />
-                <ProgId Id='Hakone.xa.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".xa" Value="vlccraft.xa.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".xa" Value="" Type="string" />
+                <ProgId Id='vlccraft.xa.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='xa'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".xm" Value="Hakone.xm.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".xm" Value="" Type="string" />
-                <ProgId Id='Hakone.xm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".xm" Value="vlccraft.xm.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".xm" Value="" Type="string" />
+                <ProgId Id='vlccraft.xm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='xm'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
             </Component>
             <Component Id='CompVideoFileAssociation' Guid='b22023cd-8e06-4c27-abda-8987a12ef51e'>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".3g2" Value="Hakone.3g2.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".3g2" Value="" Type="string" />
-                <ProgId Id='Hakone.3g2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".3g2" Value="vlccraft.3g2.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".3g2" Value="" Type="string" />
+                <ProgId Id='vlccraft.3g2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='3g2'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".3gp" Value="Hakone.3gp.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".3gp" Value="" Type="string" />
-                <ProgId Id='Hakone.3gp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".3gp" Value="vlccraft.3gp.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".3gp" Value="" Type="string" />
+                <ProgId Id='vlccraft.3gp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='3gp'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".3gp2" Value="Hakone.3gp2.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".3gp2" Value="" Type="string" />
-                <ProgId Id='Hakone.3gp2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".3gp2" Value="vlccraft.3gp2.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".3gp2" Value="" Type="string" />
+                <ProgId Id='vlccraft.3gp2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='3gp2'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".3gpp" Value="Hakone.3gpp.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".3gpp" Value="" Type="string" />
-                <ProgId Id='Hakone.3gpp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".3gpp" Value="vlccraft.3gpp.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".3gpp" Value="" Type="string" />
+                <ProgId Id='vlccraft.3gpp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='3gpp'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".amrec" Value="Hakone.ts.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".amrec" Value="" Type="string" />
-                <ProgId Id='Hakone.amrec.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".amrec" Value="vlccraft.ts.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".amrec" Value="" Type="string" />
+                <ProgId Id='vlccraft.amrec.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='amrec'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".amv" Value="Hakone.amv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".amv" Value="" Type="string" />
-                <ProgId Id='Hakone.amv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".amv" Value="vlccraft.amv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".amv" Value="" Type="string" />
+                <ProgId Id='vlccraft.amv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='amv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".asf" Value="Hakone.asf.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".asf" Value="" Type="string" />
-                <ProgId Id='Hakone.asf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".asf" Value="vlccraft.asf.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".asf" Value="" Type="string" />
+                <ProgId Id='vlccraft.asf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='asf'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".avi" Value="Hakone.avi.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".avi" Value="" Type="string" />
-                <ProgId Id='Hakone.avi.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".avi" Value="vlccraft.avi.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".avi" Value="" Type="string" />
+                <ProgId Id='vlccraft.avi.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='avi'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".dav" Value="Hakone.dav.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".dav" Value="" Type="string" />
-                <ProgId Id='Hakone.dav.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".dav" Value="vlccraft.dav.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".dav" Value="" Type="string" />
+                <ProgId Id='vlccraft.dav.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='dav'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".divx" Value="Hakone.divx.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".divx" Value="" Type="string" />
-                <ProgId Id='Hakone.divx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".divx" Value="vlccraft.divx.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".divx" Value="" Type="string" />
+                <ProgId Id='vlccraft.divx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='divx'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".drc" Value="Hakone.drc.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".drc" Value="" Type="string" />
-                <ProgId Id='Hakone.drc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".drc" Value="vlccraft.drc.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".drc" Value="" Type="string" />
+                <ProgId Id='vlccraft.drc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='drc'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".dv" Value="Hakone.dv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".dv" Value="" Type="string" />
-                <ProgId Id='Hakone.dv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".dv" Value="vlccraft.dv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".dv" Value="" Type="string" />
+                <ProgId Id='vlccraft.dv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='dv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".f4v" Value="Hakone.f4v.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".f4v" Value="" Type="string" />
-                <ProgId Id='Hakone.f4v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".f4v" Value="vlccraft.f4v.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".f4v" Value="" Type="string" />
+                <ProgId Id='vlccraft.f4v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='f4v'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".flv" Value="Hakone.flv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".flv" Value="" Type="string" />
-                <ProgId Id='Hakone.flv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".flv" Value="vlccraft.flv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".flv" Value="" Type="string" />
+                <ProgId Id='vlccraft.flv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='flv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".gxf" Value="Hakone.gxf.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".gxf" Value="" Type="string" />
-                <ProgId Id='Hakone.gxf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".gxf" Value="vlccraft.gxf.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".gxf" Value="" Type="string" />
+                <ProgId Id='vlccraft.gxf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='gxf'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m1v" Value="Hakone.m1v.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m1v" Value="" Type="string" />
-                <ProgId Id='Hakone.m1v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m1v" Value="vlccraft.m1v.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m1v" Value="" Type="string" />
+                <ProgId Id='vlccraft.m1v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m1v'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m2t" Value="Hakone.m2t.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m2t" Value="" Type="string" />
-                <ProgId Id='Hakone.m2t.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m2t" Value="vlccraft.m2t.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m2t" Value="" Type="string" />
+                <ProgId Id='vlccraft.m2t.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m2t'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m2v" Value="Hakone.m2v.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m2v" Value="" Type="string" />
-                <ProgId Id='Hakone.m2v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m2v" Value="vlccraft.m2v.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m2v" Value="" Type="string" />
+                <ProgId Id='vlccraft.m2v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m2v'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m2ts" Value="Hakone.m2ts.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m2ts" Value="" Type="string" />
-                <ProgId Id='Hakone.m2ts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m2ts" Value="vlccraft.m2ts.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m2ts" Value="" Type="string" />
+                <ProgId Id='vlccraft.m2ts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m2ts'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m4v" Value="Hakone.m4v.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m4v" Value="" Type="string" />
-                <ProgId Id='Hakone.m4v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m4v" Value="vlccraft.m4v.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m4v" Value="" Type="string" />
+                <ProgId Id='vlccraft.m4v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m4v'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mkv" Value="Hakone.mkv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mkv" Value="" Type="string" />
-                <ProgId Id='Hakone.mkv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mkv" Value="vlccraft.mkv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mkv" Value="" Type="string" />
+                <ProgId Id='vlccraft.mkv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mkv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mov" Value="Hakone.mov.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mov" Value="" Type="string" />
-                <ProgId Id='Hakone.mov.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mov" Value="vlccraft.mov.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mov" Value="" Type="string" />
+                <ProgId Id='vlccraft.mov.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mov'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mp2" Value="Hakone.mp2.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mp2" Value="" Type="string" />
-                <ProgId Id='Hakone.mp2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mp2" Value="vlccraft.mp2.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mp2" Value="" Type="string" />
+                <ProgId Id='vlccraft.mp2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mp2'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mp2v" Value="Hakone.mp2v.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mp2v" Value="" Type="string" />
-                <ProgId Id='Hakone.mp2v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mp2v" Value="vlccraft.mp2v.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mp2v" Value="" Type="string" />
+                <ProgId Id='vlccraft.mp2v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mp2v'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mp4" Value="Hakone.mp4.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mp4" Value="" Type="string" />
-                <ProgId Id='Hakone.mp4.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mp4" Value="vlccraft.mp4.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mp4" Value="" Type="string" />
+                <ProgId Id='vlccraft.mp4.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mp4'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mp4v" Value="Hakone.mp4v.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mp4v" Value="" Type="string" />
-                <ProgId Id='Hakone.mp4v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mp4v" Value="vlccraft.mp4v.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mp4v" Value="" Type="string" />
+                <ProgId Id='vlccraft.mp4v.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mp4v'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpa" Value="Hakone.mpa.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpa" Value="" Type="string" />
-                <ProgId Id='Hakone.mpa.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpa" Value="vlccraft.mpa.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpa" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpa.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpa'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpe" Value="Hakone.mpe.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpe" Value="" Type="string" />
-                <ProgId Id='Hakone.mpe.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpe" Value="vlccraft.mpe.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpe" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpe.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpe'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpeg" Value="Hakone.mpeg.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpeg" Value="" Type="string" />
-                <ProgId Id='Hakone.mpeg.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpeg" Value="vlccraft.mpeg.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpeg" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpeg.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpeg'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpeg1" Value="Hakone.mpeg1.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpeg1" Value="" Type="string" />
-                <ProgId Id='Hakone.mpeg1.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpeg1" Value="vlccraft.mpeg1.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpeg1" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpeg1.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpeg1'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpeg2" Value="Hakone.mpeg2.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpeg2" Value="" Type="string" />
-                <ProgId Id='Hakone.mpeg2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpeg2" Value="vlccraft.mpeg2.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpeg2" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpeg2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpeg2'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpeg4" Value="Hakone.mpeg4.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpeg4" Value="" Type="string" />
-                <ProgId Id='Hakone.mpeg4.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpeg4" Value="vlccraft.mpeg4.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpeg4" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpeg4.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpeg4'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpg" Value="Hakone.mpg.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpg" Value="" Type="string" />
-                <ProgId Id='Hakone.mpg.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpg" Value="vlccraft.mpg.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpg" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpg.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpg'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mpv2" Value="Hakone.mpv2.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mpv2" Value="" Type="string" />
-                <ProgId Id='Hakone.mpv2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mpv2" Value="vlccraft.mpv2.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mpv2" Value="" Type="string" />
+                <ProgId Id='vlccraft.mpv2.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mpv2'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mts" Value="Hakone.mts.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mts" Value="" Type="string" />
-                <ProgId Id='Hakone.mts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mts" Value="vlccraft.mts.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mts" Value="" Type="string" />
+                <ProgId Id='vlccraft.mts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mts'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mtv" Value="Hakone.mtv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mtv" Value="" Type="string" />
-                <ProgId Id='Hakone.mtv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mtv" Value="vlccraft.mtv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mtv" Value="" Type="string" />
+                <ProgId Id='vlccraft.mtv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mtv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".mxf" Value="Hakone.mxf.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".mxf" Value="" Type="string" />
-                <ProgId Id='Hakone.mxf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".mxf" Value="vlccraft.mxf.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".mxf" Value="" Type="string" />
+                <ProgId Id='vlccraft.mxf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='mxf'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".nsv" Value="Hakone.nsv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".nsv" Value="" Type="string" />
-                <ProgId Id='Hakone.nsv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".nsv" Value="vlccraft.nsv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".nsv" Value="" Type="string" />
+                <ProgId Id='vlccraft.nsv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='nsv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".nuv" Value="Hakone.nuv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".nuv" Value="" Type="string" />
-                <ProgId Id='Hakone.nuv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".nuv" Value="vlccraft.nuv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".nuv" Value="" Type="string" />
+                <ProgId Id='vlccraft.nuv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='nuv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ogg" Value="Hakone.ogg.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ogg" Value="" Type="string" />
-                <ProgId Id='Hakone.ogg.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ogg" Value="vlccraft.ogg.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ogg" Value="" Type="string" />
+                <ProgId Id='vlccraft.ogg.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ogg'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ogm" Value="Hakone.ogm.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ogm" Value="" Type="string" />
-                <ProgId Id='Hakone.ogm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ogm" Value="vlccraft.ogm.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ogm" Value="" Type="string" />
+                <ProgId Id='vlccraft.ogm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ogm'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ogx" Value="Hakone.ogx.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ogx" Value="" Type="string" />
-                <ProgId Id='Hakone.ogx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ogx" Value="vlccraft.ogx.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ogx" Value="" Type="string" />
+                <ProgId Id='vlccraft.ogx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ogx'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ogv" Value="Hakone.ogv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ogv" Value="" Type="string" />
-                <ProgId Id='Hakone.ogv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ogv" Value="vlccraft.ogv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ogv" Value="" Type="string" />
+                <ProgId Id='vlccraft.ogv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ogv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".rec" Value="Hakone.rec.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".rec" Value="" Type="string" />
-                <ProgId Id='Hakone.rec.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".rec" Value="vlccraft.rec.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".rec" Value="" Type="string" />
+                <ProgId Id='vlccraft.rec.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='rec'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".rm" Value="Hakone.rm.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".rm" Value="" Type="string" />
-                <ProgId Id='Hakone.rm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".rm" Value="vlccraft.rm.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".rm" Value="" Type="string" />
+                <ProgId Id='vlccraft.rm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='rm'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".rmvb" Value="Hakone.rmvb.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".rmvb" Value="" Type="string" />
-                <ProgId Id='Hakone.rmvb.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".rmvb" Value="vlccraft.rmvb.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".rmvb" Value="" Type="string" />
+                <ProgId Id='vlccraft.rmvb.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='rmvb'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".tod" Value="Hakone.tod.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".tod" Value="" Type="string" />
-                <ProgId Id='Hakone.tod.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".tod" Value="vlccraft.tod.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".tod" Value="" Type="string" />
+                <ProgId Id='vlccraft.tod.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='tod'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ts" Value="Hakone.ts.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ts" Value="" Type="string" />
-                <ProgId Id='Hakone.ts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ts" Value="vlccraft.ts.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ts" Value="" Type="string" />
+                <ProgId Id='vlccraft.ts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ts'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".tts" Value="Hakone.tts.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".tts" Value="" Type="string" />
-                <ProgId Id='Hakone.tts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".tts" Value="vlccraft.tts.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".tts" Value="" Type="string" />
+                <ProgId Id='vlccraft.tts.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='tts'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".vob" Value="Hakone.vob.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".vob" Value="" Type="string" />
-                <ProgId Id='Hakone.vob.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".vob" Value="vlccraft.vob.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".vob" Value="" Type="string" />
+                <ProgId Id='vlccraft.vob.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='vob'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".vro" Value="Hakone.vro.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".vro" Value="" Type="string" />
-                <ProgId Id='Hakone.vro.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".vro" Value="vlccraft.vro.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".vro" Value="" Type="string" />
+                <ProgId Id='vlccraft.vro.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='vro'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".webm" Value="Hakone.webm.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".webm" Value="" Type="string" />
-                <ProgId Id='Hakone.webm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".webm" Value="vlccraft.webm.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".webm" Value="" Type="string" />
+                <ProgId Id='vlccraft.webm.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='webm'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".wmv" Value="Hakone.wmv.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".wmv" Value="" Type="string" />
-                <ProgId Id='Hakone.wmv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".wmv" Value="vlccraft.wmv.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".wmv" Value="" Type="string" />
+                <ProgId Id='vlccraft.wmv.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='wmv'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
             </Component>
             <Component Id='CompOtherFileAssociation' Guid='ad3f075e-87b6-4c80-bd6d-9835a233dc34'>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".asx" Value="Hakone.asx.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".asx" Value="" Type="string" />
-                <ProgId Id='Hakone.asx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".asx" Value="vlccraft.asx.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".asx" Value="" Type="string" />
+                <ProgId Id='vlccraft.asx.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='asx'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".b4s" Value="Hakone.b4s.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".b4s" Value="" Type="string" />
-                <ProgId Id='Hakone.b4s.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".b4s" Value="vlccraft.b4s.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".b4s" Value="" Type="string" />
+                <ProgId Id='vlccraft.b4s.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='b4s'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".bin" Value="Hakone.bin.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".bin" Value="" Type="string" />
-                <ProgId Id='Hakone.bin.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".bin" Value="vlccraft.bin.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".bin" Value="" Type="string" />
+                <ProgId Id='vlccraft.bin.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='bin'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".cue" Value="Hakone.cue.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".cue" Value="" Type="string" />
-                <ProgId Id='Hakone.cue.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".cue" Value="vlccraft.cue.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".cue" Value="" Type="string" />
+                <ProgId Id='vlccraft.cue.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='cue'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ifo" Value="Hakone.ifo.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ifo" Value="" Type="string" />
-                <ProgId Id='Hakone.ifo.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ifo" Value="vlccraft.ifo.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ifo" Value="" Type="string" />
+                <ProgId Id='vlccraft.ifo.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ifo'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m3u" Value="Hakone.m3u.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m3u" Value="" Type="string" />
-                <ProgId Id='Hakone.m3u.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m3u" Value="vlccraft.m3u.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m3u" Value="" Type="string" />
+                <ProgId Id='vlccraft.m3u.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m3u'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".m3u8" Value="Hakone.m3u8.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".m3u8" Value="" Type="string" />
-                <ProgId Id='Hakone.m3u8.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".m3u8" Value="vlccraft.m3u8.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".m3u8" Value="" Type="string" />
+                <ProgId Id='vlccraft.m3u8.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='m3u8'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".pls" Value="Hakone.pls.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".pls" Value="" Type="string" />
-                <ProgId Id='Hakone.pls.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".pls" Value="vlccraft.pls.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".pls" Value="" Type="string" />
+                <ProgId Id='vlccraft.pls.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='pls'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".ram" Value="Hakone.ram.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".ram" Value="" Type="string" />
-                <ProgId Id='Hakone.ram.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".ram" Value="vlccraft.ram.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".ram" Value="" Type="string" />
+                <ProgId Id='vlccraft.ram.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='ram'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".sdp" Value="Hakone.sdp.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".sdp" Value="" Type="string" />
-                <ProgId Id='Hakone.sdp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".sdp" Value="vlccraft.sdp.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".sdp" Value="" Type="string" />
+                <ProgId Id='vlccraft.sdp.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='sdp'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".vlc" Value="Hakone.vlc.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".vlc" Value="" Type="string" />
-                <ProgId Id='Hakone.vlc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".vlc" Value="vlccraft.vlc.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".vlc" Value="" Type="string" />
+                <ProgId Id='vlccraft.vlc.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='vlc'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
-                <RegistryValue Root="HKLM" Key="Software\Clients\Media\Hakone\Capabilities\FileAssociations" Name=".xspf" Value="Hakone.xspf.Document" Type="string" />
-                <RegistryValue Root="HKCR" Key="Applications\hakone.exe\SupportedTypes" Name=".xspf" Value="" Type="string" />
-                <ProgId Id='Hakone.xspf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
+                <RegistryValue Root="HKLM" Key="Software\Clients\Media\vlccraft\Capabilities\FileAssociations" Name=".xspf" Value="vlccraft.xspf.Document" Type="string" />
+                <RegistryValue Root="HKCR" Key="Applications\vlccraft.exe\SupportedTypes" Name=".xspf" Value="" Type="string" />
+                <ProgId Id='vlccraft.xspf.Document' Description='Video File' Icon='vlccraft.ico' Advertise='no'>
                     <Extension Id='xspf'>
-                        <Verb Id='open' Command='Play with Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
-                        <Verb Id='enqueue' Command='Enqueue in Hakone Media Player' TargetFile="hakone.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='open' Command='Play with vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --no-playlist-enqueue &quot;%1&quot;" />
+                        <Verb Id='enqueue' Command='Enqueue in vlccraft Media Player' TargetFile="vlccraft.exe" Argument="--started-from-file --playlist-enqueue &quot;%1&quot;" />
                     </Extension>
                 </ProgId>
             </Component>

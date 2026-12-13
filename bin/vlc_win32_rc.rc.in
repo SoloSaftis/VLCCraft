@@ -15,13 +15,13 @@ BEGIN
   BEGIN
     BLOCK "040904E4"
     BEGIN
-      VALUE "CompanyName", "Hakone"
-      VALUE "ProductName", "Hakone Media Player"
+      VALUE "CompanyName", "vlccraft"
+      VALUE "ProductName", "vlccraft Media Player"
       VALUE "ProductVersion", VERSION_NUMBER_STR
-      VALUE "InternalName", "hakone"
-      VALUE "OriginalFilename", "hakone.exe"
+      VALUE "InternalName", "vlccraft"
+      VALUE "OriginalFilename", "vlccraft.exe"
       VALUE "FileVersion", "@HAKONE_VERSION@"
-      VALUE "FileDescription", "Hakone Media Player"
+      VALUE "FileDescription", "vlccraft Media Player"
       VALUE "LegalCopyright", "Copyright \251 @COPYRIGHT_YEARS@ VideoLAN and VLC Authors"
       VALUE "LegalTrademarks", "VLC media player, VideoLAN and x264 are registered trademarks from VideoLAN"
     END
@@ -32,4 +32,4 @@ BEGIN
   END
 END
 
-CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "hakone.exe.manifest"
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "vlccraft.exe.manifest"

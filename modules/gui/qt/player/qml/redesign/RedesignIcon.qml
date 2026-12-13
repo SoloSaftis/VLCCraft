@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Icon paths adapted from VLC Redesign by Juxtopposed, CC BY 4.0, except the Hakone logo.
+// Icon paths adapted from VLC Redesign by Juxtopposed, CC BY 4.0, except the vlccraft logo.
 // https://www.figma.com/community/file/1691465999134370980/vlc-redesign
 // Toolbar and sidebar glyphs adapted, recentered and recolored from VLC Redesign by
 // Juxtopposed (https://www.juxtopposed.com/), design licensed CC BY 4.0:
@@ -16,7 +16,7 @@ Item {
     property string markup: ""
     property color color: "#8f8f8f"
     property color detailColor: color
-    // The Hakone logo's snowcap is a pale tint of its body colour.
+    // The vlccraft logo's snowcap is a pale tint of its body colour.
     readonly property color snowColor: Qt.tint(color, Qt.rgba(1, 1, 1, 0.89))
     property real sidebarReveal: 0
     readonly property bool hasDetail: !markup && (name === "sort-active" || (paths[name] || "").includes("DETAIL"))

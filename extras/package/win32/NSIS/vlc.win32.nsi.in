@@ -1,15 +1,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; NSIS installer script for Hakone ;
+; NSIS installer script for vlccraft ;
 ; (http://nsis.sourceforge.net)    ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-!define PRODUCT_NAME "Hakone Media Player"
+!define PRODUCT_NAME "vlccraft Media Player"
 !define VERSION @HAKONE_VERSION@
 !define PRODUCT_VERSION @HAKONE_VERSION@
-!define PRODUCT_GROUP "Hakone"
-!define PRODUCT_PUBLISHER "Hakone"
+!define PRODUCT_GROUP "vlccraft"
+!define PRODUCT_PUBLISHER "vlccraft"
 !define PRODUCT_WEB_SITE "https://hakone.org/"
-!define PRODUCT_DIR_REGKEY "Software\Hakone"
+!define PRODUCT_DIR_REGKEY "Software\vlccraft"
 !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
 !define PRODUCT_ID "{ea92ef52-afe4-4212-bacb-dfe9fca94cd6}"
@@ -44,9 +44,9 @@ Var 32bitPath
 ;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Name "${PRODUCT_NAME}"
-@HAVE_WIN64_FALSE@                   OutFile ..\hakone-${VERSION}-win32.exe
-@HAVE_WIN64_TRUE@ @HAVE_ARM64_FALSE@ OutFile ..\hakone-${VERSION}-win64.exe
-@HAVE_WIN64_TRUE@ @HAVE_ARM64_TRUE@  OutFile ..\hakone-${VERSION}-winarm64.exe
+@HAVE_WIN64_FALSE@                   OutFile ..\vlccraft-${VERSION}-win32.exe
+@HAVE_WIN64_TRUE@ @HAVE_ARM64_FALSE@ OutFile ..\vlccraft-${VERSION}-win64.exe
+@HAVE_WIN64_TRUE@ @HAVE_ARM64_TRUE@  OutFile ..\vlccraft-${VERSION}-winarm64.exe
 
 @HAVE_WIN64_FALSE@                   CPU "x86"
 @HAVE_WIN64_TRUE@ @HAVE_ARM64_FALSE@ CPU "amd64"
@@ -309,7 +309,7 @@ skip_uninstall32_cleanup:
 
   !insertmacro OpenUninstallLog
 
-  ; hakone.exe and its helpers: vlc-cache-gen, vlc-preparser, the add-on
+  ; vlccraft.exe and its helpers: vlc-cache-gen, vlc-preparser, the add-on
   ; worker and spad-setup
   !insertmacro InstallFile *.exe
 
@@ -350,29 +350,29 @@ skip_uninstall32_cleanup:
 
   !insertmacro CloseUninstallLog
 
-  ; Add Hakone to "recommended programs" for the following extensions
-  WriteRegStr HKCR Applications\hakone.exe "" ""
-  WriteRegStr HKCR Applications\hakone.exe "FriendlyAppName" "${PRODUCT_NAME}"
-  WriteRegStr HKCR Applications\hakone.exe\shell\Open "" "$(ContextMenuEntry_PlayWith)"
-  WriteRegStr HKCR Applications\hakone.exe\shell\Open\command "" '"$INSTDIR\hakone.exe" --started-from-file "%1"'
+  ; Add vlccraft to "recommended programs" for the following extensions
+  WriteRegStr HKCR Applications\vlccraft.exe "" ""
+  WriteRegStr HKCR Applications\vlccraft.exe "FriendlyAppName" "${PRODUCT_NAME}"
+  WriteRegStr HKCR Applications\vlccraft.exe\shell\Open "" "$(ContextMenuEntry_PlayWith)"
+  WriteRegStr HKCR Applications\vlccraft.exe\shell\Open\command "" '"$INSTDIR\vlccraft.exe" --started-from-file "%1"'
   !insertmacro MacroAllExtensions RegisterExtensionMacro
 @BUILD_SKINS_TRUE@   !insertmacro MacroSkinExtensions RegisterSkinExtensionMacro
 
-  ; Add Hakone to "App Paths" to run Hakone from ShellExecute/ShellExecuteEx/run dialog without giving a full path
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\hakone.exe" "" "$INSTDIR\hakone.exe"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\hakone.exe" "Path" "$INSTDIR"
+  ; Add vlccraft to "App Paths" to run vlccraft from ShellExecute/ShellExecuteEx/run dialog without giving a full path
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\vlccraft.exe" "" "$INSTDIR\vlccraft.exe"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\vlccraft.exe" "Path" "$INSTDIR"
 
   ; Windows default programs Registration
   ; Vista and above detection
   ${If} ${AtLeastWinVista}
-    WriteRegStr HKLM "Software\RegisteredApplications" "Hakone" "Software\Clients\Media\Hakone\Capabilities"
-    WriteRegStr HKLM "Software\Clients\Media\Hakone\Capabilities" "ApplicationName" "${PRODUCT_NAME}"
-    WriteRegStr HKLM "Software\Clients\Media\Hakone\Capabilities" "ApplicationDescription" "Hakone - The video swiss knife"
-    WriteRegStr HKLM "Software\Clients\Media\Hakone" "" "${PRODUCT_NAME}"
-    WriteRegStr HKLM "Software\Clients\Media\Hakone\InstallInfo" "HideIconsCommand" "$\"$INSTDIR\spad-setup.exe$\" /HideIcons /S"
-    WriteRegStr HKLM "Software\Clients\Media\Hakone\InstallInfo" "ShowIconsCommand" "$\"$INSTDIR\spad-setup.exe$\" /ShowIcons /S"
-    WriteRegStr HKLM "Software\Clients\Media\Hakone\InstallInfo" "ReinstallCommand" "$\"$INSTDIR\spad-setup.exe$\" /Reinstall /S"
-    WriteRegDWORD HKLM "Software\Clients\Media\Hakone\InstallInfo" "IconsVisible" 0x001
+    WriteRegStr HKLM "Software\RegisteredApplications" "vlccraft" "Software\Clients\Media\vlccraft\Capabilities"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft\Capabilities" "ApplicationName" "${PRODUCT_NAME}"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft\Capabilities" "ApplicationDescription" "vlccraft - The video swiss knife"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft" "" "${PRODUCT_NAME}"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft\InstallInfo" "HideIconsCommand" "$\"$INSTDIR\spad-setup.exe$\" /HideIcons /S"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft\InstallInfo" "ShowIconsCommand" "$\"$INSTDIR\spad-setup.exe$\" /ShowIcons /S"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft\InstallInfo" "ReinstallCommand" "$\"$INSTDIR\spad-setup.exe$\" /Reinstall /S"
+    WriteRegDWORD HKLM "Software\Clients\Media\vlccraft\InstallInfo" "IconsVisible" 0x001
   ${EndIf}
 ${MementoSectionEnd}
 
@@ -380,9 +380,9 @@ ${MementoSection} "$(Name_Section02a)" SEC02a
   SectionIn 1 2 3
   CreateDirectory "$SMPROGRAMS\${PRODUCT_PUBLISHER}"
   CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME}.lnk" \
-    "$INSTDIR\hakone.exe" ""
+    "$INSTDIR\vlccraft.exe" ""
   CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME} skinned.lnk" \
-    "$INSTDIR\hakone.exe" "-Iskins"
+    "$INSTDIR\vlccraft.exe" "-Iskins"
   CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\Documentation.lnk" \
     "$INSTDIR\Documentation.url"
   CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\Release Notes.lnk" \
@@ -390,13 +390,13 @@ ${MementoSection} "$(Name_Section02a)" SEC02a
   CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_GROUP} Website.lnk" \
     "$INSTDIR\${PRODUCT_GROUP} Website.url"
   CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME} - reset preferences and cache files.lnk" \
-    "$INSTDIR\hakone.exe" "--reset-config --reset-plugins-cache vlc://quit"
+    "$INSTDIR\vlccraft.exe" "--reset-config --reset-plugins-cache vlc://quit"
 ${MementoSectionEnd}
 
 ${MementoSection} "$(Name_Section02b)" SEC02b
   SectionIn 1 2 3
   CreateShortCut "$DESKTOP\${PRODUCT_NAME}.lnk" \
-    "$INSTDIR\hakone.exe" ""
+    "$INSTDIR\vlccraft.exe" ""
 ${MementoSectionEnd}
 
 !ifdef INSTALL_ACTIVEX
@@ -418,104 +418,104 @@ SectionGroupEnd
 
 ${MementoSection} "$(Name_Section05)" SEC05
   SectionIn 1 2 3
-  WriteRegStr HKCR "AudioCD\shell\PlayWithHakone" "" "$(ContextMenuEntry_PlayWith)"
-  WriteRegStr HKCR "AudioCD\shell\PlayWithHakone\command" "" \
-    '"$INSTDIR\hakone.exe" --started-from-file cdda:///%1'
-  WriteRegStr HKCR "DVD\shell\PlayWithHakone" "" "$(ContextMenuEntry_PlayWith)"
-  WriteRegStr HKCR "DVD\shell\PlayWithHakone\command" "" \
-    '"$INSTDIR\hakone.exe" --started-from-file dvd:///%1'
+  WriteRegStr HKCR "AudioCD\shell\PlayWithVlccraft" "" "$(ContextMenuEntry_PlayWith)"
+  WriteRegStr HKCR "AudioCD\shell\PlayWithVlccraft\command" "" \
+    '"$INSTDIR\vlccraft.exe" --started-from-file cdda:///%1'
+  WriteRegStr HKCR "DVD\shell\PlayWithVlccraft" "" "$(ContextMenuEntry_PlayWith)"
+  WriteRegStr HKCR "DVD\shell\PlayWithVlccraft\command" "" \
+    '"$INSTDIR\vlccraft.exe" --started-from-file dvd:///%1'
 
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDMovieOnArrival" "HakonePlayDVDMovieOnArrival" ""
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDMovieOnArrival" "Action" "$(Action_OnArrivalDVD)"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDMovieOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDMovieOnArrival" "InvokeProgID" "Hakone.DVDMovie"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDMovieOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDMovieOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDMovieOnArrival" "VlccraftPlayDVDMovieOnArrival" ""
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDMovieOnArrival" "Action" "$(Action_OnArrivalDVD)"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDMovieOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDMovieOnArrival" "InvokeProgID" "vlccraft.DVDMovie"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDMovieOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDMovieOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayCDAudioOnArrival" "HakonePlayCDAudioOnArrival" ""
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayCDAudioOnArrival" "Action" "$(Action_OnArrivalAudioCD)"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayCDAudioOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayCDAudioOnArrival" "InvokeProgID" "Hakone.CDAudio"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayCDAudioOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayCDAudioOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayCDAudioOnArrival" "VlccraftPlayCDAudioOnArrival" ""
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayCDAudioOnArrival" "Action" "$(Action_OnArrivalAudioCD)"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayCDAudioOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayCDAudioOnArrival" "InvokeProgID" "vlccraft.CDAudio"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayCDAudioOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayCDAudioOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoCDMovieOnArrival" "HakonePlayVCDMovieOnArrival" ""
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVCDMovieOnArrival" "Action" "$(Action_OnArrivalVCDMovie)"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVCDMovieOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVCDMovieOnArrival" "InvokeProgID" "Hakone.VCDMovie"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVCDMovieOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVCDMovieOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoCDMovieOnArrival" "VlccraftPlayVCDMovieOnArrival" ""
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVCDMovieOnArrival" "Action" "$(Action_OnArrivalVCDMovie)"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVCDMovieOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVCDMovieOnArrival" "InvokeProgID" "vlccraft.VCDMovie"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVCDMovieOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVCDMovieOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlaySuperVideoCDMovieOnArrival" "HakonePlaySVCDMovieOnArrival" ""
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlaySVCDMovieOnArrival" "Action" "$(Action_OnArrivalSVCDMovie)"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlaySVCDMovieOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlaySVCDMovieOnArrival" "InvokeProgID" "Hakone.SVCDMovie"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlaySVCDMovieOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlaySVCDMovieOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlaySuperVideoCDMovieOnArrival" "VlccraftPlaySVCDMovieOnArrival" ""
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlaySVCDMovieOnArrival" "Action" "$(Action_OnArrivalSVCDMovie)"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlaySVCDMovieOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlaySVCDMovieOnArrival" "InvokeProgID" "vlccraft.SVCDMovie"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlaySVCDMovieOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlaySVCDMovieOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDAudioOnArrival" "HakonePlayDVDAudioOnArrival" ""
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDAudioOnArrival" "Action" "$(Action_OnArrivalDVDAudio)"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDAudioOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDAudioOnArrival" "InvokeProgID" "Hakone.OPENFolder"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDAudioOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDAudioOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDAudioOnArrival" "VlccraftPlayDVDAudioOnArrival" ""
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDAudioOnArrival" "Action" "$(Action_OnArrivalDVDAudio)"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDAudioOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDAudioOnArrival" "InvokeProgID" "vlccraft.OPENFolder"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDAudioOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDAudioOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoFilesOnArrival" "HakonePlayVideoFilesOnArrival" ""
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVideoFilesOnArrival" "Action" "$(Action_OnArrivalVideoFiles)"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVideoFilesOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVideoFilesOnArrival" "InvokeProgID" "Hakone.OPENFolder"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVideoFilesOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVideoFilesOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoFilesOnArrival" "VlccraftPlayVideoFilesOnArrival" ""
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVideoFilesOnArrival" "Action" "$(Action_OnArrivalVideoFiles)"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVideoFilesOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVideoFilesOnArrival" "InvokeProgID" "vlccraft.OPENFolder"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVideoFilesOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVideoFilesOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayMusicFilesOnArrival" "HakonePlayMusicFilesOnArrival" ""
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayMusicFilesOnArrival" "Action" "$(Action_OnArrivalMusicFiles)"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayMusicFilesOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayMusicFilesOnArrival" "InvokeProgID" "Hakone.OPENFolder"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayMusicFilesOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayMusicFilesOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayMusicFilesOnArrival" "VlccraftPlayMusicFilesOnArrival" ""
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayMusicFilesOnArrival" "Action" "$(Action_OnArrivalMusicFiles)"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayMusicFilesOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayMusicFilesOnArrival" "InvokeProgID" "vlccraft.OPENFolder"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayMusicFilesOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayMusicFilesOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayBlurayOnArrival" "HakonePlayBlurayOnArrival" ""
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayBlurayOnArrival" "Action" "$(Action_OnArrivalBluray)"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayBlurayOnArrival" "DefaultIcon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayBlurayOnArrival" "InvokeProgID" "Hakone.Bluray"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayBlurayOnArrival" "InvokeVerb" "Open"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayBlurayOnArrival" "Provider" "${PRODUCT_NAME}"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayBlurayOnArrival" "VlccraftPlayBlurayOnArrival" ""
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayBlurayOnArrival" "Action" "$(Action_OnArrivalBluray)"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayBlurayOnArrival" "DefaultIcon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayBlurayOnArrival" "InvokeProgID" "vlccraft.Bluray"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayBlurayOnArrival" "InvokeVerb" "Open"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayBlurayOnArrival" "Provider" "${PRODUCT_NAME}"
 
-  WriteRegStr HKCR "Hakone.DVDMovie" "" "Hakone DVD Movie"
-  WriteRegStr HKCR "Hakone.DVDMovie\shell" "" "Open"
-  WriteRegStr HKCR "Hakone.DVDMovie\shell\Open\command" "" \
-    '"$INSTDIR\hakone.exe" --started-from-file dvd:///%1'
-  WriteRegStr HKCR "Hakone.DVDMovie\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
+  WriteRegStr HKCR "vlccraft.DVDMovie" "" "vlccraft DVD Movie"
+  WriteRegStr HKCR "vlccraft.DVDMovie\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft.DVDMovie\shell\Open\command" "" \
+    '"$INSTDIR\vlccraft.exe" --started-from-file dvd:///%1'
+  WriteRegStr HKCR "vlccraft.DVDMovie\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
-  WriteRegStr HKCR "Hakone.CDAudio" "" "Hakone CD Audio"
-  WriteRegStr HKCR "Hakone.CDAudio\shell" "" "Open"
-  WriteRegStr HKCR "Hakone.CDAudio\shell\Open\command" "" \
-    '"$INSTDIR\hakone.exe" --started-from-file cdda:///%1'
-  WriteRegStr HKCR "Hakone.CDAudio\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
+  WriteRegStr HKCR "vlccraft.CDAudio" "" "vlccraft CD Audio"
+  WriteRegStr HKCR "vlccraft.CDAudio\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft.CDAudio\shell\Open\command" "" \
+    '"$INSTDIR\vlccraft.exe" --started-from-file cdda:///%1'
+  WriteRegStr HKCR "vlccraft.CDAudio\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
-  WriteRegStr HKCR "Hakone.VCDMovie" "" "Hakone VCD Movie"
-  WriteRegStr HKCR "Hakone.VCDMovie\shell" "" "Open"
-  WriteRegStr HKCR "Hakone.VCDMovie\shell\Open\command" "" \
-     '"$INSTDIR\hakone.exe" --started-from-file vcd:///%1'
-  WriteRegStr HKCR "Hakone.VCDMovie\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
+  WriteRegStr HKCR "vlccraft.VCDMovie" "" "vlccraft VCD Movie"
+  WriteRegStr HKCR "vlccraft.VCDMovie\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft.VCDMovie\shell\Open\command" "" \
+     '"$INSTDIR\vlccraft.exe" --started-from-file vcd:///%1'
+  WriteRegStr HKCR "vlccraft.VCDMovie\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
-  WriteRegStr HKCR "Hakone.SVCDMovie" "" "Hakone SVCD Movie"
-  WriteRegStr HKCR "Hakone.SVCDMovie\shell" "" "Open"
-  WriteRegStr HKCR "Hakone.SVCDMovie\shell\Open\command" "" \
-     '"$INSTDIR\hakone.exe" --started-from-file vcd:///%1'
-  WriteRegStr HKCR "Hakone.SVCDMovie\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
+  WriteRegStr HKCR "vlccraft.SVCDMovie" "" "vlccraft SVCD Movie"
+  WriteRegStr HKCR "vlccraft.SVCDMovie\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft.SVCDMovie\shell\Open\command" "" \
+     '"$INSTDIR\vlccraft.exe" --started-from-file vcd:///%1'
+  WriteRegStr HKCR "vlccraft.SVCDMovie\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
-  WriteRegStr HKCR "Hakone.OPENFolder" "" "Hakone Play content"
-  WriteRegStr HKCR "Hakone.OPENFolder\shell" "" "Open"
-  WriteRegStr HKCR "Hakone.OPENFolder\shell\Open\command" "" \
-     '"$INSTDIR\hakone.exe" %1'
-  WriteRegStr HKCR "Hakone.OPENFolder\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
+  WriteRegStr HKCR "vlccraft.OPENFolder" "" "vlccraft Play content"
+  WriteRegStr HKCR "vlccraft.OPENFolder\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft.OPENFolder\shell\Open\command" "" \
+     '"$INSTDIR\vlccraft.exe" %1'
+  WriteRegStr HKCR "vlccraft.OPENFolder\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
-  WriteRegStr HKCR "Hakone.Bluray" "" "Hakone Bluray"
-  WriteRegStr HKCR "Hakone.Bluray\shell" "" "Open"
-  WriteRegStr HKCR "Hakone.Bluray\shell\Open\command" "" \
-    '"$INSTDIR\hakone.exe" --started-from-file bluray:///%1'
-  WriteRegStr HKCR "Hakone.Bluray\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
+  WriteRegStr HKCR "vlccraft.Bluray" "" "vlccraft Bluray"
+  WriteRegStr HKCR "vlccraft.Bluray\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft.Bluray\shell\Open\command" "" \
+    '"$INSTDIR\vlccraft.exe" --started-from-file bluray:///%1'
+  WriteRegStr HKCR "vlccraft.Bluray\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
 ${MementoSectionEnd}
 
@@ -569,7 +569,7 @@ ${MementoSectionRestore}
 
 @HAVE_WIN64_TRUE@ !include "x64.nsh"
 @HAVE_WIN64_TRUE@ ${Unless} ${RunningX64}
-@HAVE_WIN64_TRUE@    MessageBox MB_OK|MB_ICONSTOP "This version of Hakone only runs on 64-bit operating systems.$\nPlease get the 32-bit version and try again."
+@HAVE_WIN64_TRUE@    MessageBox MB_OK|MB_ICONSTOP "This version of vlccraft only runs on 64-bit operating systems.$\nPlease get the 32-bit version and try again."
 @HAVE_WIN64_TRUE@    Quit
 @HAVE_WIN64_TRUE@ ${EndUnless}
 ${IfNot} ${AtLeastWin7}
@@ -582,14 +582,14 @@ StrCpy $INSTDIR "$@PROGRAMFILES@\${PRODUCT_PUBLISHER}"
 Goto WinOk
 
 WinTooOld:
-    MessageBox MB_OK|MB_ICONSTOP "This version of Hakone only runs on Windows 7 and newer."
+    MessageBox MB_OK|MB_ICONSTOP "This version of vlccraft only runs on Windows 7 and newer."
     Quit
 
 WinOk:
   ; /update argument
   Call ParseCommandline
 
-  ; See if a other bitness Hakone version exists
+  ; See if a other bitness vlccraft version exists
   !ifdef VLC_64BIT_INSTALLER
     SetRegView 32
 
@@ -785,7 +785,7 @@ Section -Post
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "InstallDir" $INSTDIR
   WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "Version" "${VERSION}"
-  WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "" "$INSTDIR\hakone.exe"
+  WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "" "$INSTDIR\vlccraft.exe"
 
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
     "DisplayName" "$(^Name)"
@@ -794,7 +794,7 @@ Section -Post
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
     "InstallLocation" "$INSTDIR"
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
-    "DisplayIcon" "$INSTDIR\hakone.exe"
+    "DisplayIcon" "$INSTDIR\vlccraft.exe"
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
     "DisplayVersion" "${PRODUCT_VERSION}"
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
@@ -875,36 +875,36 @@ Section "un.$(Name_Section91)" SEC91
   Call un.RemoveEmptyDirs
   RMDir "$INSTDIR"
 
-  DeleteRegKey HKLM Software\Hakone
+  DeleteRegKey HKLM Software\vlccraft
 
-  DeleteRegKey HKCR Applications\hakone.exe
-  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\hakone.exe"
-  DeleteRegKey HKCR AudioCD\shell\PlayWithHakone
-  DeleteRegKey HKCR DVD\shell\PlayWithHakone
-  DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDMovieOnArrival" "HakonePlayDVDMovieOnArrival"
-  DeleteRegKey HKLM Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDMovieOnArrival
-  DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayCDAudioOnArrival" "HakonePlayCDAudioOnArrival"
-  DeleteRegKey HKLM Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayCDAudioOnArrival
-  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoCDMovieOnArrival" "HakonePlayVCDMovieOnArrival"
-  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVCDMovieOnArrival
-  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlaySuperVideoCDMovieOnArrival" "HakonePlaySVCDMovieOnArrival"
-  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlaySVCDMovieOnArrival
-  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDAudioOnArrival" "HakonePlayDVDAudioOnArrival"
-  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayDVDAudioOnArrival
-  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoFilesOnArrival" "HakonePlayVideoFilesOnArrival"
-  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayVideoFilesOnArrival
-  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayMusicFilesOnArrival" "HakonePlayMusicFilesOnArrival"
-  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\HakonePlayMusicFilesOnArrival
+  DeleteRegKey HKCR Applications\vlccraft.exe
+  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\vlccraft.exe"
+  DeleteRegKey HKCR AudioCD\shell\PlayWithVlccraft
+  DeleteRegKey HKCR DVD\shell\PlayWithVlccraft
+  DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDMovieOnArrival" "VlccraftPlayDVDMovieOnArrival"
+  DeleteRegKey HKLM Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDMovieOnArrival
+  DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayCDAudioOnArrival" "VlccraftPlayCDAudioOnArrival"
+  DeleteRegKey HKLM Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayCDAudioOnArrival
+  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoCDMovieOnArrival" "VlccraftPlayVCDMovieOnArrival"
+  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVCDMovieOnArrival
+  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlaySuperVideoCDMovieOnArrival" "VlccraftPlaySVCDMovieOnArrival"
+  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlaySVCDMovieOnArrival
+  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayDVDAudioOnArrival" "VlccraftPlayDVDAudioOnArrival"
+  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayDVDAudioOnArrival
+  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayVideoFilesOnArrival" "VlccraftPlayVideoFilesOnArrival"
+  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayVideoFilesOnArrival
+  DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayMusicFilesOnArrival" "VlccraftPlayMusicFilesOnArrival"
+  DeleteRegKey HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\VlccraftPlayMusicFilesOnArrival
 
-  DeleteRegKey HKLM Software\Clients\Media\Hakone
-  DeleteRegValue HKLM "Software\RegisteredApplications" "Hakone"
-  DeleteRegKey HKCR "Hakone.MediaFile"
-  DeleteRegKey HKCR "Hakone.DVDMovie"
-  DeleteRegKey HKCR "Hakone.CDAudio"
-  DeleteRegKey HKCR "Hakone.VCDMovie"
-  DeleteRegKey HKCR "Hakone.SVCDMovie"
-  DeleteRegKey HKCR "Hakone.OPENFolder"
-  DeleteRegKey HKCR "Hakone.Bluray"
+  DeleteRegKey HKLM Software\Clients\Media\vlccraft
+  DeleteRegValue HKLM "Software\RegisteredApplications" "vlccraft"
+  DeleteRegKey HKCR "vlccraft.MediaFile"
+  DeleteRegKey HKCR "vlccraft.DVDMovie"
+  DeleteRegKey HKCR "vlccraft.CDAudio"
+  DeleteRegKey HKCR "vlccraft.VCDMovie"
+  DeleteRegKey HKCR "vlccraft.SVCDMovie"
+  DeleteRegKey HKCR "vlccraft.OPENFolder"
+  DeleteRegKey HKCR "vlccraft.Bluray"
 
 
   DeleteRegKey HKLM \

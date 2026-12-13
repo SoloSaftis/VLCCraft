@@ -1,7 +1,7 @@
-INSTALL file for Hakone Media Player
+INSTALL file for vlccraft Media Player
 ====================================
 
-Hakone is a fork of VLC media player. The recommended build instructions for
+vlccraft is a fork of VLC media player. The recommended build instructions for
 this tree use Meson and are in doc/BUILD-linux.md, doc/BUILD-macos.md and
 doc/BUILD-win32.md.
 
@@ -10,18 +10,18 @@ Mac OS X can be found here: http://wiki.videolan.org/Compile_VLC
 
 People building for Windows from source MUST read doc/BUILD-win32.md.
 
-Bootstrapping Hakone
+Bootstrapping vlccraft
 ====================
 
-If you retrieved Hakone from the git server and do not have yet a "configure"
+If you retrieved vlccraft from the git server and do not have yet a "configure"
 script, please run:
 
     ./bootstrap
 
-Configuring Hakone
+Configuring vlccraft
 ==================
 
-A typical way to configure Hakone is:
+A typical way to configure vlccraft is:
 
    ./configure
 
@@ -32,25 +32,25 @@ symbols:
 
    make distclean ; ./configure --enable-debug
 
-We recommend using either GCC or Clang/LLVM to build Hakone. Specifically,
+We recommend using either GCC or Clang/LLVM to build vlccraft. Specifically,
 GCC version 5 or higher, or Clang/LLVM version 3.4 or higher are required.
 Other compilers with compatible feature sets should also work.
 
 
-Building Hakone
+Building vlccraft
 ===============
 
-Once configured, run `make' to build Hakone.
+Once configured, run `make' to build vlccraft.
 
 
-Installing and running Hakone
+Installing and running vlccraft
 =============================
 
-You can install Hakone and its plugins by typing:
+You can install vlccraft and its plugins by typing:
 
    make install
 
-But you don't need to install it if you don't want to; Hakone can be launched
+But you don't need to install it if you don't want to; vlccraft can be launched
 from the current directory as well:
 
-   ./hakone
+   ./vlccraft

@@ -8,67 +8,67 @@
 ${StrRep}
 ${StrCase}
 
-;; Function that associates one extension with Hakone
+;; Function that associates one extension with vlccraft
 Function AssociateExtension
   ; back up old value for extension $R0 (eg. ".opt")
   ReadRegStr $1 HKCR "$R0" ""
   StrCmp $1 "" NoBackup
-    StrCmp $1 "Hakone$R0" "NoBackup"
-    WriteRegStr HKCR "$R0" "Hakone.backup" $1
+    StrCmp $1 "vlccraft$R0" "NoBackup"
+    WriteRegStr HKCR "$R0" "vlccraft.backup" $1
 NoBackup:
-  WriteRegStr HKCR "$R0" "" "Hakone$R0"
+  WriteRegStr HKCR "$R0" "" "vlccraft$R0"
 FunctionEnd
 
-;; Function that registers one extension for Hakone
+;; Function that registers one extension for vlccraft
 Function RegisterExtension
   ; R0 contains the extension, R1 contains the type (Audio/Video)
   ; Remove the leading dot from the filetype string
   ${StrRep} $R2 $R0 "." ""
   ; And capitalize the extension
   ${StrCase} $R2 $R2 "U"
-  ; for instance: MKV Video File (Hakone)
-  WriteRegStr HKCR "Hakone$R0" "" "$R2 $R1 File (Hakone)"
-  WriteRegStr HKCR "Hakone$R0\shell" "" "Open"
-  WriteRegStr HKCR "Hakone$R0\shell\Open" "" "$(ShellAssociation_Play)"
-  WriteRegStr HKCR "Hakone$R0\shell\Open" "MultiSelectModel" "Player"
-  WriteRegStr HKCR "Hakone$R0\shell\Open\command" "" '"$INSTDIR\hakone.exe" --started-from-file "%1"'
-  WriteRegStr HKCR "Hakone$R0\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKCR "Applications\hakone.exe\SupportedTypes" $0 ""
+  ; for instance: MKV Video File (vlccraft)
+  WriteRegStr HKCR "vlccraft$R0" "" "$R2 $R1 File (vlccraft)"
+  WriteRegStr HKCR "vlccraft$R0\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft$R0\shell\Open" "" "$(ShellAssociation_Play)"
+  WriteRegStr HKCR "vlccraft$R0\shell\Open" "MultiSelectModel" "Player"
+  WriteRegStr HKCR "vlccraft$R0\shell\Open\command" "" '"$INSTDIR\vlccraft.exe" --started-from-file "%1"'
+  WriteRegStr HKCR "vlccraft$R0\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKCR "Applications\vlccraft.exe\SupportedTypes" $0 ""
 
   ${If} ${AtLeastWinVista}
-    WriteRegStr HKLM "Software\Clients\Media\Hakone\Capabilities\FileAssociations" "$R0" "Hakone$R0"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft\Capabilities\FileAssociations" "$R0" "vlccraft$R0"
   ${EndIf}
 FunctionEnd
 
-;; Function that registers one skin extension for Hakone
+;; Function that registers one skin extension for vlccraft
 Function RegisterSkinExtension
-  WriteRegStr HKCR "Hakone$R0" "" "Hakone skin file ($R0)"
-  WriteRegStr HKCR "Hakone$R0\shell" "" "Open"
-  WriteRegStr HKCR "Hakone$R0\shell\Open" "" ""
-  WriteRegStr HKCR "Hakone$R0\shell\Open\command" "" '"$INSTDIR\hakone.exe" -Iskins --skins2-last "%1"'
-  WriteRegStr HKCR "Hakone$R0\DefaultIcon" "" '"$INSTDIR\hakone.exe",0'
+  WriteRegStr HKCR "vlccraft$R0" "" "vlccraft skin file ($R0)"
+  WriteRegStr HKCR "vlccraft$R0\shell" "" "Open"
+  WriteRegStr HKCR "vlccraft$R0\shell\Open" "" ""
+  WriteRegStr HKCR "vlccraft$R0\shell\Open\command" "" '"$INSTDIR\vlccraft.exe" -Iskins --skins2-last "%1"'
+  WriteRegStr HKCR "vlccraft$R0\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
   ${If} ${AtLeastWinVista}
-    WriteRegStr HKLM "Software\Clients\Media\Hakone\Capabilities\FileAssociations" "$R0" "Hakone$R0"
+    WriteRegStr HKLM "Software\Clients\Media\vlccraft\Capabilities\FileAssociations" "$R0" "vlccraft$R0"
   ${EndIf}
 FunctionEnd
 
-;; Function that removes one extension that Hakone owns.
+;; Function that removes one extension that vlccraft owns.
 Function un.RegisterExtension
   ;start of restore script
   ReadRegStr $1 HKCR "$R0" ""
-  StrCmp $1 "Hakone$R0" 0 NoOwn ; only do this if we own it
+  StrCmp $1 "vlccraft$R0" 0 NoOwn ; only do this if we own it
     ; Read the old value from Backup
-    ReadRegStr $1 HKCR "$R0" "Hakone.backup"
+    ReadRegStr $1 HKCR "$R0" "vlccraft.backup"
     StrCmp $1 "" 0 Restore ; if backup="" then delete the whole key
       DeleteRegKey HKCR "$R0"
     Goto NoOwn
 Restore:
       WriteRegStr HKCR "$R0" "" $1
-      DeleteRegValue HKCR "$R0" "Hakone.backup"
+      DeleteRegValue HKCR "$R0" "vlccraft.backup"
 NoOwn:
-    DeleteRegKey HKCR "Hakone$R0" ;Delete key with association settings
-    DeleteRegKey HKLM "Software\Clients\Media\Hakone\Capabilities\FileAssociations\Hakone$R0" ; for vista
+    DeleteRegKey HKCR "vlccraft$R0" ;Delete key with association settings
+    DeleteRegKey HKLM "Software\Clients\Media\vlccraft\Capabilities\FileAssociations\vlccraft$R0" ; for vista
 FunctionEnd
 
 !macro AssociateExtensionSection TYPE EXT
@@ -291,28 +291,28 @@ FunctionEnd
 
 ; Generic function for adding the context menu for one ext.
 !macro AddContextMenuExt EXT
-  WriteRegStr HKCR ${EXT}\shell\PlayWithHakone "" "$(ContextMenuEntry_PlayWith)"
-  WriteRegStr HKCR ${EXT}\shell\PlayWithHakone "Icon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKCR ${EXT}\shell\PlayWithHakone "MultiSelectModel" "Player"
-  WriteRegStr HKCR ${EXT}\shell\PlayWithHakone\command "" '"$INSTDIR\hakone.exe" --started-from-file --no-playlist-enqueue "%1"'
+  WriteRegStr HKCR ${EXT}\shell\PlayWithVlccraft "" "$(ContextMenuEntry_PlayWith)"
+  WriteRegStr HKCR ${EXT}\shell\PlayWithVlccraft "Icon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKCR ${EXT}\shell\PlayWithVlccraft "MultiSelectModel" "Player"
+  WriteRegStr HKCR ${EXT}\shell\PlayWithVlccraft\command "" '"$INSTDIR\vlccraft.exe" --started-from-file --no-playlist-enqueue "%1"'
 
-  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistHakone "" "$(ContextMenuEntry_AddToPlaylist)"
-  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistHakone "Icon" '"$INSTDIR\hakone.exe",0'
-  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistHakone "MultiSelectModel" "Player"
-  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistHakone\command "" '"$INSTDIR\hakone.exe" --started-from-file --playlist-enqueue "%1"'
+  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVlccraft "" "$(ContextMenuEntry_AddToPlaylist)"
+  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVlccraft "Icon" '"$INSTDIR\vlccraft.exe",0'
+  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVlccraft "MultiSelectModel" "Player"
+  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVlccraft\command "" '"$INSTDIR\vlccraft.exe" --started-from-file --playlist-enqueue "%1"'
 !macroend
 
 !macro AddContextMenu TYPE EXT
-  !insertmacro AddContextMenuExt Hakone${EXT}
+  !insertmacro AddContextMenuExt vlccraft${EXT}
 !macroend
 
 !macro DeleteContextMenuExt EXT
-  DeleteRegKey HKCR ${EXT}\shell\PlayWithHakone
-  DeleteRegKey HKCR ${EXT}\shell\AddToPlaylistHakone
+  DeleteRegKey HKCR ${EXT}\shell\PlayWithVlccraft
+  DeleteRegKey HKCR ${EXT}\shell\AddToPlaylistVlccraft
 !macroend
 
 !macro DeleteContextMenu TYPE EXT
-  !insertmacro DeleteContextMenuExt Hakone${EXT}
+  !insertmacro DeleteContextMenuExt vlccraft${EXT}
 !macroend
 
 

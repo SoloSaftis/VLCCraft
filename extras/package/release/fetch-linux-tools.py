@@ -40,7 +40,7 @@ def fetch(directory):
         if not path.exists():
             partial = path.with_suffix('.partial')
             try:
-                request = urllib.request.Request(url(tool, path.name), headers={'User-Agent': 'Hakone-release-packaging'})
+                request = urllib.request.Request(url(tool, path.name), headers={'User-Agent': 'vlccraft-release-packaging'})
                 for attempt in range(3):
                     try:
                         with urllib.request.urlopen(request, timeout=60) as source, partial.open('wb') as target:

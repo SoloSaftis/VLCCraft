@@ -4,8 +4,8 @@ Type=Service
 Actions=open;
 
 [Desktop Action open]
-Name=Open with Hakone Media Player
-Name[fr]=Ouvrir avec Lecteur multimédia Hakone
-Exec=hakone vcd://%d
+Name=Open with vlccraft Media Player
+Name[fr]=Ouvrir avec Lecteur multimédia vlccraft
+Exec=vlccraft vcd://%d
 Icon=vlccraft
 

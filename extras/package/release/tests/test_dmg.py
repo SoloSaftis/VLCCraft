@@ -24,10 +24,10 @@ def png_size(path):
 
 class DiskImageTests(unittest.TestCase):
     def make_app(self, root):
-        app = root / 'Hakone.app'
+        app = root / 'vlccraft.app'
         (app / 'Contents/MacOS').mkdir(parents=True)
-        (app / 'Contents/MacOS/hakone').write_bytes(b'binary')
-        (app / 'Contents/MacOS/hakone').chmod(0o755)
+        (app / 'Contents/MacOS/vlccraft').write_bytes(b'binary')
+        (app / 'Contents/MacOS/vlccraft').chmod(0o755)
         (app / 'Contents/Info.plist').write_text('plist')
         (app / 'Contents/Frameworks').mkdir()
         (app / 'Contents/Frameworks/Current').symlink_to('A')
@@ -36,18 +36,18 @@ class DiskImageTests(unittest.TestCase):
     def make_volume(self, root, app_source):
         volume = root / 'volume'
         volume.mkdir()
-        subprocess.run(['cp', '-R', str(app_source), str(volume / 'Hakone.app')], check=True)
+        subprocess.run(['cp', '-R', str(app_source), str(volume / 'vlccraft.app')], check=True)
         (volume / 'Applications').symlink_to('/Applications')
         for name in ('.DS_Store', '.VolumeIcon.icns', '.background.tiff'):
             (volume / name).write_bytes(b'layout')
         return volume
 
     def test_settings_lay_out_both_icons_inside_the_background(self):
-        options = dict(defines=dict(app='/build/Hakone.app', background='/art/background.png',
+        options = dict(defines=dict(app='/build/vlccraft.app', background='/art/background.png',
                                     icon='/share/vlccraft.icns'))
         settings = dmg.ART / 'settings.py'
         exec(compile(settings.read_text(), str(settings), 'exec'), options, options)
-        self.assertEqual(options['files'], ['/build/Hakone.app'])
+        self.assertEqual(options['files'], ['/build/vlccraft.app'])
         self.assertEqual(options['symlinks'], {'Applications': '/Applications'})
         # LZFSE images open on macOS 10.11 and later.
         self.assertEqual(options['format'], 'ULFO')
@@ -57,7 +57,7 @@ class DiskImageTests(unittest.TestCase):
         width, height = options['window_rect'][1]
         self.assertEqual(png_size(dmg.ART / 'background.png'), (width, height))
         self.assertEqual(png_size(dmg.ART / 'background@2x.png'), (width * 2, height * 2))
-        self.assertEqual(set(options['icon_locations']), {'Hakone.app', 'Applications'})
+        self.assertEqual(set(options['icon_locations']), {'vlccraft.app', 'Applications'})
         half = options['icon_size'] / 2
         for x, y in options['icon_locations'].values():
             # Leave room for a title bar and the label under the icon.
@@ -67,7 +67,7 @@ class DiskImageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             app = self.make_app(root)
-            image = root / 'hakone-1.0.0-macos-arm64.dmg'
+            image = root / 'vlccraft-1.0.0-macos-arm64.dmg'
             image.write_bytes(b'stale')
             calls = []
 
@@ -85,7 +85,7 @@ class DiskImageTests(unittest.TestCase):
             self.assertIn(f'app={app}', args)
             self.assertIn(f'background={dmg.ART / "background.png"}', args)
             self.assertIn(f'icon={dmg.ROOT / "share/icons/vlccraft.icns"}', args)
-            self.assertEqual(args[-2:], ['Hakone', str(image)])
+            self.assertEqual(args[-2:], ['vlccraft', str(image)])
             with mock.patch.object(dmg, 'dmgbuild_command', return_value='/tools/dmgbuild'), \
                     mock.patch.object(dmg.subprocess, 'run'):
                 with self.assertRaisesRegex(RuntimeError, 'did not create'):
@@ -114,22 +114,22 @@ class DiskImageTests(unittest.TestCase):
             reference = self.make_app(root)
             volume = self.make_volume(root, reference)
             with mock.patch.object(dmg.subprocess, 'run') as codesign:
-                self.assertEqual(dmg.check_volume(volume, reference), volume / 'Hakone.app')
+                self.assertEqual(dmg.check_volume(volume, reference), volume / 'vlccraft.app')
             self.assertEqual(codesign.call_args.args[0][:2], ['codesign', '--verify'])
             self.assertTrue(codesign.call_args.kwargs['check'])
 
         def different_binary(volume):
-            (volume / 'Hakone.app/Contents/MacOS/hakone').write_bytes(b'other')
+            (volume / 'vlccraft.app/Contents/MacOS/vlccraft').write_bytes(b'other')
 
         def not_executable(volume):
-            (volume / 'Hakone.app/Contents/MacOS/hakone').chmod(0o644)
+            (volume / 'vlccraft.app/Contents/MacOS/vlccraft').chmod(0o644)
 
         def extra_file(volume):
-            (volume / 'Hakone.app/Contents/extra').write_text('extra')
+            (volume / 'vlccraft.app/Contents/extra').write_text('extra')
 
         def retargeted_link(volume):
-            (volume / 'Hakone.app/Contents/Frameworks/Current').unlink()
-            (volume / 'Hakone.app/Contents/Frameworks/Current').symlink_to('B')
+            (volume / 'vlccraft.app/Contents/Frameworks/Current').unlink()
+            (volume / 'vlccraft.app/Contents/Frameworks/Current').symlink_to('B')
 
         def wrong_applications(volume):
             (volume / 'Applications').unlink()
@@ -142,7 +142,7 @@ class DiskImageTests(unittest.TestCase):
             (volume / '.DS_Store').unlink()
 
         def missing_app(volume):
-            subprocess.run(['rm', '-rf', str(volume / 'Hakone.app')], check=True)
+            subprocess.run(['rm', '-rf', str(volume / 'vlccraft.app')], check=True)
 
         for change in (different_binary, not_executable, extra_file, retargeted_link,
                        wrong_applications, visible_extra, missing_layout, missing_app):

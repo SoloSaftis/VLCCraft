@@ -2748,7 +2748,7 @@
 					"-framework",
 					Sparkle,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.hakone.hakone;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.solosaftis.vlccraft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SYSTEM_FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SDKROOT)$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks";
@@ -2789,7 +2789,7 @@
 					"-framework",
 					Sparkle,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.hakone.hakone;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.solosaftis.vlccraft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SYSTEM_FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SDKROOT)$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks";
@@ -2830,7 +2830,7 @@
 					"-framework",
 					Sparkle,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.hakone.hakone;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.solosaftis.vlccraft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SYSTEM_FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SDKROOT)$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks";
@@ -2870,7 +2870,7 @@
 					"-framework",
 					Sparkle,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.hakone.hakone;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.solosaftis.vlccraft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 			};
@@ -2909,7 +2909,7 @@
 					"-framework",
 					Sparkle,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.hakone.hakone;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.solosaftis.vlccraft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 			};
@@ -2948,7 +2948,7 @@
 					"-framework",
 					Sparkle,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.hakone.hakone;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.solosaftis.vlccraft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 			};
@@ -3000,7 +3000,7 @@
 				OBJROOT = "${BUILD_PATH}";
 				ONLY_ACTIVE_ARCH = YES;
 				PATH = $VLC_PATH;
-				PRODUCT_NAME = Hakone;
+				PRODUCT_NAME = vlccraft;
 				PROJECT_TEMP_DIR = "build-xcode";
 				SYMROOT = "${BUILD_PATH}";
 				VLC_BUILD_TRIPLET = "aarch64-apple-darwin23";
@@ -3053,7 +3053,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				OBJROOT = "${BUILD_PATH}";
 				PATH = $VLC_PATH;
-				PRODUCT_NAME = Hakone;
+				PRODUCT_NAME = vlccraft;
 				PROJECT_TEMP_DIR = "build-xcode";
 				SYMROOT = "${BUILD_PATH}";
 				VLC_BUILD_TRIPLET = "aarch64-apple-darwin23";
@@ -3106,7 +3106,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				OBJROOT = "${BUILD_PATH}";
 				PATH = $VLC_PATH;
-				PRODUCT_NAME = Hakone;
+				PRODUCT_NAME = vlccraft;
 				PROJECT_TEMP_DIR = "build-xcode";
 				SYMROOT = "${BUILD_PATH}";
 				VLC_BUILD_TRIPLET = "aarch64-apple-darwin23";

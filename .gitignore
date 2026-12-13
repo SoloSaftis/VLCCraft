@@ -39,8 +39,8 @@ Makefile.in
 stamp-*
 vlc
 vlc.exe
-/hakone
-/hakone.exe
+/vlccraft
+/vlccraft.exe
 qvlc
 rvlc
 svlc

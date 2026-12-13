@@ -1,142 +1,154 @@
-# Hakone Media Player
+# vlccraft
 
-**Hakone** is a free and open source media player for Windows, macOS and Linux.
-It pairs a redesigned, modern interface with a playback engine that handles
-almost any file, disc, stream or device.
+A media player built on VLC 4, with a redesigned interface.
 
-Hakone is in beta. Download it from [hakone.org](https://hakone.org/) or the
-[Releases page](https://github.com/hakone-org/hakone/releases).
+vlccraft starts from the code of [Hakone](https://github.com/hakone-org/hakone),
+which is [VLC media player](https://www.videolan.org/vlc/) with an interface
+adapted from *VLC Redesign* by [Juxtopposed](https://www.juxtopposed.com/)
+(CC BY 4.0). The player and the interface are the work of those projects; see
+[Hakone's README](doc/README-hakone.md), [AUTHORS](AUTHORS) and
+[THANKS](THANKS). The licences are unchanged: GPLv2 or later for the player,
+LGPLv2.1 or later for libVLC.
 
-![The player showing a misty cedar-lined path, paused at 22 seconds](doc/images/redesign/player.jpg)
+The rest of this file describes what vlccraft changes and how it takes in
+changes from VLC and Hakone.
 
-| Library sidebar | Video settings and seek preview |
+The program, its files and its texts are named vlccraft. The name Hakone is
+kept where it belongs to Hakone: credits and copyright lines, Hakone's web
+addresses, and the names used by its add-on system (`x-hakone-...` manifest
+keys, `org.hakone....` add-on ids, the `hakone-addon-worker` program), so
+add-ons written for Hakone keep their format. The add-on system and the
+update check are switched off in the build described below; if switched on
+they still talk to Hakone's servers.
+
+## What is different here
+
+- **Subtitles with the libplacebo output:** bitmap subtitles (Blu-ray PGS, DVD)
+  no longer get a pale ring and a hard dark edge.
+  `modules/video_output/libplacebo/display.c`
+- **Crash when a file opens:** the title text no longer crashes the text
+  renderer. `modules/text_renderer/freetype/freetype.c`
+
+Both are small and are meant to be offered upstream.
+
+## Icon
+
+The icon is a lying tiger on VLC orange, in the engraved style of the Craft
+Apps. Every icon file in the tree is made from the same two drawings, a
+detailed one for 128 pixels and up and a bolder one for smaller sizes:
+
+| File | Used for |
 | --- | --- |
-| ![The library sidebar listing the Autumn in Hakone folder beside a lakeside video](doc/images/redesign/sidebar.jpg) | ![Video settings open beside a playing film, with a thumbnail preview above the seek bar](doc/images/redesign/video-settings.jpg) |
+| `share/icons/<size>/vlccraft.png`, `share/icons/vlccraft.svg` | desktop icon, and the Qt interface's window and tray icon |
+| `modules/gui/qt/pixmaps/misc/vlccraft.svg` | the logo inside the Qt interface |
+| `share/icons/<size>/vlccraft.xpm` | skins2 interface on X11 |
+| `share/icons/vlccraft.ico`, `extras/package/win32/NSIS/vlccraft_branding.bmp` | Windows program and installer |
+| `share/icons/vlccraft.icns`, `modules/gui/macosx/Resources/App-Icons/vlccraft.icns` | macOS |
 
-| Episodes | Home |
-| --- | --- |
-| ![The Episodes panel listing season 1 of The Repair Club, with episode 2 playing](doc/images/redesign/episodes.jpg) | ![The library home page with continue watching, continue listening and frequently visited folders, and the mini player](doc/images/redesign/home.jpg) |
+The SVG files hold a picture, not paths. The Windows and macOS files have
+not been tried in a build.
 
-## Features
-
-- **A player that stays out of the way:** floating controls, a compact mode,
-  and a layout you can rearrange and save as presets.
-- **Your library:** browse local folders, music, series and podcasts, resume
-  where you left off, and see your saved progress as you browse.
-- **Subtitles and metadata:** search for subtitles online, match episodes and
-  artwork, and correct what the player identified.
-- **Add-ons:** extend the player with episode guides, metadata providers, media
-  sources, themes and visualizers from the [Hakone add-on registry](https://addons.hakone.org/).
-- **Plays almost everything:** local files, discs, network streams and capture
-  devices, with conversion and streaming built in.
-- **Your look:** light and dark themes, accent colours, and the interface in
-  many languages.
-
-## Download
-
-| Platform | Requirements |
-| --- | --- |
-| Windows | Windows 10 (1809 or later) or Windows 11, x64 |
-| macOS | Apple Silicon or Intel |
-| Linux | x86_64, glibc 2.35 or later (Ubuntu 22.04 or equivalent) |
-
-Get the latest build from [hakone.org](https://hakone.org/) or the
-[Releases page](https://github.com/hakone-org/hakone/releases).
-
-On NixOS or with Nix on Linux (x86_64 or aarch64), run a release straight
-from its tag, which builds it from source:
+The tiger was drawn by `extras/icon/engrave.py` from the photo
+[Majestic Bengal Tigers Resting in Black and White](https://www.pexels.com/photo/majestic-bengal-tigers-resting-in-black-and-white-31447776/)
+by Anil Sharma, used under the [Pexels licence](https://www.pexels.com/license/).
+The outline was traced by hand and is kept in `extras/icon/tiger-outline.txt`.
+`extras/icon/export.py` writes the files into the tree. To make them again,
+with the photo saved as `tiger.jpg` at 3000 pixels wide:
 
 ```sh
-nix run github:hakone-org/hakone/<tag>
+common="x0=0.1458 y0=0.2538 size=0.5833 nose_x=0.545 nose_y=0.435 seed_x=0.6 seed_y=0.4 \
+    open=3 smooth=2.0 work=2048 local=0.0 srad=10 scap=0.36 sfloor=0.08 gain=1.7"
+outline="only=$(cat extras/icon/tiger-outline.txt)"
+python3 extras/icon/engrave.py tiger.jpg big $common "$outline" \
+    hatch=0.40 stroke=0.9 fur=30 sdiff=0.08 edge=0.45 line=6
+python3 extras/icon/engrave.py tiger.jpg small $common "$outline" \
+    hatch=0.0 sdiff=0.09 edge=0.3 line=10
+python3 extras/icon/export.py big-1024.png small-1024.png .
 ```
 
-To install it, add `github:hakone-org/hakone/<tag>` as a flake input and use
-its `packages.<system>.default`, or apply its `overlays.default` and add
-`pkgs.hakone` to `environment.systemPackages`. The Nix build has no update
-check and no built-in OpenSubtitles key; add your own key under
-Settings > Subtitles > Online Subtitles.
+(In zsh, write `${=common}` instead of `$common`.)
 
-## Add-ons
+## Sources
 
-Add-ons are sandboxed packages that the player runs in a separate process,
-with only the permissions you accept. Hakone ships with a few add-ons turned
-on, and you can find more on [addons.hakone.org](https://addons.hakone.org/).
+The repository follows two sources:
 
-To write your own, start with [contrib-addons/README.md](contrib-addons/README.md)
-and the [add-on SDK](contrib-addons/sdk/README.md).
+| Remote | What | Address |
+| --- | --- | --- |
+| `hakone` | the redesigned player vlccraft starts from | `https://github.com/hakone-org/hakone.git` |
+| `videolan` | official VLC | `https://code.videolan.org/videolan/vlc.git` |
 
-## Building from source
-
-- [Linux](doc/BUILD-linux.md)
-- [macOS](doc/BUILD-macos.md)
-- [Windows](doc/BUILD-win32.md)
-
-Release packaging and the `1.0.0-beta.N` version scheme are described in
-[doc/RELEASING.md](doc/RELEASING.md).
-
-## Contributing
-
-Hakone is developed at [github.com/hakone-org/hakone](https://github.com/hakone-org/hakone).
-Report bugs and request features in the
-[issue tracker](https://github.com/hakone-org/hakone/issues), and send changes
-as pull requests.
-
-The interface is written in C++ and QML on Qt and lives in
-[modules/gui/qt](modules/gui/qt). Most of the engine is C, with some C++,
-Objective-C, assembly and Rust.
-
-Help is welcome with code, packaging, documentation, design, translations
-and support.
-
-## Credits
-
-Hakone is based on [VLC media player](https://www.videolan.org/vlc/), made by
-the volunteers of the VideoLAN community. Hakone uses VLC's engine, libVLC, and
-keeps its name and API.
-
-The redesigned interface is adapted from **VLC Redesign**
-by [Juxtopposed](https://www.juxtopposed.com/), licensed under
-[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-The original design is available on
-[Figma Community](https://www.figma.com/community/file/1691465999134370980/vlc-redesign),
-with a [video walkthrough](https://www.youtube.com/watch?v=ERFeOgqk324).
-This implementation modifies the design for the player's native interface,
-including responsive layouts, interactive controls, settings organization, and
-integration with playback and media library features. The design credit and
-CC BY 4.0 notice apply to the original design; the software licenses are
-described below.
-
-The interface uses [Inter](https://rsms.me/inter/) by Rasmus Andersson and contributors.
-The bundled fonts use the [SIL Open Font License 1.1](modules/gui/qt/fonts/LICENSE.txt).
-
-## License
-
-Hakone is released under the GPLv2 *(or later)* license. On some platforms
-it is de facto GPLv3, because of the licenses of its dependencies.
-
-libVLC, the engine, is released under the LGPLv2 *(or later)* license.
-
-Hakone is a modified version of VLC media player, and VLC's copyright and
-license notices still apply. See [COPYING](COPYING), [COPYING.LIB](COPYING.LIB),
-[AUTHORS](AUTHORS) and [THANKS](THANKS).
-
-## Source code layout
-
+```sh
+git remote add hakone   https://github.com/hakone-org/hakone.git
+git remote add videolan https://code.videolan.org/videolan/vlc.git
+git fetch hakone
+git fetch videolan
 ```
-bin/               - Hakone executables.
-compat/            - Compatibility library for systems missing
-                     essential functions.
-contrib/           - Scripts that fetch and build external libraries.
-contrib-addons/    - Bundled add-ons and the add-on SDK.
-doc/               - Build guides and other documentation.
-extras/package     - Packaging and release tooling.
-extras/tools/      - Scripts that fetch and build required build tools.
-include/           - Header files.
-lib/               - libVLC source code.
-modules/           - Plugins and modules. Most of the code is here.
-                     The Hakone interface is in modules/gui/qt.
-po/                - Translations.
-share/             - Icons, desktop files and other resources.
-src/               - libvlccore source code.
-test/              - Tests.
+
+To take new work from Hakone, merge `hakone/master`. To take a single fix from
+official VLC, cherry-pick it from `videolan/master`:
+
+```sh
+git merge hakone/master
+git cherry-pick -x <commit on videolan/master>
 ```
+
+A full merge of `videolan/master` is possible but touches many of the files
+Hakone has changed, mostly in `modules/gui/qt`, so expect conflicts.
+
+Because vlccraft renames the program, a merge from Hakone also conflicts on
+lines that only differ in the name. `extras/rename/rename_hakone.py` does the
+rename by rule; run it on Hakone's side first, in a scratch branch, and merge
+that:
+
+```sh
+git checkout -b hakone-renamed hakone/master
+python3 extras/rename/rename_hakone.py . --apply        # program, files, texts
+python3 extras/rename/rename_hakone.py . --po --apply   # translations
+git commit -am "Rename to vlccraft" && git checkout master && git merge hakone-renamed
+```
+
+
+## Building on Arch Linux / CachyOS
+
+The autotools build works with the distribution's packages; Meson is not
+needed. Build outside the source tree and install to a private prefix, never
+over a system VLC.
+
+```sh
+./bootstrap
+mkdir ../vlccraft-build && cd ../vlccraft-build
+LUAC=luac5.1 ../vlccraft/configure \
+    --prefix="$PWD/install" --disable-debug \
+    --enable-qt --enable-wayland \
+    --enable-libplacebo --enable-vulkan \
+    --enable-avcodec --enable-bluray \
+    --disable-update-check --disable-addon-runtime
+make -j"$(nproc)"
+make install
+```
+
+Notes:
+
+- `LUAC=luac5.1`: the Lua scripts must be compiled with the Lua 5.1 compiler.
+- The Vulkan output needs the Vulkan headers (`vulkan-headers`), not only the
+  loader. Without the package, point `CPPFLAGS=-I<dir>/include` at a copy of
+  [Khronos' Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers).
+- `--disable-addon-runtime` leaves out the add-on worker, which needs Rust and
+  downloads crates. Leave the option out to build it.
+- `--disable-debug` also turns assertions off.
+
+Run it from the build tree with `./vlccraft`, or from the prefix with
+`install/bin/vlccraft`.
+
+## HDR on Wayland
+
+HDR output needs the libplacebo video output, and it has to be told not to
+assume an SDR screen:
+
+```sh
+vlccraft --vout=pl --pl-output-hint=0 <file>
+```
+
+`--pl-output-hint` is 1 (SDR) by default, which tone-maps HDR video instead of
+passing it to the compositor. With 0, HDR video is sent as HDR10 and SDR video
+stays SDR.

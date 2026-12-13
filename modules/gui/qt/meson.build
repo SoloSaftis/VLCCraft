@@ -2064,29 +2064,29 @@ if qt6_dep.found()
             display_links = []
             if addon_test == 'display_integration'
                 if host_system == 'linux'
-                    display_defines += ['-DHAKONE_DISPLAY_CREDENTIAL_CREATE_WRAP', '-DHAKONE_DISPLAY_ACQUIRE_WRAP']
+                    display_defines += ['-DVLCCRAFT_DISPLAY_CREDENTIAL_CREATE_WRAP', '-DVLCCRAFT_DISPLAY_ACQUIRE_WRAP']
                     display_links += ['-Wl,--wrap=_ZN3vlc6addons15CredentialStore6createERK7QStringS4_RK10QByteArrayb', '-Wl,--wrap=_ZN3vlc6addons18AddonCatalogueView15acquireSettingsERK7QString']
                 endif
             elif addon_test == 'distribution_bootstrap'
                 if host_system == 'linux'
-                    display_defines += ['-DHAKONE_BOOTSTRAP_RUN_WRAP']
+                    display_defines += ['-DVLCCRAFT_BOOTSTRAP_RUN_WRAP']
                     display_links += ['-Wl,--wrap=_ZN3vlc6addons21distributionBootstrap3runENS0_12PackageStoreE5QListINS0_26DistributionBootstrapEntryEE']
                 endif
             endif
             if addon_test == 'display_catalogue' and host_system == 'linux'
-                display_defines += ['-DHAKONE_DISPLAY_READER_LOCK_WRAP']
+                display_defines += ['-DVLCCRAFT_DISPLAY_READER_LOCK_WRAP']
                 display_links += ['-Wl,--wrap=open', '-Wl,--wrap=open64']
             endif
             if addon_test in ['store_profile_packages', 'store_profile_lifecycle'] and host_system == 'linux'
-                display_defines += ['-DHAKONE_PROFILE_SAVEFILE_WRAP']
+                display_defines += ['-DVLCCRAFT_PROFILE_SAVEFILE_WRAP']
                 display_links += ['-Wl,--wrap=_ZN9QSaveFile6commitEv']
             endif
             if addon_test == 'manager_writes' and host_system == 'linux'
-                display_defines += ['-DHAKONE_MANAGER_WRITE_WRAP']
+                display_defines += ['-DVLCCRAFT_MANAGER_WRITE_WRAP']
                 display_links += ['-Wl,--wrap=_ZN9QSaveFile6commitEv']
             endif
             if addon_test == 'native_player_analysis' and host_system == 'linux'
-                display_defines += ['-DHAKONE_ANALYSIS_OBSERVER_WRAP']
+                display_defines += ['-DVLCCRAFT_ANALYSIS_OBSERVER_WRAP']
                 display_links += ['-Wl,--wrap=vlc_player_AddTimer', '-Wl,--wrap=vlc_player_RemoveTimer', '-Wl,--wrap=vlc_player_aout_AddListener', '-Wl,--wrap=vlc_player_aout_RemoveListener', '-Wl,--wrap=vlc_player_AddListener', '-Wl,--wrap=vlc_player_RemoveListener']
             endif
             vlc_tests += {
@@ -2114,8 +2114,8 @@ if qt6_dep.found()
             'name': 'test_qt_addon_metadata_catalogue',
             'sources': files('tests/test_addon_metadata_catalogue.cpp'),
             'moc_sources': files('tests/test_addon_metadata_catalogue.cpp'),
-            'moc_args': host_system == 'linux' ? ['-DHAKONE_CATALOGUE_OPEN_PROBE'] : [],
-            'cpp_args': host_system == 'linux' ? ['-DHAKONE_CATALOGUE_OPEN_PROBE'] : [],
+            'moc_args': host_system == 'linux' ? ['-DVLCCRAFT_CATALOGUE_OPEN_PROBE'] : [],
+            'cpp_args': host_system == 'linux' ? ['-DVLCCRAFT_CATALOGUE_OPEN_PROBE'] : [],
             'link_with': [addon_host_library, libvlccore],
             'suite': ['qt', 'addons'],
             'timeout': 90,
@@ -2136,10 +2136,10 @@ if qt6_dep.found()
                 'include_directories': qt_include_dir,
                 'dependencies': [qt6_dep, qt_extra_deps, qtest_qt6_dep],
                 'cpp_args': [
-                    '-DHAKONE_ATTEMPT_PROCESS_FIXTURE="' + addon_metadata_attempt_process.full_path() + '"',
-                    '-DHAKONE_ATTEMPT_FIXTURE_DIR="' + meson.current_source_dir() / 'tests/fixtures/metadata-attempt' + '"',
-                    '-DHAKONE_ATTEMPT_RUST_WORKER="' + addon_worker_target.full_path() + '"',
-                    '-DHAKONE_ATTEMPT_FRENCH_TV_WASM="' + meson.project_source_root() / 'modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm' + '"',
+                    '-DVLCCRAFT_ATTEMPT_PROCESS_FIXTURE="' + addon_metadata_attempt_process.full_path() + '"',
+                    '-DVLCCRAFT_ATTEMPT_FIXTURE_DIR="' + meson.current_source_dir() / 'tests/fixtures/metadata-attempt' + '"',
+                    '-DVLCCRAFT_ATTEMPT_RUST_WORKER="' + addon_worker_target.full_path() + '"',
+                    '-DVLCCRAFT_ATTEMPT_FRENCH_TV_WASM="' + meson.project_source_root() / 'modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm' + '"',
                 ],
                 'link_args': qt_link_args,
                 'depends': [addon_worker_dependencies, addon_metadata_attempt_process],
@@ -2151,18 +2151,18 @@ if qt6_dep.found()
                 'name': 'test_qt_addon_prepared_metadata_invocation',
                 'sources': files('tests/test_addon_prepared_metadata_invocation.cpp'),
                 'moc_sources': files('tests/test_addon_prepared_metadata_invocation.cpp'),
-                'moc_args': ['-DHAKONE_PREPARED_OWNER_WRAP', '-DHAKONE_METADATA_PREPARATION_WRAP', '-DHAKONE_ARTWORK_READ_WRAP'],
+                'moc_args': ['-DVLCCRAFT_PREPARED_OWNER_WRAP', '-DVLCCRAFT_METADATA_PREPARATION_WRAP', '-DVLCCRAFT_ARTWORK_READ_WRAP'],
                 'link_with': [addon_host_library, libvlccore],
                 'suite': ['qt', 'addons'],
                 'timeout': 180,
                 'include_directories': qt_include_dir,
                 'dependencies': [qt6_dep, qt_extra_deps, qtest_qt6_dep],
                 'cpp_args': [
-                    '-DHAKONE_PREPARED_OWNER_WRAP', '-DHAKONE_METADATA_PREPARATION_WRAP', '-DHAKONE_ARTWORK_READ_WRAP',
-                    '-DHAKONE_PREPARED_PROCESS_FIXTURE="' + addon_prepared_metadata_process.full_path() + '"',
-                    '-DHAKONE_PREPARED_RUST_WORKER="' + addon_worker_target.full_path() + '"',
-                    '-DHAKONE_PREPARED_FRENCH_TV_WASM="' + meson.project_source_root() / 'modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm' + '"',
-                    '-DHAKONE_ATTEMPT_FIXTURE_DIR="' + meson.current_source_dir() / 'tests/fixtures/metadata-attempt' + '"',
+                    '-DVLCCRAFT_PREPARED_OWNER_WRAP', '-DVLCCRAFT_METADATA_PREPARATION_WRAP', '-DVLCCRAFT_ARTWORK_READ_WRAP',
+                    '-DVLCCRAFT_PREPARED_PROCESS_FIXTURE="' + addon_prepared_metadata_process.full_path() + '"',
+                    '-DVLCCRAFT_PREPARED_RUST_WORKER="' + addon_worker_target.full_path() + '"',
+                    '-DVLCCRAFT_PREPARED_FRENCH_TV_WASM="' + meson.project_source_root() / 'modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm' + '"',
+                    '-DVLCCRAFT_ATTEMPT_FIXTURE_DIR="' + meson.current_source_dir() / 'tests/fixtures/metadata-attempt' + '"',
                 ],
                 'link_args': qt_link_args + ['-Wl,--wrap=_ZN3vlc6addons11AddonWorker23enablePreparedLifecycleEv', '-Wl,--wrap=_ZNK3vlc6addons12PackageStore23metadataCatalogueReaderEv', '-Wl,--wrap=_ZNK3vlc6addons12AddonManager21nativeAuthorityReaderERK7QString', '-Wl,--wrap=_ZN12QImageReader4readEv'],
                 'depends': [addon_worker_dependencies, addon_prepared_metadata_process],
@@ -2203,10 +2203,10 @@ if qt6_dep.found()
                     'include_directories': [qt_include_dir, include_directories('../../..', '../../../src')],
                     'dependencies': [qt6_dep, qt_extra_deps, qtest_qt6_dep],
                     'cpp_args': [
-                        '-DHAKONE_AGGREGATE_PROCESS_FIXTURE="' + addon_metadata_attempt_process.full_path() + '"',
-                        '-DHAKONE_ATTEMPT_FIXTURE_DIR="' + meson.current_source_dir() / 'tests/fixtures/metadata-attempt' + '"',
-                        '-DHAKONE_AGGREGATE_RUST_WORKER="' + addon_worker_target.full_path() + '"',
-                        '-DHAKONE_AGGREGATE_FRENCH_TV_WASM="' + meson.project_source_root() / 'modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm' + '"',
+                        '-DVLCCRAFT_AGGREGATE_PROCESS_FIXTURE="' + addon_metadata_attempt_process.full_path() + '"',
+                        '-DVLCCRAFT_ATTEMPT_FIXTURE_DIR="' + meson.current_source_dir() / 'tests/fixtures/metadata-attempt' + '"',
+                        '-DVLCCRAFT_AGGREGATE_RUST_WORKER="' + addon_worker_target.full_path() + '"',
+                        '-DVLCCRAFT_AGGREGATE_FRENCH_TV_WASM="' + meson.project_source_root() / 'modules/gui/qt/tests/fixtures/addons/french-tv/dist/addon.wasm' + '"',
                     ],
                     'link_args': qt_link_args,
                     'depends': [addon_worker_dependencies, addon_metadata_attempt_process],
@@ -2220,8 +2220,8 @@ if qt6_dep.found()
                         'tests/fixtures/addon_native_provider_fixture.c',
                         '../../../src/preparser/metadata_native_provider.c'),
                     'moc_sources': files('tests/test_addon_' + addon_test + '.cpp'),
-                    'moc_args': addon_test == 'native_provider_context' ? ['-DHAKONE_NATIVE_OUTCOME_WRAP'] : [],
-                    'cpp_args': addon_test == 'native_provider_context' ? ['-DHAKONE_NATIVE_OUTCOME_WRAP'] : [],
+                    'moc_args': addon_test == 'native_provider_context' ? ['-DVLCCRAFT_NATIVE_OUTCOME_WRAP'] : [],
+                    'cpp_args': addon_test == 'native_provider_context' ? ['-DVLCCRAFT_NATIVE_OUTCOME_WRAP'] : [],
                     'link_with': [addon_host_library, libvlccore, libvlc],
                     'suite': ['qt', 'addons'],
                     'timeout': 90,
@@ -2411,7 +2411,7 @@ if qt6_dep.found()
         subtitle_preparation_args = []
         subtitle_preparation_link_args = []
         if host_system == 'linux'
-            subtitle_preparation_args = ['-DHAKONE_METADATA_PREPARATION_WRAP']
+            subtitle_preparation_args = ['-DVLCCRAFT_METADATA_PREPARATION_WRAP']
             subtitle_preparation_link_args = ['-Wl,--wrap=_ZNK3vlc6addons12PackageStore23metadataCatalogueReaderEv', '-Wl,--wrap=_ZNK3vlc6addons12AddonManager21nativeAuthorityReaderERK7QString']
         endif
         vlc_tests += {

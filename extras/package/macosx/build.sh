@@ -37,7 +37,7 @@ OPTIONS:
                      z: zip
    -k <sdk>      Use the specified SDK (default: $SDKROOT)
    -a <arch>     Use the specified arch (default: $HOST_ARCH)
-   -C            Use the specified Hakone build dir
+   -C            Use the specified vlccraft build dir
    -b <url>      Enable breakpad support and send crash reports to this URL
    -d            Disable debug mode (on by default)
    -g <g|l|a>    Select the license of contribs
@@ -130,7 +130,7 @@ fi
 
 ACTUAL_HOST_ARCH=`get_actual_arch $HOST_ARCH`
 
-info "Building Hakone for macOS, architecture ${HOST_ARCH} (aka: ${ACTUAL_HOST_ARCH}) on a ${BUILD_ARCH} device"
+info "Building vlccraft for macOS, architecture ${HOST_ARCH} (aka: ${ACTUAL_HOST_ARCH}) on a ${BUILD_ARCH} device"
 
 BUILD_TRIPLET=$(vlcGetBuildTriplet)
 HOST_TRIPLET=$(vlcGetHostTriplet)
@@ -283,40 +283,40 @@ fi
 info "Running make -j$JOBS"
 make -j$JOBS
 
-info "Preparing Hakone.app"
-make Hakone.app
+info "Preparing vlccraft.app"
+make vlccraft.app
 
 if [ "$PACKAGETYPE" = "u" ]; then
-    info "Copying app with debug symbols into Hakone-debug.app and stripping"
-    rm -rf Hakone-debug.app
-    cp -Rp Hakone.app Hakone-debug.app
+    info "Copying app with debug symbols into vlccraft-debug.app and stripping"
+    rm -rf vlccraft-debug.app
+    cp -Rp vlccraft.app vlccraft-debug.app
 
     # Workaround for breakpad symbol parsing:
     # Symbols must be uploaded for libvlc(core).dylib, not libvlc(core).x.dylib
-    (cd Hakone-debug.app/Contents/MacOS/lib/ && rm libvlccore.dylib && mv libvlccore.*.dylib libvlccore.dylib)
-    (cd Hakone-debug.app/Contents/MacOS/lib/ && rm libvlc.dylib && mv libvlc.*.dylib libvlc.dylib)
+    (cd vlccraft-debug.app/Contents/MacOS/lib/ && rm libvlccore.dylib && mv libvlccore.*.dylib libvlccore.dylib)
+    (cd vlccraft-debug.app/Contents/MacOS/lib/ && rm libvlc.dylib && mv libvlc.*.dylib libvlc.dylib)
 
-    find Hakone.app/ -name "*.dylib" -exec strip -x {} \;
-    find Hakone.app/ -type f -name "Hakone" -exec strip -x {} \;
-    find Hakone.app/ -type f -name "Sparkle" -exec strip -x {} \;
-    find Hakone.app/ -type f -name "Breakpad" -exec strip -x {} \;
+    find vlccraft.app/ -name "*.dylib" -exec strip -x {} \;
+    find vlccraft.app/ -type f -name "vlccraft" -exec strip -x {} \;
+    find vlccraft.app/ -type f -name "Sparkle" -exec strip -x {} \;
+    find vlccraft.app/ -type f -name "Breakpad" -exec strip -x {} \;
 
     if [ "$BUILD_TRIPLET" = "$HOST_TRIPLET" ]; then
-        bin/vlc-cache-gen Hakone.app/Contents/Frameworks/plugins
+        bin/vlc-cache-gen vlccraft.app/Contents/Frameworks/plugins
     fi
 
-    info "Building Hakone release archive"
+    info "Building vlccraft release archive"
     make package-macosx-release
     make package-macosx-sdk
 
-    shasum -a 512 hakone-*-release.zip
+    shasum -a 512 vlccraft-*-release.zip
     shasum -a 512 vlc-macos-sdk-*.tar.gz
 
 elif [ "$PACKAGETYPE" = "z" ]; then
-    info "Packaging Hakone zip archive"
+    info "Packaging vlccraft zip archive"
     make package-macosx-zip
 elif [ "$PACKAGETYPE" = "n" -o "$PACKAGE" = "yes" ]; then
-    info "Building Hakone dmg package"
+    info "Building vlccraft dmg package"
     make package-macosx
     make package-macosx-sdk
 fi
