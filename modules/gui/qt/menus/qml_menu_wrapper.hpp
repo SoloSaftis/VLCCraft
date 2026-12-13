@@ -153,6 +153,10 @@ class QmlGlobalMenu : public VLCMenuBar
 {
     Q_OBJECT
     SIMPLE_MENU_PROPERTY(MainCtx*, ctx, nullptr)
+    // Entries of the interface, listed after the classic menus. Each row is
+    // {id, text}, with optional "checked" and "children"; a row without text
+    // is a separator.
+    SIMPLE_MENU_PROPERTY(QVariantList, extraActions, {})
 
     Q_PROPERTY(bool shown READ isShown NOTIFY shownChanged FINAL)
 
@@ -165,6 +169,7 @@ signals:
     void aboutToShow();
     void aboutToHide();
     void shownChanged();
+    void extraActionTriggered(const QString& id);
 
 public slots:
     void popup( QPoint pos );

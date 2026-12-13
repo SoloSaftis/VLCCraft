@@ -14,6 +14,7 @@ FocusScope {
     property string playerLayout: ""
     readonly property alias layoutModel: chromeLayout
     readonly property alias mainMenuTrigger: mainMenuButton
+    readonly property alias openMenuTrigger: openFileButton
     readonly property real controlsHeight: chrome.controlsHeight
     readonly property bool layoutReady: !chrome.applying && JSON.stringify(chrome.renderedLayout) === JSON.stringify(chromeLayout.layout)
     readonly property var chromeItems: chrome.allControls
@@ -166,6 +167,7 @@ FocusScope {
     signal menuRequested(Item anchor)
     signal contextMenuRequested(point globalPosition)
     signal openRequested()
+    signal openMenuRequested(Item anchor)
     signal preferencesRequested()
     signal fullLibraryRequested()
     signal mediaFolderRequested()
@@ -370,12 +372,13 @@ FocusScope {
                 font.pixelSize: theme.dp(18)
             }
             ChromeButton {
+                id: openFileButton
                 objectName: "openFileButton"
                 anchors.horizontalCenter: parent.horizontalCenter
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                iconName: "folder"; text: qsTr("Open file"); caption: text
+                iconName: "folder"; text: qsTr("Open media"); caption: text
                 accent: true
-                onClicked: root.openRequested()
+                onClicked: root.openMenuRequested(this)
             }
         }
         RedesignAudioArtwork {
@@ -648,19 +651,13 @@ FocusScope {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
+            // The tiger is the menu: opening media, profiles, settings, about.
             ChromeButton {
-                scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                implicitWidth: theme.dp(50)
-                iconName: "logo"; text: qsTr("Open file"); foreground: theme.accent
-                onClicked: root.openRequested()
-            }
-            ChromeButton {
-                implicitWidth: theme.dp(30)
                 id: mainMenuButton
                 objectName: "mainMenuButton"
-                visible: !root.presentationOnly
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                iconName: "more"; text: qsTr("Menu")
+                implicitWidth: theme.dp(58)
+                iconName: "logo"; iconSize: theme.dp(46); text: qsTr("Menu"); foreground: theme.accent
                 onClicked: root.menuRequested(this)
             }
             ChromeButton {
@@ -670,7 +667,9 @@ FocusScope {
                 }
                 id: libraryToggleButton
                 objectName: "libraryToggleButton"
-                visible: !root.presentationOnly && !root.libraryExpanded
+                // The Home button toggles the side panel. This one shows only
+                // when a customized layout places it.
+                visible: !root.presentationOnly && !root.libraryExpanded && !!chromeLayout.location("library")
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 iconName: "sidebar"; text: root.libraryOpen ? qsTr("Hide library") : qsTr("Show library")
                 iconReveal: library.reveal
@@ -680,7 +679,7 @@ FocusScope {
             Rectangle {
                 id: headerDivider
                 readonly property bool inFooter: !!parent && parent.objectName.startsWith("customFooter")
-                visible: !root.presentationOnly && !root.libraryExpanded
+                visible: !root.presentationOnly && !root.libraryExpanded && !!chromeLayout.location("divider:1")
                 // The lower toolbar already adds spacing between controls.
                 // Retain the reference gap without the header's extra padding.
                 Layout.leftMargin: theme.dp(inFooter ? 1 : 2)
@@ -690,23 +689,20 @@ FocusScope {
             ChromeButton {
                 id: mediaFolderButton
                 objectName: "mediaFolderButton"
-                captionVerticalOffset: 1
-                implicitWidth: Math.max(theme.dp(36), contentItem.implicitWidth + theme.dp(15))
+                implicitWidth: theme.dp(40)
                 property bool hasMediaFolder: root.started && root.canBrowseMedia && root.mediaFolderTitle.length > 0
                 visible: !root.presentationOnly && !root.libraryExpanded && root.width > theme.dp(700)
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                iconName: "folder"
-                caption: hasMediaFolder ? root.mediaFolderTitle : root.locationTitle
-                captionMaximumWidth: {
-                    const slot = chromeLayout.location("folder")
-                    return theme.dp(!slot || slot.zone.startsWith("header") ? 220 : 100)
-                }
-                text: hasMediaFolder ? qsTr("Open media folder") : qsTr("Browse library")
+                // A house, without a caption: it opens and closes the side panel.
+                iconName: root.libraryOpen ? "home-active" : "home"
+                Accessible.checkable: true; Accessible.checked: root.libraryOpen
+                text: root.libraryOpen ? qsTr("Hide library") : hasMediaFolder ? qsTr("Open media folder") : qsTr("Browse library")
                 onClicked: {
-                    if (hasMediaFolder) {
+                    if (root.libraryOpen) root.libraryOpen = false
+                    else {
                         root.libraryOpen = true
-                        root.mediaFolderRequested()
-                    } else root.libraryOpen = !root.libraryOpen
+                        if (hasMediaFolder) root.mediaFolderRequested()
+                    }
                 }
             }
         }
@@ -776,6 +772,8 @@ FocusScope {
                 id: fullscreenButton
                 anchors.verticalCenter: parent === windowControls ? parent.verticalCenter : undefined
                 objectName: "fullscreenButton"
+                // Not in the default bar; shown when a customized layout places it.
+                visible: !!chromeLayout.location("fullscreen")
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 iconName: root.fullscreen ? "fullscreen-active" : "fullscreen"; text: root.fullscreen ? qsTr("Exit fullscreen") : qsTr("Fullscreen")
                 onClicked: root.fullscreenRequested()

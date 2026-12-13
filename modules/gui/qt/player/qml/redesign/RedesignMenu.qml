@@ -13,6 +13,8 @@ C.Menu {
     property var recentModel: null
     property bool recentFilesAvailable: true
     property bool recentFilesEnabled: true
+    // Only the ways to open media: for the "Open media" button of an empty player.
+    property bool openOnly: false
     property var profiles: []
     property var addonRegistry: typeof redesignAddonUi === "undefined" ? null : redesignAddonUi
     property var discoveryBackend: typeof redesignDiscoveryService === "undefined" ? null : redesignDiscoveryService
@@ -98,6 +100,11 @@ C.Menu {
     }
 
     function activate(action) { dismiss(); actionRequested(action) }
+    Component.onCompleted: {
+        if (!openOnly) return
+        removeMenu(profileMenu)
+        for (const row of [convertRow, sectionDivider, shortcutsRow, customizeRow, settingsRow, aboutRow]) removeItem(row)
+    }
 
     component MenuSurface: Rectangle {
         id: surface
@@ -182,7 +189,7 @@ C.Menu {
     MenuRow { text: qsTr("Open Network Stream"); glyph: "menu-network"; hint: "Ctrl + N"; onTriggered: root.activate("network") }
     MenuRow { text: qsTr("Open Disc"); glyph: "menu-disc"; hint: "Ctrl + D"; onTriggered: root.activate("disc") }
     MenuRow { text: qsTr("Open Capture Device"); glyph: "menu-capture"; hint: "Ctrl + C"; onTriggered: root.activate("capture") }
-    MenuRow { text: qsTr("Convert"); glyph: "menu-convert"; hint: "Ctrl + R"; onTriggered: root.activate("convert") }
+    MenuRow { id: convertRow; text: qsTr("Convert"); glyph: "menu-convert"; hint: "Ctrl + R"; onTriggered: root.activate("convert") }
     C.Menu {
         id: recentMenu
         overlap: -root.theme.dp(11)
@@ -237,7 +244,7 @@ C.Menu {
             onTriggered: { root.dismiss(); root.clearRecentRequested() }
         }
     }
-    MenuDivider { }
+    MenuDivider { id: sectionDivider }
     C.Menu {
         id: profileMenu
         overlap: -root.theme.dp(11)
@@ -278,10 +285,10 @@ C.Menu {
         MenuDivider { }
         MenuRow { objectName: "profileCreateAction"; text: qsTr("New"); glyph: "add"; onTriggered: root.activate("new-profile") }
     }
-    MenuRow { text: qsTr("Keyboard Shortcuts"); glyph: "menu-keyboard"; onTriggered: root.activate("shortcuts") }
+    MenuRow { id: shortcutsRow; text: qsTr("Keyboard Shortcuts"); glyph: "menu-keyboard"; onTriggered: root.activate("shortcuts") }
     Instantiator {
         objectName: "addonDiscoveryActions"
-        model: root.discoveryAvailable ? [true] : []
+        model: root.discoveryAvailable && !root.openOnly ? [true] : []
         delegate: MenuRow {
             objectName: "addonDiscoveryMenuAction"
             text: qsTr("Find media"); glyph: "network"
@@ -291,7 +298,7 @@ C.Menu {
         onObjectRemoved: (index, object) => root.removeItem(object)
     }
     Instantiator {
-        model: root.addonCommands
+        model: root.openOnly ? [] : root.addonCommands
         delegate: MenuRow {
             required property var modelData
             objectName: "addonPlayerAction_" + modelData.id
@@ -301,7 +308,7 @@ C.Menu {
         onObjectAdded: (index, object) => root.insertItem(Math.max(0, root.count - 3), object)
         onObjectRemoved: (index, object) => root.removeItem(object)
     }
-    MenuRow { text: qsTr("Customize Player"); glyph: "menu-customize"; onTriggered: root.activate("customize") }
-    MenuRow { text: qsTr("Settings"); glyph: "menu-settings"; hint: "Ctrl + P"; onTriggered: root.activate("settings") }
-    MenuRow { text: qsTr("About vlccraft"); glyph: "menu-about"; hint: "Shift + F1"; onTriggered: root.activate("about") }
+    MenuRow { id: customizeRow; text: qsTr("Customize Player"); glyph: "menu-customize"; onTriggered: root.activate("customize") }
+    MenuRow { id: settingsRow; text: qsTr("Settings"); glyph: "menu-settings"; hint: "Ctrl + P"; onTriggered: root.activate("settings") }
+    MenuRow { id: aboutRow; text: qsTr("About vlccraft"); glyph: "menu-about"; hint: "Shift + F1"; onTriggered: root.activate("about") }
 }
