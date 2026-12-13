@@ -1,0 +1,133 @@
+# vlccraft
+
+A media player built on VLC 4, with a redesigned interface.
+
+vlccraft starts from the code of [Hakone](https://github.com/hakone-org/hakone),
+which is [VLC media player](https://www.videolan.org/vlc/) with an interface
+adapted from *VLC Redesign* by [Juxtopposed](https://www.juxtopposed.com/)
+(CC BY 4.0). The player and the interface are the work of those projects; see
+[README.md](README.md), [AUTHORS](AUTHORS) and [THANKS](THANKS). The licences
+are unchanged: GPLv2 or later for the player, LGPLv2.1 or later for libVLC.
+
+This file describes only what vlccraft changes and how it takes in changes
+from VLC and Hakone. The program itself still carries the name Hakone in most
+places; renaming it is work in progress.
+
+## What is different here
+
+- **Subtitles with the libplacebo output:** bitmap subtitles (Blu-ray PGS, DVD)
+  no longer get a pale ring and a hard dark edge.
+  `modules/video_output/libplacebo/display.c`
+- **Crash when a file opens:** the title text no longer crashes the text
+  renderer. `modules/text_renderer/freetype/freetype.c`
+
+Both are small and are meant to be offered upstream.
+
+## Icon
+
+The icon is a lying tiger on VLC orange, in the engraved style of the Craft
+Apps. Every icon file in the tree is made from the same two drawings, a
+detailed one for 128 pixels and up and a bolder one for smaller sizes:
+
+| File | Used for |
+| --- | --- |
+| `share/icons/<size>/vlccraft.png`, `share/icons/vlccraft.svg` | desktop icon, and the Qt interface's window and tray icon |
+| `modules/gui/qt/pixmaps/misc/vlccraft.svg` | the logo inside the Qt interface |
+| `share/icons/<size>/vlccraft.xpm` | skins2 interface on X11 |
+| `share/icons/vlccraft.ico`, `extras/package/win32/NSIS/vlccraft_branding.bmp` | Windows program and installer |
+| `share/icons/vlccraft.icns`, `modules/gui/macosx/Resources/App-Icons/vlccraft.icns` | macOS |
+
+The SVG files hold a picture, not paths. The Windows and macOS files have
+not been tried in a build.
+
+The tiger was drawn by `extras/icon/engrave.py` from the photo
+[Majestic Bengal Tigers Resting in Black and White](https://www.pexels.com/photo/majestic-bengal-tigers-resting-in-black-and-white-31447776/)
+by Anil Sharma, used under the [Pexels licence](https://www.pexels.com/license/).
+The outline was traced by hand and is kept in `extras/icon/tiger-outline.txt`.
+`extras/icon/export.py` writes the files into the tree. To make them again,
+with the photo saved as `tiger.jpg` at 3000 pixels wide:
+
+```sh
+common="x0=0.1458 y0=0.2538 size=0.5833 nose_x=0.545 nose_y=0.435 seed_x=0.6 seed_y=0.4 \
+    open=3 smooth=2.0 work=2048 local=0.0 srad=10 scap=0.36 sfloor=0.08 gain=1.7"
+outline="only=$(cat extras/icon/tiger-outline.txt)"
+python3 extras/icon/engrave.py tiger.jpg big $common "$outline" \
+    hatch=0.40 stroke=0.9 fur=30 sdiff=0.08 edge=0.45 line=6
+python3 extras/icon/engrave.py tiger.jpg small $common "$outline" \
+    hatch=0.0 sdiff=0.09 edge=0.3 line=10
+python3 extras/icon/export.py big-1024.png small-1024.png .
+```
+
+(In zsh, write `${=common}` instead of `$common`.)
+
+## Sources
+
+The repository follows two sources:
+
+| Remote | What | Address |
+| --- | --- | --- |
+| `hakone` | the redesigned player vlccraft starts from | `https://github.com/hakone-org/hakone.git` |
+| `videolan` | official VLC | `https://code.videolan.org/videolan/vlc.git` |
+
+```sh
+git remote add hakone   https://github.com/hakone-org/hakone.git
+git remote add videolan https://code.videolan.org/videolan/vlc.git
+git fetch hakone
+git fetch videolan
+```
+
+To take new work from Hakone, merge `hakone/master`. To take a single fix from
+official VLC, cherry-pick it from `videolan/master`:
+
+```sh
+git merge hakone/master
+git cherry-pick -x <commit on videolan/master>
+```
+
+A full merge of `videolan/master` is possible but touches many of the files
+Hakone has changed, mostly in `modules/gui/qt`, so expect conflicts.
+
+## Building on Arch Linux / CachyOS
+
+The autotools build works with the distribution's packages; Meson is not
+needed. Build outside the source tree and install to a private prefix, never
+over a system VLC.
+
+```sh
+./bootstrap
+mkdir ../vlccraft-build && cd ../vlccraft-build
+LUAC=luac5.1 ../vlccraft/configure \
+    --prefix="$PWD/install" --disable-debug \
+    --enable-qt --enable-wayland \
+    --enable-libplacebo --enable-vulkan \
+    --enable-avcodec --enable-bluray \
+    --disable-update-check --disable-addon-runtime
+make -j"$(nproc)"
+make install
+```
+
+Notes:
+
+- `LUAC=luac5.1`: the Lua scripts must be compiled with the Lua 5.1 compiler.
+- The Vulkan output needs the Vulkan headers (`vulkan-headers`), not only the
+  loader. Without the package, point `CPPFLAGS=-I<dir>/include` at a copy of
+  [Khronos' Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers).
+- `--disable-addon-runtime` leaves out the add-on worker, which needs Rust and
+  downloads crates. Leave the option out to build it.
+- `--disable-debug` also turns assertions off.
+
+Run it from the build tree with `./hakone`, or from the prefix with
+`install/bin/hakone`.
+
+## HDR on Wayland
+
+HDR output needs the libplacebo video output, and it has to be told not to
+assume an SDR screen:
+
+```sh
+hakone --vout=pl --pl-output-hint=0 <file>
+```
+
+`--pl-output-hint` is 1 (SDR) by default, which tone-maps HDR video instead of
+passing it to the compositor. With 0, HDR video is sent as HDR10 and SDR video
+stays SDR.
