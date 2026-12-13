@@ -29,7 +29,7 @@ Each Mac target also produces a drag-to-install disk image,
 `hakone-<tag>-macos-<arch>.dmg`, containing the same signed `Hakone.app` as the
 ZIP and an `Applications` link. Opening it shows a fixed-size Finder window
 ("Install Hakone", "Drag to Applications") without toolbar, sidebar or status
-bar; the volume is named `Hakone` and uses `share/icons/hakone.icns`. The image
+bar; the volume is named `Hakone` and uses `share/icons/vlccraft.icns`. The image
 itself is neither signed nor notarized, like the ZIP, so the same Gatekeeper
 steps apply after copying the app. It is built by `extras/package/release/dmg.py`
 with [dmgbuild](https://pypi.org/project/dmgbuild/) at the exact versions in

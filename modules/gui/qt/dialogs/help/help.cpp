@@ -357,7 +357,7 @@ AboutDialog::AboutDialog(qt_intf_t *intf) : QVLCDialog(nullptr, intf)
         ui.checkUpdatesButton->setIconSize(iconSize);
         ui.checkUpdatesButton->setFixedHeight(helpDp(p_intf, 32));
         ui.buildDetails->setFixedHeight(helpDp(p_intf, 128));
-        QPixmap cone(QStringLiteral(":/logo/hakone256.png"));
+        QPixmap cone(QStringLiteral(":/logo/vlccraft256.png"));
         cone = cone.scaled(QSize(helpDp(p_intf, 64),helpDp(p_intf, 64)) * devicePixelRatioF(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
         cone.setDevicePixelRatio(devicePixelRatioF());
         ui.VLCcone->setPixmap(cone);

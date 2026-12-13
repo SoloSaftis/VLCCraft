@@ -107,8 +107,8 @@ def macos(stage, output, tag, commit, reuse_qt=False):
         shutil.copy2(library, frameworks / library.name, follow_symlinks=True)
     copy(stage / 'share/vlc', resources / 'share')
     copy(stage / 'share/locale', resources / 'share/locale')
-    copy(ROOT / 'share/vlc512x512.png', resources / 'hakone.png')
-    copy(ROOT / 'share/icons/hakone.icns', resources / 'hakone.icns')
+    copy(ROOT / 'share/vlc512x512.png', resources / 'vlccraft.png')
+    copy(ROOT / 'share/icons/vlccraft.icns', resources / 'vlccraft.icns')
     for name in ('COPYING', 'COPYING.LIB', 'AUTHORS', 'THANKS', 'README.md'):
         copy(ROOT / name, resources / name)
     copy(ROOT / 'modules/gui/qt/fonts/LICENSE.txt', resources / 'Inter-LICENSE.txt')
@@ -117,7 +117,7 @@ def macos(stage, output, tag, commit, reuse_qt=False):
     # Keep a native main executable so NSBundle, Finder file events and AppKit work.
     info = dict(CFBundleExecutable='hakone', CFBundleName='Hakone',
                 CFBundleDisplayName='Hakone', CFBundlePackageType='APPL',
-                CFBundleIdentifier='org.hakone.hakone', CFBundleIconFile='hakone.icns',
+                CFBundleIdentifier='org.hakone.hakone', CFBundleIconFile='vlccraft.icns',
                 CFBundleVersion=bundle_version(tag),
                 CFBundleShortVersionString=tag.split('-')[0], NSHighResolutionCapable=True,
                 NSMicrophoneUsageDescription='Hakone can play and record audio from input devices.',

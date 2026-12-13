@@ -44,14 +44,14 @@ class DiskImageTests(unittest.TestCase):
 
     def test_settings_lay_out_both_icons_inside_the_background(self):
         options = dict(defines=dict(app='/build/Hakone.app', background='/art/background.png',
-                                    icon='/share/hakone.icns'))
+                                    icon='/share/vlccraft.icns'))
         settings = dmg.ART / 'settings.py'
         exec(compile(settings.read_text(), str(settings), 'exec'), options, options)
         self.assertEqual(options['files'], ['/build/Hakone.app'])
         self.assertEqual(options['symlinks'], {'Applications': '/Applications'})
         # LZFSE images open on macOS 10.11 and later.
         self.assertEqual(options['format'], 'ULFO')
-        self.assertEqual(options['icon'], '/share/hakone.icns')
+        self.assertEqual(options['icon'], '/share/vlccraft.icns')
         for flag in ('show_status_bar', 'show_toolbar', 'show_sidebar', 'show_pathbar', 'show_tab_view'):
             self.assertFalse(options[flag], flag)
         width, height = options['window_rect'][1]
@@ -84,7 +84,7 @@ class DiskImageTests(unittest.TestCase):
             self.assertEqual(args[:3], ['/tools/dmgbuild', '-s', str(dmg.ART / 'settings.py')])
             self.assertIn(f'app={app}', args)
             self.assertIn(f'background={dmg.ART / "background.png"}', args)
-            self.assertIn(f'icon={dmg.ROOT / "share/icons/hakone.icns"}', args)
+            self.assertIn(f'icon={dmg.ROOT / "share/icons/vlccraft.icns"}', args)
             self.assertEqual(args[-2:], ['Hakone', str(image)])
             with mock.patch.object(dmg, 'dmgbuild_command', return_value='/tools/dmgbuild'), \
                     mock.patch.object(dmg.subprocess, 'run'):

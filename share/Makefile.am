@@ -102,13 +102,13 @@ icons256dir = $(iconsdatadir)/256x256/apps
 iconsscalabledir = $(iconsdatadir)/scalable/apps
 
 if !HAVE_WIN32
-dist_pkgdata_DATA = icons/hakone.ico
-dist_icons16_DATA = icons/16x16/hakone.png icons/16x16/hakone.xpm
-dist_icons32_DATA = icons/32x32/hakone.png icons/32x32/hakone.xpm
-dist_icons48_DATA = icons/48x48/hakone.png
-dist_icons128_DATA = icons/128x128/hakone.png
-dist_icons256_DATA = icons/256x256/hakone.png
-dist_iconsscalable_DATA = icons/hakone.svg
+dist_pkgdata_DATA = icons/vlccraft.ico
+dist_icons16_DATA = icons/16x16/vlccraft.png icons/16x16/vlccraft.xpm
+dist_icons32_DATA = icons/32x32/vlccraft.png icons/32x32/vlccraft.xpm
+dist_icons48_DATA = icons/48x48/vlccraft.png
+dist_icons128_DATA = icons/128x128/vlccraft.png
+dist_icons256_DATA = icons/256x256/vlccraft.png
+dist_iconsscalable_DATA = icons/vlccraft.svg
 
 nobase_dist_pkgdata_SCRIPTS = \
 	utils/audio-vlc-default.sh \

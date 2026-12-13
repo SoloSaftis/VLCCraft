@@ -48,7 +48,7 @@
             <RegistrySearch Id="NSISLOCATION" Type="raw" Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\Hakone Media Player" Name="UninstallString" />
         </Property>
 
-        <Icon Id="hakone.ico" SourceFile="$(var.VlcInstallPrefix)hakone.ico"/>
+        <Icon Id="vlccraft.ico" SourceFile="$(var.VlcInstallPrefix)vlccraft.ico"/>
 
         <!-- The about link that appears in Add & Remove Programs. -->
         <Property Id="ARPURLINFOABOUT" Value="$(var.AboutURL)" />
@@ -57,7 +57,7 @@
         <!-- The update link that appears in Add & Remove Programs. -->
         <Property Id="ARPURLUPDATEINFO" Value="$(var.UpdatesURL)" />
         <!-- The icon that appears in Add & Remove Programs. -->
-        <Property Id="ARPPRODUCTICON" Value="hakone.ico" />
+        <Property Id="ARPPRODUCTICON" Value="vlccraft.ico" />
 
 
         <Property Id="ApplicationFolderName" Value="$(var.AppFolder)" />
@@ -102,7 +102,7 @@
                                 Name="$(var.ProductName)"
                                 WorkingDirectory="APPLICATIONFOLDER"
                                 Description="$(var.ProductName)"
-                                Icon='hakone.ico'
+                                Icon='vlccraft.ico'
                                 Advertise='yes' />
 
                             <!-- Capabilities keys for Vista/7 "Set Program Access and Defaults" -->
@@ -146,7 +146,7 @@
                         </Component>
 
                         <Component Id='CompIcon' Guid='fd57a07c-be1a-454b-8dfe-ffefe5431d29' Win64="$(var.Win64)">
-                            <File Id='hakone.ico' Name='hakone.ico' KeyPath='yes' DiskId='1'  Source="$(var.VlcInstallPrefix)hakone.ico"/>
+                            <File Id='vlccraft.ico' Name='vlccraft.ico' KeyPath='yes' DiskId='1'  Source="$(var.VlcInstallPrefix)vlccraft.ico"/>
                         </Component>
 
                         <Directory Id='PLUGINSDIR' Name='plugins'>

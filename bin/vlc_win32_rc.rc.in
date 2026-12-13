@@ -3,7 +3,7 @@
 
 #include <winuser.h>
 
-VLC_ICON ICON "hakone.ico"
+VLC_ICON ICON "vlccraft.ico"
 
 1 VERSIONINFO
 FILETYPE 1

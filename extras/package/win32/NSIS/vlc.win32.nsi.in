@@ -85,14 +85,14 @@ RequestExecutionLevel admin
 
 ; MUI Settings
   !define MUI_ABORTWARNING
-  !define MUI_ICON "hakone.ico"
-  !define MUI_UNICON "hakone.ico"
+  !define MUI_ICON "vlccraft.ico"
+  !define MUI_UNICON "vlccraft.ico"
   !define MUI_COMPONENTSPAGE_SMALLDESC
 
   ; Banner (welcome and finish page) for installer
-  !define MUI_WELCOMEFINISHPAGE_BITMAP "NSIS/hakone_branding.bmp"
+  !define MUI_WELCOMEFINISHPAGE_BITMAP "NSIS/vlccraft_branding.bmp"
   ; Banner for uninstaller
-  !define MUI_UNWELCOMEFINISHPAGE_BITMAP "NSIS/hakone_branding.bmp"
+  !define MUI_UNWELCOMEFINISHPAGE_BITMAP "NSIS/vlccraft_branding.bmp"
 
 ; Installer pages
   ; Welcome page
@@ -320,7 +320,7 @@ skip_uninstall32_cleanup:
   !insertmacro InstallFile *.txt
 
   ; The application icon, as the MSI and portable package have it
-  !insertmacro InstallFile hakone.ico
+  !insertmacro InstallFile vlccraft.ico
 
   ; Subfolders
   !insertmacro InstallFolder plugins

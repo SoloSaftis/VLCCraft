@@ -10,14 +10,14 @@ mkdir -p "$appdir/usr" "$output/tools/downloads"
 cp -a "$stage/." "$appdir/usr/"
 mkdir -p "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/256x256/apps" \
     "$appdir/usr/share/icons/hicolor/scalable/apps"
-cp "$root/share/icons/256x256/hakone.png" "$appdir/usr/share/icons/hicolor/256x256/apps/hakone.png"
-cp "$root/share/icons/hakone.svg" "$appdir/usr/share/icons/hicolor/scalable/apps/hakone.svg"
+cp "$root/share/icons/256x256/vlccraft.png" "$appdir/usr/share/icons/hicolor/256x256/apps/vlccraft.png"
+cp "$root/share/icons/vlccraft.svg" "$appdir/usr/share/icons/hicolor/scalable/apps/vlccraft.svg"
 cat > "$appdir/usr/share/applications/hakone.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Hakone Media Player
 Exec=hakone
-Icon=hakone
+Icon=vlccraft
 Categories=AudioVideo;Player;
 Terminal=false
 EOF

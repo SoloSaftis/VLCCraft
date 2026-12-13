@@ -260,7 +260,7 @@ static void on_current_media_changed(vlc_player_t *player,
     {   /* Load icon from share/ */
         GError *p_error = NULL;
         char *psz_pixbuf = config_GetSysPath(VLC_SYSDATA_DIR,
-                                     "icons/hicolor/48x48/hakone.png");
+                                     "icons/hicolor/48x48/vlccraft.png");
         if (psz_pixbuf != NULL)
         {
             pix = gdk_pixbuf_new_from_file( psz_pixbuf, &p_error );

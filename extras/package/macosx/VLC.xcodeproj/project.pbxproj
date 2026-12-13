@@ -685,7 +685,7 @@
 		6B8224661E4D2B4700833BE1 /* wav.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = wav.icns; sourceTree = "<group>"; };
 		6B8224671E4D2B4700833BE1 /* wma.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = wma.icns; sourceTree = "<group>"; };
 		6B8224681E4D2B4700833BE1 /* wmv.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = wmv.icns; sourceTree = "<group>"; };
-		6B82247E1E4D2BAB00833BE1 /* hakone.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = hakone.icns; sourceTree = "<group>"; };
+		6B82247E1E4D2BAB00833BE1 /* vlccraft.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = vlccraft.icns; sourceTree = "<group>"; };
 		6B82255B1E4D2C2400833BE1 /* backward-3btns-pressed.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "backward-3btns-pressed.png"; sourceTree = "<group>"; };
 		6B82255C1E4D2C2400833BE1 /* backward-3btns-pressed@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "backward-3btns-pressed@2x.png"; sourceTree = "<group>"; };
 		6B82255D1E4D2C2400833BE1 /* backward-3btns.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "backward-3btns.png"; sourceTree = "<group>"; };
@@ -1919,7 +1919,7 @@
 		6B8224811E4D2BB300833BE1 /* App Icons */ = {
 			isa = PBXGroup;
 			children = (
-				6B82247E1E4D2BAB00833BE1 /* hakone.icns */,
+				6B82247E1E4D2BAB00833BE1 /* vlccraft.icns */,
 			);
 			name = "App Icons";
 			path = "App-Icons";
