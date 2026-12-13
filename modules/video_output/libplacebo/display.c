@@ -413,11 +413,17 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             }
 
             int ysign = need_vflip ? (-1) : 1;
+            // Local patch: subpicture regions carry straight (non-premultiplied)
+            // alpha, like the OpenGL output assumes (GL_SRC_ALPHA blending).
+            // vlc_placebo_ColorRepr() always says premultiplied, which draws
+            // bright fringes and hard edges around bitmap subtitles.
+            struct pl_color_repr sub_repr = vlc_placebo_ColorRepr(&r->p_picture->format);
+            sub_repr.alpha = PL_ALPHA_INDEPENDENT;
             sys->overlays[i] = (struct pl_overlay) {
                 .tex   = sys->overlay_tex[i],
                 .mode  = PL_OVERLAY_NORMAL,
                 .color = vlc_placebo_ColorSpace(&r->p_picture->format),
-                .repr  = vlc_placebo_ColorRepr(&r->p_picture->format),
+                .repr  = sub_repr,
                 .parts = &sys->overlay_parts[i],
                 .num_parts = 1,
             };
