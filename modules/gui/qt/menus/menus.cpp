@@ -419,13 +419,46 @@ void VLCMenuBar::VolumeEntries( qt_intf_t *p_intf, QMenu *current )
 }
 
 /**
+ * A track menu with "Disable" on top, as in VLC 3.
+ * Without it the only way to turn a track off is to choose the selected
+ * track again, which nobody finds.
+ **/
+static QMenu* trackMenuWithDisable(const QString& title, QAbstractListModel* model, QWidget* parent)
+{
+    auto* menu = new CheckableListMenu(title, model, QActionGroup::ExclusionPolicy::ExclusiveOptional, parent);
+    auto* disable = new QAction(qtr("Disable"), menu);
+    disable->setCheckable(true);
+    QAction* first = menu->actions().value(0);
+    menu->insertAction(first, disable);
+    menu->insertSeparator(first);
+
+    const auto refresh = [model, disable]() {
+        bool selected = false;
+        for (int row = 0; row < model->rowCount() && !selected; ++row)
+            selected = model->data(model->index(row), Qt::CheckStateRole).toBool();
+        disable->setChecked(!selected);
+    };
+    refresh();
+    QObject::connect(menu, &QMenu::aboutToShow, disable, refresh);
+    QObject::connect(model, &QAbstractItemModel::dataChanged, disable, refresh);
+    QObject::connect(model, &QAbstractItemModel::modelReset, disable, refresh);
+    QObject::connect(model, &QAbstractItemModel::rowsRemoved, disable, refresh);
+    QObject::connect(disable, &QAction::triggered, disable, [model, refresh]() {
+        for (int row = 0; row < model->rowCount(); ++row)
+            model->setData(model->index(row), false, Qt::CheckStateRole);
+        refresh();
+    });
+    return menu;
+}
+
+/**
  * Main Audio Menu
  **/
 void VLCMenuBar::AudioMenu( qt_intf_t *p_intf, QMenu * current )
 {
     if( current->isEmpty() )
     {
-        current->addMenu(new CheckableListMenu(qtr( "Audio &Track" ), THEMIM->getAudioTracks(), QActionGroup::ExclusionPolicy::ExclusiveOptional, current));
+        current->addMenu(trackMenuWithDisable(qtr( "Audio &Track" ), THEMIM->getAudioTracks(), current));
 
         current->addMenu(new CheckableListMenu(qtr( "&Audio Device" ), THEMIM->getAudioDevices(), QActionGroup::ExclusionPolicy::Exclusive, current));
 
@@ -448,7 +481,7 @@ void VLCMenuBar::SubtitleMenu( qt_intf_t *p_intf, QMenu *current, bool b_popup )
     {
         addDPStaticEntry( current, qtr( "Add &Subtitle File..." ), "",
                 &DialogsProvider::loadSubtitlesFile);
-        current->addMenu(new CheckableListMenu(qtr( "Sub &Track" ), THEMIM->getSubtitleTracks(), QActionGroup::ExclusionPolicy::ExclusiveOptional, current));
+        current->addMenu(trackMenuWithDisable(qtr( "Sub &Track" ), THEMIM->getSubtitleTracks(), current));
         current->addSeparator();
     }
 }
