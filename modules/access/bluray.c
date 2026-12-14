@@ -51,6 +51,10 @@
 #include <vlc_url.h>                        /* vlc_path2uri */
 #include <vlc_iso_lang.h>
 #include <vlc_fs.h>
+#if defined(__linux__) && defined(HAVE_GETMNTENT_R)
+# include <vlc_spawn.h>
+# define BLURAY_CAN_MOUNT 1
+#endif
 #include <vlc_subpicture.h>
 
 #include "../demux/mpeg/timestamps.h"
@@ -287,6 +291,9 @@ typedef struct
     /* Menus */
     bool                b_fatal_error;
     bool                b_menu_failed;      /* the disc menu could not run: play without it */
+    unsigned            i_argb_flush_logged; /* limits a debug message */
+    bool                b_overlay_refused;  /* limits a warning */
+    char                *psz_mounted_device; /* drive this module mounted, or NULL */
     bool                b_menu;
     bool                b_menu_open;
     bool                b_popup_available;
@@ -543,6 +550,65 @@ static void FindMountPoint(char **file)
     VLC_UNUSED( device );
 #endif
 }
+
+#ifdef BLURAY_CAN_MOUNT
+/*
+ * Asks the desktop's disk service to mount or unmount a drive (read-only).
+ * No rights beyond those of the user are needed, nothing is asked.
+ */
+static bool blurayRunUdisks(demux_t *p_demux, const char *psz_device, bool b_mount)
+{
+    const char *argv_mount[] = { "udisksctl", "mount", "--block-device", psz_device,
+                                 "--options", "ro", "--no-user-interaction", NULL };
+    const char *argv_unmount[] = { "udisksctl", "unmount", "--block-device", psz_device,
+                                   "--no-user-interaction", NULL };
+    int null_fd = vlc_open("/dev/null", O_RDWR);
+    if (null_fd == -1)
+        return false;
+
+    const int fdv[] = { null_fd, null_fd, null_fd, -1 };
+    pid_t pid;
+    int ret = vlc_spawnp(&pid, "udisksctl", fdv, b_mount ? argv_mount : argv_unmount);
+    vlc_close(null_fd);
+    if (ret != 0)
+    {
+        msg_Dbg(p_demux, "udisksctl could not be started");
+        return false;
+    }
+    return vlc_waitpid(pid) == 0;
+}
+
+/*
+ * A Java menu reads the playlist files of the disc by itself. libbluray hands
+ * it those files only when the disc is mounted: read straight from the drive,
+ * the menu program runs but draws nothing. So a disc that is not mounted is
+ * mounted for as long as it plays, and unmounted again in blurayClose().
+ */
+static void blurayMountForMenu(demux_t *p_demux)
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+    struct stat st;
+
+    if (!p_sys->psz_bd_path || !var_InheritBool(p_demux, "bluray-menu"))
+        return;
+    if (vlc_stat(p_sys->psz_bd_path, &st) != 0 || !S_ISBLK(st.st_mode))
+        return; /* a folder, an image file, or a drive that is mounted already */
+
+    char *psz_device = strdup(p_sys->psz_bd_path);
+    if (!psz_device)
+        return;
+    if (!blurayRunUdisks(p_demux, psz_device, true))
+    {
+        msg_Warn(p_demux, "the disc could not be mounted, its menu may stay empty");
+        free(psz_device);
+        return;
+    }
+
+    FindMountPoint(&p_sys->psz_bd_path);
+    msg_Dbg(p_demux, "disc mounted for its menu at %s", p_sys->psz_bd_path);
+    p_sys->psz_mounted_device = psz_device;
+}
+#endif
 
 /*****************************************************************************
  * BD-J background video
@@ -863,6 +929,9 @@ static int blurayOpen(vlc_object_t *object)
 
         /* If we're passed a block device, try to convert it to the mount point. */
         FindMountPoint(&p_sys->psz_bd_path);
+#ifdef BLURAY_CAN_MOUNT
+        blurayMountForMenu(p_demux);
+#endif
 
         /* Set opening settings */
         p_sys->bluray = bd_init();
@@ -1085,6 +1154,15 @@ static void blurayClose(vlc_object_t *object)
 
     ARRAY_RESET(p_sys->events_delayed);
 
+#ifdef BLURAY_CAN_MOUNT
+    if (p_sys->psz_mounted_device)
+    {
+        /* leave the drive as it was found, so that its eject button works */
+        if (!blurayRunUdisks(p_demux, p_sys->psz_mounted_device, false))
+            msg_Dbg(p_demux, "the disc stays mounted");
+        free(p_sys->psz_mounted_device);
+    }
+#endif
     free(p_sys->psz_bd_path);
 }
 
@@ -2088,6 +2166,9 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
 
     switch (overlay->cmd) {
     case BD_ARGB_OVERLAY_INIT:
+        msg_Dbg(p_demux, "BD-J graphics plane %d: %ux%u", overlay->plane,
+                overlay->w, overlay->h);
+        p_sys->i_argb_flush_logged = 0;
         vlc_mutex_lock(&p_sys->bdj.lock);
         blurayInitArgbOverlay(p_demux, overlay->plane, overlay->w, overlay->h);
         vlc_mutex_unlock(&p_sys->bdj.lock);
@@ -2099,6 +2180,11 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
         vlc_mutex_unlock(&p_sys->bdj.lock);
         break;
     case BD_ARGB_OVERLAY_FLUSH:
+        if (p_sys->i_argb_flush_logged < 3)
+        {
+            p_sys->i_argb_flush_logged++;
+            msg_Dbg(p_demux, "BD-J graphics plane %d drawn", overlay->plane);
+        }
         blurayActivateOverlay(p_demux, overlay->plane);
         break;
     case BD_ARGB_OVERLAY_DRAW:
@@ -2138,6 +2224,9 @@ static void bluraySendOverlayToVout(demux_t *p_demux, int plane, bluray_overlay_
                              plane, p_pic);
     if (ret != VLC_SUCCESS)
     {
+        if (!p_sys->b_overlay_refused)
+            msg_Warn(p_demux, "the video output did not take the menu graphics");
+        p_sys->b_overlay_refused = true;
         unref_subpicture_updater(p_ov->p_updater);
         p_ov->p_updater = NULL;
         p_ov->b_on_vout = false;
@@ -2145,6 +2234,8 @@ static void bluraySendOverlayToVout(demux_t *p_demux, int plane, bluray_overlay_
         return;
     }
     p_ov->b_on_vout = true;
+    p_sys->b_overlay_refused = false;
+    msg_Dbg(p_demux, "menu graphics plane %d sent to the video output", plane);
 
     /*
      * Mark the picture as Outdated, as it contains no region for now.
