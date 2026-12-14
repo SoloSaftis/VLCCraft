@@ -286,6 +286,7 @@ typedef struct
 
     /* Menus */
     bool                b_fatal_error;
+    bool                b_menu_failed;      /* the disc menu could not run: play without it */
     bool                b_menu;
     bool                b_menu_open;
     bool                b_popup_available;
@@ -2341,6 +2342,41 @@ static int bluraySetTitle(demux_t *p_demux, int i_title)
     return VLC_SUCCESS;
 }
 
+/*****************************************************************************
+ * blurayPlayWithoutMenu: the menu failed, play the main title instead
+ *****************************************************************************/
+static int blurayPlayWithoutMenu(demux_t *p_demux)
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+
+    msg_Warn(p_demux, "the disc menu could not start, playing the main title without it");
+
+    vlc_mutex_lock(&p_sys->bdj.lock);
+    for (int i = 0; i < MAX_OVERLAY; i++)
+        blurayCloseOverlay(p_demux, i);
+    vlc_mutex_unlock(&p_sys->bdj.lock);
+
+    p_sys->b_menu = false;
+    p_sys->b_fatal_error = false;
+
+    /* The titles of the menu mode (Top Menu, First Play...) give way to the
+     * playlists of the disc, as when the menu is off from the start. */
+    for (unsigned int i = 0; i < p_sys->i_title; i++)
+        vlc_input_title_Delete(p_sys->pp_title[i]);
+    TAB_CLEAN(p_sys->i_title, p_sys->pp_title);
+    blurayInitTitles(p_demux, 0);
+    p_sys->cur_title = 0;
+    p_sys->cur_seekpoint = 0;
+    p_sys->updates |= INPUT_UPDATE_TITLE_LIST | INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
+
+    if (p_sys->i_title == 0 || bluraySetTitle(p_demux, p_sys->i_main_title) != VLC_SUCCESS)
+        return VLC_EGENERIC;
+
+    vlc_dialog_display_error(p_demux, _("Disc menu"),
+        _("The menu of this disc could not start. The film plays without the menu."));
+    return VLC_SUCCESS;
+}
+
 #if BLURAY_VERSION < BLURAY_VERSION_CODE(0,9,2)
 #  define BLURAY_AUDIO_STREAM 0
 #endif
@@ -3015,6 +3051,13 @@ static void blurayHandleEvent(demux_t *p_demux, const BD_EVENT *e, bool b_delaye
      */
     case BD_EVENT_ERROR:
         /* fatal error (with menus) */
+        if (p_sys->b_menu)
+        {
+            /* Often a Java menu that the installed Java cannot run. The
+             * film itself can still be played: blurayDemux() switches. */
+            p_sys->b_menu_failed = true;
+            break;
+        }
         vlc_dialog_display_error(p_demux, _("Blu-ray error"),
                                  "Playback with BluRay menus failed");
         p_sys->b_fatal_error = true;
@@ -3157,6 +3200,17 @@ static int blurayDemux(demux_t *p_demux)
     p_sys->events_delayed.i_size = 0;
 
     blurayHandleOverlays(p_demux);
+
+    if (p_sys->b_menu_failed) {
+        p_sys->b_menu_failed = false;
+        block_Release(p_block);
+        if (blurayPlayWithoutMenu(p_demux) != VLC_SUCCESS) {
+            vlc_dialog_display_error(p_demux, _("Blu-ray error"),
+                                     "Playback with BluRay menus failed");
+            return VLC_DEMUXER_EGENERIC;
+        }
+        return VLC_DEMUXER_SUCCESS;
+    }
 
     if (nread <= 0) {
         block_Release(p_block);
