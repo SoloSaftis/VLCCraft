@@ -677,8 +677,6 @@ FocusScope {
                 }
                 id: libraryToggleButton
                 objectName: "libraryToggleButton"
-                // The Home button toggles the side panel. This one shows only
-                // when a customized layout places it.
                 visible: !root.presentationOnly && !root.libraryExpanded && !!chromeLayout.location("library")
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 iconName: "sidebar"; text: root.libraryOpen ? qsTr("Hide library") : qsTr("Show library")
@@ -705,8 +703,7 @@ FocusScope {
                 property bool hasMediaFolder: root.started && root.canBrowseMedia && root.mediaFolderTitle.length > 0
                 visible: !root.presentationOnly && !root.libraryExpanded && root.width > theme.dp(700)
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                // A house, without a caption: it opens and closes the side panel.
-                iconName: "home"
+                iconName: "folder"
                 Accessible.checkable: true; Accessible.checked: root.libraryOpen
                 text: root.libraryOpen ? qsTr("Hide library") : hasMediaFolder ? qsTr("Open media folder") : qsTr("Browse library")
                 onClicked: {
@@ -762,7 +759,7 @@ FocusScope {
             // Not in the default top row: the window's title bar shows the title.
             visible: !!chromeLayout.location("title") && (inHeader || root.width > theme.dp(1200))
             anchors.centerIn: parent === header ? header : undefined
-            width: parent === header ? Math.max(0, header.width - Math.max(headerLeft.width,
+            width: !visible ? 0 : parent === header ? Math.max(0, header.width - Math.max(headerLeft.width,
                 windowControls.width - (closeButton.flushToCorner ? theme.dp(6) : 0)) * 2 - theme.dp(32)) : implicitWidth
             implicitWidth: Math.min(theme.dp(220), titleLabel.implicitWidth - titleLabel.leftPadding + theme.dp(14))
             implicitHeight: theme.dp(36)
@@ -897,7 +894,12 @@ FocusScope {
                 Layout.rightMargin: parent === originalToolbar ? theme.dp(2) : 0
                 objectName: "playButton"
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                implicitWidth: theme.dp(54); implicitHeight: theme.dp(28)
+                implicitWidth: theme.dp(54); implicitHeight: theme.dp(34)
+                cornerRadius: 5
+                iconSize: theme.dp(24)
+                iconMarkup: root.playing
+                    ? '<path fill="COLOR" d="M6 5h4v14H6zM14 5h4v14h-4z"/>'
+                    : '<path fill="COLOR" d="M7 4L20 12L7 20Z"/>'
                 iconName: root.playing ? "pause" : "play"
                 text: root.playing ? qsTr("Pause") : qsTr("Play")
                 accent: true; enabled: !root.started || root.pausable
@@ -1092,18 +1094,31 @@ FocusScope {
             ChromeButton {
                 id: audioButton
                 objectName: "audioButton"
-                visible: root.width > theme.dp(900)
+                // Older custom layouts can still place separate tab shortcuts.
+                readonly property bool combined: !chromeLayout.location("subtitles")
+                visible: combined || root.width > theme.dp(900)
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                iconName: "audio"; selectedIconName: "nav-audio-active"; text: qsTr("Audio tracks and output")
-                selected: !!root.trackPopup && root.trackPopup.visible && root.trackPopup.page === "audio"
-                onClicked: { root.toggleTracks(this, "audio"); root.audioTracksRequested(this) }
+                iconName: combined ? "subtitles" : "audio"
+                selectedIconName: combined ? "subtitles-active" : "nav-audio-active"
+                text: combined ? qsTr("Video, audio and subtitle tracks") : qsTr("Audio tracks and output")
+                selected: !!root.trackPopup && root.trackPopup.visible && (combined || root.trackPopup.page === "audio")
+                onClicked: {
+                    if (combined && selected) {
+                        root.trackPopup.close()
+                        return
+                    }
+                    const page = combined && !root.audioOnly ? "subtitles" : "audio"
+                    root.toggleTracks(this, page)
+                    if (page === "audio") root.audioTracksRequested(this)
+                    else root.subtitleTracksRequested(this)
+                }
             }
             ChromeButton {
                 id: subtitleButton
                 objectName: "subtitleButton"
                 // A centered playback group needs room on narrow custom bars.
                 // Subtitle settings remain available in the settings panel.
-                visible: !(episodesButton.visible && chrome.custom && root.width <= theme.dp(1000))
+                visible: !!chromeLayout.location("subtitles") && !(episodesButton.visible && chrome.custom && root.width <= theme.dp(1000))
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 iconName: "subtitles"; text: qsTr("Subtitle tracks")
                 selectedIconName: "subtitles-active"

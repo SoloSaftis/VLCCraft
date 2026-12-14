@@ -9,7 +9,7 @@ import VLC.Dialogs
 
 RedesignLibraryView {
     id: root
-    category: 0
+    category: 5 // Start in Recent files. Reopening the sidebar keeps the current location.
     currentMediaUrl: Player.isStarted ? Player.url : ""
     readonly property var emptyParentId: MediaLib.deserializeMlItemIdFromString("")
     property var selectedPlaylist
@@ -643,10 +643,10 @@ RedesignLibraryView {
         const rows = []
         const roots = []
         for (let i = 0; i < libraryFolders.rowCount(); ++i) {
-            const url = libraryFolders.data(libraryFolders.index(i, 0), MLFolderModel.MRL).toString()
+            const url = libraryFolders.data(libraryFolders.index(i, 0), MLFoldersModel.MRL).toString()
             roots.push(url)
-            const audio = libraryFolders.data(libraryFolders.index(i, 0), MLFolderModel.ContainsAudio)
-            const video = libraryFolders.data(libraryFolders.index(i, 0), MLFolderModel.ContainsVideo)
+            const audio = libraryFolders.data(libraryFolders.index(i, 0), MLFoldersModel.ContainsAudio)
+            const video = libraryFolders.data(libraryFolders.index(i, 0), MLFoldersModel.ContainsVideo)
             if (showingSongFolders ? !audio : category === 1 && audio && !video) continue
             const name = nameFromUrl(url)
             if (name.toLocaleLowerCase().includes(searchText.toLocaleLowerCase())) rows.push({key: url, name: name})
@@ -825,7 +825,7 @@ RedesignLibraryView {
         sortField: root.mediaSortField
         descending: root.descending
     }
-    MLFolderModel { id: libraryFolders; ctx: MainCtx }
+    MLFoldersModel { id: libraryFolders; ctx: MainCtx }
     ListModel { id: folderEntries }
     Connections {
         target: libraryFolders
@@ -833,7 +833,7 @@ RedesignLibraryView {
         function onFolderAdded(url) { delete root.pendingFolderAdds[folderPath.location(url)] }
         function onOperationFailed(operation, url) {
             const key = folderPath.location(url)
-            if (operation !== MLFolderModel.Add || !root.pendingFolderAdds[key]) return
+            if (operation !== MLFoldersModel.Add || !root.pendingFolderAdds[key]) return
             delete root.pendingFolderAdds[key]
             root.folderFailures = [...root.folderFailures, url]
             folderFailureTimer.restart()

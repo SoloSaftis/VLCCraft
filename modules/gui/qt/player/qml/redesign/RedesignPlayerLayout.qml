@@ -18,7 +18,7 @@ QtObject {
     readonly property var controls: ["menu", "library", "folder", "title", "minimize", "maximize", "fullscreen", "close",
         "previous", "play", "next", "timeline", "mute", "volume", "audio", "subtitles", "settings", "queue",
         "speed", "forward10", "backward10", "forward15", "backward15", "stop", "repeat", "shuffle", "record",
-        "snapshot", "pip", "hdr", "zoom", "rightSidebar", "quit", "preferences", "home", "thumbnail",
+        "snapshot", "pip", "hdr", "zoom", "rightSidebar", "quit", "preferences", "thumbnail",
         "fileName", "artist", "folderName", "playlistName", "properties", "replay", "chapters", "favorite",
         "bookmark", "bookmarks", "playlists", "chapterPrevious", "chapterNext", "discMenu", "cast"]
 
@@ -29,9 +29,9 @@ QtObject {
     // The chapter and disc menu buttons show only for media that has them.
     function defaults() {
         return {version: 1, zones: {
-            headerLeft: ["folder", "menu"],
+            headerLeft: ["menu"],
             headerCenter: [], headerRight: ["minimize", "maximize", "close"],
-            footerLeft: ["audio", "subtitles", "bookmarks", "settings", "discMenu"],
+            footerLeft: ["library", "audio", "bookmarks", "settings", "discMenu"],
             footerCenter: ["chapterPrevious", "backward10", "previous", "play", "next", "forward10", "chapterNext"],
             footerRight: ["mute", "volume", "cast", episodesPanel, "queue", "fullscreen"], above: ["timeline"]
         }}
@@ -71,12 +71,19 @@ QtObject {
         if (typeof text !== "string" || text.length > 65536) return null
         try {
             const value = JSON.parse(text)
-            // Layouts saved before Episodes became an add-on name its control.
+            // Drop the retired Home action and migrate the original Episodes shortcut.
             if (value && value.zones && typeof value.zones === "object")
                 for (const zone of zones)
                     if (Array.isArray(value.zones[zone]))
-                        value.zones[zone] = value.zones[zone].map(id => id === "episodes" ? episodesPanel : id)
+                        value.zones[zone] = value.zones[zone].filter(id => id !== "home")
+                            .map(id => id === "episodes" ? episodesPanel : id)
             if (!valid(value)) return null
+            // Upgrade the previous stock toolbar without resetting custom layouts.
+            const old = defaults()
+            old.zones.headerLeft = ["folder", "menu"]
+            old.zones.footerLeft = ["audio", "subtitles", "bookmarks", "settings", "discMenu"]
+            if (zones.every(zone => JSON.stringify(value.zones[zone]) === JSON.stringify(old.zones[zone])))
+                value.zones = defaults().zones
             const normalized = {version: 1, zones: {}}
             for (const zone of zones) normalized.zones[zone] = value.zones[zone].slice()
             if (Array.isArray(value.dismissed) && value.dismissed.length) normalized.dismissed = value.dismissed.slice()

@@ -20,6 +20,18 @@ TestCase {
         compare(layout.location("fullscreen").zone, "footerRight")
         compare(layout.location("cast").zone, "footerRight")
     }
+    function test_toolbarUpgrade() {
+        const old = layout.defaults()
+        old.zones.headerLeft = ["folder", "menu"]
+        old.zones.footerLeft = ["audio", "subtitles", "bookmarks", "settings", "discMenu"]
+        const updated = layout.decode(JSON.stringify(old))
+        compare(updated.zones.headerLeft, ["menu"])
+        compare(updated.zones.footerLeft, ["library", "audio", "bookmarks", "settings", "discMenu"])
+        old.zones.headerLeft = ["home", "menu", "favorite"]
+        const customized = layout.decode(JSON.stringify(old))
+        compare(customized.zones.headerLeft, ["menu", "favorite"])
+        compare(customized.zones.footerLeft, old.zones.footerLeft)
+    }
     function test_legacyEpisodesControlBecomesThePanel() {
         const saved = layout.inlineLayout()
         saved.zones.footerRight = ["mute", "volume", "episodes", "queue"]

@@ -159,6 +159,11 @@ CheckableListMenu::CheckableListMenu(QString title, QAbstractListModel* model , 
 
     ListMenuHelper* helper = new ListMenuHelper(this, model, nullptr, this);
     helper->getActionGroup()->setExclusionPolicy(grouping);
+    // An empty submenu otherwise looks interactive but cannot open.
+    const auto refresh = [this] { setEnabled(!isEmpty()); };
+    connect(helper, &ListMenuHelper::countChanged, this, refresh);
+    connect(model, &QAbstractListModel::modelReset, this, refresh);
+    refresh();
     connect(helper, &ListMenuHelper::select, this, [this](int row, bool checked){
         m_model->setData(m_model->index(row), checked, Qt::CheckStateRole);
     });

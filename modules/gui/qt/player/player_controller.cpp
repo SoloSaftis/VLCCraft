@@ -3035,13 +3035,13 @@ void PlayerController::toggleVisualization()
 {
     Q_D(PlayerController);
 
-    if ( d->m_audioVisualization.rowCount() < 1 )
+    if ( d->m_audioVisualization.rowCount() < 2 )
         return;
 
     if ( !d->m_audioVisualization.hasCurrent()
          || d->m_audioVisualization.currentRow() == 0 /*0th row is "Disable"*/)
     {
-        const int r = rand() % d->m_audioVisualization.rowCount();
+        const int r = 1 + rand() % (d->m_audioVisualization.rowCount() - 1);
         d->m_audioVisualization.setData( d->m_audioVisualization.index( r )
                                          , QVariant::fromValue<bool>( true )
                                          , Qt::CheckStateRole );

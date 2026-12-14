@@ -478,7 +478,16 @@ void VLCMenuBar::AudioMenu( QMenu * current )
             current->addMenu( new CheckableListMenu(qtr( "&Mix Mode" ), mix_mode, QActionGroup::ExclusionPolicy::Exclusive, current) );
         current->addSeparator();
 
-        current->addMenu( new CheckableListMenu(qtr( "&Visualizations" ), THEMIM->getAudioVisualizations(), QActionGroup::ExclusionPolicy::Exclusive, current) );
+        auto* visualizations = THEMIM->getAudioVisualizations();
+        if (visualizations->rowCount() > 0)
+            current->addMenu(new CheckableListMenu(qtr("&Visualizations"), visualizations,
+                                                   QActionGroup::ExclusionPolicy::Exclusive, current));
+        else
+        {
+            auto* menu = current->addMenu(qtr("&Visualizations"));
+            menu->addAction(qtr("Open media…"), THEDP, [] { THEDP->simpleOpenDialog(); });
+            menu->addAction(qtr("Audio preferences…"), THEDP, [] { THEDP->prefsPageDialog(QStringLiteral("audio")); });
+        }
         VolumeEntries( current );
     }
 }

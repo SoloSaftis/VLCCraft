@@ -1,0 +1,31 @@
+#!/bin/sh
+# Package a staged native Arch/CachyOS install. System libraries stay external.
+set -eu
+prefix=${1:?pass the directory containing bin/vlccraft from a staged install}
+test -x "$prefix/bin/vlccraft"
+src=$(cd "$(dirname "$0")/../.." && pwd)
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+app="$temp/vlccraft"
+mkdir -p "$app/bin" "$app/share"
+cp "$prefix/bin/vlccraft" "$app/bin/"
+cp -a "$prefix/lib" "$prefix/libexec" "$app/"
+cp -a "$prefix/share/vlc" "$prefix/share/locale" "$app/share/"
+cp "$src/COPYING" "$src/COPYING.LIB" "$src/AUTHORS" "$src/THANKS" "$app/"
+rm -rf "$app/lib/pkgconfig"
+find "$app/lib" -type f \( -name '*.la' -o -name '*.a' -o -name plugins.dat \) -delete
+find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name vlccraft -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
+cat > "$app/vlccraft" <<'LAUNCH'
+#!/bin/sh
+set -eu
+base=$(dirname "$(readlink -f "$0")")
+export LD_LIBRARY_PATH="$base/lib:$base/lib/vlc${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export VLC_LIB_PATH="$base/lib/vlc"
+export VLC_LIBEXEC_PATH="$base/libexec/vlc"
+export VLC_DATA_PATH="$base/share/vlc"
+export VLC_LOCALE_PATH="$base/share/locale"
+exec "$base/bin/vlccraft" "$@"
+LAUNCH
+chmod +x "$app/vlccraft"
+tar -C "$temp" -czf vlccraft-linux-x86_64.tar.gz vlccraft
+sha256sum vlccraft-linux-x86_64.tar.gz > vlccraft-linux-x86_64.tar.gz.sha256
