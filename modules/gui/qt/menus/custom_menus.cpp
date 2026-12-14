@@ -39,6 +39,7 @@
 #include "player/player_controller.hpp"
 
 // Qt includes
+#include <QPointer>
 #include <QMenu>
 #include <QAction>
 #include <QActionGroup>
@@ -212,8 +213,11 @@ void ListMenuHelper::setIcon(QAction* action,  const QUrl& iconUrl)
         m_iconLoader->cancel();
     }
     m_iconLoader.reset(VLCAccessImageProvider::requestImageResponseUnWrapped(iconUrl, {64,64}));
-    connect(m_iconLoader.get(), &QQuickImageResponse::finished, this, [this, action] {
+    // The row can be removed while its picture is still loading.
+    connect(m_iconLoader.get(), &QQuickImageResponse::finished, this, [this, action = QPointer<QAction>(action)] {
         std::unique_ptr<QQuickTextureFactory> factory(m_iconLoader->textureFactory());
+        if (!action)
+            return;
         if (!factory)
         {
             action->setIcon({});
