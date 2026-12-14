@@ -22,13 +22,10 @@
 
 #import "VLCLibraryHomeViewVideoCarouselContainerView.h"
 
-#import "extensions/NSFont+VLCAdditions.h"
 #import "extensions/NSString+Helpers.h"
 
-#import "library/VLCLibraryCollectionView.h"
 #import "library/VLCLibraryCollectionViewDelegate.h"
 #import "library/VLCLibraryCarouselCollectionViewItem.h"
-#import "library/VLCLibraryDataTypes.h"
 #import "library/VLCLibraryWindow.h"
 #import "library/VLCLibraryWindowSplitViewController.h"
 #import "library/VLCLibrarySegment.h"
@@ -55,9 +52,8 @@
 - (void)setupDataSource
 {
     self.collectionViewDelegate.itemsAspectRatio = VLCLibraryCollectionViewItemAspectRatioVideoItem;
-    self.collectionViewDelegate.staticItemSize = NSMakeSize(VLCUIUnits.carouselViewVideoItemViewWidth,
-                                                            VLCUIUnits.carouselViewItemViewHeight);
-    self.itemHeight = VLCUIUnits.carouselViewItemViewHeight;
+    self.collectionViewDelegate.staticItemSize = NSMakeSize(VLCUIUnits.carouselViewVideoItemViewWidth, self.itemHeight);
+
     _dataSource = [[VLCLibraryHomeViewMediaContainerViewDataSource alloc] init];
     _dataSource.collectionViewItemIdentifier = VLCLibraryCarouselCollectionViewItemIdentifier;
     self.dataSource.collectionView = self.collectionView;
@@ -69,11 +65,16 @@
     _groupDescriptor = groupDescriptor;
     _videoGroup = groupDescriptor.group;
     self.dataSource.groupDescriptor = groupDescriptor;
-    if (groupDescriptor.group == VLCMediaLibraryParentGroupTypeRecentVideos) {
-        self.headerView.title = _NS("Recently watched");
-    } else {
-        self.headerView.title = groupDescriptor.name;
-    }
+    self.headerView.title = self.videoGroup == VLCMediaLibraryParentGroupTypeRecentVideos
+        ? _NS("Recently watched")
+        : groupDescriptor.name;
+    [self displayedCollectionChanged:nil];
+}
+
+- (void)displayedCollectionChanged:(NSNotification *)notification
+{
+    [super displayedCollectionChanged:notification];
+    self.hidden = self.videoGroup == VLCMediaLibraryParentGroupTypeRecentVideos && self.headerView.itemCount == 0;
 }
 
 - (void)openLibrary:(id)sender

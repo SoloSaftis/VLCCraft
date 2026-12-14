@@ -88,7 +88,7 @@ MessagesDialog::MessagesDialog( qt_intf_t *_p_intf)
     connect(&m_logTimer, &QTimer::timeout, this, &MessagesDialog::drainMessages);
 
     /* Error messages */
-    DialogErrorModel *errors = DialogErrorModel::getInstance<false>();
+    DialogErrorModel *errors = DialogErrorModel::getInstance();
     connect( errors, &DialogErrorModel::countChanged, this, &MessagesDialog::errorsCountChanged );
     ui.mainTab->setTabText(1, qtr("Errors and warnings"));
     connect(errors, &QAbstractItemModel::rowsAboutToBeRemoved, this,
@@ -215,7 +215,7 @@ void MessagesDialog::updateConfig()
 
 void MessagesDialog::addError(int row)
 {
-    auto *errors = DialogErrorModel::getInstance<false>();
+    auto *errors = DialogErrorModel::getInstance();
     auto *view = ui.errors;
     const bool autoscroll = view->verticalScrollBar()->value() + view->verticalScrollBar()->pageStep()
         >= view->verticalScrollBar()->maximum();
@@ -238,7 +238,7 @@ void MessagesDialog::addError(int row)
 }
 
 void MessagesDialog::errorsCountChanged(){
-    DialogErrorModel *errors = DialogErrorModel::getInstance(p_intf);
+    DialogErrorModel *errors = DialogErrorModel::getInstance();
     addError(errors->count() - 1);
 }
 

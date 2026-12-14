@@ -235,9 +235,6 @@ void Setup::cleanupTestCase()
 
 void Setup::qmlEngineAvailable(QQmlEngine *engine)
 {
-#if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-    engine->addImportPath(":/qt/qml");
-#endif
     engine->rootContext()->setContextProperty(QStringLiteral("testImages"), new TestImages(engine));
     engine->rootContext()->setContextProperty(QStringLiteral("testTextResources"), new TestTextResources(engine));
 }

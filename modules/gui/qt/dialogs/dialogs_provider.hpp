@@ -48,6 +48,8 @@
 
 #include <vlc_es.h>
 
+Q_MOC_INCLUDE(<QWindow>)
+
 #define TITLE_EXTENSIONS_MEDIA qtr( "Media Files" )
 #define TITLE_EXTENSIONS_VIDEO qtr( "Video Files" )
 #define TITLE_EXTENSIONS_AUDIO qtr( "Audio Files" )
@@ -70,6 +72,7 @@ enum {
 };
 
 class QEvent;
+class QWindow;
 class QSignalMapper;
 class MLBookmarkModel;
 Q_MOC_INCLUDE("medialibrary/mlbookmarkmodel.hpp")
@@ -91,11 +94,13 @@ class EpgDialog;
 class UpdateDialog;
 class PrefsDialog;
 
-class DialogsProvider : public QObject, public Singleton<DialogsProvider>
+class DialogsProvider : public QObject, public QMLSingleton<DialogsProvider>
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
     friend class VLCMenuBar;
-    friend class Singleton<DialogsProvider>;
+    friend class QMLSingleton<DialogsProvider>;
 
 public:
     enum Mode
@@ -125,16 +130,6 @@ public:
     Q_PROPERTY(bool updateDialogVisible READ updateDialogVisible NOTIFY updateDialogVisibleChanged FINAL)
 #endif
 
-    static DialogsProvider *getInstance()
-    {
-        const auto instance = Singleton<DialogsProvider>::getInstance<false>();
-        assert( instance );
-        return instance;
-    }
-    static DialogsProvider *getInstance( qt_intf_t *p_intf )
-    {
-        return Singleton<DialogsProvider>::getInstance( p_intf );
-    }
     QStringList showSimpleOpen( const QString& help = QString(),
                                 int filters = EXT_FILTER_MEDIA |
                                 EXT_FILTER_VIDEO | EXT_FILTER_AUDIO |
@@ -169,6 +164,7 @@ private:
     void loadMediaFile( es_format_category_e category, int filter, const QString& dialogTitle );
     void selectLibraryPlaylistExport(const MLItemId& playlist, const QString& name,
                                      const QUrl& retryFile = {}, const QString& extension = {});
+    void openFileGenericDialog( intf_dialog_args_t * );
 
     qt_intf_t *p_intf;
 
@@ -256,8 +252,6 @@ public slots:
     void setPopupMenu();
     void popupPlayerMenu(const QPoint& position);
     void destroyPopupMenu();
-
-    void openFileGenericDialog( intf_dialog_args_t * );
 
     void simpleOpenDialog( bool start = true );
 

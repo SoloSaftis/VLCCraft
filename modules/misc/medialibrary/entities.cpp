@@ -209,6 +209,7 @@ bool Convert( const medialibrary::IMedia* input, vlc_ml_media_t& output )
                     break;
                 }
                 case medialibrary::IMedia::SubType::Unknown:
+                case medialibrary::IMedia::SubType::SubscriptionEpisode:
                     output.i_subtype = VLC_ML_MEDIA_SUBTYPE_UNKNOWN;
                     break;
                 default:
@@ -241,6 +242,7 @@ bool Convert( const medialibrary::IMedia* input, vlc_ml_media_t& output )
                     break;
                 }
                 case medialibrary::IMedia::SubType::Unknown:
+                case medialibrary::IMedia::SubType::SubscriptionEpisode:
                     output.i_subtype = VLC_ML_MEDIA_SUBTYPE_UNKNOWN;
                     break;
                 case medialibrary::IMedia::SubType::AlbumTrack:

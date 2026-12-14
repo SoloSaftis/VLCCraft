@@ -27,12 +27,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NSView (VLCAdditions)
 
-+ (instancetype)fromNibNamed:(NSString *)nibName withClass:(Class)viewClass withOwner:(id)owner;
-+ (instancetype)fromNibWithOwner:(id)owner;
++ (instancetype)fromNibNamed:(NSString *)nibName withClass:(Class)viewClass withOwner:(nullable id)owner;
++ (instancetype)fromNibWithOwner:(nullable id)owner;
 
 @property (readonly) BOOL shouldShowDarkAppearance;
 
 - (void)enableSubviews:(BOOL)enabled;
+- (void)vlc_clipToRoundedCornersWithRadius:(CGFloat)radius;
 - (NSArray<NSLayoutConstraint *> *)constraintsToFillView:(NSView *)view activate:(BOOL)activate;
 - (NSArray<NSLayoutConstraint *> *)applyConstraintsToFillSuperview;
 

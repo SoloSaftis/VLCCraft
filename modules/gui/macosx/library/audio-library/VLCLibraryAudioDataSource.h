@@ -56,6 +56,7 @@ extern NSString * const VLCLibraryArtistSortDescriptorKey;
 extern NSString * const VLCLibraryAlbumSortDescriptorKey;
 extern NSString * const VLCLibraryPlayCountSortDescriptorKey;
 extern NSString * const VLCLibraryYearSortDescriptorKey;
+extern NSString * const VLCLibraryRatingSortDescriptorKey;
 
 extern NSString * const VLCLibraryAudioDataSourceDisplayedCollectionChangedNotification;
 
@@ -68,7 +69,6 @@ extern NSString * const VLCLibraryAudioDataSourceDisplayedCollectionChangedNotif
 @property (readwrite, weak, nonatomic) NSTableView *songsTableView;
 @property (readwrite, weak, nonatomic) NSCollectionView *collectionView;
 @property (readwrite, copy, nonatomic) NSUserInterfaceItemIdentifier collectionViewItemIdentifier;
-@property (readwrite, weak, nonatomic) NSTableView *gridModeListTableView;
 @property (readwrite, weak, nullable) id<VLCLibraryGroupHeaderDelegate> headerDelegate;
 
 @property (nonatomic, readwrite, assign) VLCAudioLibrarySegment audioLibrarySegment;

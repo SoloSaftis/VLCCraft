@@ -15,9 +15,6 @@
 #include <QSortFilterProxyModel>
 #include <QWindow>
 #include <QScreen>
-#if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-#include <QAbstractItemModel>
-#endif
 #include <QAbstractProxyModel>
 #include <QMessageBox>
 
@@ -37,6 +34,9 @@ public:
     QPointer<QQmlComponent> getComponent() const {return m_component;}
     VLC_USED
     QQuickItem* createRootItem();
+
+    // Clear the QML types registered by a destroyed MainUI, no QML engine must exist at this point
+    static void clearPendingQMLTypes();
 
 private:
     void registerQMLTypes();
@@ -80,16 +80,6 @@ struct QScreenForeign
     QML_NAMED_ELEMENT(QtScreen)
     QML_UNCREATABLE("")
 };
-
-#if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-struct QAbstractItemModelForeign
-{
-    Q_GADGET
-    QML_FOREIGN(QAbstractItemModel)
-    QML_NAMED_ELEMENT(AbstractItemModel) // Qt Qml registers it without "Qt" prefix
-    QML_UNCREATABLE("")
-};
-#endif
 
 struct QAbstractProxyModelForeign
 {

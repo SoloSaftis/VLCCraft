@@ -197,8 +197,8 @@ void VLCSystray::createMenu()
     m_menu->addSeparator();
 #endif
     VLCMenuBar::PopupMenuPlaylistEntries(m_menu.get(), m_intf);
-    VLCMenuBar::PopupMenuControlEntries(m_menu.get(), m_intf, false);
-    VLCMenuBar::VolumeEntries(m_intf, m_menu.get());
+    VLCMenuBar::PopupMenuControlEntries(m_menu.get(), false);
+    VLCMenuBar::VolumeEntries(m_menu.get());
     m_menu->addSeparator();
     m_menu->addAction(qtr("&Open Media"), THEDP, &DialogsProvider::openFileDialog)->setObjectName(QStringLiteral("trayOpen"));
     m_menu->addAction(qtr("&Quit"), THEDP, &DialogsProvider::quit)->setObjectName(QStringLiteral("trayQuit"));

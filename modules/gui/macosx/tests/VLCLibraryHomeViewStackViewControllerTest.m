@@ -1,5 +1,5 @@
 /*****************************************************************************
- * VLCLibraryHomeViewStackViewControllerTest.m: Recently added Home section tests
+ * VLCLibraryHomeViewStackViewControllerTest.m: Home section tests
  *****************************************************************************
  * Copyright (C) 2026 VLC authors and VideoLAN
  *
@@ -21,8 +21,8 @@
 #import "VLCAppKitMockingTestCase.h"
 
 #import "extensions/NSView+VLCAdditions.h"
-#import "library/VLCLibraryHeroView.h"
 #import "library/VLCLibraryModel.h"
+#import "library/VLCLibraryRepresentedItem.h"
 #import "library/VLCLibraryRepresentedItemCollectionViewItem.h"
 #import "library/home-library/VLCLibraryHomeViewActionsView.h"
 #import "library/home-library/VLCLibraryHomeViewAudioCarouselContainerView.h"
@@ -34,35 +34,26 @@
 #import "library/home-library/VLCLibraryHomeViewVideoGridContainerView.h"
 #import "main/VLCMain.h"
 
-// Unrelated sections are lightweight views. The stack, Recently Added row,
-// shared carousel, and media source remain production implementations.
+// Unrelated sections are lightweight views. The stack, video carousels, and
+// shared media source remain production implementations.
 @implementation VLCFileDragRecognisingView
 + (BOOL)handlePasteboardFromDragSessionAsPlayQueueItems:(NSPasteboard *)pasteboard { return NO; }
 - (void)setupDragRecognition {}
 @end
 
 @implementation VLCLibraryHomeViewActionsView
-+ (instancetype)fromNibWithOwner:(id)owner { return [[self alloc] initWithFrame:NSZeroRect]; }
++ (instancetype)fromNibWithOwner:(id)owner
+{
+    VLCLibraryHomeViewActionsView * const actions = [[self alloc] initWithFrame:NSZeroRect];
+    [actions.heightAnchor constraintEqualToConstant:44.].active = YES;
+    return actions;
+}
+
 - (BOOL)handlePasteBoardFromDragSession:(NSPasteboard *)pasteboard { return NO; }
 - (IBAction)openFileAction:(id)sender {}
 - (IBAction)openDiscAction:(id)sender {}
 - (IBAction)openUrlAction:(id)sender {}
 - (IBAction)openCaptureDeviceAction:(id)sender {}
-@end
-
-@implementation VLCLibraryHeroView
-+ (instancetype)fromNibWithOwner:(id)owner { return [[self alloc] initWithFrame:NSZeroRect]; }
-- (void)setOptimalRepresentedItem {}
-- (IBAction)playRepresentedItem:(id)sender {}
-@end
-
-@implementation VLCLibraryHomeViewVideoCarouselContainerView
-@synthesize groupDescriptor = _groupDescriptor;
-@synthesize videoGroup = _videoGroup;
-@synthesize dataSource = _dataSource;
-- (void)setup {}
-- (void)connect {}
-- (void)disconnect {}
 @end
 
 @implementation VLCLibraryHomeViewAudioCarouselContainerView
@@ -76,32 +67,47 @@
 @synthesize videoGroup = _videoGroup;
 @synthesize constraintsWithSuperview = _constraintsWithSuperview;
 @synthesize dataSource = _dataSource;
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        self.hidden = YES;
+        [self.heightAnchor constraintEqualToConstant:0.].active = YES;
+    }
+    return self;
+}
+
 - (void)connect {}
 - (void)disconnect {}
 - (void)presentLibraryItem:(id<VLCMediaLibraryItemProtocol>)item {}
 @end
 
-@interface VLCHomeRecentlyAddedTestMediaItem : NSObject
+@interface VLCHomeStackTestMediaItem : NSObject
 @property int64_t libraryID;
 @property vlc_ml_media_type_t mediaType;
+@property (copy) NSString *displayString;
 @end
 
-@implementation VLCHomeRecentlyAddedTestMediaItem
+@implementation VLCHomeStackTestMediaItem
 @end
 
-static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID, vlc_ml_media_type_t type)
+static VLCMediaLibraryMediaItem *VLCHomeStackMediaItem(int64_t libraryID,
+                                                       vlc_ml_media_type_t type,
+                                                       NSString *title)
 {
-    VLCHomeRecentlyAddedTestMediaItem * const item = [[VLCHomeRecentlyAddedTestMediaItem alloc] init];
+    VLCHomeStackTestMediaItem * const item = [[VLCHomeStackTestMediaItem alloc] init];
     item.libraryID = libraryID;
     item.mediaType = type;
+    item.displayString = title;
     return (id)item;
 }
 
-@interface VLCHomeRecentlyAddedTestCard : NSCollectionViewItem<VLCLibraryRepresentedItemCollectionViewItem>
+@interface VLCHomeStackTestCard : NSCollectionViewItem<VLCLibraryRepresentedItemCollectionViewItem>
 @property (strong, nonatomic) VLCLibraryRepresentedItem *representedItem;
 @end
 
-@implementation VLCHomeRecentlyAddedTestCard
+@implementation VLCHomeStackTestCard
 - (void)loadView
 {
     self.view = [[NSView alloc] initWithFrame:NSZeroRect];
@@ -111,11 +117,12 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
 @interface VLCLibraryHomeViewStackViewControllerTest : VLCAppKitMockingTestCase
 {
     VLCLibraryHomeViewStackViewController *_controller;
+    NSWindow *_window;
     NSStackView *_stackView;
 }
 @property (copy) NSArray<VLCMediaLibraryMediaItem *> *listOfRecentlyAddedVideoMedia;
 @property (copy) NSArray<VLCMediaLibraryMediaItem *> *listOfRecentlyAddedAudioMedia;
-@property NSUInteger recentVideoCount;
+@property (copy) NSArray<VLCMediaLibraryMediaItem *> *listOfRecentMedia;
 @property NSUInteger recentAudioCount;
 @end
 
@@ -126,6 +133,7 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
     [super setUp];
     self.listOfRecentlyAddedVideoMedia = @[];
     self.listOfRecentlyAddedAudioMedia = @[];
+    self.listOfRecentMedia = @[];
     __weak typeof(self) weakSelf = self;
     [self replaceClassMethod:@selector(sharedInstance) onClass:VLCMain.class withBlock:^id(id __unused receiver) {
         return weakSelf;
@@ -134,29 +142,45 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
                         onClass:VLCLibraryHomeViewMediaContainerViewDataSource.class
                       withBlock:^(VLCLibraryHomeViewMediaContainerViewDataSource *source) {
         // Keep source snapshots and notifications real without loading card or detail nibs.
-        [source.collectionView registerClass:VLCHomeRecentlyAddedTestCard.class
+        [source.collectionView registerClass:VLCHomeStackTestCard.class
                        forItemWithIdentifier:source.collectionViewItemIdentifier];
         source.collectionView.dataSource = source;
     }];
     _controller = [[VLCLibraryHomeViewStackViewController alloc] init];
-    XCTestExpectation * const videosLoaded = [self expectRecentlyAddedSnapshot:@[]
-                                                                        inView:_controller.recentlyAddedVideosView];
-    XCTestExpectation * const audioLoaded = [self expectRecentlyAddedSnapshot:@[]
-                                                                       inView:_controller.recentlyAddedAudioView];
+    XCTestExpectation * const recentsLoaded = [self expectSnapshot:@[] inView:_controller.recentsView];
+    XCTestExpectation * const videosLoaded = [self expectSnapshot:@[] inView:_controller.recentlyAddedVideosView];
+    XCTestExpectation * const audioLoaded = [self expectSnapshot:@[] inView:_controller.recentlyAddedAudioView];
+    _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0., 0., 900., 700.)
+                                          styleMask:NSWindowStyleMaskBorderless
+                                            backing:NSBackingStoreBuffered
+                                              defer:NO];
+    _window.releasedWhenClosed = NO;
     _stackView = [[NSStackView alloc] initWithFrame:NSZeroRect];
+    _stackView.translatesAutoresizingMaskIntoConstraints = NO;
+    [_window.contentView addSubview:_stackView];
+    [NSLayoutConstraint activateConstraints:@[
+        [_stackView.leadingAnchor constraintEqualToAnchor:_window.contentView.leadingAnchor],
+        [_stackView.trailingAnchor constraintEqualToAnchor:_window.contentView.trailingAnchor],
+        [_stackView.topAnchor constraintEqualToAnchor:_window.contentView.topAnchor],
+    ]];
     _controller.collectionsStackView = _stackView;
     [self waitForExpectations:@[
+        recentsLoaded,
         videosLoaded,
         audioLoaded
     ]
                       timeout:5.];
+    [self layoutStack];
     [self addTeardownBlock:^{
         VLCLibraryHomeViewStackViewControllerTest * const test = weakSelf;
         if (test != nil) {
             [test->_controller disconnectContainers];
+            test->_controller.recentsView.collectionView.dataSource = nil;
             test->_controller.recentlyAddedVideosView.collectionView.dataSource = nil;
             test->_controller.recentlyAddedAudioView.collectionView.dataSource = nil;
             test->_controller = nil;
+            [test->_window close];
+            test->_window = nil;
             test->_stackView = nil;
             [test drainMainQueue];
         }
@@ -165,11 +189,10 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
 
 - (id)libraryController { return self; }
 - (id)libraryModel { return self; }
-- (NSUInteger)numberOfRecentMedia { return self.recentVideoCount; }
 - (NSUInteger)numberOfRecentAudioMedia { return self.recentAudioCount; }
 
-- (XCTestExpectation *)expectRecentlyAddedSnapshot:(NSArray<VLCMediaLibraryMediaItem *> *)items
-                                            inView:(VLCLibraryHomeViewRecentlyAddedCarouselContainerView *)row
+- (XCTestExpectation *)expectSnapshot:(NSArray<VLCMediaLibraryMediaItem *> *)items
+                               inView:(VLCLibraryHomeViewBaseCarouselContainerView *)row
 {
     __block BOOL observed = NO;
     return [self expectationForNotification:VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChangedNotification
@@ -198,7 +221,7 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
         self.listOfRecentlyAddedVideoMedia = items;
     else
         self.listOfRecentlyAddedAudioMedia = items;
-    XCTestExpectation * const loaded = [self expectRecentlyAddedSnapshot:items inView:row];
+    XCTestExpectation * const loaded = [self expectSnapshot:items inView:row];
     NSNotificationName const name = videos
         ? VLCLibraryModelRecentlyAddedVideoMediaListReset
         : VLCLibraryModelRecentlyAddedAudioMediaListReset;
@@ -206,37 +229,52 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
     [self waitForExpectations:@[loaded] timeout:5.];
 }
 
+- (void)setRecentItems:(NSArray<VLCMediaLibraryMediaItem *> *)items
+{
+    self.listOfRecentMedia = items;
+    XCTestExpectation * const loaded = [self expectSnapshot:items inView:_controller.recentsView];
+    [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryModelRecentsMediaListReset object:self];
+    [self waitForExpectations:@[loaded] timeout:5.];
+    [self layoutStack];
+}
+
+- (void)layoutStack
+{
+    [_window.contentView layoutSubtreeIfNeeded];
+    [self drainMainQueue];
+    [_window.contentView layoutSubtreeIfNeeded];
+}
+
 - (void)assertRecentlyAddedRowsPrecedeBrowse
 {
     const NSUInteger videosIndex = [_stackView.arrangedSubviews indexOfObject:_controller.recentlyAddedVideosView];
     const NSUInteger audioIndex = [_stackView.arrangedSubviews indexOfObject:_controller.recentlyAddedAudioView];
-    const NSUInteger expectedIndex = 2 + (_controller.recentsView != nil) + (_controller.audioRecentsView != nil);
+    const NSUInteger expectedIndex = 2 + (_controller.audioRecentsView != nil);
     XCTAssertEqual(videosIndex, expectedIndex);
     XCTAssertEqual(audioIndex, videosIndex + 1);
     XCTAssertEqual([_stackView.arrangedSubviews indexOfObject:_controller.browseView], audioIndex + 1);
-    if (_controller.recentsView != nil) {
-        XCTAssertEqual([_stackView.arrangedSubviews indexOfObject:_controller.recentsView], (NSUInteger)2);
-    }
+    XCTAssertEqual([_stackView.arrangedSubviews indexOfObject:_controller.actionsView], (NSUInteger)0);
+    XCTAssertEqual([_stackView.arrangedSubviews indexOfObject:_controller.recentsView], (NSUInteger)1);
     if (_controller.audioRecentsView != nil) {
-        XCTAssertEqual([_stackView.arrangedSubviews indexOfObject:_controller.audioRecentsView],
-                       (NSUInteger)2 + (_controller.recentsView != nil));
+        XCTAssertEqual([_stackView.arrangedSubviews indexOfObject:_controller.audioRecentsView], (NSUInteger)2);
     }
 }
 
 - (void)testTypedRecentlyAddedRowsKeepTheirOrderAsPlaybackRecentsAppearAndDisappear
 {
+    XCTAssertTrue(_controller.recentsView.hidden);
     [self assertRecentlyAddedRowsPrecedeBrowse];
     self.recentAudioCount = 1;
     [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryModelRecentAudioMediaListReset object:self];
     [self assertRecentlyAddedRowsPrecedeBrowse];
-    self.recentVideoCount = 1;
-    [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryModelRecentsMediaListReset object:self];
+    [self setRecentItems:@[VLCHomeStackMediaItem(100, VLC_ML_MEDIA_TYPE_VIDEO, @"Latest video")]];
+    XCTAssertFalse(_controller.recentsView.hidden);
     [self assertRecentlyAddedRowsPrecedeBrowse];
     self.recentAudioCount = 0;
     [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryModelRecentAudioMediaListReset object:self];
     [self assertRecentlyAddedRowsPrecedeBrowse];
-    self.recentVideoCount = 0;
-    [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryModelRecentsMediaListReset object:self];
+    [self setRecentItems:@[]];
+    XCTAssertTrue(_controller.recentsView.hidden);
     [self assertRecentlyAddedRowsPrecedeBrowse];
 }
 
@@ -257,8 +295,8 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
     XCTAssertEqualObjects(videos.headerView.title, @"Recently added videos");
     XCTAssertEqualObjects(audio.headerView.title, @"Recently added music");
 
-    VLCMediaLibraryMediaItem * const firstVideo = VLCHomeRecentlyAddedMediaItem(300, VLC_ML_MEDIA_TYPE_VIDEO);
-    VLCMediaLibraryMediaItem * const secondVideo = VLCHomeRecentlyAddedMediaItem(400, VLC_ML_MEDIA_TYPE_VIDEO);
+    VLCMediaLibraryMediaItem * const firstVideo = VLCHomeStackMediaItem(300, VLC_ML_MEDIA_TYPE_VIDEO, @"First video");
+    VLCMediaLibraryMediaItem * const secondVideo = VLCHomeStackMediaItem(400, VLC_ML_MEDIA_TYPE_VIDEO, @"Other video");
     [self setRecentlyAddedItems:@[
         firstVideo,
         secondVideo
@@ -268,7 +306,7 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
     XCTAssertTrue(audio.hidden);
     XCTAssertEqual(videos.headerView.itemCount, (NSUInteger)2);
 
-    VLCMediaLibraryMediaItem * const song = VLCHomeRecentlyAddedMediaItem(200, VLC_ML_MEDIA_TYPE_AUDIO);
+    VLCMediaLibraryMediaItem * const song = VLCHomeStackMediaItem(200, VLC_ML_MEDIA_TYPE_AUDIO, @"First song");
     [self setRecentlyAddedItems:@[song] inView:audio];
     XCTAssertFalse(audio.hidden);
     XCTAssertEqual(audio.headerView.itemCount, (NSUInteger)1);
@@ -276,7 +314,7 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
     XCTAssertEqual([audio.dataSource libraryItemAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0]
                                           forCollectionView:audio.collectionView], song);
 
-    VLCMediaLibraryMediaItem * const updatedVideo = VLCHomeRecentlyAddedMediaItem(300, VLC_ML_MEDIA_TYPE_VIDEO);
+    VLCMediaLibraryMediaItem * const updatedVideo = VLCHomeStackMediaItem(300, VLC_ML_MEDIA_TYPE_VIDEO, @"First video");
     [self setRecentlyAddedItems:@[updatedVideo] inView:videos];
     XCTAssertEqual(videos.headerView.itemCount, (NSUInteger)1);
     XCTAssertEqual([videos.dataSource libraryItemAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0]
@@ -298,17 +336,17 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
 {
     VLCLibraryHomeViewRecentlyAddedCarouselContainerView * const videos = _controller.recentlyAddedVideosView;
     VLCLibraryHomeViewRecentlyAddedCarouselContainerView * const audio = _controller.recentlyAddedAudioView;
-    VLCMediaLibraryMediaItem * const firstVideo = VLCHomeRecentlyAddedMediaItem(300, VLC_ML_MEDIA_TYPE_VIDEO);
-    VLCMediaLibraryMediaItem * const firstSong = VLCHomeRecentlyAddedMediaItem(200, VLC_ML_MEDIA_TYPE_AUDIO);
+    VLCMediaLibraryMediaItem * const firstVideo = VLCHomeStackMediaItem(300, VLC_ML_MEDIA_TYPE_VIDEO, @"First video");
+    VLCMediaLibraryMediaItem * const firstSong = VLCHomeStackMediaItem(200, VLC_ML_MEDIA_TYPE_AUDIO, @"First song");
     [self setRecentlyAddedItems:@[firstVideo] inView:videos];
     [self setRecentlyAddedItems:@[firstSong] inView:audio];
     [_controller disconnectContainers];
-    VLCMediaLibraryMediaItem * const latestVideo = VLCHomeRecentlyAddedMediaItem(400, VLC_ML_MEDIA_TYPE_VIDEO);
-    VLCMediaLibraryMediaItem * const latestSong = VLCHomeRecentlyAddedMediaItem(500, VLC_ML_MEDIA_TYPE_AUDIO);
+    VLCMediaLibraryMediaItem * const latestVideo = VLCHomeStackMediaItem(400, VLC_ML_MEDIA_TYPE_VIDEO, @"Other video");
+    VLCMediaLibraryMediaItem * const latestSong = VLCHomeStackMediaItem(500, VLC_ML_MEDIA_TYPE_AUDIO, @"Latest song");
     self.listOfRecentlyAddedVideoMedia = @[latestVideo];
     self.listOfRecentlyAddedAudioMedia = @[latestSong];
-    XCTestExpectation * const videosDisconnected = [self expectRecentlyAddedSnapshot:@[latestVideo] inView:videos];
-    XCTestExpectation * const audioDisconnected = [self expectRecentlyAddedSnapshot:@[latestSong] inView:audio];
+    XCTestExpectation * const videosDisconnected = [self expectSnapshot:@[latestVideo] inView:videos];
+    XCTestExpectation * const audioDisconnected = [self expectSnapshot:@[latestSong] inView:audio];
     videosDisconnected.inverted = YES;
     audioDisconnected.inverted = YES;
     [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryModelRecentlyAddedVideoMediaListReset object:self];
@@ -323,8 +361,8 @@ static VLCMediaLibraryMediaItem *VLCHomeRecentlyAddedMediaItem(int64_t libraryID
     XCTAssertEqual([audio.dataSource libraryItemAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0]
                                           forCollectionView:audio.collectionView], firstSong);
 
-    XCTestExpectation * const videosReconnected = [self expectRecentlyAddedSnapshot:@[latestVideo] inView:videos];
-    XCTestExpectation * const audioReconnected = [self expectRecentlyAddedSnapshot:@[latestSong] inView:audio];
+    XCTestExpectation * const videosReconnected = [self expectSnapshot:@[latestVideo] inView:videos];
+    XCTestExpectation * const audioReconnected = [self expectSnapshot:@[latestSong] inView:audio];
     [_controller connectContainers];
     [self waitForExpectations:@[
         videosReconnected,

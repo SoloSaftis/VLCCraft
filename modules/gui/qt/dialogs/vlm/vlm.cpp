@@ -454,7 +454,7 @@ bool VLMDialog::exportVLMConf()
         }
         if (!saved) {
             feedback(qtr("vlccraft did not save the configuration."));
-            const auto answer = DialogsProvider::getInstance(p_intf)->messageDialog(
+            const auto answer = DialogsProvider::getInstance()->messageDialog(
                 qtr("vlccraft cannot save this file.\n\n%1\n\n%2\n\nSelect another file or folder.")
                     .arg(error, toNativeSeparators(path)),
                 qtr("Export VLM configuration"), QMessageBox::Yes | QMessageBox::Cancel,

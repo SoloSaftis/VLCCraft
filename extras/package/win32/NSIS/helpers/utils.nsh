@@ -30,11 +30,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Function AppExecAs
-  ${If} ${AtLeastWinVista}
     Exec '"$WINDIR\explorer.exe" "$INSTDIR\vlccraft.exe"'
-  ${Else}
-    Exec '$INSTDIR\vlccraft.exe'
-  ${Endif}
 FunctionEnd
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

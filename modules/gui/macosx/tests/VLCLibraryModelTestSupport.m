@@ -90,7 +90,7 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 }
 
 - (void)observeDeletionsForMediaIDs:(NSArray<NSNumber *> *)mediaIDs
-                          handler:(dispatch_block_t)handler
+                            handler:(dispatch_block_t)handler
 {
     @synchronized (self) {
         _expectedDeletionIDs = [NSMutableSet setWithArray:mediaIDs];
@@ -206,7 +206,7 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 }
 
 - (NSArray *)readCacheOnQueue:(dispatch_queue_t)queue
-                  withBlock:(NSArray *(^)(void))block
+                    withBlock:(NSArray *(^)(void))block
 {
     NSArray * const cache = [super readCacheOnQueue:queue withBlock:block];
     dispatch_block_t captured = nil;
@@ -262,6 +262,10 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 @end
 
 @implementation VLCLibraryModelTestQueryGate {
+    dispatch_semaphore_t _updateRelease;
+    SEL _updateGetter;
+    dispatch_block_t _updateCaptured;
+    dispatch_block_t _updateProcessed;
     dispatch_semaphore_t _queryRelease;
     SEL _getter;
     NSObject *_heldToken;
@@ -288,7 +292,7 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 }
 
 - (instancetype)initWithLibrary:(vlc_medialibrary_t *)library
-                 observeEvents:(BOOL)observeEvents
+                  observeEvents:(BOOL)observeEvents
 {
     // The last startup count is audio history. Ensure it is nonzero so its
     // publication can be observed without guessing how long startup takes.
@@ -350,6 +354,28 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
     XCTAssertTrue(self.initialCountsLoaded);
 }
 
+- (void)holdNextCacheUpdateForGetter:(SEL)getter
+                             handler:(dispatch_block_t)handler
+                   completionHandler:(dispatch_block_t)completionHandler
+{
+    @synchronized (self) {
+        _updateRelease = dispatch_semaphore_create(0);
+        _updateGetter = getter;
+        _updateCaptured = [handler copy];
+        _updateProcessed = [completionHandler copy];
+    }
+}
+
+- (void)releaseCacheUpdate
+{
+    dispatch_semaphore_t release;
+    @synchronized (self) {
+        release = _updateRelease;
+    }
+    if (release != nil)
+        dispatch_semaphore_signal(release);
+}
+
 - (void)holdNextQueryResultForGetter:(SEL)getter
                              handler:(dispatch_block_t)handler
                    completionHandler:(dispatch_block_t)completionHandler
@@ -364,12 +390,37 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 }
 
 - (NSObject *)beginCacheUpdateForGetter:(SEL)getter
+                             generation:(NSUInteger *)generation
 {
-    NSObject * const token = [super beginCacheUpdateForGetter:getter];
+    dispatch_block_t captured = nil;
+    dispatch_block_t processed = nil;
+    dispatch_semaphore_t release = nil;
+    NSObject *pendingStart = nil;
+    @synchronized (self) {
+        if (_updateGetter == getter && _updateCaptured != nil) {
+            captured = _updateCaptured;
+            processed = _updateProcessed;
+            release = _updateRelease;
+            _updateCaptured = nil;
+            _updateProcessed = nil;
+            pendingStart = NSObject.new;
+            if (_pendingQueries == nil)
+                _pendingQueries = NSMutableSet.set;
+            [_pendingQueries addObject:pendingStart];
+        }
+    }
+    if (captured != nil) {
+        dispatch_async(dispatch_get_main_queue(), captured);
+        dispatch_semaphore_wait(release, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC));
+    }
+    NSObject * const token = [super beginCacheUpdateForGetter:getter
+                                                   generation:generation];
     @synchronized (self) {
         if (_pendingQueries == nil)
             _pendingQueries = NSMutableSet.set;
         [_pendingQueries addObject:token];
+        if (pendingStart != nil)
+            [_pendingQueries removeObject:pendingStart];
         if (_queryCounts == nil)
             _queryCounts = NSMutableDictionary.dictionary;
         NSValue * const key = [NSValue valueWithPointer:getter];
@@ -384,7 +435,22 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             _writeToken = token;
         }
     }
+    if (processed != nil)
+        dispatch_async(dispatch_get_main_queue(), processed);
     return token;
+}
+
+- (void)cancelCacheUpdateForToken:(NSObject *)token
+                           getter:(SEL)getter
+{
+    [super cancelCacheUpdateForToken:token getter:getter];
+    @synchronized (self) {
+        [_pendingQueries removeObject:token];
+        if (_pendingQueries.count == 0 && _queriesFinished != nil) {
+            dispatch_async(dispatch_get_main_queue(), _queriesFinished);
+            _queriesFinished = nil;
+        }
+    }
 }
 
 - (NSUInteger)queryCountForGetter:(SEL)getter
@@ -404,7 +470,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
     (void)self.cachedAlbums;
     (void)self.cachedArtists;
     (void)self.cachedGenres;
-    (void)self.cachedListOfGroups;
     @synchronized (self) {
         if (_pendingQueries.count == 0)
             dispatch_async(dispatch_get_main_queue(), completion);
@@ -425,8 +490,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
         [self resetCachedListOfAlbums];
     else if (getter == @selector(cachedGenres))
         [self resetCachedListOfGenres];
-    else if (getter == @selector(cachedListOfGroups))
-        [self resetCachedListOfGroups];
     else if (getter == @selector(cachedListOfShows))
         [self resetCachedListOfShows];
     else if (getter == @selector(cachedListOfMovies))
@@ -439,6 +502,8 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
         [self resetCachedListOfRecentlyAddedVideoMedia];
     else if (getter == @selector(cachedRecentlyAddedAudioMedia))
         [self resetCachedListOfRecentlyAddedAudioMedia];
+    else if (getter == @selector(cachedHistoryMedia))
+        [self resetCachedListOfHistoryMedia];
     else
         XCTFail(@"Unsupported cache getter");
 }
@@ -590,19 +655,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 
 - (instancetype)initWithCacheKind:(VLCLibraryModelTestCacheKind)kind
 {
-    return [self initWithCacheKind:kind groupName:nil otherGroupName:nil];
-}
-
-- (instancetype)initWithGroupName:(NSString *)groupName
-                  otherGroupName:(NSString *)otherGroupName
-{
-    return [self initWithCacheKind:VLCLibraryModelTestGroupCache groupName:groupName otherGroupName:otherGroupName];
-}
-
-- (instancetype)initWithCacheKind:(VLCLibraryModelTestCacheKind)kind
-                        groupName:(NSString *)groupName
-                   otherGroupName:(NSString *)otherGroupName
-{
     self = [super init];
     if (self == nil)
         return nil;
@@ -640,23 +692,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             _pendingItem = [VLCMediaLibraryGenre genreWithID:audio.genreID];
             _changedItem = [VLCMediaLibraryGenre genreWithID:otherAudio.genreID];
             break;
-        case VLCLibraryModelTestGroupCache: {
-            if (groupName != nil && otherGroupName != nil) {
-                _pendingItem = [VLCMediaLibraryGroup groupWithID:
-                    VLCLibraryDataTypesIntegrationCreateNamedGroup(video.libraryID, groupName)];
-                _changedItem = [VLCMediaLibraryGroup groupWithID:
-                    VLCLibraryDataTypesIntegrationCreateNamedGroup(otherVideo.libraryID, otherGroupName)];
-                break;
-            }
-            _pendingItem = [VLCMediaLibraryGroup groupWithID:VLCLibraryDataTypesIntegrationGroupID()];
-            for (id<VLCMediaLibraryItemProtocol> item in self.libraryItems) {
-                if (item.libraryID != _pendingItem.libraryID) {
-                    _changedItem = item;
-                    break;
-                }
-            }
-            break;
-        }
         case VLCLibraryModelTestShowCache: {
             const int64_t showID = VLCLibraryDataTypesIntegrationCreateScannedShow(@"Overlap New Show");
             _pendingItem = [VLCMediaLibraryShow showWithLibraryId:showID];
@@ -687,7 +722,7 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             return nil;
     }
     _model = [[VLCLibraryModelTestQueryGate alloc] initWithLibrary:VLCLibraryDataTypesIntegrationMediaLibrary()
-                                                  observeEvents:NO];
+                                                     observeEvents:NO];
     _model.changeDelegate.throttleInterval = 0.;
     // Replay events in the test's chosen order. Queries still go to the real ML.
     return self;
@@ -706,8 +741,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             return @selector(cachedAlbums);
         case VLCLibraryModelTestGenreCache:
             return @selector(cachedGenres);
-        case VLCLibraryModelTestGroupCache:
-            return @selector(cachedListOfGroups);
         case VLCLibraryModelTestShowCache:
             return @selector(cachedListOfShows);
         case VLCLibraryModelTestMovieCache:
@@ -736,8 +769,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             return @[ VLCLibraryModelAlbumListReset, VLCLibraryModelAlbumUpdated, VLCLibraryModelAlbumDeleted ];
         case VLCLibraryModelTestGenreCache:
             return @[ VLCLibraryModelGenreListReset, VLCLibraryModelGenreUpdated, VLCLibraryModelGenreDeleted ];
-        case VLCLibraryModelTestGroupCache:
-            return @[ VLCLibraryModelListOfGroupsReset, VLCLibraryModelGroupUpdated, VLCLibraryModelGroupDeleted ];
         case VLCLibraryModelTestShowCache:
             return @[ VLCLibraryModelListOfShowsReset, VLCLibraryModelShowUpdated, VLCLibraryModelShowDeleted ];
         case VLCLibraryModelTestMovieCache:
@@ -766,8 +797,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             return _model.cachedAlbums;
         case VLCLibraryModelTestGenreCache:
             return _model.cachedGenres;
-        case VLCLibraryModelTestGroupCache:
-            return _model.cachedListOfGroups;
         case VLCLibraryModelTestShowCache:
             return _model.cachedListOfShows;
         case VLCLibraryModelTestMovieCache:
@@ -800,9 +829,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             break;
         case VLCLibraryModelTestGenreCache:
             _model.cachedGenres = (id)items;
-            break;
-        case VLCLibraryModelTestGroupCache:
-            _model.cachedListOfGroups = (id)items;
             break;
         case VLCLibraryModelTestShowCache:
             _model.cachedListOfShows = (id)items;
@@ -898,15 +924,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             vlc_ml_genre_list_release(list);
             break;
         }
-        case VLCLibraryModelTestGroupCache: {
-            vlc_ml_group_list_t * const list = vlc_ml_list_groups(library, &params);
-            if (list == NULL)
-                return nil;
-            for (size_t i = 0; i < list->i_nb_items; i++)
-                [items addObject:[[VLCMediaLibraryGroup alloc] initWithGroup:&list->p_items[i]]];
-            vlc_ml_group_list_release(list);
-            break;
-        }
         case VLCLibraryModelTestShowCache: {
             vlc_ml_show_list_t * const list = vlc_ml_list_shows(library, NULL);
             if (list == NULL)
@@ -977,9 +994,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
         case VLCLibraryModelTestGenreCache:
             [_model resetCachedListOfGenres];
             break;
-        case VLCLibraryModelTestGroupCache:
-            [_model resetCachedListOfGroups];
-            break;
         case VLCLibraryModelTestRecentAudioCache:
             [_model resetCachedListOfRecentAudioMedia];
             break;
@@ -991,8 +1005,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 
 - (BOOL)updateChangedItem
 {
-    if (_kind == VLCLibraryModelTestGroupCache)
-        return VLCLibraryDataTypesIntegrationRenameGroup(_changedItem.libraryID, @"Overlap Updated Group");
     if (_kind == VLCLibraryModelTestShowCache)
         return VLCLibraryDataTypesIntegrationSetShowSummary(_changedItem.libraryID, @"Overlap Updated Show") &&
             vlc_ml_media_set_favorite(VLCLibraryDataTypesIntegrationMediaLibrary(),
@@ -1028,8 +1040,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             return [VLCMediaLibraryAlbum albumWithID:libraryID];
         case VLCLibraryModelTestGenreCache:
             return [VLCMediaLibraryGenre genreWithID:libraryID];
-        case VLCLibraryModelTestGroupCache:
-            return [VLCMediaLibraryGroup groupWithID:libraryID];
         case VLCLibraryModelTestShowCache:
             return [VLCMediaLibraryShow showWithLibraryId:libraryID];
         case VLCLibraryModelTestMovieCache:
@@ -1048,8 +1058,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             return VLC_ML_EVENT_ALBUM_DELETED;
         case VLCLibraryModelTestGenreCache:
             return VLC_ML_EVENT_GENRE_DELETED;
-        case VLCLibraryModelTestGroupCache:
-            return VLC_ML_EVENT_GROUP_DELETED;
         default:
             return VLC_ML_EVENT_MEDIA_DELETED;
     }
@@ -1094,10 +1102,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             event.i_type = VLC_ML_EVENT_GENRE_UPDATED;
             [_model handleGenreUpdateEvent:&event];
             break;
-        case VLCLibraryModelTestGroupCache:
-            event.i_type = VLC_ML_EVENT_GROUP_UPDATED;
-            [_model handleGroupUpdateEvent:&event];
-            break;
         default:
             event.i_type = VLC_ML_EVENT_MEDIA_UPDATED;
             [_model handleMediaItemUpdateEvent:&event];
@@ -1106,7 +1110,7 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
 }
 
 - (BOOL)renameItemWithID:(int64_t)libraryID
-                    to:(NSString *)name
+                      to:(NSString *)name
 {
     switch (_kind) {
         case VLCLibraryModelTestArtistCache:
@@ -1115,8 +1119,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             return VLCLibraryDataTypesIntegrationRenameAlbum(libraryID, name);
         case VLCLibraryModelTestGenreCache:
             return VLCLibraryDataTypesIntegrationRenameGenre(libraryID, name);
-        case VLCLibraryModelTestGroupCache:
-            return VLCLibraryDataTypesIntegrationRenameGroup(libraryID, name);
         default:
             return VLCLibraryDataTypesIntegrationRenameMedia(libraryID, name);
     }
@@ -1137,9 +1139,6 @@ VLCMediaLibraryMediaItem *VLCLibraryModelTestMediaItem(vlc_ml_media_type_t type,
             break;
         case VLCLibraryModelTestGenreCache:
             [_model handleGenreDeletionEvent:&event];
-            break;
-        case VLCLibraryModelTestGroupCache:
-            [_model handleGroupDeletionEvent:&event];
             break;
         default:
             [_model handleMediaItemDeletionEvent:&event];
