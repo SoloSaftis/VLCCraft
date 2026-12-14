@@ -49,9 +49,10 @@ NSString * const VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChang
     VLCLibraryCollectionViewFlowLayout *_collectionViewFlowLayout;
     VLCLibraryModel *_libraryModel;
     NSUInteger _reloadGeneration;
+    NSMutableDictionary<NSNumber *, id> *_pendingMediaChanges;
 }
 
-@property (readwrite, atomic) NSMutableArray *collectionArray;
+@property (readwrite, copy, nonatomic) NSArray<VLCMediaLibraryMediaItem *> *collectionArray;
 
 @end
 
@@ -63,7 +64,7 @@ NSString * const VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChang
     if(self) {
         _libraryModel = VLCMain.sharedInstance.libraryController.libraryModel;
         _collectionViewItemIdentifier = VLCLibraryCollectionViewItemIdentifier;
-        self.collectionArray = [NSMutableArray array];
+        self.collectionArray = @[];
         [self connect];
     }
     return self;
@@ -215,6 +216,7 @@ NSString * const VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChang
 - (void)disconnect
 {
     ++_reloadGeneration;
+    _pendingMediaChanges = nil;
     [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
@@ -234,6 +236,7 @@ NSString * const VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChang
 
     const NSUInteger generation = ++_reloadGeneration;
     const VLCMediaLibraryParentGroupType group = self.groupDescriptor.group;
+    _pendingMediaChanges = NSMutableDictionary.dictionary;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSArray *newCollectionArray = nil;
         switch(group) {
@@ -252,47 +255,74 @@ NSString * const VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChang
             default:
                 return;
         }
+        if (newCollectionArray == nil) {
+            newCollectionArray = @[];
+        }
 
         dispatch_async(dispatch_get_main_queue(), ^{
             if (generation != self->_reloadGeneration) {
                 return;
             }
-            self.collectionArray = [newCollectionArray mutableCopy];
+            // Keep notifications delivered after this snapshot was read,
+            // without discarding other newly loaded items or their order.
+            NSMutableArray<VLCMediaLibraryMediaItem *> * const updatedItems = NSMutableArray.array;
+            for (VLCMediaLibraryMediaItem * const item in newCollectionArray) {
+                id const change = self->_pendingMediaChanges[@(item.libraryID)];
+                if (change == NSNull.null) {
+                    continue;
+                }
+                if (change != nil) {
+                    [updatedItems addObject:change];
+                } else {
+                    [updatedItems addObject:item];
+                }
+            }
+            self->_pendingMediaChanges = nil;
+            self.collectionArray = updatedItems;
             [self.collectionView reloadData];
-            [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChangedNotification
-                                                              object:self];
+            [self notifyDisplayedCollectionChanged];
         });
     });
 }
 
-- (void)reloadDataForMediaItem:(VLCMediaLibraryMediaItem * const)mediaItem
+- (void)notifyDisplayedCollectionChanged
 {
-    const NSUInteger mediaItemIndex = [self indexOfMediaItemInCollection:mediaItem.libraryID];
-    if (mediaItemIndex == NSNotFound) {
-        return;
-    }
-
-    [self.collectionArray replaceObjectAtIndex:mediaItemIndex withObject:mediaItem];
-
-    NSIndexPath * const indexPath = [NSIndexPath indexPathForItem:mediaItemIndex inSection:0];
-    [self.collectionView reloadItemsAtIndexPaths:[NSSet setWithObject:indexPath]];
     [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChangedNotification
                                                       object:self];
 }
 
-- (void)deleteDataForMediaItem:(VLCMediaLibraryMediaItem * const)mediaItem
+- (void)reloadDataForMediaItem:(VLCMediaLibraryMediaItem * const)mediaItem
 {
+    _pendingMediaChanges[@(mediaItem.libraryID)] = mediaItem;
     const NSUInteger mediaItemIndex = [self indexOfMediaItemInCollection:mediaItem.libraryID];
     if (mediaItemIndex == NSNotFound) {
         return;
     }
 
-    [self.collectionArray removeObjectAtIndex:mediaItemIndex];
+    NSMutableArray * const displayedItems = self.collectionArray.mutableCopy;
+    displayedItems[mediaItemIndex] = mediaItem;
+    self.collectionArray = displayedItems;
+
+    NSIndexPath * const indexPath = [NSIndexPath indexPathForItem:mediaItemIndex inSection:0];
+    [self.collectionView reloadItemsAtIndexPaths:[NSSet setWithObject:indexPath]];
+    [self notifyDisplayedCollectionChanged];
+}
+
+- (void)deleteDataForMediaItem:(VLCMediaLibraryMediaItem * const)mediaItem
+{
+    _pendingMediaChanges[@(mediaItem.libraryID)] = NSNull.null;
+    const NSUInteger mediaItemIndex = [self indexOfMediaItemInCollection:mediaItem.libraryID];
+    if (mediaItemIndex == NSNotFound) {
+        return;
+    }
+
+    NSMutableArray * const displayedItems = self.collectionArray.mutableCopy;
+    [displayedItems removeObjectAtIndex:mediaItemIndex];
+    self.collectionArray = displayedItems;
 
     NSIndexPath * const indexPath = [NSIndexPath indexPathForItem:mediaItemIndex inSection:0];
     [self.collectionView deleteItemsAtIndexPaths:[NSSet setWithObject:indexPath]];
-    [NSNotificationCenter.defaultCenter postNotificationName:VLCLibraryMediaCollectionViewDataSourceDisplayedCollectionChangedNotification
-                                                      object:self];
+    [self notifyDisplayedCollectionChanged];
 }
 
 - (void)setGroupDescriptor:(VLCLibraryMediaCollectionViewGroupDescriptor *)groupDescriptor
@@ -378,7 +408,7 @@ viewForSupplementaryElementOfKind:(NSCollectionViewSupplementaryElementKind)kind
 {
     const NSUInteger indexPathItem = indexPath.item;
 
-    if (indexPathItem < 0 || indexPathItem >= self.collectionArray.count) {
+    if (indexPath == nil || indexPath.section != 0 || indexPathItem >= self.collectionArray.count) {
         return nil;
     }
 

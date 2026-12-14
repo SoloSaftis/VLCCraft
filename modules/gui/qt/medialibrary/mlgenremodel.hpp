@@ -27,10 +27,12 @@
 #include <QTimer>
 #include "mlbasemodel.hpp"
 #include "mlgenre.hpp"
+#include <QQmlEngine>
 
 class MLGenreModel : public MLBaseModel
 {
     Q_OBJECT
+    QML_ELEMENT
 
     Q_PROPERTY(QString coverDefault READ getCoverDefault WRITE setCoverDefault
                NOTIFY coverDefaultChanged FINAL)

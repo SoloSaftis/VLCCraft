@@ -23,6 +23,7 @@
 #include <QRectF>
 #include <QRunnable>
 #include <QPointer>
+#include <QQmlEngine>
 #include "qt.hpp"
 #include "util/vlchotkeyconverter.hpp"
 #include "videobackdrop.hpp"
@@ -104,14 +105,18 @@ private:
 class VideoSurface : public ViewBlockingRectangle
 {
     Q_OBJECT
+    QML_ELEMENT
     Q_PROPERTY(VideoSurfaceProvider* videoSurfaceProvider READ videoSurfaceProvider WRITE setVideoSurfaceProvider NOTIFY videoSurfaceProviderChanged FINAL)
     Q_PROPERTY(Qt::CursorShape cursorShape READ getCursorShape WRITE setCursorShape RESET unsetCursor FINAL)
+    Q_PROPERTY(bool hovered READ hovered NOTIFY hoveredChanged FINAL)
 
 public:
     VideoSurface( QQuickItem* parent = nullptr );
 
     VideoSurfaceProvider* videoSurfaceProvider() const { return m_provider; };
     void setVideoSurfaceProvider(VideoSurfaceProvider *newVideoSurfaceProvider);
+
+    bool hovered() const { return m_hovered; }
 
 protected:
     QSGNode *updatePaintNode(QSGNode *, UpdatePaintNodeData *) override;
@@ -121,7 +126,9 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
+    void hoverEnterEvent(QHoverEvent *event) override;
     void hoverMoveEvent(QHoverEvent *event) override;
+    void hoverLeaveEvent(QHoverEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
 #if QT_CONFIG(wheelevent)
@@ -142,6 +149,7 @@ signals:
     void mouseDblClicked( int vlcButton );
     void mouseMoved( float x, float y );
     void keyPressed(int key, Qt::KeyboardModifiers modifier);
+    void hoveredChanged(bool);
 
     void videoSurfaceProviderChanged();
 
@@ -149,6 +157,7 @@ protected slots:
     void synchronize();
 
 private:
+    bool m_hovered = false;
     QPointF m_oldHoverPos;
 
     WheelToVLCConverter m_wheelEventConverter;

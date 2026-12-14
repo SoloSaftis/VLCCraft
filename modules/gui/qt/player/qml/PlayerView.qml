@@ -70,7 +70,7 @@ FocusScope {
 
     // Events
 
-    Component.onCompleted: MainCtx.preferHotkeys = true
+    Component.onCompleted: MainCtx.preferHotkeys = Qt.binding(() => !controlBar.menu)
     Component.onDestruction: MainCtx.preferHotkeys = false
 
     Keys.priority: Keys.AfterItem
@@ -823,6 +823,7 @@ FocusScope {
                             Widgets.IconToolButton {
                                 text: VLCIcons.topbar_music
                                 font.pixelSize: VLCStyle.icon_audioPlayerButton
+                                visible: Player.hasLyrics
                                 checked: MainCtx.lyricsMode
                                 onClicked: MainCtx.lyricsMode = !MainCtx.lyricsMode
                                 description: qsTr("Lyrics")
@@ -1061,16 +1062,14 @@ FocusScope {
             State {
                 name: "expanded"
                 PropertyChanges {
-                    target: playlistpopup
-                    width: playlistpopup.implicitWidth
-                    visible: true
+                    playlistpopup.width: playlistpopup.implicitWidth
+                    playlistpopup.visible: true
                 }
            }, State {
                 name: "retracted"
                 PropertyChanges {
-                    target: playlistpopup
-                    width: 0
-                    visible: false
+                    playlistpopup.width: 0
+                    playlistpopup.visible: false
                 }
            }
         ]

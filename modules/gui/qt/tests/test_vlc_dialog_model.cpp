@@ -58,11 +58,11 @@ private slots:
     }
 
     void init() {
+        VLCDialogModel::createInstance(m_intf);
         var_Create(m_intf, "qt-error-dialogs", VLC_VAR_BOOL);
         var_SetBool(m_intf, "qt-error-dialogs", true);
         var_Create(m_intf, "qt-minor-warnings", VLC_VAR_BOOL);
         var_SetBool(m_intf, "qt-minor-warnings", false);
-        VLCDialogModel::getInstance(m_intf);
         m_dialog = new VLCDialog();
         m_loginSpy = std::make_unique<QSignalSpy>(m_dialog, &VLCDialog::login);
         m_questionSpy = std::make_unique<QSignalSpy>(m_dialog, &VLCDialog::question);
@@ -77,7 +77,7 @@ private slots:
         m_progressSpy.reset();
         m_progressUpdatedSpy.reset();
         m_canceledSpy.reset();
-        VLCDialogModel* model = VLCDialogModel::getInstance<false>();
+        VLCDialogModel* model = VLCDialogModel::getInstance();
         if (model) {
             model->setProvider(nullptr);
             VLCDialogModel::killInstance();
@@ -131,7 +131,7 @@ private slots:
             }
         });
 
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
 
         std::atomic<bool> replied = false;
         int reply = -1;
@@ -197,7 +197,7 @@ private slots:
                 QCOMPARE(type, VLCDialog::QUESTION_CRITICAL);
                 m_dialog->post_action1(id);
             });
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
         int reply = vlc_dialog_wait_question(m_intf, VLC_DIALOG_QUESTION_CRITICAL,
             "Cancel", "Continue", nullptr, "Critical question", "Test question");
         QCOMPARE(reply, 1);
@@ -412,7 +412,7 @@ private slots:
             }
         });
 
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
 
         std::atomic<bool> replied = false;
         int reply = -1;
@@ -464,7 +464,7 @@ private slots:
             QCOMPARE(text, "updated text");
         });
 
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
 
         std::atomic<bool> replied = false;
         vlc_dialog_id* dialogId;
@@ -501,7 +501,7 @@ private slots:
     }
 
     void testProviderChangeCancelsOwnedProgress() {
-        auto *model = VLCDialogModel::getInstance<false>();
+        auto *model = VLCDialogModel::getInstance();
         QObject scope;
         DialogId pending;
         bool hasPending = false;
@@ -540,7 +540,7 @@ private slots:
     }
 
     void testProviderChangeBeforeQueuedDelivery() {
-        auto *model = VLCDialogModel::getInstance<false>();
+        auto *model = VLCDialogModel::getInstance();
         QObject screen;
         DialogId knownId;
         bool delivered = false;
@@ -573,7 +573,7 @@ private slots:
     }
 
     void testProviderDestroyedBeforeDelivery() {
-        auto *model = VLCDialogModel::getInstance<false>();
+        auto *model = VLCDialogModel::getInstance();
         auto screen = std::make_unique<VLCDialog>();
         model->setProvider(screen.get());
         vlc_dialog_id *id = nullptr;
@@ -596,7 +596,7 @@ private slots:
     }
 
     void testModelDestroyedBeforeDelivery() {
-        auto *model = VLCDialogModel::getInstance<false>();
+        auto *model = VLCDialogModel::getInstance();
         model->setProvider(m_dialog);
         vlc_dialog_id *id = nullptr;
         std::thread producer([&] {
@@ -615,7 +615,7 @@ private slots:
     }
 
     void testCancellationBeforeDelivery() {
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
         QObject screen;
         connect(m_dialog, &VLCDialog::cancelled, &screen,
                 [&](DialogId id) { m_dialog->dismiss(id); });
@@ -633,7 +633,7 @@ private slots:
     }
 
     void testWorkerDeliveryOwnsTextAndRunsOnGuiThread() {
-        auto *model = VLCDialogModel::getInstance<false>();
+        auto *model = VLCDialogModel::getInstance();
         model->setProvider(m_dialog);
         QObject screen;
         bool onGuiThread = false;
@@ -666,7 +666,7 @@ private slots:
     }
 
     void testStaleHandleCannotAnswerReusedAddress() {
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
         auto *first = vlc_dialog_display_progress(m_intf, false, 0.25f,
                                                   "Cancel", "First", "Work");
         QVERIFY(first);
@@ -689,7 +689,7 @@ private slots:
     }
 
     void testStaleHandleCannotCrossModelRecreation() {
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
         auto *first = vlc_dialog_display_progress(m_intf, false, 0.25f,
                                                   "Cancel", "Before restart", "Work");
         QVERIFY(first);
@@ -732,7 +732,7 @@ private slots:
         QTest::qWait(20);
 
         //set the dialog afterwards
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
 
         QVERIFY(QTest::qWaitFor([&replied](){ return replied == true; }));
         //user replied with Action1
@@ -780,7 +780,7 @@ private slots:
                              const QString& , const QString& , const QString& ){
             m_dialog->post_action1(dialogId);
         });
-        VLCDialogModel::getInstance<false>()->setProvider(m_dialog);
+        VLCDialogModel::getInstance()->setProvider(m_dialog);
 
         int reply = vlc_dialog_wait_question(m_intf, VLC_DIALOG_QUESTION_WARNING,
                                              "cancel txt", "action1 txt",

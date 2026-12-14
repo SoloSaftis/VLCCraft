@@ -43,6 +43,28 @@ cfdict_set_int32(CFMutableDictionaryRef dict, CFStringRef key, int value)
     CFRelease(number);
 }
 
+bool
+cfdict_set_dovi_config(CFMutableDictionaryRef dict, const video_format_t *fmt)
+{
+    const uint8_t record[24] = {
+        fmt->dovi.version_major,
+        fmt->dovi.version_minor,
+        fmt->dovi.profile << 1 | fmt->dovi.level >> 5,
+        (fmt->dovi.level & 0x1f) << 3 | fmt->dovi.rpu_present << 2 |
+            fmt->dovi.el_present << 1 | fmt->dovi.bl_present,
+        fmt->dovi.bl_signal_compatibility_id << 4 |
+            fmt->dovi.md_compression << 2,
+    };
+
+    CFDataRef data = CFDataCreate(kCFAllocatorDefault, record, sizeof(record));
+    if (data == NULL)
+        return false;
+    CFDictionarySetValue(dict, fmt->dovi.profile > 7 ? CFSTR("dvvC")
+                                                     : CFSTR("dvcC"), data);
+    CFRelease(data);
+    return true;
+}
+
 struct cvpxpic_ctx
 {
     picture_context_t s;
@@ -147,7 +169,11 @@ cvpxpic_create_mapped(const video_format_t *fmt, CVPixelBufferRef cvpx,
         case VLC_CODEC_BGRA:
         case VLC_CODEC_UYVY: planes_count = 0; break;
         case VLC_CODEC_NV12:
-        case VLC_CODEC_P010: planes_count = 2; break;
+        case VLC_CODEC_P010:
+        case VLC_CODEC_NV16:
+        case VLC_CODEC_NV24:
+        case VLC_CODEC_P210:
+        case VLC_CODEC_P410: planes_count = 2; break;
         case VLC_CODEC_I420: planes_count = 3; break;
         default: return NULL;
     }
@@ -236,6 +262,14 @@ cvpx_map_vlc_chroma_to_cv_pixel_format(vlc_fourcc_t chroma)
             return kCVPixelFormatType_32BGRA;
         case VLC_CODEC_CVPX_P010:
             return 'x420'; /* kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange */
+        case VLC_CODEC_CVPX_NV16:
+            return kCVPixelFormatType_422YpCbCr8BiPlanarVideoRange;
+        case VLC_CODEC_CVPX_NV24:
+            return kCVPixelFormatType_444YpCbCr8BiPlanarVideoRange;
+        case VLC_CODEC_CVPX_P210:
+            return kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange;
+        case VLC_CODEC_CVPX_P410:
+            return kCVPixelFormatType_444YpCbCr10BiPlanarVideoRange;
         default:
             return 0;
     }
@@ -248,6 +282,36 @@ cvpxpool_create(const video_format_t *fmt, unsigned count)
         cvpx_map_vlc_chroma_to_cv_pixel_format(fmt->i_chroma);
     if (cvpx_format == 0)
         return NULL;
+
+    /* Keep the full range of software pictures copied into the buffers: the
+     * mapping above returns video range formats. */
+    if (fmt->color_range == COLOR_RANGE_FULL)
+    {
+        switch (cvpx_format)
+        {
+            case kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange:
+                cvpx_format = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange;
+                break;
+            case kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange:
+                cvpx_format = kCVPixelFormatType_420YpCbCr10BiPlanarFullRange;
+                break;
+            case kCVPixelFormatType_420YpCbCr8Planar:
+                cvpx_format = kCVPixelFormatType_420YpCbCr8PlanarFullRange;
+                break;
+            case kCVPixelFormatType_422YpCbCr8BiPlanarVideoRange:
+                cvpx_format = kCVPixelFormatType_422YpCbCr8BiPlanarFullRange;
+                break;
+            case kCVPixelFormatType_444YpCbCr8BiPlanarVideoRange:
+                cvpx_format = kCVPixelFormatType_444YpCbCr8BiPlanarFullRange;
+                break;
+            case kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange:
+                cvpx_format = kCVPixelFormatType_422YpCbCr10BiPlanarFullRange;
+                break;
+            case kCVPixelFormatType_444YpCbCr10BiPlanarVideoRange:
+                cvpx_format = kCVPixelFormatType_444YpCbCr10BiPlanarFullRange;
+                break;
+        }
+    }
 
     /* destination pixel buffer attributes */
     CFMutableDictionaryRef cvpx_attrs_dict = cfdict_create(5);

@@ -35,9 +35,7 @@ Function RegisterExtension
   WriteRegStr HKCR "vlccraft$R0\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
   WriteRegStr HKCR "Applications\vlccraft.exe\SupportedTypes" $0 ""
 
-  ${If} ${AtLeastWinVista}
     WriteRegStr HKLM "Software\Clients\Media\vlccraft\Capabilities\FileAssociations" "$R0" "vlccraft$R0"
-  ${EndIf}
 FunctionEnd
 
 ;; Function that registers one skin extension for vlccraft
@@ -48,9 +46,7 @@ Function RegisterSkinExtension
   WriteRegStr HKCR "vlccraft$R0\shell\Open\command" "" '"$INSTDIR\vlccraft.exe" -Iskins --skins2-last "%1"'
   WriteRegStr HKCR "vlccraft$R0\DefaultIcon" "" '"$INSTDIR\vlccraft.exe",0'
 
-  ${If} ${AtLeastWinVista}
     WriteRegStr HKLM "Software\Clients\Media\vlccraft\Capabilities\FileAssociations" "$R0" "vlccraft$R0"
-  ${EndIf}
 FunctionEnd
 
 ;; Function that removes one extension that vlccraft owns.

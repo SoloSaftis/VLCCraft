@@ -347,8 +347,10 @@ void ExtVideo::clean()
     ui.cropRightPx->setValue( 0 );
 }
 
-static QString ChangeFiltersString( qt_intf_t *p_intf, const char *psz_filter_type, const char *psz_name, bool b_add )
+static QString ChangeFiltersString( const char *psz_filter_type, const char *psz_name, bool b_add )
 {
+    // The setting is the fallback while no output exists yet.
+    qt_intf_t *p_intf = MainCtx::getInstance()->getIntf();
     char *psz_chain = nullptr;
     if (!strcmp(psz_filter_type, "audio-filter")) {
         if (const auto output = THEMIM->getAout()) psz_chain = var_GetString(output.get(), psz_filter_type);
@@ -374,8 +376,7 @@ static QString ChangeFiltersString( qt_intf_t *p_intf, const char *psz_filter_ty
     return list.join( ":" );
 }
 
-static void UpdateVFiltersString( qt_intf_t *p_intf,
-                                  const char *psz_filter_type, const char *value )
+static void UpdateVFiltersString( const char *psz_filter_type, const char *value )
 {
     /* Try to set non splitter filters on the fly */
     if( strcmp( psz_filter_type, "video-splitter" ) )
@@ -394,13 +395,13 @@ void ExtVideo::changeVFiltersString( const char *psz_name, bool b_add )
     const char *psz_filter_type = cached.isEmpty() ? GetVFilterType(p_intf, psz_name) : cachedType.constData();
     if (!psz_filter_type) return;
 
-    QString result = ChangeFiltersString( p_intf, psz_filter_type, psz_name, b_add );
+    QString result = ChangeFiltersString( psz_filter_type, psz_name, b_add );
 
     if (var_Type(p_intf, psz_filter_type) == 0) var_Create(p_intf, psz_filter_type, VLC_VAR_STRING | VLC_VAR_DOINHERIT);
     var_SetString(p_intf, psz_filter_type, qtu(result));
     emit configChanged( qfu( psz_filter_type ), result );
 
-    UpdateVFiltersString( p_intf, psz_filter_type, qtu( result ) );
+    UpdateVFiltersString( psz_filter_type, qtu( result ) );
 }
 
 void ExtVideo::updateFilters()
@@ -1926,7 +1927,7 @@ void AudioFilterControlWidget::enable( bool b_enable )
         return;
     }
 
-    QString result = ChangeFiltersString( p_intf, "audio-filter", qtu(name),
+    QString result = ChangeFiltersString( "audio-filter", qtu(name),
                                           b_enable );
     if (var_Type(p_intf, "audio-filter") == 0)
         var_Create(p_intf, "audio-filter", VLC_VAR_STRING | VLC_VAR_DOINHERIT);

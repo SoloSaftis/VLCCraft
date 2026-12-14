@@ -78,6 +78,11 @@
 #include "util/sgmanipulator.hpp"
 #include "util/pointingtooltipattached.hpp"
 #include "util/accessible_compat_attached.hpp"
+#ifdef QT_QUICK_PRIVATE
+#include "widgets/native/shadereffectext.hpp"
+#else
+#warning "Qt Quick private headers are not available, batch rendering will not be applicable in some cases."
+#endif
 
 #include "dialogs/help/aboutmodel.hpp"
 #include "dialogs/dialogs_provider.hpp"
@@ -135,14 +140,9 @@
 #include "widgets/native/csdthemeimage.hpp"
 #include "widgets/native/navigation_attached.hpp"
 #include "widgets/native/viewblockingrectangle.hpp"
+#include "widgets/native/roundedcornermask.hpp"
+#include "widgets/native/fadingedgemask.hpp"
 #include "widgets/native/softwarebackdropblur.hpp"
-#if QT_VERSION < QT_VERSION_CHECK(6, 4, 0)
-#include "widgets/native/doubleclickignoringitem.hpp"
-#else
-// QQuickItem already ignores double click, starting
-// with Qt 6.4.0:
-#define DoubleClickIgnoringItem QQuickItem
-#endif
 
 #include "videosurface.hpp"
 #include "mainctx.hpp"
@@ -152,6 +152,7 @@
 #include "mainctx_submodels.hpp"
 
 static bool g_qmlTypesAreRegistered = false;
+static bool g_qmlTypesClearPending = false;
 
 using  namespace vlc::playlist;
 
@@ -180,7 +181,6 @@ MainUI::MainUI(qt_intf_t *p_intf, MainCtx *mainCtx, QWindow* interfaceWindow,  Q
     //        reportedly (and evidently) brings back the old behavior, and does not continue
     //        using the new approach with the deceleration set (which is what we want to fix
     //        scrolling when there are sections).
-    if constexpr (QT_VERSION >= QT_VERSION_CHECK(6, 6, 0))
     {
         const auto envFlickableWheelDeceleration = "QT_QUICK_FLICKABLE_WHEEL_DECELERATION";
         if (qEnvironmentVariableIsEmpty(envFlickableWheelDeceleration))
@@ -207,9 +207,10 @@ MainUI::~MainUI()
     }
     else
     {
-        // `QObject::destroyed()` is signalled just before the object dies, but subclass `QQmlEngine`
-        // itself should be dead at that point anyway. This should prevent undefined behavior.
-        connect(m_engineBound, &QObject::destroyed, &MainUI::clearQMLTypes);
+        // The engine is still alive, the types can't be cleared yet
+        // Qt 6.8 still references theses types when destroying the QQmlEngine (after the QObject::destroyed signal)
+        // we can clear them manually in qt.cpp after the compositor (and the engine) is destroyed
+        g_qmlTypesClearPending = true;
     }
 }
 
@@ -223,13 +224,9 @@ bool MainUI::setup(QQmlEngine* engine)
         engine->addImageProvider(MLCustomCover::providerId, new MLCustomCover(m_mainCtx->getMediaLibrary()));
     }
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-    engine->addImportPath(":/qt/qml");
-#endif
-
-    if (!EffectsImageProvider::instance(engine, engine))
-        new EffectsImageProvider(engine);
-    engine->addImageProvider(QStringLiteral("svgcolor"), new SVGColorImageImageProvider());
+    engine->addImageProvider(EffectsImageProvider::providerId, new EffectsImageProvider());
+    engine->addImageProvider(SVGColorImageImageProvider::providerId, new SVGColorImageImageProvider());
+    engine->addImageProvider(VLCAccessImageProvider::providerId, new VLCAccessImageProvider());
     engine->rootContext()->setContextProperty(QStringLiteral("redesignSvgImages"), true);
     engine->rootContext()->setContextProperty(QStringLiteral("redesignAppearance"), m_mainCtx);
     engine->rootContext()->setContextProperty(QStringLiteral("redesignThemeService"), vlc::addons::AddonThemeService::instance());
@@ -239,7 +236,6 @@ bool MainUI::setup(QQmlEngine* engine)
     engine->rootContext()->setContextProperty(QStringLiteral("redesignDiscoveryService"), findChild<vlc::addons::AddonDiscoveryService*>());
     engine->rootContext()->setContextProperty(QStringLiteral("redesignSeriesModel"), findChild<SeriesModel*>(QStringLiteral("redesignSeriesModel")));
     engine->rootContext()->setContextProperty(QStringLiteral("redesignMediaSiblings"), findChild<vlc::addons::AddonMediaSiblings*>(QStringLiteral("redesignMediaSiblings")));
-    engine->addImageProvider(QStringLiteral("vlcaccess"), new VLCAccessImageProvider());
     engine->addImageProvider(QStringLiteral("seekpreview"), new SeekPreviewImageProvider());
     auto* thumbnails = new ThumbnailCache(ThumbnailCache::defaultLimit, engine);
     engine->addImageProvider(QLatin1String(ThumbnailCache::providerId), thumbnails->createProvider());
@@ -298,6 +294,8 @@ end:
 
 void MainUI::registerQMLTypes()
 {
+    // types of a previous instance whose engine is now destroyed
+    clearPendingQMLTypes();
     assert(!g_qmlTypesAreRegistered);
 
     {
@@ -306,28 +304,29 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.MainInterface
-        qmlRegisterSingletonInstance<MainCtx>(uri, versionMajor, versionMinor, "MainCtx", m_mainCtx);
+        assert(MainCtx::getInstance());
+        qmlRegisterTypesAndRevisions<MainCtx>(uri, versionMajor);
 #ifdef _WIN32
         assert(dynamic_cast<MainCtxWin32*>(m_mainCtx));
         qmlRegisterAnonymousType<MainCtxWin32>(uri, versionMajor);
 #endif
         qmlRegisterTypesAndRevisions<SearchCtx>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<SortCtx>(uri, versionMajor);
-        qmlRegisterUncreatableType<UINotifier>(uri, versionMajor, versionMinor, "UINotifier", "");
-        qmlRegisterSingletonInstance<UINotifier>(uri, versionMajor, versionMinor, "UINotifier", new UINotifier(m_mainCtx, m_mainCtx));
-        qmlRegisterSingletonInstance<NavigationHistory>(uri, versionMajor, versionMinor, "History", new NavigationHistory(this));
-        qmlRegisterType<VideoSurface>(uri, versionMajor, versionMinor, "VideoSurface");
+        qmlRegisterTypesAndRevisions<SidePanelCtx>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<UINotifier>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<NavigationHistory>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<VideoSurface>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<BaseModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<VLCVarChoiceModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<CSDButton>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<CSDButtonModel>( uri, versionMajor );
         qmlRegisterAnonymousType<VideoBackdropProvider>(uri, versionMajor);
         qmlRegisterType<VideoBackdrop>(uri, versionMajor, versionMinor, "VideoBackdrop");
-        qmlRegisterUncreatableType<BaseModel>( uri, versionMajor, versionMinor, "BaseModel", "Base Model is uncreatable." );
-        qmlRegisterUncreatableType<VLCVarChoiceModel>(uri, versionMajor, versionMinor, "VLCVarChoiceModel", "generic variable with choice model" );
-        qmlRegisterUncreatableType<CSDButton>(uri, versionMajor, versionMinor, "CSDButton", "");
-        qmlRegisterUncreatableType<CSDButtonModel>(uri, versionMajor, versionMinor, "CSDButtonModel", "has CSD buttons and provides for communicating CSD events between UI and backend");
         qmlRegisterTypesAndRevisions<CSDMenu>( uri, versionMajor);
-        qmlRegisterUncreatableType<NavigationAttached>( uri, versionMajor, versionMinor, "Navigation", "Navigation is only available via attached properties");
+        qmlRegisterTypesAndRevisions<NavigationAttached>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<AboutModel>( uri, versionMajor );
 #ifdef UPDATE_CHECK
-        qmlRegisterSingletonInstance<UpdateModel>( uri, versionMajor, versionMinor, "UpdateModel", m_mainCtx->getUpdateModel() );
+        qmlRegisterTypesAndRevisions<UpdateModel>( uri, versionMajor );
 #endif
 
         qmlRegisterTypesAndRevisions<NavigationModel>( uri, versionMajor);
@@ -339,9 +338,6 @@ void MainUI::registerQMLTypes()
         qmlRegisterTypesAndRevisions<vlc::QScreenForeign>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<vlc::QSortFilterProxyModelForeign>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<vlc::QMessageBoxForeign>( uri, versionMajor );
-#if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-        qmlRegisterTypesAndRevisions<vlc::QAbstractItemModelForeign>(uri, versionMajor); // Qt >= 6.5.0, import `QtQml.Models`.
-#endif
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -353,20 +349,20 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Dialogs
+        qmlRegisterTypesAndRevisions<VLCDialog>( uri, versionMajor );
+        assert(VLCDialogModel::getInstance());
+        qmlRegisterTypesAndRevisions<VLCDialogModel>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<DialogId>( uri, versionMajor );
         qmlRegisterType<RedesignPreferences>(uri, versionMajor, versionMinor, "RedesignPreferences");
         qmlRegisterType<vlc::addons::AddonAccountSetup>(uri, versionMajor, versionMinor, "AddonAccountSetup");
         qmlRegisterType<FirstRunWizard>(uri, versionMajor, versionMinor, "RedesignFirstRunSetup");
         qmlRegisterType<RedesignFolderModel>(uri, versionMajor, versionMinor, "RedesignFolderModel");
         qmlRegisterType<SeriesModel>(uri, versionMajor, versionMinor, "SeriesModel");
         qmlRegisterType<EpisodeMetadata>(uri, versionMajor, versionMinor, "EpisodeMetadata");
-        qmlRegisterType<VLCDialog>( uri, versionMajor, versionMinor, "VLCDialog" );
-        assert(VLCDialogModel::getInstance<false>());
-        qmlRegisterSingletonInstance<VLCDialogModel>(uri, versionMajor, versionMinor, "VLCDialogModel", VLCDialogModel::getInstance<false>());
-        qmlRegisterUncreatableType<DialogId>( uri, versionMajor, versionMinor, "dialogId", "");
         assert(DialogsProvider::getInstance());
-        qmlRegisterSingletonInstance<DialogsProvider>(uri, versionMajor, versionMinor, "DialogsProvider", DialogsProvider::getInstance());
-        assert(DialogErrorModel::getInstance<false>());
-        qmlRegisterSingletonInstance<DialogErrorModel>(uri, versionMajor, versionMinor, "DialogErrorModel", DialogErrorModel::getInstance<false>());
+        qmlRegisterTypesAndRevisions<DialogsProvider>(uri, versionMajor);
+        assert(DialogErrorModel::getInstance());
+        qmlRegisterTypesAndRevisions<DialogErrorModel>(uri, versionMajor);
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -378,12 +374,12 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Menus
-        qmlRegisterType<StringListMenu>( uri, versionMajor, versionMinor, "StringListMenu" );
-        qmlRegisterType<SortMenu>( uri, versionMajor, versionMinor, "SortMenu" );
-        qmlRegisterType<SortMenuVideo>( uri, versionMajor, versionMinor, "SortMenuVideo" );
-        qmlRegisterType<SortMenuAlbums>( uri, versionMajor, versionMinor, "SortMenuAlbums" );
-        qmlRegisterType<QmlGlobalMenu>( uri, versionMajor, versionMinor, "QmlGlobalMenu" );
-        qmlRegisterType<QmlMenuBar>( uri, versionMajor, versionMinor, "QmlMenuBar" );
+        qmlRegisterTypesAndRevisions<StringListMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<SortMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<SortMenuVideo>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<SortMenuAlbums>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlGlobalMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlMenuBar>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -395,13 +391,16 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Player
-        qmlRegisterUncreatableType<TrackListModel>(uri, versionMajor, versionMinor, "TrackListModel", "available tracks of a media (audio/video/sub)" );
-        qmlRegisterUncreatableType<TitleListModel>(uri, versionMajor, versionMinor, "TitleListModel", "available titles of a media" );
-        qmlRegisterUncreatableType<ChapterListModel>(uri, versionMajor, versionMinor, "ChapterListModel", "available chapters of a media" );
-        qmlRegisterUncreatableType<ProgramListModel>(uri, versionMajor, versionMinor, "ProgramListModel", "available programs of a media" );
-        assert(m_intf->p_mainPlayerController);
-        qmlRegisterSingletonInstance<PlayerController>(uri, versionMajor, versionMinor, "Player", m_intf->p_mainPlayerController);
+        qmlRegisterTypesAndRevisions<TrackListModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<TitleListModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ChapterListModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ProgramListModel>( uri, versionMajor );
+        assert(MainPlayerController::getInstance());
+        qmlRegisterTypesAndRevisions<PlayerController>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<MainPlayerController>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<TimedText>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<PlayerHighResolutionTimeUpdater>( uri, versionMajor );
+        qmlRegisterNamespaceAndRevisions(&VLCTickForeign::staticMetaObject, uri, versionMajor);
         char* userDirectory = config_GetUserDir(VLC_USERDATA_DIR);
         const QString dataDirectory = userDirectory ? qfu(userDirectory)
             : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -697,17 +696,15 @@ void MainUI::registerQMLTypes()
         subtitleSources->setMetadataService(metadataService);
         if (!dataDirectory.isEmpty()) subtitleSources->setStorageDirectory(QDir(dataDirectory).filePath(QStringLiteral("subtitles")));
         qmlRegisterSingletonInstance<SubtitleSourceService>(uri, versionMajor, versionMinor, "SubtitleSources", subtitleSources);
-        qmlRegisterType<PlayerHighResolutionTimeUpdater>(uri, versionMajor, versionMinor, "HighResolutionTimeUpdater");
-        qmlRegisterUncreatableMetaObject(VLCTickForeign::staticMetaObject, uri, versionMajor, versionMinor, "VLCTick", "Not Instantiable" );
         qmlRegisterTypesAndRevisions<VLCDuration>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<VLCTime>(uri, versionMajor);
 
-        qmlRegisterType<QmlBookmarkMenu>( uri, versionMajor, versionMinor, "QmlBookmarkMenu" );
-        qmlRegisterType<QmlProgramMenu>( uri, versionMajor, versionMinor, "QmlProgramMenu" );
-        qmlRegisterType<QmlRendererMenu>( uri, versionMajor, versionMinor, "QmlRendererMenu" );
-        qmlRegisterType<QmlSubtitleMenu>( uri, versionMajor, versionMinor, "QmlSubtitleMenu" );
-        qmlRegisterType<QmlAudioMenu>( uri, versionMajor, versionMinor, "QmlAudioMenu" );
-        qmlRegisterType<QmlAudioContextMenu>( uri, versionMajor, versionMinor, "QmlAudioContextMenu" );
+        qmlRegisterTypesAndRevisions<QmlBookmarkMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlProgramMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlRendererMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlSubtitleMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlAudioMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlAudioContextMenu>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -719,12 +716,11 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.PlayerControls
-        qmlRegisterUncreatableType<ControlbarProfileModel>(uri, versionMajor, versionMinor, "ControlbarProfileModel", "");
-        qmlRegisterUncreatableType<ControlbarProfile>(uri, versionMajor, versionMinor, "ControlbarProfile", "");
-        qmlRegisterUncreatableType<PlayerControlbarModel>(uri, versionMajor, versionMinor, "PlayerControlbarModel", "");
-        qmlRegisterUncreatableType<ControlListModel>( uri, versionMajor, versionMinor, "ControlListModel", "" );
-        qmlRegisterType<ControlListFilter>(uri, versionMajor, versionMinor, "ControlListFilter");
-        qmlRegisterSingletonType(uri, versionMajor, versionMinor, "PlayerListModel", PlayerControlbarModel::getPlaylistIdentifierListModel);
+        qmlRegisterTypesAndRevisions<ControlbarProfileModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ControlbarProfile>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<PlayerControlbarModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ControlListModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ControlListFilter>( uri, versionMajor );
 
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
@@ -737,13 +733,14 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Playlist
-        qmlRegisterUncreatableType<PlaylistItem>(uri, versionMajor, versionMinor, "playlistItem", "");
-        qmlRegisterType<PlaylistListModel>( uri, versionMajor, versionMinor, "PlaylistListModel" );
+        qmlRegisterTypesAndRevisions<PlaylistItem>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<PlaylistListModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<PlaylistContextMenu>( uri, versionMajor );
+
+        assert(MainPlaylistController::getInstance());
+        qmlRegisterTypesAndRevisions<PlaylistController>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<MainPlaylistController>(uri, versionMajor);
         qmlRegisterType<PlaylistTreeModel>( uri, versionMajor, versionMinor, "PlaylistTreeModel" );
-        qmlRegisterType<PlaylistController>( uri, versionMajor, versionMinor, "PlaylistController" );
-        qmlRegisterType<PlaylistContextMenu>( uri, versionMajor, versionMinor, "PlaylistContextMenu" );
-        assert(m_intf->p_mainPlaylistController);
-        qmlRegisterSingletonInstance<PlaylistController>(uri, versionMajor, versionMinor, "MainPlaylistController", m_intf->p_mainPlaylistController);
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -755,16 +752,19 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Network
+        qmlRegisterTypesAndRevisions<NetworkMediaModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<NetworkDeviceModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<NetworkSourcesModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<AddonsModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<StandardPathModel>( uri, versionMajor );
         qmlRegisterType<NetworkPlaylistModel>(uri, versionMajor, versionMinor, "NetworkPlaylistModel");
-        qmlRegisterType<NetworkMediaModel>( uri, versionMajor, versionMinor, "NetworkMediaModel");
-        qmlRegisterType<NetworkDeviceModel>( uri, versionMajor, versionMinor, "NetworkDeviceModel");
-        qmlRegisterType<NetworkSourcesModel>( uri, versionMajor, versionMinor, "NetworkSourcesModel");
-        qmlRegisterType<AddonsModel>( uri, versionMajor, versionMinor, "ServicesDiscoveryModel");
-        qmlRegisterType<StandardPathModel>( uri, versionMajor, versionMinor, "StandardPathModel");
-        qmlRegisterType<MLFoldersModel>( uri, versionMajor, versionMinor, "MLFolderModel");
 
-        qmlRegisterType<NetworkMediaContextMenu>( uri, versionMajor, versionMinor, "NetworkMediaContextMenu" );
-        qmlRegisterType<NetworkDeviceContextMenu>( uri, versionMajor, versionMinor, "NetworkDeviceContextMenu" );
+        qmlRegisterTypesAndRevisions<MLFoldersBaseModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLFoldersModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLBannedFoldersModel>( uri, versionMajor );
+
+        qmlRegisterTypesAndRevisions<NetworkMediaContextMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<NetworkDeviceContextMenu>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -776,10 +776,10 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Style
-        qmlRegisterUncreatableType<ColorSchemeModel>(uri, versionMajor, versionMinor, "ColorSchemeModel", "");
-        qmlRegisterType<ColorContext>(uri, versionMajor, versionMinor, "ColorContext");
-        qmlRegisterUncreatableType<ColorProperty>(uri, versionMajor, versionMinor, "colorProperty", "");
-        qmlRegisterType<SystemPalette>(uri, versionMajor, versionMinor, "SystemPalette");
+        qmlRegisterTypesAndRevisions<ColorSchemeModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ColorContext>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ColorProperty>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<SystemPalette>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<VLCIcons>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
@@ -792,34 +792,33 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Util
-        qmlRegisterSingletonInstance<QmlKeyHelper>(uri, versionMajor, versionMinor, "KeyHelper", new QmlKeyHelper(this));
-        qmlRegisterSingletonType<EffectsImageProvider>(uri, versionMajor, versionMinor, "Effects", EffectsImageProvider::instance);
-        qmlRegisterUncreatableType<SVGColorImageBuilder>(uri, versionMajor, versionMinor, "SVGColorImageBuilder", "");
-        qmlRegisterSingletonInstance<SVGColorImage>(uri, versionMajor, versionMinor, "SVGColorImage", new SVGColorImage(this));
-        qmlRegisterSingletonInstance<VLCAccessImage>(uri, versionMajor, versionMinor, "VLCAccessImage", new VLCAccessImage(this));
-        qmlRegisterType<DelayEstimator>( uri, versionMajor, versionMinor, "DelayEstimator" );
+        qmlRegisterTypesAndRevisions<QmlKeyHelper>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<Effects>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<SVGColorImageBuilder>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<SVGColorImage>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<VLCAccessImage>(uri, versionMajor);
+        qmlRegisterTypesAndRevisions<DelayEstimator>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<WheelToVLCConverter>( uri, versionMajor );
 
-        qmlRegisterType<ImageLuminanceExtractor>( uri, versionMajor, versionMinor, "ImageLuminanceExtractor");
+        qmlRegisterTypesAndRevisions<ImageLuminanceExtractor>( uri, versionMajor );
 
-        qmlRegisterType<ItemKeyEventFilter>( uri, versionMajor, versionMinor, "KeyEventFilter" );
+        qmlRegisterTypesAndRevisions<ItemKeyEventFilter>( uri, versionMajor );
 
         // WARNING: This type is deprecated, do not use it.
-        qmlRegisterType<FlickableScrollHandler>( uri, versionMajor, versionMinor, "VLCFlickableScrollHandler" );
+        qmlRegisterTypesAndRevisions<FlickableScrollHandler>( uri, versionMajor );
 
         {
-            auto funcRegisterScrollHandler = qmlRegisterType<DummyFlickableScrollHandler>;
-            if (var_InheritBool(m_intf, "qt-use-scroll-handler"))
-                funcRegisterScrollHandler = qmlRegisterType<Kirigami::WheelHandler>;
-
-            funcRegisterScrollHandler( uri, versionMajor, versionMinor, "FlickableScrollHandler" );
+            if (var_InheritBool(m_intf, "qt-use-scroll-handler")) {
+                qmlRegisterTypesAndRevisions<Kirigami::WheelHandler>( uri, versionMajor );
+            } else {
+                qmlRegisterType<DummyFlickableScrollHandler>(uri, versionMajor, versionMinor, "FlickableScrollHandler");
+            }
         }
 
-        qmlRegisterType<ListSelectionModel>( uri, versionMajor, versionMinor, "ListSelectionModel" );
-        qmlRegisterType<DoubleClickIgnoringItem>( uri, versionMajor, versionMinor, "DoubleClickIgnoringItem" );
-        qmlRegisterType<TextureProviderObserver>( uri, versionMajor, versionMinor, "TextureProviderObserver" );
-        qmlRegisterType<TextureProviderIndirection>( uri, versionMajor, versionMinor, "TextureProviderIndirection" );
-        qmlRegisterType<SGManipulator>( uri, versionMajor, versionMinor, "SGManipulator" );
+        qmlRegisterTypesAndRevisions<ListSelectionModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<TextureProviderObserver>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<TextureProviderIndirection>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<SGManipulator>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<AccessibleCompatAttached>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
@@ -832,10 +831,15 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.Widgets
+        qmlRegisterTypesAndRevisions<CSDThemeImage>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<ViewBlockingRectangle>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<RoundedCornerMask>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<FadingEdgeMask>( uri, versionMajor );
         qmlRegisterType<SoftwareBackdropBlur>(uri, versionMajor, versionMinor, "SoftwareBackdropBlur");
-        qmlRegisterType<CSDThemeImage>(uri, versionMajor, versionMinor, "CSDThemeImage");
-        qmlRegisterType<ViewBlockingRectangle>( uri, versionMajor, versionMinor, "ViewBlockingRectangle" );
         qmlRegisterTypesAndRevisions<PointingToolTipAttached>( uri, versionMajor );
+#ifdef QT_QUICK_PRIVATE
+        qmlRegisterTypesAndRevisions<ShaderEffectExt>(uri, versionMajor);
+#endif
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -848,37 +852,31 @@ void MainUI::registerQMLTypes()
         const int versionMinor = 0;
 
         // @uri VLC.MediaLibrary
-        assert(m_mainCtx->getMediaLibrary());
-        qmlRegisterSingletonInstance<MediaLib>(uri, versionMajor, versionMinor, "MediaLib", m_mainCtx->getMediaLibrary());
+        assert(MediaLib::getInstance());
+        qmlRegisterTypesAndRevisions<MediaLib>(uri, versionMajor);
 
-        qmlRegisterUncreatableType<MLItemId>( uri, versionMajor, versionMinor, "mediaId", "");
-        qmlRegisterUncreatableType<MLBaseModel>( uri, versionMajor, versionMinor, "MLBaseModel", "ML Base Model is uncreatable." );
-        qmlRegisterType<MLAlbumModel>( uri, versionMajor, versionMinor, "MLAlbumModel" );
-        qmlRegisterType<MLArtistModel>( uri, versionMajor, versionMinor, "MLArtistModel" );
-        qmlRegisterType<MLAudioModel>( uri, versionMajor, versionMinor, "MLAudioModel" );
-        qmlRegisterType<MLGenreModel>( uri, versionMajor, versionMinor, "MLGenreModel" );
-        qmlRegisterType<MLUrlModel>( uri, versionMajor, versionMinor, "MLUrlModel" );
-        qmlRegisterType<MLMediaModel>( uri, versionMajor, versionMinor, "MLMediaModel" );
+        qmlRegisterTypesAndRevisions<MLItemId>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLBaseModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLAlbumModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLArtistModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLAudioModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLGenreModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLUrlModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLMediaModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLVideoModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLRecentVideoModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLVideoGroupsModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLVideoFoldersModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLPlaylistListModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLPlaylistModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLBookmarkModel>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<MLRecentMediaModel>( uri, versionMajor );
         qmlRegisterType<MLFileArtwork>( uri, versionMajor, versionMinor, "MLFileArtwork" );
-        qmlRegisterType<MLVideoModel>( uri, versionMajor, versionMinor, "MLVideoModel" );
         qmlRegisterType<MLRecentAudioModel>( uri, versionMajor, versionMinor, "MLRecentAudioModel" );
         qmlRegisterType<MLPlayedArtistModel>( uri, versionMajor, versionMinor, "MLPlayedArtistModel" );
-        qmlRegisterType<MLRecentVideoModel>( uri, versionMajor, versionMinor, "MLRecentVideoModel" );
-        qmlRegisterType<MLVideoGroupsModel>( uri, versionMajor, versionMinor, "MLVideoGroupsModel" );
-        qmlRegisterType<MLVideoFoldersModel>( uri, versionMajor, versionMinor, "MLVideoFoldersModel" );
-        qmlRegisterType<MLPlaylistListModel>( uri, versionMajor, versionMinor, "MLPlaylistListModel" );
-        qmlRegisterType<MLPlaylistModel>( uri, versionMajor, versionMinor, "MLPlaylistModel" );
-        qmlRegisterType<MLBookmarkModel>( uri, versionMajor, versionMinor, "MLBookmarkModel" );
 
-        qmlRegisterType<NetworkMediaModel>( uri, versionMajor, versionMinor, "NetworkMediaModel");
-        qmlRegisterType<NetworkDeviceModel>( uri, versionMajor, versionMinor, "NetworkDeviceModel");
-        qmlRegisterType<NetworkSourcesModel>( uri, versionMajor, versionMinor, "NetworkSourcesModel");
-        qmlRegisterType<AddonsModel>( uri, versionMajor, versionMinor, "ServicesDiscoveryModel");
-        qmlRegisterType<MLFoldersModel>( uri, versionMajor, versionMinor, "MLFolderModel");
-        qmlRegisterType<MLRecentMediaModel>( uri, versionMajor, versionMinor, "MLRecentMediaModel" );
-
-        qmlRegisterType<PlaylistListContextMenu>( uri, versionMajor, versionMinor, "PlaylistListContextMenu" );
-        qmlRegisterType<PlaylistMediaContextMenu>( uri, versionMajor, versionMinor, "PlaylistMediaContextMenu" );
+        qmlRegisterTypesAndRevisions<PlaylistListContextMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<PlaylistMediaContextMenu>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);
         qmlProtectModule(uri, versionMajor);
@@ -891,4 +889,11 @@ void MainUI::clearQMLTypes()
 {
     qmlClearTypeRegistrations();
     g_qmlTypesAreRegistered = false;
+    g_qmlTypesClearPending = false;
+}
+
+void MainUI::clearPendingQMLTypes()
+{
+    if (g_qmlTypesClearPending)
+        clearQMLTypes();
 }

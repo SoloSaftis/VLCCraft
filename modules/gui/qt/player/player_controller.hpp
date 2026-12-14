@@ -39,6 +39,7 @@
 #include "util/varchoicemodel.hpp"
 #include "util/vlctick.hpp"
 #include "addons/addon_stream_lifetime.hpp"
+#include "util/singleton.hpp"
 
 Q_MOC_INCLUDE("util/renderer_manager.hpp")
 
@@ -49,35 +50,6 @@ using SharedAOut = ::vlc::vlc_shared_data_ptr<audio_output_t, &aout_Hold, &aout_
 
 class RendererManager;
 class QSignalMapper;
-
-class IMEvent : public QEvent
-{
-public:
-    enum event_types {
-        FullscreenControlToggle = QEvent::User + IMEventTypeOffset + 1,
-        FullscreenControlShow,
-        FullscreenControlHide,
-        FullscreenControlPlanHide,
-    };
-
-    IMEvent( event_types type, input_item_t *p_input = NULL )
-        : QEvent( (QEvent::Type)(type) )
-    {
-        if( (p_item = p_input) != NULL )
-            input_item_Hold( p_item );
-    }
-
-    virtual ~IMEvent()
-    {
-        if( p_item )
-            input_item_Release( p_item );
-    }
-
-    input_item_t *item() const { return p_item; }
-
-private:
-    input_item_t *p_item;
-};
 
 class TimedText
 {
@@ -107,6 +79,8 @@ class AddonMetadataService;
 class PlayerController : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("PlayerController can't be created from QML")
 
 public:
     enum ABLoopState {
@@ -606,6 +580,7 @@ private:
 class PlayerHighResolutionTimeUpdater : public QObject, public QQmlPropertyValueSource
 {
     Q_OBJECT
+    QML_NAMED_ELEMENT(HighResolutionTimeUpdater)
     Q_INTERFACES(QQmlPropertyValueSource)
 
     Q_PROPERTY(PlayerController* playerController MEMBER m_playerController NOTIFY playerControllerChanged FINAL)
@@ -664,13 +639,11 @@ public slots:
         if (!m_property.write(hrt))
             return false;
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 3, 0)
         // Item would like re-polishing after value change.
         // We should have this because `afterAnimating()` is
         // signalled after the items are polished. This may
         // not be necessary, but it is better to have it:
         m_item->ensurePolished();
-#endif
 
         return true;
     }
@@ -686,6 +659,18 @@ private:
     QPointer<QQuickItem> m_item;
     QQmlProperty m_property;
     bool m_constantUpdates = true;
+};
+
+/**
+ * the main player controller, bound to the player of the main playlist,
+ * exposed in QML as the `Player` singleton
+ */
+class MainPlayerController: public QMLSingleton<MainPlayerController, PlayerController>
+{
+    Q_GADGET
+    QML_FOREIGN(PlayerController)
+    QML_NAMED_ELEMENT(Player)
+    QML_SINGLETON
 };
 
 #endif

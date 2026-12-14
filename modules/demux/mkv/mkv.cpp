@@ -70,9 +70,7 @@ vlc_module_begin ()
             N_("Preload MKV files in the same directory"),
             N_("Preload matroska files in the same directory to find linked segments (not good for broken files).") )
 
-    add_bool( "mkv-seek-percent", false,
-            N_("Seek based on percent not time"),
-            nullptr )
+    add_obsolete_bool( "mkv-seek-percent" ) // since 4.0.0
 
     add_bool( "mkv-use-dummy", false,
             N_("Dummy Elements"),
@@ -522,7 +520,7 @@ static int Seek( demux_t *p_demux, vlc_tick_t i_mk_date, double f_percent, bool 
     }
 
     /* seek without index or without date */
-    if( f_percent >= 0 && (var_InheritBool( p_demux, "mkv-seek-percent" ) || i_mk_date < 0 ))
+    if( f_percent >= 0 && i_mk_date < 0 )
     {
         i_mk_date = vlc_tick_t( f_percent * p_sys->i_duration );
     }
@@ -638,7 +636,7 @@ void BlockDecode( demux_t *p_demux, KaxBlock *block, KaxSimpleBlock *simpleblock
         }
         if ( track.fmt.i_codec == VLC_CODEC_PRORES )
         {
-            SetDWBE( p_block->p_buffer, p_block->i_buffer + 8);
+            SetDWBE( p_block->p_buffer, p_block->i_buffer );
             memcpy( p_block->p_buffer + 4, "icpf", 4 );
         }
 
@@ -944,12 +942,10 @@ mkv_track_t::mkv_track_t(enum es_format_category_e es_cat) :
   ,p_es(NULL)
   ,i_original_rate(0)
   ,i_chans_to_reorder(0)
-  ,p_sys(NULL)
   ,b_discontinuity(false)
   ,b_has_alpha(false)
   ,i_compression_type(MATROSKA_COMPRESSION_NONE)
   ,i_encoding_scope(MATROSKA_ENCODING_SCOPE_ALL_FRAMES)
-  ,p_compression_data(NULL)
   ,i_seek_preroll(0)
   ,i_codec_delay(0)
 {
@@ -979,9 +975,6 @@ mkv_track_t::~mkv_track_t()
     assert(p_es == NULL); // did we leak an ES ?
 
     free(p_extra_data);
-
-    delete p_compression_data;
-    delete p_sys;
 }
 
 matroska_stream_c::matroska_stream_c( stream_t *s, bool owner )

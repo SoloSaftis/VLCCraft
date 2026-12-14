@@ -426,7 +426,7 @@ ExtensionTab::ExtensionTab(qt_intf_t *intf) : QVLCFrame(intf)
     listInfo->setWordWrap(true);
     outer->addWidget(listInfo);
     auto *proxy = new ExtensionSearch(this);
-    proxy->setSourceModel(new ExtensionListModel(proxy, ExtensionsManager::getInstance(p_intf)));
+    proxy->setSourceModel(new ExtensionListModel(proxy, ExtensionsManager::getInstance()));
     extList->setModel(proxy);
     connect(searchInput, &QLineEdit::textChanged, this, [this, proxy](const QString &text) {
         proxy->search(text);
@@ -444,7 +444,7 @@ ExtensionTab::ExtensionTab(qt_intf_t *intf) : QVLCFrame(intf)
     buttons->addWidget(butMoreInfo);
     outer->addWidget(actions);
     connect(reload, &QPushButton::clicked, this, [this] {
-        ExtensionsManager::getInstance(p_intf)->reloadExtensions();
+        ExtensionsManager::getInstance()->reloadExtensions();
         updateButtons();
     });
     connect(butMoreInfo, &QPushButton::clicked, this, &ExtensionTab::moreInformation);
@@ -471,7 +471,7 @@ void ExtensionTab::updateButtons()
     butMoreInfo->setEnabled(extList->currentIndex().isValid() && extList->selectionModel()->hasSelection());
     if (extList->model()->rowCount() > 0) listInfo->setText(extList->model()->rowCount() == 1 ? qtr("1 extension") : qtr("%1 extensions").arg(extList->model()->rowCount()));
     else if (!searchInput->text().trimmed().isEmpty()) listInfo->setText(qtr("No extensions match your search."));
-    else if (ExtensionsManager::getInstance(p_intf)->cannotLoad()) listInfo->setText(qtr("vlccraft cannot load local extensions in this build."));
+    else if (ExtensionsManager::getInstance()->cannotLoad()) listInfo->setText(qtr("vlccraft cannot load local extensions in this build."));
     else listInfo->setText(qtr("No local extensions were found."));
 }
 

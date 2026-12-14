@@ -2893,7 +2893,7 @@ bool RedesignPreferences::save()
     if (previous.contains(QStringLiteral("qt-verbose")))
         updateVlcQtMessageHandler(var_InheritBool(m_ctx->getIntf(), "qt-verbose"));
     if (previous.contains(QStringLiteral("qt-error-dialogs")) || previous.contains(QStringLiteral("qt-minor-warnings")))
-        if (auto* errors = DialogErrorModel::getInstance<false>())
+        if (auto* errors = DialogErrorModel::getInstance())
             errors->refreshNotificationPreference();
     if (previous.contains(QStringLiteral("qt-discover-cast-devices")))
         m_ctx->getIntf()->p_mainPlayerController->getRendererManager()->setDiscoveryEnabled(
@@ -3211,7 +3211,7 @@ bool RedesignPreferences::resetAll()
     applyWindowOpacity(m_ctx);
     applyFullscreenControlPreferences(intf, true, true);
     updateVlcQtMessageHandler(var_InheritBool(intf, "qt-verbose"));
-    if (auto* errors = DialogErrorModel::getInstance<false>())
+    if (auto* errors = DialogErrorModel::getInstance())
         errors->refreshNotificationPreference();
     intf->p_mainPlayerController->getRendererManager()->setDiscoveryEnabled(
         bool(config_GetInt("qt-discover-cast-devices")));

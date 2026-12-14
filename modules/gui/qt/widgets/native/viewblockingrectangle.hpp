@@ -26,6 +26,7 @@
 #include <QSGTransformNode>
 #include <functional>
 #include <cassert>
+#include <QQmlEngine>
 
 // WARNING: Do not use QSGTransformNode here with preprocess, Qt does not
 //          necessarily call preprocess when the combined matrix changes!
@@ -53,10 +54,8 @@ public:
         }
     }
 
-    void render(const RenderState *) override
-    {
-        // We do not render anything in this node.
-    }
+    // Nothing is drawn: the node only watches the matrix in prepare().
+    void render(const RenderState *) override { }
 
     RenderingFlags flags() const override
     {
@@ -72,6 +71,7 @@ private:
 class ViewBlockingRectangle : public QQuickItem
 {
     Q_OBJECT
+    QML_ELEMENT
 
     Q_PROPERTY(QColor color MEMBER m_color NOTIFY colorChanged FINAL)
     Q_PROPERTY(bool renderingEnabled MEMBER m_renderingEnabled WRITE setRenderingEnabled NOTIFY renderingEnabledChanged FINAL)

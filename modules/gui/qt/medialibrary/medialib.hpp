@@ -25,6 +25,7 @@
 #include "mlthreadpool.hpp"
 #include "mljoinedthreadrunner.hpp"
 #include "mlqmltypes.hpp"
+#include "util/singleton.hpp"
 
 namespace vlc {
 namespace playlist {
@@ -34,9 +35,11 @@ class Media;
 
 struct vlc_medialibrary_t;
 
-class MediaLib : public QObject
+class MediaLib : public QObject, public QMLSingleton<MediaLib>
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
 
 public:
     Q_PROPERTY(bool discoveryPending READ discoveryPending NOTIFY discoveryPendingChanged FINAL)
@@ -45,14 +48,16 @@ public:
     Q_PROPERTY(bool idle READ idle NOTIFY idleChanged FINAL)
     Q_PROPERTY(QStringList folderRoots READ folderRoots NOTIFY folderRootsChanged FINAL)
 
-public:
+private:
     MediaLib(qt_intf_t* _intf, vlc::playlist::PlaylistController* playlistController, QObject* _parent = nullptr );
     ~MediaLib();
+    friend class QMLSingleton<MediaLib>;
+
+public:
     // Reuse roots already read by the library/settings model without probing devices.
     QStringList folderRoots() const { return m_folderRoots; }
     void setFolderRoots(QStringList roots);
     void recordNetworkPlaylistAccess(const QUrl& url);
-
     Q_INVOKABLE static MLItemId deserializeMlItemIdFromString(const QString& serialized_id);
 
     Q_INVOKABLE void addToPlaylist(const MLItemId &itemId, const QStringList &options = {});

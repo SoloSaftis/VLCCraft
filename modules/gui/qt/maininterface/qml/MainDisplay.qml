@@ -138,9 +138,6 @@ FocusScope {
 
         target: null
 
-        // Qt version check in disguise, only available starting with 6.5:
-        enabled: !!scaleAxis?.activeValueChanged
-
         // Default in QPlatformTheme::defaultThemeHint is 10
         dragThreshold: ((Application.styleHints?.startDragDistance ?? 10) * 4)
 
@@ -155,13 +152,7 @@ FocusScope {
             }
         }
 
-        Component.onCompleted: {
-            if (interfaceScalePinchHandler?.scaleAxis?.activeValueChanged) {
-                scaleAxis.activeValueChanged.connect(interfaceScalePinchHandler, onScaleAxisActiveValueChanged)
-            }
-        }
-
-        function onScaleAxisActiveValueChanged(delta) {
+        scaleAxis.onActiveValueChanged: (delta) => {
             if (delta < 0.25)
                 return
 
@@ -506,40 +497,23 @@ FocusScope {
                 rightPadding: playlistLoader.shown ? 0 : VLCStyle.applicationHorizontalMargin
 
                 // Top-left corner rounding:
-                Widgets.AcrylicBackground {
+                // `RoundedCornerMask` replaces the area outside of the arc with anti-aliasing,
+                // regardless of the page content, but it requires RHI. Otherwise, we don't draw the rounded corner
+                Widgets.RoundedCornerMask {
                     id: topLeftCornerBackground
 
-                    z: 99
-                    color: sidebar.background.color
-                    visible: sidebar.visible && (stackViewTopLeftRadiusRectangle.topLeftRadius !== undefined)
-
                     anchors.left: stackView.left
-                    anchors.leftMargin: -1
+                    anchors.leftMargin: 0
                     anchors.top: stackView.top
 
-                    // (-1) is to prevent seams
-                    width: stackViewTopLeftRadiusRectangle.width - 1
-                    height: stackViewTopLeftRadiusRectangle.height - 1
+                    z: 99
 
-                    Rectangle {
-                        id: stackViewTopLeftRadiusRectangle
+                    width: VLCStyle.mainView_topLeftRadius
+                    height: VLCStyle.mainView_topLeftRadius
 
-                        width: (stackViewTopLeftRadiusRectangle.topLeftRadius * 2)
-                        height: (stackViewTopLeftRadiusRectangle.topLeftRadius * 2)
+                    visible: supported && sidebar.visible
 
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.leftMargin: 1
-
-                        color: stackViewParent.color
-
-                        property real implicitTopLeftRadius: VLCStyle.mainView_topLeftRadius
-
-                        Component.onCompleted: {
-                            if (stackViewTopLeftRadiusRectangle.topLeftRadius !== undefined) // TODO: Directly set when minimum Qt is 6.7
-                                stackViewTopLeftRadiusRectangle.topLeftRadius = Qt.binding(() => stackViewTopLeftRadiusRectangle.implicitTopLeftRadius)
-                        }
-                    }
+                    color: sidebar.background.color
                 }
 
                 onCurrentItemChanged: {
@@ -632,6 +606,8 @@ FocusScope {
 
             readonly property bool needExternalBackgroundProvider: (visible && !background?.visible)
 
+            view.fadingEdge.uniformBackdrop: useAcrylic
+
             NavigationBarContextMenu {
                 id: navigationBarContextMenu
 
@@ -694,8 +670,7 @@ FocusScope {
             states: State {
                 name: "expanded"
                 PropertyChanges {
-                    target: sidebar
-                    width: sidebar.implicitWidth
+                    sidebar.width: sidebar.implicitWidth
                 }
             }
 
@@ -772,9 +747,8 @@ FocusScope {
             states: State {
                 name: "expanded"
                 PropertyChanges {
-                    target: playlistLoader
-                    width: playlistLoader.implicitWidth
-                    visible: true
+                    playlistLoader.width: playlistLoader.implicitWidth
+                    playlistLoader.visible: true
                 }
             }
 
@@ -814,6 +788,7 @@ FocusScope {
                 useAcrylic: !VLCStyle.isScreenSmall
 
                 view.fadingEdge.pixelAlignedForDPR: !miniPlayer.visible
+                view.fadingEdge.uniformBackdrop: useAcrylic
 
                 // Otherwise `stackViewParent`'s layer effect becomes the background provider
                 background.visible: useAcrylic || (!MainCtx.backdropBlurRequested() || (GraphicsInfo.shaderType !== GraphicsInfo.RhiShader))
@@ -870,16 +845,20 @@ FocusScope {
 
         focus: !!item
 
-        property int _updateStatusOnDismissal: -1
-
         readonly property bool shouldShow: {
             if (!updateModelIsAvailable)
+                return false
+
+            if (DialogsProvider.updateDialogVisible)
                 return false
 
             if (UpdateModel.explicitCheck) {
                 return (UpdateModel.updateStatus !== UpdateModel.Unchecked)
             } else {
-                if (UpdateModel.updateStatus === _updateStatusOnDismissal)
+                if (sidebar.loaderUpdateButton.active && !sidebar.loaderUpdateButton.suppressed)
+                    return false
+
+                if (UpdateModel.updateStatus === UpdateModel.updateStatusOnAcknowledgment)
                     return false // already dismissed with the same status
 
                 switch (UpdateModel.updateStatus) {
@@ -899,8 +878,10 @@ FocusScope {
 
         function dismiss() {
             // This could be also be an assertion:
-            if (updateModelIsAvailable)
-                _updateStatusOnDismissal = UpdateModel.updateStatus
+            if (updateModelIsAvailable) {
+                UpdateModel.updateStatusOnAcknowledgment = UpdateModel.updateStatus
+                UpdateModel.explicitCheck = undefined // Resets the property
+            }
 
             height = 0.0
         }
@@ -908,12 +889,6 @@ FocusScope {
         onShouldShowChanged: {
             if (shouldShow)
                 height = Qt.binding(() => { return implicitHeight })
-        }
-
-        onActiveChanged: {
-            if (updateModelIsAvailable && !active) {
-                UpdateModel.explicitCheck = undefined // Resets the property
-            }
         }
 
         clip: (height < implicitHeight)

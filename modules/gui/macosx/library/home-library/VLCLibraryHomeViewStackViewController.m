@@ -28,7 +28,6 @@
 #import "library/VLCLibraryCollectionViewFlowLayout.h"
 #import "library/VLCLibraryCollectionViewSupplementaryElementView.h"
 #import "library/VLCLibraryController.h"
-#import "library/VLCLibraryHeroView.h"
 #import "library/VLCLibraryItemPresentingCapable.h"
 #import "library/VLCLibraryModel.h"
 
@@ -39,7 +38,6 @@
 #import "library/home-library/VLCLibraryHomeViewRecentlyAddedCarouselContainerView.h"
 #import "library/home-library/VLCLibraryHomeViewVideoCarouselContainerView.h"
 #import "library/home-library/VLCLibraryHomeViewVideoContainerView.h"
-#import "library/home-library/VLCLibraryHomeViewMediaContainerViewDataSource.h"
 #import "library/home-library/VLCLibraryHomeViewVideoGridContainerView.h"
 
 #import "library/VLCLibraryMediaGroupDescriptor.h"
@@ -52,7 +50,6 @@
 @interface VLCLibraryHomeViewStackViewController()
 {
     NSMutableArray<NSView<VLCLibraryHomeViewContainerView> *> *_containers;
-    NSArray<NSView *> *_leadingViews;
 }
 @end
 
@@ -76,22 +73,6 @@
 {
     NSNotificationCenter * const notificationCenter = NSNotificationCenter.defaultCenter;
     [notificationCenter addObserver:self
-                            selector:@selector(recentsChanged:)
-                                name:VLCLibraryModelRecentsMediaListReset
-                                object:nil];
-    [notificationCenter addObserver:self
-                            selector:@selector(recentsChanged:)
-                                name:VLCLibraryModelAllCachesDropped
-                                object:nil];
-    [notificationCenter addObserver:self
-                            selector:@selector(recentsChanged:)
-                                name:VLCLibraryModelAllCachesDropped
-                                object:nil];
-    [notificationCenter addObserver:self
-                            selector:@selector(recentsChanged:)
-                                name:VLCLibraryModelRecentsMediaItemDeleted
-                                object:nil];
-    [notificationCenter addObserver:self
                            selector:@selector(audioRecentsChanged:)
                                name:VLCLibraryModelRecentAudioMediaListReset
                              object:nil];
@@ -108,14 +89,12 @@
 - (void)generateCustomContainers
 {
     _actionsView = [VLCLibraryHomeViewActionsView fromNibWithOwner:self];
-    _heroView = [VLCLibraryHeroView fromNibWithOwner:self];
-    _leadingViews = @[
-        self.actionsView,
-        self.heroView
-    ];
+    _recentsView = [[VLCLibraryHomeViewVideoCarouselContainerView alloc] init];
+    self.recentsView.videoGroup = VLCMediaLibraryParentGroupTypeRecentVideos;
 
-    [self addCustomContainerViews];
-    [self recentsChanged:nil];
+    [self addView:self.actionsView toStackView:self.collectionsStackView];
+    [_containers addObject:self.recentsView];
+    [self addContainerView:self.recentsView toStackView:self.collectionsStackView];
     [self audioRecentsChanged:nil];
     _recentlyAddedVideosView = [[VLCLibraryHomeViewRecentlyAddedCarouselContainerView alloc]
         initWithGroup:VLCMediaLibraryParentGroupTypeRecentlyAddedVideos];
@@ -130,20 +109,6 @@
     [self addContainerView:self.browseView toStackView:self.collectionsStackView];
 }
 
-- (void)addCustomContainerViews
-{
-    for (NSView * const view in _leadingViews) {
-        [self addView:view toStackView:self.collectionsStackView];
-    }
-    [self.heroView setOptimalRepresentedItem];
-}
-
-- (BOOL)recentMediaPresent
-{
-    VLCLibraryModel * const model = VLCMain.sharedInstance.libraryController.libraryModel;
-    return model.numberOfRecentMedia > 0;
-}
-
 - (BOOL)recentAudioMediaPresent
 {
     VLCLibraryModel * const model = VLCMain.sharedInstance.libraryController.libraryModel;
@@ -153,8 +118,8 @@
 - (void)insertRecentItemsContainer:(NSView<VLCLibraryHomeViewContainerView> *)container
                           atIndex:(NSUInteger)index
 {
-    // Actions and Hero precede the ordered video, music, and Browse rows.
-    [self.collectionsStackView insertArrangedSubview:container atIndex:_leadingViews.count + index];
+    // The Actions view precedes the library rows.
+    [self.collectionsStackView insertArrangedSubview:container atIndex:index + 1];
     [self setupContainerView:container withStackView:_collectionsStackView];
     [_containers insertObject:container atIndex:index];
 }
@@ -168,23 +133,6 @@
     [_containers removeObject:container];
 }
 
-- (void)recentsChanged:(NSNotification *)notification
-{
-    const BOOL shouldShowRecentsContainer = [self recentMediaPresent];
-    const BOOL recentsContainerPresent = self.recentsView != nil;
-
-    if (recentsContainerPresent == shouldShowRecentsContainer) {
-        return;
-    } else if (shouldShowRecentsContainer) {
-        _recentsView = [[VLCLibraryHomeViewVideoCarouselContainerView alloc] init];
-        self.recentsView.videoGroup = VLCMediaLibraryParentGroupTypeRecentVideos;
-        [self insertRecentItemsContainer:self.recentsView atIndex:0];
-    } else {
-        [self removeRecentItemsContainer:_recentsView];
-        _recentsView = nil;
-    }
-}
-
 - (void)audioRecentsChanged:(NSNotification *)notification
 {
     const BOOL shouldShowAudioRecentsContainer = [self recentAudioMediaPresent];
@@ -195,7 +143,7 @@
     } else if (shouldShowAudioRecentsContainer) {
         _audioRecentsView = [[VLCLibraryHomeViewAudioCarouselContainerView alloc] init];
         self.audioRecentsView.audioLibrarySegment = VLCAudioLibraryRecentsSegment;
-        [self insertRecentItemsContainer:self.audioRecentsView atIndex:self.recentsView != nil ? 1 : 0];
+        [self insertRecentItemsContainer:self.audioRecentsView atIndex:1];
     } else {
         [self removeRecentItemsContainer:_audioRecentsView];
         _audioRecentsView = nil;
@@ -216,8 +164,6 @@
 - (void)reloadData
 {
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self.heroView setOptimalRepresentedItem];
-
         for (NSView<VLCLibraryHomeViewContainerView> * const containerView in self->_containers) {
             if ([containerView isKindOfClass:VLCLibraryHomeViewBaseCarouselContainerView.class]) {
                 VLCLibraryHomeViewBaseCarouselContainerView * const baseContainerView = (VLCLibraryHomeViewBaseCarouselContainerView *)containerView;
@@ -249,6 +195,17 @@
     }
 
     view.translatesAutoresizingMaskIntoConstraints = NO;
+
+    if (@available(macOS 26.0, *)) {
+        if (![view isKindOfClass:VLCLibraryHomeViewBaseCarouselContainerView.class]) {
+            NSArray<NSLayoutConstraint *> * const constraints = @[
+                [view.leadingAnchor constraintEqualToAnchor:stackView.safeAreaLayoutGuide.leadingAnchor],
+                [view.trailingAnchor constraintEqualToAnchor:stackView.safeAreaLayoutGuide.trailingAnchor],
+            ];
+            [NSLayoutConstraint activateConstraints:constraints];
+            return constraints;
+        }
+    }
 
     NSArray<NSLayoutConstraint*> * const constraintsWithSuperview = @[
         [NSLayoutConstraint constraintWithItem:view
@@ -330,7 +287,7 @@
         [view removeFromSuperview];
     }
 
-    [self addCustomContainerViews];
+    [self addView:self.actionsView toStackView:collectionsStackView];
 
     for (NSView<VLCLibraryHomeViewContainerView> * const containerView in _containers) {
         [self addContainerView:containerView toStackView:_collectionsStackView];

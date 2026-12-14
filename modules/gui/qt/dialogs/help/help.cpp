@@ -600,6 +600,7 @@ public:
     bool explicitCheck = false;
     bool presentationDismissed = false;
     bool inlineCheck = false;
+    UpdateModel::Status m_updateStatusOnAcknowledgment = UpdateModel::Unchecked;
 };
 
 UpdateModel::UpdateModel(qt_intf_t * p_intf)
@@ -617,6 +618,16 @@ UpdateModel::UpdateModel(qt_intf_t * p_intf)
 }
 
 UpdateModel::~UpdateModel() = default;
+
+UpdateModel* UpdateModel::create(QQmlEngine*, QJSEngine*)
+{
+    MainCtx* ctx = MainCtx::getInstance();
+    assert(ctx);
+    UpdateModel* model = ctx->getUpdateModel();
+    assert(model);
+    QJSEngine::setObjectOwnership(model, QJSEngine::CppOwnership);
+    return model;
+}
 
 void UpdateModel::checkUpdate(bool explicitCheck)
 {
@@ -800,6 +811,21 @@ void UpdateModel::dismissPresentation()
     Q_D(UpdateModel);
     d->presentationDismissed = true;
     resetExplicitCheck();
+UpdateModel::Status UpdateModel::updateStatusOnAcknowledgment() const
+{
+    Q_D(const UpdateModel);
+    return d->m_updateStatusOnAcknowledgment;
+}
+
+void UpdateModel::setUpdateStatusOnAcknowledgment(UpdateModel::Status status)
+{
+    Q_D(UpdateModel);
+
+    if (d->m_updateStatusOnAcknowledgment == status)
+        return;
+
+    d->m_updateStatusOnAcknowledgment = status;
+    emit updateStatusOnAcknowledgmentChanged(status);
 }
 
 /*****************************************************************************

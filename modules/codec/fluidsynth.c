@@ -137,9 +137,9 @@ static int Open (vlc_object_t *p_this)
         if (likely(udd != NULL))
         {
             char *path;
-            int len;
+            ptrdiff_t len;
 
-            if (asprintf(&path, "%s/sound%ns/sf2/*.sf2", udd, &len) >= 0)
+            if (asprintf(&path, "%s/sound%tns/sf2/*.sf2", udd, &len) >= 0)
             {
                 glob(path, flags, NULL, &gl);
                 flags |= GLOB_APPEND;
@@ -199,7 +199,7 @@ static int Open (vlc_object_t *p_this)
 
     p_dec->fmt_out.audio.i_rate = i_samplerate;
     p_dec->fmt_out.audio.i_channels = 2;
-    p_dec->fmt_out.audio.i_physical_channels = AOUT_CHAN_LEFT | AOUT_CHAN_RIGHT;
+    p_dec->fmt_out.audio.i_physical_channels = AOUT_CHANS_STEREO;
     p_dec->fmt_out.i_codec = VLC_CODEC_FL32;
     p_dec->fmt_out.audio.i_bitspersample = 32;
     date_Init (&p_sys->end_date, p_dec->fmt_out.audio.i_rate, 1);
