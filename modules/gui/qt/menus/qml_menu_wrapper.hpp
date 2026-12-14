@@ -20,6 +20,7 @@
 
 #include "qt.hpp"
 
+#include <QVariantList>
 #include <QObject>
 #include <QPoint>
 #include <QQuickItem>
@@ -153,10 +154,6 @@ class QmlGlobalMenu : public VLCMenuBar
 {
     Q_OBJECT
     SIMPLE_MENU_PROPERTY(MainCtx*, ctx, nullptr)
-    // Entries of the interface, listed after the classic menus. Each row is
-    // {id, text}, with optional "checked" and "children"; a row without text
-    // is a separator.
-    SIMPLE_MENU_PROPERTY(QVariantList, extraActions, {})
 
     Q_PROPERTY(bool shown READ isShown NOTIFY shownChanged FINAL)
 
@@ -169,7 +166,6 @@ signals:
     void aboutToShow();
     void aboutToHide();
     void shownChanged();
-    void extraActionTriggered(const QString& id);
 
 public slots:
     void popup( QPoint pos );
@@ -187,6 +183,9 @@ class QmlMenuBar : public VLCMenuBar
     SIMPLE_MENU_PROPERTY(MainCtx*, ctx, nullptr)
     SIMPLE_MENU_PROPERTY(QQuickItem*, menubar, nullptr)
     SIMPLE_MENU_PROPERTY(bool, openMenuOnHover, false)
+    // The rows of one more menu, the interface's own: {id, text, checked?,
+    // children?}. A row without text is a separator.
+    SIMPLE_MENU_PROPERTY(QVariantList, customActions, {})
 
 public:
     enum MenuEntry {
@@ -213,8 +212,12 @@ signals:
 
     void menuClosed();
 
+    // A row of the custom menu was chosen.
+    void customActionTriggered(const QString& id);
+
 public slots:
     void popupMenuEntry(QQuickItem* button, MenuEntry entry);
+    void popupCustomMenu(QQuickItem* button);
 
     void popupMediaMenu( QQuickItem* button);
     void popupPlaybackMenu( QQuickItem* button);

@@ -131,7 +131,7 @@ Item {
         RowLayout {
             id: headerLeft
             objectName: "customHeaderLeft"
-            x: root.theme.dp(50)
+            x: root.theme.dp(4)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
         }

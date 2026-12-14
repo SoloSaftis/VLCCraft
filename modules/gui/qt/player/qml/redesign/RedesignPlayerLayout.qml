@@ -24,8 +24,8 @@ QtObject {
 
     function defaults() {
         return {version: 1, zones: {
-            headerLeft: ["menu", "folder"],
-            headerCenter: ["title"], headerRight: ["minimize", "maximize", "close"],
+            headerLeft: ["folder", "menu"],
+            headerCenter: [], headerRight: ["minimize", "maximize", "close"],
             footerLeft: ["previous", "play", "next"], footerCenter: ["timeline"],
             footerRight: ["mute", "volume", "audio", "subtitles", "settings", episodesPanel, "queue"], above: []
         }}

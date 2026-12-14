@@ -162,7 +162,7 @@ FocusScope {
     }
     function beginCustomization() {
         if (MainCtx.minimalView) MainCtx.minimalView = false
-        mediaMenu.dismiss(); tracksPopup.close(); customChoice.close()
+        tracksPopup.close(); customChoice.close()
         view.settingsPage = ""; view.queueOpen = false; view.panelOpen = ""
         view.libraryOpen = false; view.libraryExpanded = false
         customizationPreferences.discard()
@@ -248,7 +248,7 @@ FocusScope {
         function onShowRedesignGotoTime() {
             if (gotoTime.visible) gotoTime.reject()
             else {
-                mediaMenu.dismiss(); tracksPopup.close(); customChoice.close()
+                tracksPopup.close(); customChoice.close()
                 gotoTime.begin(Player.time.toSeconds())
             }
         }
@@ -362,7 +362,6 @@ FocusScope {
             return MainCtx.useGlobalShortcuts && MainCtx.preferHotkeys && !(item instanceof TextInput) && !(item instanceof TextEdit)
         }
         onActivated: {
-            mediaMenu.dismiss()
             tracksPopup.close()
             const item = rootPlayer.Window.window.activeFocusItem || view
             DialogsProvider.popupPlayerMenu(item.mapToGlobal(item.width / 2, item.height / 2))
@@ -377,7 +376,7 @@ FocusScope {
     Binding {
         target: MainCtx
         property: "preferHotkeys"
-        value: MainCtx.useGlobalShortcuts && !view.controlsLocked && !tracksPopup.visible && !mediaMenu.visible && !shortcutEditor.visible && !addonWindow.visible && !discoveryWindow.visible
+        value: MainCtx.useGlobalShortcuts && !view.controlsLocked && !tracksPopup.visible && !shortcutEditor.visible && !addonWindow.visible && !discoveryWindow.visible
         restoreMode: Binding.RestoreBindingOrValue
     }
     Binding { target: Player; property: "seekPreviewEnabled"; value: MainCtx.redesignPlayerPreferences.seekPreview }
@@ -428,7 +427,7 @@ FocusScope {
         lightTheme: !VLCStyle.palette.isDark
         accentColor: MainCtx.redesignAccent
         playerLayout: MainCtx.redesignPlayerPreferences.layout
-        customMenuOpen: customChoice.visible || mediaMenu.visible
+        customMenuOpen: customChoice.visible
         addonPanels: { const registry = rootPlayer.addonPanelRegistry; return registry ? registry.panels : [] }
         customControlStates: ({
             speed: {enabled: Player.ratechangable},
@@ -589,7 +588,16 @@ FocusScope {
             }
         }
         addonVisualizerActive: typeof AddonVisualizers !== "undefined" && AddonVisualizers.active
-        onMenuRequested: anchor => mediaMenu.toggleFrom(anchor)
+        menuBarEntries: [
+            {key: "media", text: qsTr("Media")}, {key: "playback", text: qsTr("Playback")},
+            {key: "audio", text: qsTr("Audio")}, {key: "video", text: qsTr("Video")},
+            {key: "subtitle", text: qsTr("Subtitle")}, {key: "tools", text: qsTr("Tools")},
+            {key: "view", text: qsTr("View")}, {key: "help", text: qsTr("Help")},
+            {key: "interface", text: qsTr("Interface")}]
+        onMenuBarRequested: (key, anchor) => rootPlayer.openMenuBar(key, anchor)
+        // With one menu open, moving to another entry opens that one.
+        onMenuBarHovered: (key, anchor) => { if (classicMenus.openMenuOnHover) rootPlayer.openMenuBar(key, anchor) }
+        onMenuBarLeft: classicMenus.openMenuOnHover = false
         onOpenMenuRequested: anchor => openMenu.toggleFrom(anchor, view)
         onContextMenuRequested: globalPosition => audioContextMenu.popup(globalPosition)
         onResumeRequested: resume => {
@@ -758,7 +766,7 @@ FocusScope {
 
     Loader {
         id: recentMenuModel
-        active: MainCtx.mediaLibraryAvailable && mediaMenu.recentFilesEnabled
+        active: MainCtx.mediaLibraryAvailable && classicMenus.recentFilesEnabled
         source: active ? "qrc:///qt/qml/VLC/Player/RedesignRecentMenuModel.qml" : ""
     }
     RedesignPreferences { id: customizationPreferences; ctx: MainCtx; editPlayerPreset: true }
@@ -812,12 +820,40 @@ FocusScope {
         case "about": DialogsProvider.aboutDialog(); break
         }
     }
-    // The tiger opens VLC's classic menus (Media, Playback, Audio, Video,
-    // Subtitle, Tools, View, Help), followed by the entries of this interface.
-    Menus.QmlGlobalMenu {
-        id: mediaMenu
+    // The text menus of the top row open VLC's classic menus (Media, Playback,
+    // Audio, Video, Subtitle, Tools, View, Help).
+    // The text menus of the top row: VLC's classic menus (Media, Playback,
+    // Audio, Video, Subtitle, Tools, View, Help) and "Interface", with the
+    // entries of this interface (profiles, customize, shortcuts).
+    property string openMenuKey: ""
+    function openMenuBar(key, anchor) {
+        if (!anchor) return
+        openMenuKey = key
+        classicMenus.anchorPoint = anchor.mapToItem(view, 0, anchor.height)
+        switch (key) {
+        case "media": classicMenus.popupMediaMenu(anchor); break
+        case "playback": classicMenus.popupPlaybackMenu(anchor); break
+        case "audio": classicMenus.popupAudioMenu(anchor); break
+        case "video": classicMenus.popupVideoMenu(anchor); break
+        case "subtitle": classicMenus.popupSubtitleMenu(anchor); break
+        case "tools": classicMenus.popupToolsMenu(anchor); break
+        case "view": classicMenus.popupViewMenu(anchor); break
+        case "help": classicMenus.popupHelpMenu(anchor); break
+        default: classicMenus.popupCustomMenu(anchor)
+        }
+    }
+    Menus.QmlMenuBar {
+        id: classicMenus
         ctx: MainCtx
-        readonly property bool visible: shown
+        menubar: view.menuBarItem
+        // Left and right arrows move to the neighbouring menu.
+        onNavigateMenu: direction => {
+            const keys = view.menuBarEntries.map(entry => entry.key)
+            const index = keys.indexOf(rootPlayer.openMenuKey)
+            if (index < 0) return
+            const next = keys[(index + keys.length + direction) % keys.length]
+            rootPlayer.openMenuBar(next, view.menuBarAnchor(next))
+        }
         readonly property bool recentFilesEnabled: { playerPreferences.revision; return !!playerPreferences.value("save-recentplay") }
         readonly property var profiles: { applicationProfiles.revision; return applicationProfiles.playerPresets }
         readonly property string selectedProfile: { applicationProfiles.revision; return applicationProfiles.selectedPlayerPreset }
@@ -834,13 +870,7 @@ FocusScope {
             return backend.sources.length > 0
         }
         property point anchorPoint
-        function dismiss() { close() }
-        function toggleFrom(anchor) {
-            if (shown) { close(); return }
-            anchorPoint = anchor.mapToItem(view, 0, anchor.height)
-            popup(anchor.mapToGlobal(0, anchor.height))
-        }
-        extraActions: {
+        customActions: {
             const rows = profiles.length ? profiles : [{id: "", name: qsTr("Default Profile")}]
             const current = rows.find(profile => profile.id === selectedProfile)
             const profileRows = rows.map(profile => ({id: "profile:" + profile.id, text: profile.name, checked: profile.id === selectedProfile}))
@@ -855,7 +885,7 @@ FocusScope {
                 result.push({id: "addon:" + command.id, text: qsTr("Add-on: %1").arg(command.name || command.id)})
             return result
         }
-        onExtraActionTriggered: id => {
+        onCustomActionTriggered: id => {
             if (id.startsWith("profile:")) {
                 const profileId = id.slice(8)
                 if (!applicationProfiles.selectPlayerPreset(profileId)) profileEditor.retrySelection(profileId)
@@ -877,7 +907,7 @@ FocusScope {
         scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
         recentModel: recentMenuModel.item
         recentFilesAvailable: MainCtx.mediaLibraryAvailable
-        recentFilesEnabled: mediaMenu.recentFilesEnabled
+        recentFilesEnabled: classicMenus.recentFilesEnabled
         onRecentRequested: mediaId => { if (recentMenuModel.item) recentMenuModel.item.playMedia(mediaId) }
         onClearRecentRequested: if (recentMenuModel.item) recentMenuModel.item.clearHistory()
         onActionRequested: action => rootPlayer.menuAction(action)

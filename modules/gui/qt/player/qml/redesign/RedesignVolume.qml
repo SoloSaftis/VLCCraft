@@ -15,7 +15,7 @@ T.Slider {
     enabled: volumeAvailable
     signal wheelRequested(var event)
     readonly property RedesignTheme theme: RedesignTheme { scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor }
-    implicitWidth: theme.dp(130)
+    implicitWidth: theme.dp(102)
     implicitHeight: theme.dp(28)
     from: 0
     to: 1.25
@@ -35,10 +35,9 @@ T.Slider {
             event.accepted = true
         }
     }
-    // A thin line filled with the accent colour up to the level, and the level
-    // in percent next to it.
-    readonly property real shownVolume: volumeAvailable ? (pressed ? value : currentVolume) : 0
-    rightPadding: theme.dp(40)
+    // A thin line filled with the accent colour up to the level. The level in
+    // percent is in the tooltip.
+    leftPadding: theme.dp(6); rightPadding: theme.dp(6)
     background: Item {
         id: line
         readonly property real trackWidth: Math.max(0, root.width - root.leftPadding - root.rightPadding)
@@ -72,17 +71,6 @@ T.Slider {
                 width: theme.dp(root.hovered || root.pressed ? 12 : 8); height: width; radius: width / 2
                 color: theme.accent
             }
-        }
-        Text {
-            objectName: "volumePercent"
-            x: root.leftPadding + line.trackWidth + theme.dp(8)
-            anchors.verticalCenter: parent.verticalCenter
-            width: root.rightPadding - theme.dp(8)
-            text: root.volumeAvailable ? qsTr("%1%").arg(Math.round(root.shownVolume * 100)) : ""
-            color: root.lightTheme ? theme.bright : "#ffffff"
-            opacity: root.muted ? 0.5 : 1
-            font.pixelSize: theme.dp(12)
-            horizontalAlignment: Text.AlignLeft
         }
         Rectangle {
             anchors.fill: parent

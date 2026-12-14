@@ -33,7 +33,6 @@
 
 // Qt includes
 #include <QPainter>
-#include <functional>
 #include <QSignalMapper>
 #include <QScreen>
 #include <QActionGroup>
@@ -315,31 +314,6 @@ void QmlGlobalMenu::popup(QPoint pos)
     submenu = m_menu->addMenu(qtr( "&Help" ));
     HelpMenu( p_intf, submenu );
 
-    if (!m_extraActions.isEmpty())
-    {
-        m_menu->addSeparator();
-        std::function<void(QMenu*, const QVariantList&)> addRows =
-            [this, &addRows](QMenu* menu, const QVariantList& rows) {
-            for (const QVariant& value : rows)
-            {
-                const QVariantMap row = value.toMap();
-                const QString text = row.value(QStringLiteral("text")).toString();
-                if (text.isEmpty()) { menu->addSeparator(); continue; }
-                const QVariantList children = row.value(QStringLiteral("children")).toList();
-                if (!children.isEmpty()) { addRows(menu->addMenu(text), children); continue; }
-                QAction* action = menu->addAction(text);
-                if (row.contains(QStringLiteral("checked")))
-                {
-                    action->setCheckable(true);
-                    action->setChecked(row.value(QStringLiteral("checked")).toBool());
-                }
-                const QString id = row.value(QStringLiteral("id")).toString();
-                connect(action, &QAction::triggered, this, [this, id]() { emit extraActionTriggered(id); });
-            }
-        };
-        addRows(m_menu.get(), m_extraActions);
-    }
-
     styleRedesignMenus(m_menu.get(), m_ctx);
     m_menu->popup(pos);
 }
@@ -429,6 +403,7 @@ void QmlMenuBar::popupMenuCommon( QQuickItem* button, std::function<void(QMenu*)
 
     m_menu = std::make_unique<QmlMenuBarMenu>(this);
     createMenuFunc(m_menu.get());
+    styleRedesignMenus(m_menu.get(), m_ctx);
     m_button = button;
     m_openMenuOnHover = false;
     connect(m_menu.get(), &QMenu::aboutToHide, this, &QmlMenuBar::onMenuClosed);
@@ -436,6 +411,32 @@ void QmlMenuBar::popupMenuCommon( QQuickItem* button, std::function<void(QMenu*)
     m_menu->popup(position.toPoint());
 }
 
+
+void QmlMenuBar::popupCustomMenu(QQuickItem* button)
+{
+    popupMenuCommon(button, [this](QMenu* menu) {
+        std::function<void(QMenu*, const QVariantList&)> addRows =
+            [this, &addRows](QMenu* target, const QVariantList& rows) {
+            for (const QVariant& value : rows)
+            {
+                const QVariantMap row = value.toMap();
+                const QString text = row.value(QStringLiteral("text")).toString();
+                if (text.isEmpty()) { target->addSeparator(); continue; }
+                const QVariantList children = row.value(QStringLiteral("children")).toList();
+                if (!children.isEmpty()) { addRows(target->addMenu(text), children); continue; }
+                QAction* action = target->addAction(text);
+                if (row.contains(QStringLiteral("checked")))
+                {
+                    action->setCheckable(true);
+                    action->setChecked(row.value(QStringLiteral("checked")).toBool());
+                }
+                const QString id = row.value(QStringLiteral("id")).toString();
+                connect(action, &QAction::triggered, this, [this, id]() { emit customActionTriggered(id); });
+            }
+        };
+        addRows(menu, m_customActions);
+    });
+}
 
 void QmlMenuBar::setupMenuEntry(QMenu* menu, MenuEntry entry)
 {
