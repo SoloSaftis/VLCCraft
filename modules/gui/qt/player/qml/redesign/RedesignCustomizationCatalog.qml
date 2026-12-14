@@ -37,6 +37,7 @@ QtObject {
         {id: "chapterPrevious", label: qsTr("Previous Chapter"), icon: "chapter-previous"},
         {id: "chapterNext", label: qsTr("Next Chapter"), icon: "chapter-next"},
         {id: "discMenu", label: qsTr("Disc Menu"), icon: "menu-disc"},
+        {id: "cast", label: qsTr("Cast to a Device"), icon: "cast"},
         {id: "favorite", label: qsTr("Favorite"), icon: "favorite"},
         {id: "bookmark", label: qsTr("Bookmark"), icon: "bookmark"},
         {id: "bookmarks", label: qsTr("Bookmarks"), icon: "bookmarks"},

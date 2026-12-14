@@ -223,6 +223,7 @@ FocusScope {
         else if (action === "chapterPrevious") Player.chapterPrev()
         else if (action === "chapterNext") Player.chapterNext()
         else if (action === "discMenu") Player.sectionMenu()
+        else if (action === "cast") castMenu.popup(anchor.mapToGlobal(0, 0), true)
         else if (action === "episodes") view.togglePanel(view.layoutModel.episodesPanel.slice(6))
         else if (action === "chapters" || action === "bookmarks") {
             rootPlayer.queueTab = action === "chapters" ? 2 : 1
@@ -844,6 +845,8 @@ FocusScope {
         default: classicMenus.popupCustomMenu(anchor)
         }
     }
+    // The devices on the network that can play the stream (Chromecast, UPnP).
+    QmlRendererMenu { id: castMenu; ctx: MainCtx }
     Menus.QmlMenuBar {
         id: classicMenus
         ctx: MainCtx
