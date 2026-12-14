@@ -18,21 +18,109 @@
 #include "input_models.hpp"
 #include <QUrl>
 #include <vlc_iso_lang.h>
+#include <vlc_aout.h>
+#include <vlc_fourcc.h>
 
 #include "player/player_controller.hpp"
 
 //***************************
 
 namespace {
+// DTS profiles, as modules/packetizer/dts_header.h numbers them.
+enum { TrackDtsHd = 1, TrackDtsExpress = 2 };
+
+// "Dolby TrueHD", "DTS-HD", "Dolby Digital": the name people know a codec by.
+QString audioCodecName(const es_format_t& format)
+{
+    switch (format.i_codec) {
+    case VLC_CODEC_A52: return QStringLiteral("Dolby Digital");
+    case VLC_CODEC_EAC3: return QStringLiteral("Dolby Digital Plus");
+    case VLC_CODEC_TRUEHD: return QStringLiteral("Dolby TrueHD");
+    case VLC_CODEC_MLP: return QStringLiteral("MLP");
+    case VLC_CODEC_DTS:
+        return format.i_profile == TrackDtsHd ? QStringLiteral("DTS-HD")
+             : format.i_profile == TrackDtsExpress ? QStringLiteral("DTS Express") : QStringLiteral("DTS");
+    case VLC_CODEC_BD_LPCM: case VLC_CODEC_DVD_LPCM: return QStringLiteral("PCM");
+    case VLC_CODEC_MP4A: return QStringLiteral("AAC");
+    case VLC_CODEC_MPGA: case VLC_CODEC_MP3: return QStringLiteral("MPEG Audio");
+    case VLC_CODEC_FLAC: return QStringLiteral("FLAC");
+    case VLC_CODEC_OPUS: return QStringLiteral("Opus");
+    case VLC_CODEC_VORBIS: return QStringLiteral("Vorbis");
+    default: break;
+    }
+    const char* description = vlc_fourcc_GetDescription(format.i_cat, format.i_codec);
+    return description && *description ? qfu(description) : QString();
+}
+
+// "Mono", "Stereo", "5.1", "7.1"; empty while the channels are not known.
+QString audioChannelsName(const es_format_t& format)
+{
+    const int channels = format.audio.i_channels;
+    if (channels <= 0) return {};
+    const bool known = format.audio.i_physical_channels != 0;
+    const int lfe = known ? ((format.audio.i_physical_channels & AOUT_CHAN_LFE) ? 1 : 0)
+                          : (channels == 6 || channels == 8) ? 1 : 0;
+    const int main = channels - lfe;
+    if (!lfe && main == 1) return qtr("Mono");
+    if (!lfe && main == 2) return qtr("Stereo");
+    return QStringLiteral("%1.%2").arg(main).arg(lfe);
+}
+
+QString videoCodecName(const es_format_t& format)
+{
+    switch (format.i_codec) {
+    case VLC_CODEC_HEVC: return QStringLiteral("HEVC");
+    case VLC_CODEC_H264: return QStringLiteral("H.264");
+    case VLC_CODEC_AV1: return QStringLiteral("AV1");
+    case VLC_CODEC_VP9: return QStringLiteral("VP9");
+    case VLC_CODEC_VC1: return QStringLiteral("VC-1");
+    case VLC_CODEC_MPGV: return QStringLiteral("MPEG-2");
+    default: break;
+    }
+    const char* description = vlc_fourcc_GetDescription(format.i_cat, format.i_codec);
+    return description && *description ? qfu(description) : QString();
+}
+
 QString conciseTrackLabel(const vlc_player_track* track)
 {
     const auto& format = track->fmt;
     const auto title = qfu(track->name);
-    if (format.i_cat != AUDIO_ES && format.i_cat != SPU_ES) return title;
     const auto description = qfu(format.psz_description).trimmed();
+    if (format.i_cat == VIDEO_ES) {
+        // What the source says about the track, else the codec and the size.
+        if (!description.isEmpty()) return description;
+        QString label = videoCodecName(format);
+        if (label.isEmpty()) return title;
+        if (format.video.i_visible_width && format.video.i_visible_height)
+            label += QStringLiteral(" %1×%2").arg(format.video.i_visible_width).arg(format.video.i_visible_height);
+        return label;
+    }
+    if (format.i_cat != AUDIO_ES && format.i_cat != SPU_ES) return title;
     const auto* language = format.psz_language ? vlc_find_iso639(format.psz_language, true) : nullptr;
     const auto name = language && strcmp(language->psz_iso639_2T, "und")
         ? qtr(language->psz_eng_name) : QString();
+    if (format.i_cat == AUDIO_ES) {
+        // The language, then the format: "English — Dolby TrueHD 7.1". The
+        // channels are known once the track plays; until then the source's
+        // own words are used ("Dolby TrueHD, surround" on a Blu-ray).
+        const auto codec = audioCodecName(format);
+        const auto channels = audioChannelsName(format);
+        const bool languageOnly = !name.isEmpty()
+            && (description.compare(name, Qt::CaseInsensitive) == 0
+                || description.compare(qfu(language->psz_eng_name), Qt::CaseInsensitive) == 0);
+        QString detail;
+        if (!channels.isEmpty() && !codec.isEmpty()) detail = codec + QLatin1Char(' ') + channels;
+        else if (!description.isEmpty() && !languageOnly) detail = description;
+        else detail = codec;
+        // A name the file's author gave the track ("Commentary") stays.
+        if (!description.isEmpty() && !languageOnly && detail != description
+            && !description.startsWith(codec, Qt::CaseInsensitive))
+            detail = description + QStringLiteral(", ") + detail;
+        if (name.isEmpty()) return detail.isEmpty() ? title : detail;
+        if (detail.isEmpty()) return name;
+        if (detail.startsWith(name + QLatin1Char(' '), Qt::CaseInsensitive)) return detail;
+        return name + QStringLiteral(" — ") + detail;
+    }
     QString label;
     if (name.isEmpty()) label = description.isEmpty() ? title : description;
     else if (description.isEmpty() || description.compare(name, Qt::CaseInsensitive) == 0
@@ -71,12 +159,10 @@ QVariant TrackListModel::data(const QModelIndex &index, int role) const
     int row = index.row();
     if (!index.isValid() || row < 0 || row >= m_data.size())
         return QVariant{};
-    if (role == Qt::DisplayRole)
-        return m_data[row].m_title;
+    if (role == Qt::DisplayRole || role == LabelRole)
+        return trackLabel(row);
     else if (role == Qt::CheckStateRole)
         return QVariant::fromValue<bool>(m_data[row].m_selected);
-    else if (role == LabelRole)
-        return trackLabel(row);
     const char* source = vlc_es_id_GetSourceUri(m_data[row].m_id.get());
     if (role == ExternalRole) return source != nullptr;
     if (source && role == SourceUriRole)
@@ -166,7 +252,7 @@ void TrackListModel::updateTracks(vlc_player_list_action action, const vlc_playe
         if (!found)
             return;
         QModelIndex dataIndex = index(pos);
-        emit dataChanged(dataIndex, dataIndex, { Qt::DisplayRole, Qt::CheckStateRole, ExternalRole, SourceUriRole });
+        emit dataChanged(dataIndex, dataIndex, { Qt::DisplayRole, LabelRole, Qt::CheckStateRole, ExternalRole, SourceUriRole });
         sourceNamesChanged();
         break;
     }
