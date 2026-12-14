@@ -25,13 +25,34 @@
 #include <vlc_common.h>
 #include <vlc_arrays.h>
 #include "player.h"
+#include <strings.h>
 #include "misc/variables.h"
+
+/* A disc in a drive has the address of the drive ("bluray:///dev/sr0"), the
+ * same for every disc. A position kept under that address would start the
+ * next disc where the last one stopped. */
+static bool
+vlc_player_IsDiscMrl(const char *uri)
+{
+    static const char *const schemes[] = {
+        "bluray:", "dvd:", "dvdnav:", "dvdsimple:", "cdda:", "vcd:", "svcd:",
+    };
+    if (uri == NULL)
+        return false;
+    for (size_t i = 0; i < ARRAY_SIZE(schemes); i++)
+        if (!strncasecmp(uri, schemes[i], strlen(schemes[i])))
+            return true;
+    return false;
+}
 
 void
 vlc_player_input_RestoreMlStates(struct vlc_player_input* input, bool force_pos)
 {
     vlc_player_t* player = input->player;
     vlc_player_assert_locked(player);
+
+    if (vlc_player_IsDiscMrl(input_GetItem(input->thread)->psz_uri))
+        return;
 
     int restore_pos;
     if (force_pos)
@@ -306,6 +327,8 @@ vlc_player_UpdateMLStates(vlc_player_t *player, struct vlc_player_input* input)
         return;
     input_item_t* item = input_GetItem(input->thread);
     if (!item)
+        return;
+    if (vlc_player_IsDiscMrl(item->psz_uri))
         return;
     vlc_ml_media_t* media = vlc_ml_get_media_by_mrl(ml, item->psz_uri);
     if (!media)
