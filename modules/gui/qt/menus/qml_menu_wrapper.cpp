@@ -486,6 +486,13 @@ void QmlMenuBar::popupMediaMenu( QQuickItem* button )
     });
 }
 
+void QmlMenuBar::popupOpenMenu( QQuickItem* button )
+{
+    popupMenuCommon(button, [this](QMenu* menu) {
+        OpenMenu( m_ctx->getIntf(), menu );
+    });
+}
+
 void QmlMenuBar::popupPlaybackMenu( QQuickItem* button )
 {
     popupMenuCommon(button, [this](QMenu* menu) {

@@ -48,6 +48,12 @@ T.Button {
     property real captionVerticalOffset: 0
     property real captionMaximumWidth: Infinity
     readonly property RedesignTheme theme: RedesignTheme { scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor }
+    // A button answers the pointer: its content grows a little under the
+    // pointer and sinks when pressed. Rows of a list stay still.
+    property bool tactile: !mediaItem
+    readonly property real contentScale: !tactile || !enabled ? 1
+        : caption.length > 0 ? (down ? 0.97 : 1)
+        : down ? 0.84 : hovered ? 1.12 : 1
 
     implicitWidth: caption.length > 0 ? Math.max(theme.dp(36), contentItem.implicitWidth + theme.dp(16)) : theme.dp(36)
     implicitHeight: theme.dp(36)
@@ -67,10 +73,15 @@ T.Button {
     background: Rectangle {
         radius: theme.dp(root.cornerRadius)
         color: root.primaryAction ? !root.enabled ? theme.hover : root.hovered ? theme.hover : theme.progress
-            : root.accent ? theme.accent : (root.down || (root.selected && root.highlightSelection)) ? theme.selected : root.hovered ? theme.hover : root.filled ? theme.background : "transparent"
+            : root.accent ? (!root.tactile || !root.enabled ? theme.accent : root.down ? Qt.darker(theme.accent, 1.3) : root.hovered ? Qt.lighter(theme.accent, 1.18) : theme.accent)
+            : (root.down || (root.selected && root.highlightSelection)) ? theme.selected : root.hovered ? theme.hover : root.filled ? theme.background : "transparent"
         border.width: root.visualFocus ? theme.dp(root.primaryAction ? 1 : 2) : 0
         border.color: theme.focusRing
         opacity: root.enabled ? 1 : root.primaryAction ? 0.5 : 0.35
+        // A filled button sinks as a whole.
+        scale: root.tactile && root.enabled && root.down && (root.accent || root.primaryAction) ? 0.94 : 1
+        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutQuad } }
+        Behavior on color { enabled: root.tactile; ColorAnimation { duration: 90 } }
     }
     contentItem: Item {
         implicitWidth: contentRow.implicitWidth
@@ -79,6 +90,9 @@ T.Button {
         id: contentRow
         spacing: theme.dp(root.captionSpacing)
         anchors.verticalCenter: parent.verticalCenter
+        scale: root.contentScale
+        // Down quickly, back up with a small bounce.
+        Behavior on scale { NumberAnimation { duration: root.down ? 60 : 170; easing.type: root.down ? Easing.OutQuad : Easing.OutBack } }
         // Keep the row's natural width when switching between labeled and icon-only buttons.
         x: root.leftAligned ? theme.dp(root.contentLeftMargin) : (parent.width - width) / 2
         RedesignIcon {

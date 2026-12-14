@@ -13,7 +13,6 @@ FocusScope {
     property bool presentationOnly: false
     property string playerLayout: ""
     readonly property alias layoutModel: chromeLayout
-    readonly property alias openMenuTrigger: openFileButton
     readonly property alias menuBarItem: mainMenuButton
     function menuBarAnchor(key) {
         for (let index = 0; index < menuBarRepeater.count; ++index) {

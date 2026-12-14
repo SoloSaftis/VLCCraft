@@ -76,6 +76,7 @@ public:
 
     /* All main Menus */
     static void FileMenu( qt_intf_t *, QMenu * );
+    static void OpenMenu( qt_intf_t *, QMenu * );
 
     static void ToolsMenu( qt_intf_t *, QMenu * );
 

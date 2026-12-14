@@ -218,6 +218,8 @@ signals:
 public slots:
     void popupMenuEntry(QQuickItem* button, MenuEntry entry);
     void popupCustomMenu(QQuickItem* button);
+    // The ways to open media, for a button outside the menu bar.
+    void popupOpenMenu(QQuickItem* button);
 
     void popupMediaMenu( QQuickItem* button);
     void popupPlaybackMenu( QQuickItem* button);
