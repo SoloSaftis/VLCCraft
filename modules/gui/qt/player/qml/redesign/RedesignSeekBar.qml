@@ -21,6 +21,25 @@ T.Slider {
         }
     }
     property real previewImagePosition: -1
+    // The chapters of the title: rows with "startPosition" (0 to 1) and
+    // "display" (the name). Each start is a mark on the line, and the time
+    // under the pointer is followed by the name of its chapter.
+    property var chapterModel: null
+    readonly property int chapterCount: chapterMarks.count
+    function chapterNameAt(position) {
+        let name = ""
+        for (let index = 0; index < chapterMarks.count; ++index) {
+            const mark = chapterMarks.itemAt(index)
+            if (!mark || mark.startPosition > position + 0.000001) break
+            name = mark.chapterName
+        }
+        return name
+    }
+    function positionText(position) {
+        const time = timeForPosition(position)
+        const chapter = chapterCount > 1 ? chapterNameAt(position) : ""
+        return chapter.length ? time + "  ·  " + chapter : time
+    }
     property bool waveformEnabled: false
     property var waveformPeaks: []
     readonly property bool waveformActive: waveformEnabled && waveformPeaks.length > 0 && !timelineActive
@@ -191,6 +210,25 @@ T.Slider {
             radius: theme.dp(4)
             color: theme.progress
             visible: root.value > root.from && !root.waveformActive
+        }
+    }
+    Repeater {
+        id: chapterMarks
+        model: root.chapterModel
+        delegate: Rectangle {
+            required property var model
+            readonly property real startPosition: Number(model.startPosition) || 0
+            readonly property string chapterName: model.display === undefined || model.display === null ? "" : String(model.display).trim()
+            readonly property real relative: (startPosition - root.from) / Math.max(0.000001, root.to - root.from)
+            objectName: "chapterMark"
+            // The first chapter starts where the line does: no mark needed.
+            visible: startPosition > 0.0005 && relative > 0 && relative < 1
+            x: Math.round(root.leftPadding + root.handle.width / 2
+                + (root.mirrored ? 1 - relative : relative) * (root.availableWidth - root.handle.width) - width / 2)
+            y: root.topPadding
+            width: Math.max(2, root.theme.dp(2)); height: root.availableHeight
+            color: root.theme.foreground
+            opacity: root.enabled ? 0.8 : 0.35
         }
     }
     Item {
@@ -386,7 +424,8 @@ T.Slider {
                 y: parent.height - baselineOffset - root.theme.dp(3)
                 // The hovered time, not the frame's: until the frame for this
                 // time is decoded, the nearest prepared one stands in for it.
-                text: root.timeForPosition(root.previewPosition)
+                text: root.positionText(root.previewPosition)
+                width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight
                 font.pixelSize: root.theme.dp(15); color: root.theme.foreground
             }
         }
@@ -394,7 +433,7 @@ T.Slider {
     RedesignToolTip {
         objectName: "seekTimeToolTip"
         theme: root.theme
-        text: root.cueDragging ? qsTr("Subtitle delay: %1 s").arg((root.displayedDelayMS / 1000).toFixed(3)) : root.timeForPosition(root.previewPosition)
+        text: root.cueDragging ? qsTr("Subtitle delay: %1 s").arg((root.displayedDelayMS / 1000).toFixed(3)) : root.positionText(root.previewPosition)
         x: root.previewOffset - width / 2
         y: -height - root.theme.dp(6)
         visible: root.enabled && (root.trackHovered || root.pressed || root.visualFocus || root.cueDragging) && !root.previewReady

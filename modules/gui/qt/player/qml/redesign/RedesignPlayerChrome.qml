@@ -13,9 +13,15 @@ Item {
     property var extras: ({})
     readonly property var allControls: Object.assign({}, controls, extras)
     property var renderedLayout: model.defaults()
-    readonly property bool custom: JSON.stringify(renderedLayout) !== JSON.stringify(model.defaults())
+    // "custom" means that the layout zones hold the controls, which is so
+    // for every layout but the one the bars are written in.
+    readonly property bool custom: JSON.stringify(renderedLayout) !== JSON.stringify(model.inlineLayout())
     property bool reserveEditingRow: true
-    readonly property real controlsHeight: theme.dp((model.editing && reserveEditingRow) || (custom && renderedLayout.zones.above.length) ? 108 : 54)
+    // The row above the buttons is as tall as the button row while the layout
+    // is edited, so that controls can be dropped into it, and slim otherwise.
+    readonly property bool aboveRowShown: (model.editing && reserveEditingRow) || (custom && renderedLayout.zones.above.length > 0)
+    readonly property real aboveRowHeight: theme.dp(model.editing || !renderedLayout.zones.above.every(id => id === "timeline") ? 54 : 36)
+    readonly property real controlsHeight: theme.dp(54) + (aboveRowShown ? aboveRowHeight : 0)
     property var originalParents: ({})
     // The controls in the order their bars declare them. The keys of
     // `controls` cannot give it: Qt 6.12 hands them over sorted by name.
@@ -28,7 +34,7 @@ Item {
         === JSON.stringify(["mute", "volume", "audio", "queue"])
     readonly property bool standardRight: {
         const ids = renderedLayout.zones.footerRight
-        const standard = model.defaults().zones.footerRight
+        const standard = model.inlineLayout().zones.footerRight
         return audioRight || JSON.stringify(ids) === JSON.stringify(standard)
             || JSON.stringify(ids) === JSON.stringify(standard.concat(["fullscreen"]))
     }
@@ -86,7 +92,7 @@ Item {
         const targets = {headerLeft: headerLeft, headerCenter: headerCenter, headerRight: headerRight,
             footerLeft: footerLeft, footerCenter: footerCenter, footerRight: footerRight, above: above}
         const next = model.clone(model.layout)
-        const isCustom = JSON.stringify(next) !== JSON.stringify(model.defaults())
+        const isCustom = JSON.stringify(next) !== JSON.stringify(model.inlineLayout())
         applying = true
         const extra = Object.assign({}, extras)
         for (const zone of model.zones)
@@ -159,7 +165,7 @@ Item {
         RowLayout {
             id: above
             objectName: "customTimelineRow"
-            x: root.theme.dp(20); y: root.theme.dp(1) + (root.theme.dp(54) - height) / 2
+            x: root.theme.dp(20); y: root.theme.dp(root.aboveRowHeight < root.theme.dp(54) ? 4 : 1) + (root.aboveRowHeight - height) / 2
             width: parent.width - root.theme.dp(40)
             spacing: root.theme.dp(10)
         }

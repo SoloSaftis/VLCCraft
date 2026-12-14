@@ -20,9 +20,24 @@ QtObject {
         "speed", "forward10", "backward10", "forward15", "backward15", "stop", "repeat", "shuffle", "record",
         "snapshot", "pip", "hdr", "zoom", "rightSidebar", "quit", "preferences", "home", "thumbnail",
         "fileName", "artist", "folderName", "playlistName", "properties", "replay", "chapters", "favorite",
-        "bookmark", "bookmarks", "playlists"]
+        "bookmark", "bookmarks", "playlists", "chapterPrevious", "chapterNext", "discMenu"]
 
+    // The bottom bar follows VLC 4: the seek line over the whole width, the
+    // track and tool buttons on the left, the transport buttons with the
+    // 10 second jumps in the middle, volume and full screen on the right.
+    // The chapter and disc menu buttons show only for media that has them.
     function defaults() {
+        return {version: 1, zones: {
+            headerLeft: ["folder", "menu"],
+            headerCenter: [], headerRight: ["minimize", "maximize", "close"],
+            footerLeft: ["audio", "subtitles", "bookmarks", "settings", "discMenu"],
+            footerCenter: ["chapterPrevious", "backward10", "previous", "play", "next", "forward10", "chapterNext"],
+            footerRight: ["mute", "volume", episodesPanel, "queue", "fullscreen"], above: ["timeline"]
+        }}
+    }
+    // The arrangement the bars are written in: one row, the seek line between
+    // the buttons. A layout equal to it leaves every control where it is.
+    function inlineLayout() {
         return {version: 1, zones: {
             headerLeft: ["folder", "menu"],
             headerCenter: [], headerRight: ["minimize", "maximize", "close"],

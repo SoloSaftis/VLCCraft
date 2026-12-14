@@ -220,6 +220,9 @@ FocusScope {
         else if (action === "home" || action === "playlists") openLibraryCategory(action === "home" ? 0 : 4)
         else if (action === "properties") DialogsProvider.mediaInfoDialog()
         else if (action === "replay") Player.replay()
+        else if (action === "chapterPrevious") Player.chapterPrev()
+        else if (action === "chapterNext") Player.chapterNext()
+        else if (action === "discMenu") Player.sectionMenu()
         else if (action === "episodes") view.togglePanel(view.layoutModel.episodesPanel.slice(6))
         else if (action === "chapters" || action === "bookmarks") {
             rootPlayer.queueTab = action === "chapters" ? 2 : 1
@@ -447,7 +450,10 @@ FocusScope {
                 checked: !!favoriteLoader.item && favoriteLoader.item.favorite,
                 icon: favoriteLoader.item && favoriteLoader.item.favorite ? "favorite-active" : "favorite"},
             bookmark: {enabled: Player.isStarted && MainCtx.mediaLibraryAvailable}, bookmarks: {enabled: MainCtx.mediaLibraryAvailable},
-            chapters: {enabled: Player.isStarted && Player.hasChapters}, properties: {enabled: Player.isStarted}, replay: {enabled: view.seekable},
+            chapters: {enabled: Player.isStarted && Player.hasChapters},
+            chapterPrevious: {hidden: !(Player.isStarted && Player.hasChapters)},
+            chapterNext: {hidden: !(Player.isStarted && Player.hasChapters)},
+            discMenu: {hidden: !(Player.isStarted && Player.hasMenu)}, properties: {enabled: Player.isStarted}, replay: {enabled: view.seekable},
             thumbnail: {artwork: Player.artwork}, fileName: {value: Player.name}, artist: {value: Player.artist},
             folderName: {value: rootPlayer.mediaFolderName()}, playlistName: {value: MainPlaylistController.currentItem.playlistName}
         })
@@ -501,6 +507,7 @@ FocusScope {
         resumeTimeText: Player.playbackRestorePosition >= 0 && Player.lengthSeconds > 0
             ? rootPlayer.clockText(Player.length.scale(Player.playbackRestorePosition)) : ""
         timeForPosition: value => rootPlayer.clockText(Player.length.scale(value))
+        chapterModel: Player.chapters
         seekPreviewImage: Player.seekPreview
         videoBackdropContent: Component { SurfaceBackdrop { } }
         artworkToolbarBackdropContent: Component {
