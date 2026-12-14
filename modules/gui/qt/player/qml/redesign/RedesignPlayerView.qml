@@ -13,8 +13,19 @@ FocusScope {
     property bool presentationOnly: false
     property string playerLayout: ""
     readonly property alias layoutModel: chromeLayout
-    readonly property alias mainMenuTrigger: mainMenuButton
     readonly property alias openMenuTrigger: openFileButton
+    readonly property alias menuBarItem: mainMenuButton
+    function menuBarAnchor(key) {
+        for (let index = 0; index < menuBarRepeater.count; ++index) {
+            const item = menuBarRepeater.itemAt(index)
+            if (item && item.modelData.key === key) return item
+        }
+        return null
+    }
+    // The text menus of the top row: [{key, text}], opened by the owner.
+    property var menuBarEntries: []
+    // A slim top row: a house and the text menus.
+    readonly property real headerHeight: theme.dp(30)
     readonly property real controlsHeight: chrome.controlsHeight
     readonly property bool layoutReady: !chrome.applying && JSON.stringify(chrome.renderedLayout) === JSON.stringify(chromeLayout.layout)
     readonly property var chromeItems: chrome.allControls
@@ -164,10 +175,12 @@ FocusScope {
     signal closeRequested()
     signal audioTracksRequested(Item anchor)
     signal subtitleTracksRequested(Item anchor)
-    signal menuRequested(Item anchor)
     signal contextMenuRequested(point globalPosition)
     signal openRequested()
     signal openMenuRequested(Item anchor)
+    signal menuBarRequested(string key, Item anchor)
+    signal menuBarHovered(string key, Item anchor)
+    signal menuBarLeft()
     signal preferencesRequested()
     signal fullLibraryRequested()
     signal mediaFolderRequested()
@@ -324,7 +337,7 @@ FocusScope {
             bottom: parent.bottom
             left: parent.left
             right: parent.right
-            topMargin: root.libraryExpanded || root.fullscreen ? 0 : root.minimalView ? theme.dp(10) : theme.dp(40)
+            topMargin: root.libraryExpanded || root.fullscreen ? 0 : root.minimalView ? theme.dp(10) : root.headerHeight
             bottomMargin: root.libraryExpanded || root.fullscreen ? 0 : root.minimalView ? theme.dp(10) : root.controlsHeight
             leftMargin: root.libraryExpanded || root.fullscreen ? 0 : theme.dp(10)
             rightMargin: root.libraryExpanded || root.fullscreen ? 0 : theme.dp(10)
@@ -538,7 +551,7 @@ FocusScope {
         hasPrevious: root.hasPrevious; hasNext: root.hasNext; hasVideo: root.hasVideo
         position: root.position; mediaTitle: root.mediaTitle; folderTitle: root.mediaFolderTitle; artist: root.artist
         canBrowseMedia: root.canBrowseMedia
-        minimumY: Math.min(root.height - height - theme.dp(6), theme.dp(46) + (root.floatingQueue ? theme.dp(356) : 0))
+        minimumY: Math.min(root.height - height - theme.dp(6), (root.headerHeight + theme.dp(6)) + (root.floatingQueue ? theme.dp(356) : 0))
         previewEnabled: root.showSeekPreview && !root.presentationOnly
         audioWaveformEnabled: root.audioWaveformEnabled
         audioWaveformPeaks: root.audioWaveformPeaks
@@ -567,9 +580,9 @@ FocusScope {
         z: 1.5
         visible: root.floatingQueue
         x: miniPlayer.x
-        y: Math.max(theme.dp(46), miniPlayer.y - height)
+        y: Math.max(root.headerHeight + theme.dp(6), miniPlayer.y - height)
         width: miniPlayer.width
-        height: Math.min(theme.dp(356), Math.max(0, miniPlayer.y - theme.dp(46)))
+        height: Math.min(theme.dp(356), Math.max(0, miniPlayer.y - root.headerHeight - theme.dp(6)))
         radius: theme.dp(14)
         color: theme.background
         // Continue the card behind the mini player without moving its video.
@@ -642,24 +655,15 @@ FocusScope {
         id: header
         parent: headerEdge
         objectName: "redesignHeader"
-        anchors.top: parent.top; width: parent.width; height: theme.dp(40)
+        anchors.top: parent.top; width: parent.width; height: root.headerHeight
         color: root.chromeBackground
         visible: !root.minimalView && (!root.fullscreen || (headerHover.hovered && root._headerRevealed) || header.activeFocus || revealTimer.running || root.controlsLocked)
         Loader { anchors.fill: parent; active: !chromeLayout.editing; sourceComponent: root.titleBarDragContent }
         RowLayout {
             id: headerLeft
-            anchors.left: parent.left
+            anchors.left: parent.left; anchors.leftMargin: theme.dp(4)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
-            // The tiger is the menu: opening media, profiles, settings, about.
-            ChromeButton {
-                id: mainMenuButton
-                objectName: "mainMenuButton"
-                scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                implicitWidth: theme.dp(46)
-                iconName: "logo-small"; iconSize: theme.dp(36); text: qsTr("Menu"); foreground: theme.accent
-                onClicked: root.menuRequested(this)
-            }
             ChromeButton {
                 implicitWidth: {
                     const slot = chromeLayout.location("library")
@@ -689,14 +693,14 @@ FocusScope {
             ChromeButton {
                 id: mediaFolderButton
                 objectName: "mediaFolderButton"
-                implicitWidth: theme.dp(32)
+                implicitWidth: theme.dp(32); implicitHeight: theme.dp(26)
                 iconSize: theme.dp(20)
                 iconForeground: lightTheme ? theme.bright : "#ffffff"
                 property bool hasMediaFolder: root.started && root.canBrowseMedia && root.mediaFolderTitle.length > 0
                 visible: !root.presentationOnly && !root.libraryExpanded && root.width > theme.dp(700)
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 // A house, without a caption: it opens and closes the side panel.
-                iconName: "house"
+                iconName: "home"
                 Accessible.checkable: true; Accessible.checked: root.libraryOpen
                 text: root.libraryOpen ? qsTr("Hide library") : hasMediaFolder ? qsTr("Open media folder") : qsTr("Browse library")
                 onClicked: {
@@ -707,12 +711,50 @@ FocusScope {
                     }
                 }
             }
+            // The classic menus as plain text entries, like a menu bar.
+            Row {
+                id: mainMenuButton
+                objectName: "mainMenuButton"
+                spacing: 0
+                HoverHandler { onHoveredChanged: if (!hovered) root.menuBarLeft() }
+                Repeater {
+                    id: menuBarRepeater
+                    model: root.menuBarEntries
+                    C.AbstractButton {
+                        id: menuEntry
+                        required property var modelData
+                        objectName: "menuBar_" + modelData.key
+                        text: modelData.text
+                        implicitHeight: theme.dp(24)
+                        implicitWidth: menuLabel.implicitWidth + theme.dp(16)
+                        focusPolicy: root.presentationOnly ? Qt.NoFocus : Qt.StrongFocus
+                        hoverEnabled: true
+                        Accessible.role: Accessible.MenuItem
+                        Accessible.name: text
+                        background: Rectangle {
+                            radius: theme.dp(4)
+                            color: menuEntry.down || menuEntry.hovered || menuEntry.visualFocus ? theme.hover : "transparent"
+                        }
+                        contentItem: Text {
+                            id: menuLabel
+                            text: menuEntry.text; textFormat: Text.PlainText
+                            color: root.lightTheme ? theme.bright : "#ffffff"
+                            font.pixelSize: theme.dp(13)
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        }
+                        onClicked: root.menuBarRequested(modelData.key, menuEntry)
+                        // With one menu open, moving to another entry opens that one.
+                        onHoveredChanged: if (hovered) root.menuBarHovered(modelData.key, menuEntry)
+                    }
+                }
+            }
         }
         Item {
             id: titleControl
             objectName: "mediaTitleControl"
             readonly property bool inHeader: parent === header || !!parent && parent.objectName.startsWith("customHeader")
-            visible: inHeader || root.width > theme.dp(1200)
+            // Not in the default top row: the window's title bar shows the title.
+            visible: !!chromeLayout.location("title") && (inHeader || root.width > theme.dp(1200))
             anchors.centerIn: parent === header ? header : undefined
             width: parent === header ? Math.max(0, header.width - Math.max(headerLeft.width,
                 windowControls.width - (closeButton.flushToCorner ? theme.dp(6) : 0)) * 2 - theme.dp(32)) : implicitWidth

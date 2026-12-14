@@ -57,7 +57,7 @@ detailed one for 128 pixels and up and a bolder one for smaller sizes:
 The interface also has the logo built in as shapes, in
 `modules/gui/qt/player/qml/redesign/RedesignIcon.qml`: `"logo"` for large
 sizes (welcome screen, empty player) and `"logo-small"`, with only the bold
-lines, for the menu button. `extras/icon/glyph.py` traces both from the bold
+lines, for small sizes. `extras/icon/glyph.py` traces both from the bold
 drawing as smooth curves; paste what it prints into those entries:
 
 ```sh
