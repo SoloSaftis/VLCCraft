@@ -520,6 +520,9 @@ vlc_module_begin ()
     add_bool( "qt-compact-menus", false, N_("Compact menus"),
               N_("Show menus without icons. Decrease the space around menu items.") )
 
+    add_bool( "qt-desktop-menus", true, N_("Menus in the desktop's style"),
+              N_("Draw menus the way the desktop's other applications do, with the accent color on the selected row. Turn this off for the large menus that the interface draws itself.") )
+
     add_bool( "qt-pip-mode", true, PIP_MODE_TEXT, PIP_MODE_LONGTEXT )
 
     add_float_with_range( "qt-safe-area", 0, 0, 100.0, SAFE_AREA_TEXT, SAFE_AREA_LONGTEXT )

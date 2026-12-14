@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "redesign_menu_style.hpp"
+#include "qt.hpp"
 #include "maininterface/mainctx.hpp"
 #include "util/color_scheme_model.hpp"
 #include "addons/addon_theme_service.hpp"
@@ -95,6 +96,7 @@ public:
         m_background = color("surface.menu");
         m_background.setAlphaF(snapshot.value(QStringLiteral("effects")).toMap().value(QStringLiteral("panelOpacity")).toDouble());
         m_foreground = color("text.secondary");
+        m_bright = color("text.primary");
         m_shortcutForeground = color("text.muted");
         m_disabled = color("text.disabled");
         m_hover = color("surface.menuHover");
@@ -106,6 +108,21 @@ public:
     }
     int dp(int value) const { return qMax(1, qRound(value * m_scale)); }
     int menuRadius() const { return qMax(0, qRound(m_menuRadius * m_scale)); }
+    // For a menu that the desktop's style draws: the colours of the interface,
+    // and the accent colour on the selected row.
+    QPalette desktopPalette(QPalette palette) const
+    {
+        QColor background = m_background;
+        background.setAlpha(255);
+        for (const auto role : {QPalette::Window, QPalette::Base, QPalette::Button})
+            palette.setColor(role, background);
+        for (const auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText, QPalette::HighlightedText})
+            palette.setColor(role, m_bright);
+        palette.setColor(QPalette::Highlight, m_accent);
+        for (const auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText})
+            palette.setColor(QPalette::Disabled, role, m_disabled);
+        return palette;
+    }
     QPalette menuPalette(QPalette palette) const
     {
         palette.setColor(QPalette::Window, m_background);
@@ -252,13 +269,30 @@ private:
     bool m_compact = false;
     qreal m_scale = 1;
     qreal m_menuRadius = 10, m_controlRadius = 6;
-    QColor m_background, m_foreground, m_shortcutForeground, m_disabled, m_hover, m_border, m_accent;
+    QColor m_background, m_foreground, m_bright, m_shortcutForeground, m_disabled, m_hover, m_border, m_accent;
 };
 
 }
 
 void styleRedesignMenus(QMenu* root, MainCtx* ctx)
 {
+    if (var_InheritBool(ctx->getIntf(), "qt-desktop-menus")) {
+        // The desktop's style draws the menu: its sizes, its shadow, its
+        // selection. Only the colours come from the interface.
+        static RedesignMenuStyle* colors = nullptr;
+        if (!colors) colors = new RedesignMenuStyle(qApp);
+        colors->configure(ctx);
+        QSet<QMenu*> seen;
+        const auto paint = [&](auto&& self, QMenu* menu) -> void {
+            if (!menu || seen.contains(menu)) return;
+            seen.insert(menu);
+            const QPalette palette = colors->desktopPalette(menu->palette());
+            if (menu->palette() != palette) menu->setPalette(palette);
+            for (auto* action : menu->actions()) self(self, action->menu());
+        };
+        paint(paint, root);
+        return;
+    }
     const auto dp = [scale = ctx->getIntfScaleFactor()](int value) { return qMax(1, qRound(value * scale)); };
     QFont font = qApp->font();
     font.setPixelSize(dp(14));
