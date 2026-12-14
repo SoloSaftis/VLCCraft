@@ -21,7 +21,7 @@ C.ToolTip {
     // buttons. Keep every tooltip in the controls' overlay so it cannot change
     // native window hover/focus. Popup margins keep edge tooltips on screen.
     popupType: C.Popup.Item
-    delay: 650
+    delay: 450
     margins: 6 * s
     width: Math.min(implicitWidth, 360 * s,
                     hostWindow ? Math.max(0, hostWindow.width - 2 * margins) : 360 * s)

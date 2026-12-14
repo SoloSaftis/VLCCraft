@@ -598,7 +598,7 @@ FocusScope {
         // With one menu open, moving to another entry opens that one.
         onMenuBarHovered: (key, anchor) => { if (classicMenus.openMenuOnHover) rootPlayer.openMenuBar(key, anchor) }
         onMenuBarLeft: classicMenus.openMenuOnHover = false
-        onOpenMenuRequested: anchor => openMenu.toggleFrom(anchor, view)
+        onOpenMenuRequested: anchor => { rootPlayer.openMenuKey = ""; classicMenus.popupOpenMenu(anchor) }
         onContextMenuRequested: globalPosition => audioContextMenu.popup(globalPosition)
         onResumeRequested: resume => {
             if (resume) Player.restorePlaybackPos()
@@ -764,11 +764,6 @@ FocusScope {
         onPreferencesRequested: page => view.settingsPage = page
     }
 
-    Loader {
-        id: recentMenuModel
-        active: MainCtx.mediaLibraryAvailable && classicMenus.recentFilesEnabled
-        source: active ? "qrc:///qt/qml/VLC/Player/RedesignRecentMenuModel.qml" : ""
-    }
     RedesignPreferences { id: customizationPreferences; ctx: MainCtx; editPlayerPreset: true }
     RedesignCustomizationEditor {
         id: customizationEditor
@@ -854,7 +849,6 @@ FocusScope {
             const next = keys[(index + keys.length + direction) % keys.length]
             rootPlayer.openMenuBar(next, view.menuBarAnchor(next))
         }
-        readonly property bool recentFilesEnabled: { playerPreferences.revision; return !!playerPreferences.value("save-recentplay") }
         readonly property var profiles: { applicationProfiles.revision; return applicationProfiles.playerPresets }
         readonly property string selectedProfile: { applicationProfiles.revision; return applicationProfiles.selectedPlayerPreset }
         readonly property var addonCommands: {
@@ -896,21 +890,6 @@ FocusScope {
             else if (id.startsWith("addon:")) redesignAddonUi.triggerCommand(id.slice(6), {})
             else rootPlayer.menuAction(id)
         }
-    }
-    // The same ways to open media, from the "Open media" button of an empty player.
-    RedesignMenu {
-        id: openMenu
-        parent: view
-        openOnly: true
-        triggerItem: view.openMenuTrigger
-        videoBackdropContent: rootPlayer.menuBackdropContent
-        scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
-        recentModel: recentMenuModel.item
-        recentFilesAvailable: MainCtx.mediaLibraryAvailable
-        recentFilesEnabled: classicMenus.recentFilesEnabled
-        onRecentRequested: mediaId => { if (recentMenuModel.item) recentMenuModel.item.playMedia(mediaId) }
-        onClearRecentRequested: if (recentMenuModel.item) recentMenuModel.item.clearHistory()
-        onActionRequested: action => rootPlayer.menuAction(action)
     }
     // VideoSurface continues to provide VLC's native context menu and hotkeys.
     QmlAudioContextMenu { id: audioContextMenu; ctx: MainCtx }

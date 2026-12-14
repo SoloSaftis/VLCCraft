@@ -182,33 +182,7 @@ void VLCMenuBar::FileMenu(qt_intf_t *p_intf, QMenu *menu)
     auto mi = p_intf->p_mi;
     QAction *action;
 
-    //use a lambda here as the Triggrered signal is emiting and it will pass false (checked) as a first argument
-    addDPStaticEntry( menu, qtr( "Open &File..." ),
-        ":/menu/file.svg", []() { THEDP->simpleOpenDialog(); } , "Ctrl+O" );
-    addDPStaticEntry( menu, qtr( "&Open Multiple Files..." ),
-        ":/menu/file.svg", &DialogsProvider::openFileDialog, "Ctrl+Shift+O" );
-    addDPStaticEntry( menu, qfut( I_OP_OPDIR ),
-        ":/menu/folder.svg", &DialogsProvider::PLOpenDir, "Ctrl+F" );
-    addDPStaticEntry( menu, qtr( "Open &Disc..." ),
-        ":/menu/disc.svg", &DialogsProvider::openDiscDialog, "Ctrl+D" );
-    addDPStaticEntry( menu, qtr( "Open &Network Stream..." ),
-        ":/menu/network.svg", &DialogsProvider::openNetDialog, "Ctrl+N" );
-    addDPStaticEntry( menu, qtr( "Open &Capture Device..." ),
-        ":/menu/capture-card.svg", &DialogsProvider::openCaptureDialog, "Ctrl+C" );
-
-    addDPStaticEntry( menu, qtr( "Open &Location from clipboard" ),
-                      NULL, &DialogsProvider::openUrlDialog, "Ctrl+V" );
-
-    if( mi && var_InheritBool( p_intf, "save-recentplay" ) && mi->hasMediaLibrary() )
-    {
-        MLRecentMediaModel* recentModel = new MLRecentMediaModel(nullptr);
-        recentModel->setMl(mi->getMediaLibrary());
-        recentModel->setLimit(10);
-        QMenu* recentsMenu = new RecentMenu(recentModel, mi->getMediaLibrary(), menu);
-        recentsMenu->setTitle(qtr( "Open &Recent Media" ) );
-        recentModel->setParent(recentsMenu);
-        menu->addMenu( recentsMenu );
-    }
+    OpenMenu( p_intf, menu );
 
     menu->addSeparator();
 
@@ -239,6 +213,43 @@ void VLCMenuBar::FileMenu(qt_intf_t *p_intf, QMenu *menu)
 
     addDPStaticEntry( menu, qtr( "&Quit" ) ,
         ":/menu/exit.svg", &DialogsProvider::quit, "Ctrl+Q" );
+}
+
+/**
+ * The ways to open media: the first part of the Media menu, and the menu of
+ * the "Open media" button of an empty player.
+ **/
+void VLCMenuBar::OpenMenu(qt_intf_t *p_intf, QMenu *menu)
+{
+    auto mi = p_intf->p_mi;
+
+    //use a lambda here as the Triggrered signal is emiting and it will pass false (checked) as a first argument
+    addDPStaticEntry( menu, qtr( "Open &File..." ),
+        ":/menu/file.svg", []() { THEDP->simpleOpenDialog(); } , "Ctrl+O" );
+    addDPStaticEntry( menu, qtr( "&Open Multiple Files..." ),
+        ":/menu/file.svg", &DialogsProvider::openFileDialog, "Ctrl+Shift+O" );
+    addDPStaticEntry( menu, qfut( I_OP_OPDIR ),
+        ":/menu/folder.svg", &DialogsProvider::PLOpenDir, "Ctrl+F" );
+    addDPStaticEntry( menu, qtr( "Open &Disc..." ),
+        ":/menu/disc.svg", &DialogsProvider::openDiscDialog, "Ctrl+D" );
+    addDPStaticEntry( menu, qtr( "Open &Network Stream..." ),
+        ":/menu/network.svg", &DialogsProvider::openNetDialog, "Ctrl+N" );
+    addDPStaticEntry( menu, qtr( "Open &Capture Device..." ),
+        ":/menu/capture-card.svg", &DialogsProvider::openCaptureDialog, "Ctrl+C" );
+
+    addDPStaticEntry( menu, qtr( "Open &Location from clipboard" ),
+                      NULL, &DialogsProvider::openUrlDialog, "Ctrl+V" );
+
+    if( mi && var_InheritBool( p_intf, "save-recentplay" ) && mi->hasMediaLibrary() )
+    {
+        MLRecentMediaModel* recentModel = new MLRecentMediaModel(nullptr);
+        recentModel->setMl(mi->getMediaLibrary());
+        recentModel->setLimit(10);
+        QMenu* recentsMenu = new RecentMenu(recentModel, mi->getMediaLibrary(), menu);
+        recentsMenu->setTitle(qtr( "Open &Recent Media" ) );
+        recentModel->setParent(recentsMenu);
+        menu->addMenu( recentsMenu );
+    }
 }
 
 /**
