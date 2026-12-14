@@ -440,7 +440,12 @@ FocusScope {
             }
         }
         Text {
-            anchors.centerIn: parent
+            // Near the top: the middle holds the cover, the title and the
+            // artist, which the text covered.
+            objectName: "bufferingLabel"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: theme.dp(20) + (root.fullscreen ? root.headerHeight : 0)
             visible: root.started && root.buffering < 1
             text: qsTr("Buffering %1%").arg(Math.round(root.buffering * 100))
             color: "white"
