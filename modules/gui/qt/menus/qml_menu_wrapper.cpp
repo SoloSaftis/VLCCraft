@@ -767,6 +767,8 @@ void QmlProgramMenu::close()
     connect(m_menu.get(), &QMenu::aboutToHide, this, &QmlRendererMenu::aboutToHide);
     connect(m_menu.get(), &QMenu::aboutToShow, this, &QmlRendererMenu::aboutToShow);
 
+    styleRedesignMenus(m_menu.get(), m_ctx);
+
     m_positioner.popup(m_menu.get(), position, above);
 }
 

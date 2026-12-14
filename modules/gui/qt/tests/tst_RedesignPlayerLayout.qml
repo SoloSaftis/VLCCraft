@@ -18,6 +18,7 @@ TestCase {
         compare(layout.layout.zones.footerCenter,
             ["chapterPrevious", "backward10", "previous", "play", "next", "forward10", "chapterNext"])
         compare(layout.location("fullscreen").zone, "footerRight")
+        compare(layout.location("cast").zone, "footerRight")
     }
     function test_legacyEpisodesControlBecomesThePanel() {
         const saved = layout.inlineLayout()
