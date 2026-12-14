@@ -645,7 +645,7 @@ bool DiscOpenPanel::defaultSkipDiscMenus() const
 {
     return context == OpenPanel::CONTEXT_BATCH ||
         (ui.bdRadioButton->isChecked() &&
-         (!var_Type(p_intf, "bluray-menu") || !var_InheritBool(p_intf, "bluray-menu")));
+         (!config_GetType("bluray-menu") || !var_InheritBool(p_intf, "bluray-menu")));
 }
 
 DiscOpenPanel::~DiscOpenPanel()
@@ -706,7 +706,9 @@ void DiscOpenPanel::updateButtons()
     else if ( ui.bdRadioButton->isChecked() )
     {
         // Without the Blu-ray module there are no menus to offer.
-        const bool dvdsimpleEnable = var_Type( p_intf, "bluray-menu" ) != 0;
+        // var_Type() only sees variables created on the interface object,
+        // never an option: it ticked "No disc menus" for every Blu-ray.
+        const bool dvdsimpleEnable = config_GetType( "bluray-menu" ) != 0;
         if( m_discType != BRD )
         {
             setDrive( psz_dvddiscpath );
