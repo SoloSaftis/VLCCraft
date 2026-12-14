@@ -307,6 +307,11 @@ typedef struct
     bool                b_flushed;
     bool                b_pl_playing;       /* true when playing playlist */
 
+    /* The time stamp that is the start of the title. The time stamps of a
+     * clip start at its "in" time, which can be more than an hour. */
+    vlc_tick_t          i_normal_time;
+    bool                b_normal_time_pending; /* work it out again after a jump */
+
     /* stream input */
     vlc_mutex_t         read_block_lock;
 
@@ -956,6 +961,8 @@ static int blurayOpen(vlc_object_t *object)
     attachThumbnail(p_demux);
 
     p_sys->b_menu = var_InheritBool(p_demux, "bluray-menu");
+    p_sys->i_normal_time = VLC_TICK_INVALID;
+    p_sys->b_normal_time_pending = true;
 
     /* Check BD-J capability */
     if (p_sys->b_menu && disc_info->bdj_detected && !disc_info->bdj_handled) {
@@ -1131,6 +1138,38 @@ static BLURAY_STREAM_INFO * blurayGetStreamInfoByPIDUnlocked(demux_sys_t *p_sys,
     return NULL;
 }
 
+/* What the disc says about an audio stream, for the track's name. */
+static const char *blurayAudioCodingName(uint8_t i_coding_type)
+{
+    switch(i_coding_type)
+    {
+        case BLURAY_STREAM_TYPE_AUDIO_MPEG1:
+        case BLURAY_STREAM_TYPE_AUDIO_MPEG2:             return "MPEG Audio";
+        case BLURAY_STREAM_TYPE_AUDIO_LPCM:              return "PCM";
+        case BLURAY_STREAM_TYPE_AUDIO_AC3:               return "Dolby Digital";
+        case BLURAY_STREAM_TYPE_AUDIO_DTS:               return "DTS";
+        case BLURAY_STREAM_TYPE_AUDIO_TRUHD:             return "Dolby TrueHD";
+        case BLURAY_STREAM_TYPE_AUDIO_AC3PLUS:
+        case BLURAY_STREAM_TYPE_AUDIO_AC3PLUS_SECONDARY: return "Dolby Digital Plus";
+        case BLURAY_STREAM_TYPE_AUDIO_DTSHD:             return "DTS-HD High Resolution";
+        case BLURAY_STREAM_TYPE_AUDIO_DTSHD_MASTER:      return "DTS-HD Master Audio";
+        case BLURAY_STREAM_TYPE_AUDIO_DTSHD_SECONDARY:   return "DTS Express";
+        default:                                         return NULL;
+    }
+}
+
+static const char *blurayAudioFormatName(uint8_t i_format)
+{
+    switch(i_format)
+    {
+        case BLURAY_AUDIO_FORMAT_MONO:       return "mono";
+        case BLURAY_AUDIO_FORMAT_STEREO:     return "stereo";
+        case BLURAY_AUDIO_FORMAT_MULTI_CHAN:
+        case BLURAY_AUDIO_FORMAT_COMBO:      return "surround";
+        default:                             return NULL;
+    }
+}
+
 static void setStreamLang(demux_sys_t *p_sys, es_format_t *p_fmt)
 {
     vlc_mutex_lock(&p_sys->pl_info_lock);
@@ -1140,6 +1179,17 @@ static void setStreamLang(demux_sys_t *p_sys, es_format_t *p_fmt)
     {
         free(p_fmt->psz_language);
         p_fmt->psz_language = strndup((const char *)p_stream->lang, 3);
+
+        /* The disc names the format of every audio stream; the decoder only
+         * knows the one that plays. */
+        const char *psz_coding = p_fmt->i_cat == AUDIO_ES
+                               ? blurayAudioCodingName(p_stream->coding_type) : NULL;
+        if(psz_coding && !p_fmt->psz_description)
+        {
+            const char *psz_format = blurayAudioFormatName(p_stream->format);
+            if(!psz_format || asprintf(&p_fmt->psz_description, "%s, %s", psz_coding, psz_format) < 0)
+                p_fmt->psz_description = strdup(psz_coding);
+        }
     }
 
     vlc_mutex_unlock(&p_sys->pl_info_lock);
@@ -1220,6 +1270,10 @@ static es_out_id_t *bluray_esOutAddUnlocked(bluray_esout_priv_t *esout_priv,
         }
         fmt.i_priority = ES_PRIORITY_NOT_SELECTABLE;
         b_select = (p_fmt->i_id == 0x1011);
+        /* On UHD discs this stream holds the Dolby Vision additions to the
+         * main video. It is not a second film. */
+        if(p_fmt->i_id == 0x1015 && !fmt.psz_description)
+            fmt.psz_description = strdup("Dolby Vision enhancement layer");
         break;
     case AUDIO_ES:
         if (esout_priv->selected.i_audio_pid != -1) {
@@ -2228,7 +2282,11 @@ static void blurayRestartParser(demux_t *p_demux, bool b_flush, bool b_random_ac
         vlc_demux_chained_Delete(p_sys->p_parser);
 
     if(b_flush)
+    {
         es_out_Control(p_sys->p_tf_out, ES_OUT_TF_FILTER_RESET);
+        /* Time stamps start again from the clip that is read next. */
+        p_sys->b_normal_time_pending = true;
+    }
 
     p_sys->p_parser = vlc_demux_chained_New(VLC_OBJECT(p_demux), "ts", p_sys->p_out);
     if (!p_sys->p_parser)
@@ -2475,6 +2533,43 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
            (CURRENT_TITLE->i_flags & INPUT_TITLE_INTERACTIVE))
                 return VLC_EGENERIC;
         *pi_time = FROM_SCALE_NZ(bd_tell_time(p_sys->bluray));
+        return VLC_SUCCESS;
+    }
+
+    case DEMUX_GET_NORMAL_TIME:
+    {
+        /* Without this the player takes the time stamps as playing time: a
+         * film whose clip starts at 1:09:58 showed that at its first frame,
+         * and the progress bar started in the middle. */
+        vlc_tick_t *pi_time = va_arg(args, vlc_tick_t *);
+        if(p_sys->cur_title < p_sys->i_title &&
+           (CURRENT_TITLE->i_flags & INPUT_TITLE_INTERACTIVE))
+                return VLC_EGENERIC;
+
+        vlc_mutex_lock(&p_sys->pl_info_lock);
+        if(p_sys->b_normal_time_pending &&
+           p_sys->p_pl_info && p_sys->p_pl_info->clip_count > 0)
+        {
+            /* The clip at the place that is read now. After it the time
+             * stamp filter keeps the clips of the title in one line. */
+            const uint64_t i_read = bd_tell_time(p_sys->bluray);
+            const BLURAY_CLIP_INFO *p_clip = &p_sys->p_pl_info->clips[0];
+            for(uint32_t i = 1; i < p_sys->p_pl_info->clip_count; i++)
+            {
+                if(p_sys->p_pl_info->clips[i].start_time > i_read)
+                    break;
+                p_clip = &p_sys->p_pl_info->clips[i];
+            }
+            p_sys->i_normal_time = VLC_TICK_0 + FROM_SCALE_NZ(p_clip->in_time)
+                                              - FROM_SCALE_NZ(p_clip->start_time);
+            p_sys->b_normal_time_pending = false;
+        }
+        const vlc_tick_t i_normal_time = p_sys->i_normal_time;
+        vlc_mutex_unlock(&p_sys->pl_info_lock);
+
+        if(i_normal_time == VLC_TICK_INVALID)
+            return VLC_EGENERIC;
+        *pi_time = i_normal_time;
         return VLC_SUCCESS;
     }
 
