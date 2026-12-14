@@ -14,7 +14,7 @@ Rectangle {
     property var pins: []
     property string selectedPinId: ""
     property var addonRegistry: typeof redesignAddonUi === "undefined" ? null : redesignAddonUi
-    readonly property var addonRoutes: { if (!addonRegistry) return []; addonRegistry.revision; return addonRegistry.routes().slice(0, 16) }
+    readonly property var addonRoutes: { if (!addonRegistry) return []; addonRegistry.revision; return addonRegistry.routes.slice(0, 16) }
     property var discoveryBackend: typeof redesignDiscoveryService === "undefined" ? null : redesignDiscoveryService
     readonly property var discoverySources: { if (!discoveryBackend) return []; discoveryBackend.revision; return discoveryBackend.sources.slice(0, 16) }
     signal discoveryRequested(string source)

@@ -217,7 +217,7 @@ FocusScope {
         else if (action === "rightSidebar") { view.settingsPage = ""; view.queueOpen = !view.queueOpen }
         else if (action === "quit") DialogsProvider.quit()
         else if (action === "preferences") DialogsProvider.prefsDialog()
-        else if (action === "home" || action === "playlists") openLibraryCategory(action === "home" ? 0 : 4)
+        else if (action === "playlists") openLibraryCategory(4)
         else if (action === "properties") DialogsProvider.mediaInfoDialog()
         else if (action === "replay") Player.replay()
         else if (action === "chapterPrevious") Player.chapterPrev()
@@ -226,7 +226,12 @@ FocusScope {
         else if (action === "cast") castMenu.popup(anchor.mapToGlobal(0, 0), true)
         else if (action === "episodes") view.togglePanel(view.layoutModel.episodesPanel.slice(6))
         else if (action === "chapters" || action === "bookmarks") {
-            rootPlayer.queueTab = action === "chapters" ? 2 : 1
+            const tab = action === "chapters" ? 2 : 1
+            if (view.queueOpen && rootPlayer.queueTab === tab) {
+                view.queueOpen = false
+                return
+            }
+            rootPlayer.queueTab = tab
             view.settingsPage = ""; view.queueOpen = true
             Qt.callLater(() => { if (view.queueItem) view.queueItem.tab = rootPlayer.queueTab })
         } else if (action === "bookmark") DialogsProvider.addBookmark()
@@ -445,7 +450,7 @@ FocusScope {
             shuffle: {checked: MainPlaylistController.random}, record: {enabled: Player.isStarted, checked: Player.recording},
             snapshot: {enabled: Player.isStarted && view.hasVideo}, pip: {enabled: Player.isStarted && view.hasVideo},
             hdr: {enabled: Player.hasVideoOutput && playerPreferences.describe("d3d11-hdr-mode").kind !== undefined},
-            zoom: {enabled: Player.hasVideoOutput}, home: {enabled: MainCtx.mediaLibraryAvailable},
+            zoom: {enabled: Player.hasVideoOutput},
             playlists: {enabled: MainCtx.mediaLibraryAvailable},
             favorite: {enabled: Player.isStarted && !!favoriteLoader.item && !favoriteLoader.item.busy,
                 checked: !!favoriteLoader.item && favoriteLoader.item.favorite,
@@ -544,9 +549,10 @@ FocusScope {
         seekPreviewImagePosition: Player.seekPreviewPosition
         onSeekPreviewRequested: value => Player.requestSeekPreview(value)
         onSeekPreviewEnded: Player.cancelSeekPreview()
-        // Play only plays and pauses. With nothing loaded it does nothing:
-        // media is opened from the tiger menu or the "Open media" button.
-        onTogglePlayback: if (!MainPlaylistController.empty) MainPlaylistController.togglePlayPause()
+        onTogglePlayback: {
+            if (MainPlaylistController.empty) openRequested()
+            else MainPlaylistController.togglePlayPause()
+        }
         onPrevious: MainPlaylistController.prevOrReset()
         onNext: MainPlaylistController.next()
         onSeekRequested: value => Player.jumpToPos(value)
@@ -756,6 +762,7 @@ FocusScope {
         videoBackdropContent: rootPlayer.menuBackdropContent
         parent: view
         placementArea: view
+        bottomLimit: view.height - view.controlsHeight
         scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
         videoTracks: Player.videoTracks
         audioTracks: Player.audioTracks

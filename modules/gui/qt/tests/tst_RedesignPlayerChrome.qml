@@ -24,12 +24,13 @@ TestCase {
     function item(name) { return findChild(player, name) }
     function point(name) { return item(name).mapToItem(player, 0, 0) }
     function settledDefault() {
-        tryVerify(() => Math.abs(point("seekBar").x - 254) < 1
-                  && Math.abs(item("seekBar").width - 1238) < 1
+        tryVerify(() => player.layoutReady && player.controlsHeight === 54
+                  && Math.abs(point("seekBar").x - 254) < 1
+                  && Math.abs(item("seekBar").width - 1226) < 1
                   && item("mainMenuButton").parent.objectName !== "customHeaderLeft")
     }
     function init() {
-        player.playerLayout = ""; player.layoutModel.reload()
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout()); player.layoutModel.reload()
         player.scaleFactor = 1; player.lightTheme = false
         player.libraryOpen = false; player.libraryExpanded = false
         player.addonPanels = []; player.panelOpen = ""; player.settingsPage = ""
@@ -92,7 +93,7 @@ TestCase {
         tryVerify(() => Math.abs(folderIcon.mapToItem(player, 0, 0).x - 113 * data.scale) < tolerance)
         const saved = player.layoutModel.serialize()
         player.layoutModel.finish(true)
-        player.playerLayout = ""
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout())
         player.layoutModel.reload()
         player.scaleFactor = 1
         settledDefault()
@@ -134,7 +135,7 @@ TestCase {
     function test_windowButtonsRecoverAfterScaledCustomLayout() {
         alternate(); player.scaleFactor = 1.125
         wait(20)
-        player.playerLayout = ""; player.layoutModel.reload(); player.scaleFactor = 1
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout()); player.layoutModel.reload(); player.scaleFactor = 1
         settledDefault()
         player.maximized = true
         const close = item("windowCloseButton")
@@ -259,7 +260,7 @@ TestCase {
         verify(!player.layoutModel.editing)
         tryVerify(() => Math.abs(point("seekBar").y - 986) < 1)
         compare(player.controlsHeight, 108)
-        player.playerLayout = ""; settledDefault()
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout()); settledDefault()
         compare(player.controlsHeight, 54)
     }
     function test_panelsDoNotMoveVideoWithAlternateLayout() {

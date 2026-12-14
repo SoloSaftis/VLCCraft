@@ -2,6 +2,30 @@
 
 A media player built on VLC 4, with a redesigned interface.
 
+![vlccraft playing Beyond the Ridge with the timeline above the playback controls](doc/screenshots/player.png)
+
+[Download the Linux build](https://github.com/SoloSaftis/vlccraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
+
+## Inside the player
+
+| Library | Track selection |
+| --- | --- |
+| ![Recent files in the left sidebar](doc/screenshots/library.png) | ![Video, audio and subtitles in the same track picker](doc/screenshots/tracks.png) |
+| Open the bottom-left sidebar to revisit recent files, browse music and videos, or manage playlists. | Use the Tracks button to switch between video, audio and subtitle tracks. Audio files open on the Audio tab. |
+
+| Seek preview | Play queue |
+| --- | --- |
+| ![Frame and time at the pointer](doc/screenshots/seek-preview.png) | ![Play queue alongside the current video](doc/screenshots/queue.png) |
+| Hover over the timeline to preview a frame without leaving the current scene. | Open the queue to reorder media, jump to a bookmark or select a chapter. |
+
+### Audio visualizations
+
+![Goom running in the player with an audio track](doc/screenshots/visualizer.png)
+
+Play a song and choose **Audio → Visualizations**. To show a waveform on the timeline, open **Playback settings → Audio Visualizer → Waveform** for a local file. When video is already using the player surface, VLC can open the effect in a separate window.
+
+## Credits
+
 vlccraft starts from the code of [Hakone](https://github.com/hakone-org/hakone),
 which is [VLC media player](https://www.videolan.org/vlc/) with an interface
 adapted from *VLC Redesign* by [Juxtopposed](https://www.juxtopposed.com/)
@@ -153,16 +177,16 @@ Notes:
 - The Vulkan output needs the Vulkan headers (`vulkan-headers`), not only the
   loader. Without the package, point `CPPFLAGS=-I<dir>/include` at a copy of
   [Khronos' Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers).
-- The library pages need VideoLAN's medialibrary 0.14.1 with the patches in
+- The library pages need VideoLAN's medialibrary 0.15.0 with the patches in
   `contrib/src/medialibrary`. It is not in the Arch repositories. Build it
   with Meson (`meson`, `ninja`) as a static library and point `PKG_CONFIG_PATH`
   at it before running `configure`; without it the player is built without a
   media library:
 
   ```sh
-  curl -LO https://code.videolan.org/videolan/medialibrary/-/archive/0.14.1/medialibrary-0.14.1.tar.bz2
-  sha512sum medialibrary-0.14.1.tar.bz2   # compare with contrib/src/medialibrary/SHA512SUMS
-  mkdir ml && tar -xjf medialibrary-0.14.1.tar.bz2 -C ml --strip-components=1 && cd ml
+  curl -LO https://code.videolan.org/videolan/medialibrary/-/archive/0.15.0/medialibrary-0.15.0.tar.bz2
+  sha512sum medialibrary-0.15.0.tar.bz2   # compare with contrib/src/medialibrary/SHA512SUMS
+  mkdir ml && tar -xjf medialibrary-0.15.0.tar.bz2 -C ml --strip-components=1 && cd ml
   for p in ../vlccraft/contrib/src/medialibrary/000*.patch; do patch -p1 < "$p"; done
   meson setup build --prefix="$PWD/install" --libdir=lib --default-library=static \
       --buildtype=release -Dlibvlc=disabled -Dtests=disabled -Dlibtool_workaround=true
@@ -172,6 +196,13 @@ Notes:
 - `--disable-addon-runtime` leaves out the add-on worker, which needs Rust and
   downloads crates. Leave the option out to build it.
 - `--disable-debug` also turns assertions off.
+
+To package a native build, stage the install from the build directory and run the packaging script. Use the same absolute prefix you passed to configure.
+
+```sh
+make install DESTDIR="$PWD/stage"
+../vlccraft/extras/package/vlccraft-linux.sh "$PWD/stage$PWD/install"
+```
 
 Run it from the build tree with `./vlccraft`, or from the prefix with
 `install/bin/vlccraft`.

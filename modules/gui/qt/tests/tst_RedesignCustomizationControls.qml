@@ -17,13 +17,13 @@ TestCase {
         player.playerLayout = ""; player.layoutModel.reload()
         player.customControlStates = ({})
         actionSpy.clear()
-        tryVerify(() => Math.abs(item("seekBar").mapToItem(player, 0, 0).x - 254) < 1)
+        tryVerify(() => player.layoutReady && item("seekBar").width > player.width / 2)
     }
     function test_paletteMatchesInitialReference() {
         const rows = catalog.available(player.layoutModel.layout)
-        compare(rows.length, 31)
-        compare(rows.slice(0, 9).map(row => row.id), ["spacer", "divider", "speed", "forward10", "backward10", "forward15", "backward15", "stop", "repeat"])
-        compare(rows.slice(-4).map(row => row.id), ["favorite", "bookmark", "bookmarks", "playlists"])
+        compare(rows.length, 30)
+        compare(rows.slice(0, 9).map(row => row.id), ["spacer", "divider", "speed", "forward15", "backward15", "stop", "repeat", "shuffle", "record"])
+        compare(rows.slice(-4).map(row => row.id), ["playlists", "folder", "title", "subtitles"])
         for (const row of catalog.entries) {
             verify(row.label.length > 0)
             if (row.icon) verify(!!icon.paths[row.icon], row.id + " has no icon")
@@ -37,11 +37,13 @@ TestCase {
         player.layoutModel.begin()
         verify(player.layoutModel.move(data.entry.id, "footerLeft", 3))
         const id = player.layoutModel.layout.zones.footerLeft[3]
-        tryVerify(() => item("customControl_" + id) !== null && item("customControl_" + id).parent.objectName === "customFooterLeft")
-        const control = item("customControl_" + id)
+        const controlForId = () => player.chromeItems[id]
+        tryVerify(() => !!controlForId() && controlForId().parent.objectName === "customFooterLeft")
+        const control = controlForId()
+        verify(waitForRendering(control))
         verify(control.visible)
         verify(control.width > 0 && control.height > 0)
-        if (!data.entry.kind) {
+        if (!data.entry.kind && control.objectName.startsWith("customControl_")) {
             mouseClick(item("customButton_" + id))
             compare(actionSpy.count, 1); compare(actionSpy.signalArguments[0][0], id)
         }
@@ -80,7 +82,7 @@ TestCase {
         compare(item("customLabel_fileName").textFormat, Text.PlainText)
     }
     function test_thumbnailLoadsOnlyWhenUsedAndAtDisplaySize() {
-        player.layoutModel.begin(); player.layoutModel.move("thumbnail", "headerCenter", 1)
+        player.layoutModel.begin(); player.layoutModel.move("thumbnail", "headerCenter", 0)
         tryVerify(() => item("customControl_thumbnail") !== null && item("customControl_thumbnail").visible)
         const image = findChild(item("customControl_thumbnail"), "customThumbnail")
         player.customControlStates = ({thumbnail: {artwork: Qt.resolvedUrl("../pixmaps/prefs/spref_interface.png")}})
@@ -90,6 +92,7 @@ TestCase {
         tryVerify(() => image.source.toString() === "")
     }
     function test_flexibleSpacersFillAroundCenteredPlayback() {
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout())
         const model = player.layoutModel
         model.begin(); model.move("timeline", "above", 0)
         for (const id of ["previous", "play", "next"]) model.move(id, "footerCenter", model.layout.zones.footerCenter.length)

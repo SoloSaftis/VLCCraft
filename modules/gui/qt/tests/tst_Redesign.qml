@@ -187,6 +187,8 @@ TestCase {
     }
 
     function init() {
+        // The original geometry and separate tab shortcuts use the inline preset.
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout())
         contextMenuSpy.clear()
         tracks.refreshCount = 0
         consumeVideoHover = false
@@ -327,7 +329,7 @@ TestCase {
         const duration = findChild(player, "durationTimeLabel")
         const s = data.scale
         const left = data.compact ? 162 : 254 * s
-        const right = data.compact || data.elapsedOnly ? 194 : 428 * s
+        const right = data.compact || data.elapsedOnly ? 194 : 440 * s
         tryVerify(() => Math.abs(seek.mapToItem(player, 0, 0).x - left) <= 1
                   && Math.abs(seek.width - (data.width - left - right)) <= 1)
         fuzzyCompare(seek.mapToItem(player, 0, 0).y, data.height - 41 * s, 1)
@@ -641,6 +643,30 @@ TestCase {
         verify(trackPicker.height <= testCase.height - 114)
         verify(findChild(trackPicker.contentItem, "trackTab_subtitles").visible)
     }
+    function test_defaultToolbar() {
+        player.playerLayout = ""
+        const button = findChild(player, "audioButton")
+        const library = findChild(player, "libraryToggleButton")
+        tryVerify(() => library.visible && button.visible && button.combined)
+        tryVerify(() => !findChild(player, "mediaFolderButton").visible)
+        verify(!findChild(player, "subtitleButton").visible)
+        mouseClick(library); verify(player.libraryOpen)
+        mouseClick(library); verify(!player.libraryOpen)
+        mouseClick(button); tryCompare(trackPicker, "opened", true)
+        compare(trackPicker.page, "subtitles")
+        waitForRendering(trackPicker.contentItem)
+        for (const tab of ["video", "audio"]) {
+            mouseClick(findChild(trackPicker.contentItem, "trackTab_" + tab))
+            compare(trackPicker.page, tab)
+            verify(button.selected)
+        }
+        mouseClick(button); tryCompare(trackPicker, "visible", false)
+        player.audioOnly = true
+        testCase.width = 800
+        tryVerify(() => button.visible)
+        mouseClick(button); tryCompare(trackPicker, "opened", true)
+        compare(trackPicker.page, "audio")
+    }
     function test_transportAndTrackActions() {
         mouseClick(findChild(player, "playButton"))
         verify(player.playing)
@@ -730,17 +756,17 @@ TestCase {
     function test_headerFolderOpensCurrentMediaFolderWithoutMovingVideo() {
         const button = findChild(player, "mediaFolderButton")
         const bounds = videoBounds()
-        compare(button.caption, "Shows")
+        compare(button.iconName, "folder")
         mouseClick(button)
         verify(player.libraryOpen)
         compare(folderSpy.count, 1)
         compare(videoBounds(), bounds)
-        mouseClick(findChild(player, "libraryToggleButton"))
+        mouseClick(button)
         verify(!player.libraryOpen)
         player.mediaFolderTitle = "A folder with a name that is too long to fit in the header of the player"
         verify(button.width < 300)
         player.mediaFolderTitle = ""
-        compare(button.caption, player.locationTitle)
+        compare(button.text, "Browse library")
         mouseClick(button)
         verify(player.libraryOpen)
         compare(folderSpy.count, 1)

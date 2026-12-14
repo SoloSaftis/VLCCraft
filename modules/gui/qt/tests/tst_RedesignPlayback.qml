@@ -84,9 +84,13 @@ TestCase {
         visualizations.clear()
         compare(choice.currentIndex, -1)
         verify(!choice.enabled)
+        verify(field("visualizerPreferences").visible)
+        verify(!choice.visible)
         visualizations.append({display: "Disable", checked: true})
         tryCompare(choice, "currentIndex", 0)
         verify(choice.enabled)
+        verify(!field("visualizerPreferences").visible)
+        verify(choice.visible)
         compare(choice.displayText, "Disabled")
     }
     function test_waveformModeAndNativeChoicesKeepTheirIdentities() {

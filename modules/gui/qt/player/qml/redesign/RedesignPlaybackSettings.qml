@@ -34,6 +34,7 @@ ColumnLayout {
     signal sleepTimerRequested(int minutes)
     signal visualizationRequested(int index)
     signal waveformRequested()
+    signal audioPreferencesRequested()
     spacing: 0
 
     RedesignSwitchRow {
@@ -132,6 +133,7 @@ ColumnLayout {
         }
         RedesignComboBox {
             objectName: "modelChoiceField"
+            visible: enabled
             Layout.preferredWidth: theme.dp(220); Layout.minimumWidth: 0
             implicitHeight: theme.dp(48); popupGap: 20
             videoBackdropContent: root.videoBackdropContent
@@ -150,6 +152,14 @@ ColumnLayout {
                 if (choice.waveform) root.waveformRequested()
                 else root.visualizationRequested(choice.nativeIndex)
             }
+        }
+        RedesignButton {
+            objectName: "visualizerPreferences"
+            visible: !root.visualizerOptions.length
+            scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+            text: qsTr("Audio preferences…"); caption: text
+            iconName: "playback-settings"; filled: true
+            onClicked: root.audioPreferencesRequested()
         }
     }
     Text {

@@ -112,6 +112,7 @@ C.Pane {
                     onRateRequested: value => Player.rate = (Player.rate < 0 ? -1 : 1) * value
                     onSleepTimerRequested: minutes => root.sleepTimerRequested(minutes)
                     onVisualizationRequested: index => root.chooseVisualization(index, false)
+                    onAudioPreferencesRequested: DialogsProvider.prefsPageDialog("audio")
                     onWaveformRequested: root.chooseVisualization(-1, true)
                 }
                 RedesignAudioSettings {

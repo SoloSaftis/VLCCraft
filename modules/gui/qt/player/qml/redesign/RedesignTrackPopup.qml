@@ -45,12 +45,12 @@ C.Popup {
     signal addTracksRequested(string page)
     signal editTracksRequested(string page)
     width: Math.max(0, Math.min(placementArea.width - theme.dp(40), theme.dp(400)))
-    height: Math.max(0, Math.min(placementArea.height - theme.dp(134), theme.dp(524),
+    height: Math.max(0, Math.min(bottomLimit - theme.dp(80), theme.dp(524),
         theme.compactMenus ? trackChoices.implicitHeight + theme.dp(82) : Infinity))
     padding: 0
     margins: theme.dp(20)
     topMargin: theme.dp(60)
-    bottomMargin: theme.dp(74)
+    bottomMargin: placementArea ? placementArea.height - bottomLimit + theme.dp(20) : 0
     focus: true
     closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent
     background: Rectangle {
