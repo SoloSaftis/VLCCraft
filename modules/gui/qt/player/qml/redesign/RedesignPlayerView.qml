@@ -116,6 +116,8 @@ FocusScope {
     property bool resumeAvailable: false
     property string resumeTimeText: ""
     property var timeForPosition: function(position) { return "" }
+    // The chapters of the playing title, drawn as marks on the seek line.
+    property var chapterModel: null
     property url seekPreviewImage
     property Component seekThumbnailContent
     property real seekPreviewImagePosition: -1
@@ -1020,6 +1022,7 @@ FocusScope {
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                     enabled: root.seekable
                     timeForPosition: root.timeForPosition
+                    chapterModel: root.chapterModel
                     previewEnabled: root.showSeekPreview && root.started && root.hasVideo && !root.presentationOnly
                     thumbnailContent: root.seekThumbnailContent
                     videoBackdropContent: root.videoBackdropContent
@@ -1147,7 +1150,10 @@ FocusScope {
                 readonly property string panelId: controlId.startsWith("addon:") ? controlId.slice(6) : ""
                 theme: root.theme
                 specification: customizationCatalog.definition(controlId)
-                shown: !panelId.length || root.panelShown(panelId)
+                // A control for something the media lacks (chapters, a disc
+                // menu) takes no room, except while the layout is edited.
+                shown: panelId.length ? root.panelShown(panelId)
+                    : chromeLayout.editing || (root.customControlStates[controlId] || ({})).hidden !== true
                 controlState: panelId.length ? {checked: root.panelOpen === panelId, description: (root.panel(panelId) || {}).label || ""}
                     : root.customControlStates[controlId] || ({})
                 onTriggered: anchor => { if (panelId.length) root.togglePanel(panelId); else root.customActionRequested(controlId, anchor) }

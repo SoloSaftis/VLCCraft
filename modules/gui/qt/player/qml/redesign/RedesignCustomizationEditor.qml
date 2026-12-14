@@ -160,7 +160,7 @@ Item {
             return Qt.rect(rect.x + dp(1), rect.y + (rect.height - dp(36)) / 2, rect.width + dp(2), dp(36))
         }
         if (id === "timeline") {
-            const inline = JSON.stringify(model.layout) === JSON.stringify(model.defaults())
+            const inline = JSON.stringify(model.layout) === JSON.stringify(model.inlineLayout())
             return Qt.rect(actual.x + dp(inline ? 8 : 0), actual.y - dp(zone === "above" ? 5 : 4),
                 Math.max(0, actual.width - dp(inline ? 12 : 0)), dp(36))
         }

@@ -7,9 +7,20 @@ TestCase {
     name: "JuxtopposedPlayerLayout"
     RedesignPlayerLayout { id: layout }
     Component { id: layoutComponent; RedesignPlayerLayout { } }
-    function init() { layout.panels = []; layout.savedLayout = ""; layout.reload() }
+    // The cases move controls around the one-row arrangement the bars are
+    // written in. The default arrangement has its own case below.
+    function init() { layout.panels = []; layout.savedLayout = JSON.stringify(layout.inlineLayout()); layout.reload() }
+    function test_defaultFollowsVlc4() {
+        layout.savedLayout = ""; layout.reload()
+        compare(layout.layout, layout.defaults())
+        verify(layout.valid(layout.defaults())); verify(layout.valid(layout.inlineLayout()))
+        compare(layout.location("timeline"), {zone: "above", index: 0})
+        compare(layout.layout.zones.footerCenter,
+            ["chapterPrevious", "backward10", "previous", "play", "next", "forward10", "chapterNext"])
+        compare(layout.location("fullscreen").zone, "footerRight")
+    }
     function test_legacyEpisodesControlBecomesThePanel() {
-        const saved = layout.defaults()
+        const saved = layout.inlineLayout()
         saved.zones.footerRight = ["mute", "volume", "episodes", "queue"]
         layout.savedLayout = JSON.stringify(saved).split(layout.episodesPanel).join("x")
         layout.reload()
@@ -48,8 +59,8 @@ TestCase {
     }
     function test_originalLayout() {
         verify(!layout.editing); verify(!layout.dirty)
-        compare(layout.layout, layout.defaults())
-        compare(layout.location("menu"), {zone: "headerLeft", index: 0})
+        compare(layout.layout, layout.inlineLayout())
+        compare(layout.location("menu"), {zone: "headerLeft", index: 1})
         compare(layout.location("timeline"), {zone: "footerCenter", index: 0})
         compare(layout.location("favorite"), null)
     }
@@ -67,7 +78,7 @@ TestCase {
         compare(layout.layout.zones.footerLeft, ["menu", "library", "divider:1", "folder", "title", "favorite"])
         verify(layout.dirty)
         layout.cancel()
-        compare(layout.layout, layout.defaults()); verify(!layout.dirty)
+        compare(layout.layout, layout.inlineLayout()); verify(!layout.dirty)
     }
     function test_reorderInsertionBoundaries() {
         layout.begin()
@@ -91,7 +102,7 @@ TestCase {
         verify(layout.moveGroup(["mute", "volume"], "footerRight", 7))
         compare(layout.layout.zones.footerRight, ["audio", "subtitles", "settings", "addon:org.hakone.episodes/episodes", "queue", "mute", "volume"])
         verify(layout.moveGroup(["mute", "volume"], "footerRight", 0))
-        compare(layout.layout, layout.defaults())
+        compare(layout.layout, layout.inlineLayout())
         verify(layout.moveGroup(["mute", "volume"], "above", 0))
         compare(layout.layout.zones.above, ["mute", "volume"])
         verify(layout.removeGroup(["mute", "volume"]))
@@ -122,14 +133,14 @@ TestCase {
         verify(layout.move("divider", "footerLeft", 1))
         verify(layout.move("spacer", "footerLeft", 2))
         verify(layout.move("spacer", "footerLeft", 3))
-        compare(layout.layout.zones.footerLeft.slice(0, 4), ["divider:2", "divider:3", "spacer:1", "spacer:2"])
+        compare(layout.layout.zones.footerLeft.slice(0, 4), ["divider:1", "divider:2", "spacer:1", "spacer:2"])
         verify(layout.valid(layout.layout))
     }
     function test_saveFailureKeepsDraft() {
         layout.begin(); layout.move("timeline", "above", 0)
         verify(!layout.finish(false))
         verify(layout.editing); verify(layout.dirty)
-        compare(layout.stored, layout.defaults())
+        compare(layout.stored, layout.inlineLayout())
         compare(layout.layout.zones.above, ["timeline"])
     }
     function test_equivalentSavedLayoutHasNoPendingChanges() {
@@ -152,18 +163,18 @@ TestCase {
     }
     function test_externalProfileChangeDiscardsDraft() {
         layout.begin(); layout.move("timeline", "above", 0)
-        const other = layout.defaults(); other.zones.footerRight = ["queue"]
+        const other = layout.inlineLayout(); other.zones.footerRight = ["queue"]
         layout.savedLayout = JSON.stringify(other)
         verify(!layout.editing); verify(!layout.dirty)
         compare(layout.layout, other)
         layout.begin(); compare(layout.draft, other)
     }
     function test_unknownOrDamagedSettings_data() {
-        const duplicate = layout.defaults(); duplicate.zones.above = ["timeline"]
-        const unknown = layout.defaults(); unknown.zones.headerLeft.push("unrecognized")
-        const extra = layout.defaults(); extra.zones.extra = []
-        const missing = layout.defaults(); delete missing.zones.headerLeft
-        const badId = layout.defaults(); badId.zones.above = ["spacer:0"]
+        const duplicate = layout.inlineLayout(); duplicate.zones.above = ["timeline"]
+        const unknown = layout.inlineLayout(); unknown.zones.headerLeft.push("unrecognized")
+        const extra = layout.inlineLayout(); extra.zones.extra = []
+        const missing = layout.inlineLayout(); delete missing.zones.headerLeft
+        const badId = layout.inlineLayout(); badId.zones.above = ["spacer:0"]
         return ["", "broken", "[]", "null", '{"version":2}', " ".repeat(65537),
                 JSON.stringify(duplicate), JSON.stringify(unknown), JSON.stringify(extra),
                 JSON.stringify(missing), JSON.stringify(badId)].map((text, n) => ({tag: String(n), text: text}))
