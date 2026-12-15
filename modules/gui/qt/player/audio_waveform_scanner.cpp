@@ -19,6 +19,12 @@
 #include <mutex>
 #include <vector>
 
+#ifdef VLCCRAFT_RUST_WAVEFORM
+static_assert(CLOCK_FREQ == 1000000);
+extern "C" bool vlccraft_collect_peaks(const uint8_t*, size_t, uint32_t, uint32_t,
+                                        uint64_t, uint64_t, float*, size_t);
+#endif
+
 bool canScanAudioWaveform(const QUrl& url, vlc_tick_t duration)
 {
     // Qt also uses file: URLs for Windows UNC paths and mapped shares.
@@ -74,11 +80,16 @@ struct Output : es_out_t
         if (!block) return;
         const auto channels = decoder->format.i_channels;
         const auto rate = decoder->format.i_rate;
-        const auto count = std::min<size_t>(block->i_nb_samples, channels ? block->i_buffer / (sizeof(float) * channels) : 0);
+        const auto count = std::min<size_t>(block->i_nb_samples, channels ? block->i_buffer / sizeof(float) / channels : 0);
         if (!channels || !rate || duration <= 0 || block->i_pts < VLC_TICK_0) {
             block_Release(block); return;
         }
         const vlc_tick_t start = block->i_pts - VLC_TICK_0;
+#ifdef VLCCRAFT_RUST_WAVEFORM
+        // count is bounded by both the decoded frame count and the buffer size.
+        receivedAudio |= vlccraft_collect_peaks(block->p_buffer, count * sizeof(float) * channels,
+                                                channels, rate, start, duration, peaks.data(), peaks.size());
+#else
         for (size_t frame = 0; frame < count; ++frame) {
             const vlc_tick_t time = start + vlc_tick_from_samples(frame, rate);
             if (time < 0 || time >= duration) continue;
@@ -92,6 +103,7 @@ struct Output : es_out_t
             peaks[bin] = peak;
             receivedAudio = true;
         }
+#endif
         block_Release(block);
     }
     bool createDecoder(Track& track) {

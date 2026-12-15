@@ -87,6 +87,17 @@ libqt_plugin_la_CPPFLAGS = $(AM_CPPFLAGS) $(CPPFLAGS_qt) \
 
 libqt_plugin_la_CXXFLAGS = $(AM_CXXFLAGS) $(QT_CFLAGS) $(CXXFLAGS_qt) -fPIC
 libqt_plugin_la_LIBADD = $(vlc_qt_libs) $(ADDON_PLATFORM_LIBS) libqt_addon_host.la
+EXTRA_DIST += player/waveform_peaks.rs
+if HAVE_LINUX
+if HAVE_RUST
+RUSTC ?= rustc
+libwaveform_peaks.a: $(srcdir)/player/waveform_peaks.rs
+	$(AM_V_GEN)$(RUSTC) --edition=2021 --crate-type=staticlib --target $(RUST_TARGET) -C panic=abort -C opt-level=3 -C relocation-model=pic -o $@ $<
+CLEANFILES += libwaveform_peaks.a
+libqt_plugin_la_CPPFLAGS += -DVLCCRAFT_RUST_WAVEFORM
+libqt_plugin_la_LIBADD += libwaveform_peaks.a
+endif
+endif
 if HAVE_LIBATOMIC
 libqt_plugin_la_CXXFLAGS += -DQT_HAS_LIBATOMIC
 libqt_plugin_la_LIBADD += -latomic
@@ -3778,6 +3789,11 @@ CLEANFILES += tests/test_audio_waveform_scanner.moc
 test_audio_waveform_scanner_CPPFLAGS = $(QT_QTEST_COMMON_cppflags)
 test_audio_waveform_scanner_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_audio_waveform_scanner_LDADD = $(QT_QTEST_COMMON_ldadd)
+if HAVE_LINUX
+if HAVE_RUST
+test_audio_waveform_scanner_LDADD += libwaveform_peaks.a
+endif
+endif
 test_audio_waveform_scanner_LDFLAGS = $(QT_QTEST_COMMON_ldflags)
 check_PROGRAMS += test_audio_waveform_scanner
 TESTS += test_audio_waveform_scanner
