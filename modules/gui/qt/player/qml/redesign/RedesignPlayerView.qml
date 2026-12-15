@@ -144,11 +144,17 @@ FocusScope {
     property Component panelContent
     property QtObject trackPopup
     readonly property alias videoItem: videoLoader.item
-    readonly property rect subtitleArea: videoCanvas.width > 0 && videoCanvas.height > 0
-        ? Qt.rect(root.libraryExpanded ? 0 : viewport.x / videoCanvas.width,
-                  root.libraryExpanded ? 0 : viewport.y / videoCanvas.height,
-                  viewport.width / videoCanvas.width, viewport.height / videoCanvas.height)
-        : Qt.rect(0, 0, 1, 1)
+    // In windowed mode the viewport already excludes the player chrome.
+    // In fullscreen the controls float over the picture instead.
+    readonly property real overlayBottom: fullscreen && bottomVisible ? controlsHeight : 0
+    readonly property rect subtitleArea: {
+        if (libraryExpanded || videoCanvas.width <= 0 || videoCanvas.height <= 0)
+            return Qt.rect(0, 0, 1, 1)
+        const top = fullscreen && topVisible ? headerHeight : viewport.y
+        const bottom = viewport.y + (resumePrompt.visible ? resumePrompt.y : viewport.height - overlayBottom)
+        return Qt.rect(viewport.x / videoCanvas.width, top / videoCanvas.height,
+                       viewport.width / videoCanvas.width, Math.max(1, bottom - top) / videoCanvas.height)
+    }
     readonly property alias libraryItem: libraryLoader.item
     readonly property alias settingsItem: settingsLoader.item
     readonly property alias queueItem: queueLoader.item
@@ -488,10 +494,11 @@ FocusScope {
             visible: root.showStatistics && root.started && !root.minimalView
         }
         Rectangle {
+            id: resumePrompt
             objectName: "resumePlaybackPrompt"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: theme.dp(24)
+            anchors.bottomMargin: theme.dp(24) + root.overlayBottom
             width: Math.max(0, Math.min(parent.width - theme.dp(24), theme.dp(550)))
             height: Math.max(theme.dp(52), resumeRow.implicitHeight + theme.dp(20))
             visible: root.resumeAvailable && !root.minimalView

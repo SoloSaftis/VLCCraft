@@ -1591,7 +1591,11 @@ static vlc_render_subpicture *SpuRenderSubpictures(spu_t *spu,
                 output_last_ptr->place.y += video_position->y;
             }
 
-            if (safe_area && default_placement)
+            /* Opening titles share the visible picture with subtitles. Keep
+             * other OSD channels and explicitly positioned cues untouched. */
+            const bool title = subpic->i_channel == VOUT_SPU_CHANNEL_OSD_TITLE
+                            && !region->b_absolute;
+            if (safe_area && (default_placement || title))
             {
                 const vout_display_place_t target = { .x = output_x, .y = output_y,
                     .width = output_width, .height = output_height };
