@@ -8,17 +8,20 @@ A media player built on VLC 4, with a redesigned interface.
 
 ## Inside the player
 
-![VLCCraft playing Beyond the Ridge with the timeline above the playback controls](doc/screenshots/player.png)
-
-| Library | Track selection |
+| Playback | Seek preview |
 | --- | --- |
-| ![Recent files in the left sidebar](doc/screenshots/library.png) | ![Video, audio and subtitles in the same track picker](doc/screenshots/tracks.png) |
-| Open the bottom-left sidebar to revisit recent files, browse music and videos, or manage playlists. | Use the Tracks button to switch between video, audio and subtitle tracks. Audio files open on the Audio tab. |
+| ![Beyond the Ridge playing above the compact toolbar](doc/screenshots/player.png) | ![A thumbnail shows the frame at 2 minutes 45 seconds](doc/screenshots/seek-preview.png) |
+| Jump ten seconds either way with the buttons beside Play. | Hover over the timeline to preview a scene before you jump. |
 
-| Seek preview | Play queue |
+| Library | Play queue |
 | --- | --- |
-| ![Frame and time at the pointer](doc/screenshots/seek-preview.png) | ![Play queue alongside the current video](doc/screenshots/queue.png) |
-| Hover over the timeline to preview a frame without leaving the current scene. | Open the queue to reorder media, jump to a bookmark or select a chapter. |
+| ![Recent files in the left sidebar](doc/screenshots/library.png) | ![The queue, bookmarks and chapters on the right](doc/screenshots/queue.png) |
+| Reopen a recent file, browse music and videos, or manage playlists. | Reorder media or switch to the Bookmarks and Chapters tabs. |
+
+| Track selection | Playback settings |
+| --- | --- |
+| ![Video, audio and subtitle tabs in a single track picker](doc/screenshots/tracks.png) | ![Playback settings open above the gear on the left](doc/screenshots/settings.png) |
+| Choose video, audio and subtitle tracks from one menu. | Set a sleep timer or adjust video, audio and subtitles. The panel opens on the same side as the gear. |
 
 ### Audio visualizations
 
