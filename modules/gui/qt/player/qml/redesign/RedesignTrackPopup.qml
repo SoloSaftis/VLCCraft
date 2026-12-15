@@ -32,6 +32,11 @@ C.Popup {
     }
 
     property real bottomLimit: placementArea ? placementArea.height - theme.dp(54) : 0
+    property bool qualityAvailable: false
+    readonly property bool dense: qualityAvailable && page !== "subtitles" && height < theme.dp(440)
+    property bool qualityVisible: false
+    property string hdrStatus: ""
+    signal qualityRequested()
     property var videoTracks
     property var audioTracks
     property var subtitleTracks
@@ -79,8 +84,8 @@ C.Popup {
         spacing: 0
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: theme.dp(theme.compactMenus ? 34 : 50)
-            Layout.maximumHeight: theme.dp(theme.compactMenus ? 34 : 50)
+            Layout.preferredHeight: theme.dp(theme.compactMenus || root.dense ? 34 : 50)
+            Layout.maximumHeight: theme.dp(theme.compactMenus || root.dense ? 34 : 50)
             color: theme.field
             radius: theme.dp(10)
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: parent.height / 2; color: parent.color }
@@ -127,12 +132,39 @@ C.Popup {
                 id: trackChoices
                 width: scroll.availableWidth
                 spacing: 0
+                RedesignButton {
+                    visible: root.qualityAvailable && root.page !== "subtitles"
+                    objectName: "toggleQualityOverlay"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: theme.dp(root.dense ? 24 : 32)
+                    Layout.margins: theme.dp(root.dense ? 4 : 8)
+                    scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+                    caption: root.qualityVisible ? qsTr("Hide playback quality") : qsTr("Show playback quality")
+                    text: caption
+                    background: Rectangle { color: parent.hovered ? root.theme.hover : root.theme.field; radius: root.theme.dp(5) }
+                    onClicked: { root.qualityRequested(); root.close() }
+                }
+                Text {
+                    readonly property string profile: root.audioDevices && root.audioDevices.outputProfile || ""
+                    visible: root.page === "audio" && profile.length > 0
+                    Layout.fillWidth: true
+                    Layout.leftMargin: theme.dp(14)
+                    Layout.rightMargin: theme.dp(14)
+                    text: profile
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    font.pixelSize: theme.dp(12)
+                    color: theme.settingsHeading
+                }
                 RedesignTracks {
                     objectName: "embeddedTrackChoices"
                     Layout.fillWidth: true
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                    menuMode: true
-                    heading: qsTr("Embedded Tracks")
+                    menuMode: true; dense: root.dense
+                    heading: count > 1 && root.page === "video" ? qsTr("Embedded · Highest resolution first")
+                        : count > 1 && root.page === "audio" ? qsTr("Embedded · Best match first")
+                        : qsTr("Embedded Tracks")
+                    hdrStatus: root.page === "video" ? root.hdrStatus : ""
                     trackModel: root.currentTracks
                     allowDisable: true
                     trackGroup: 0
@@ -146,8 +178,9 @@ C.Popup {
                     Layout.topMargin: root.theme.dp(9)
                     visible: root.page === "subtitles" || count > 0
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                    menuMode: true
+                    menuMode: true; dense: root.dense
                     heading: qsTr("External Tracks"); trackModel: root.currentTracks
+                    hdrStatus: root.page === "video" ? root.hdrStatus : ""
                     trackGroup: 1; showEmptyMessage: false
                     editableTracks: root.page !== "video"; canEditTracks: root.canAddTracks
                     onSelectionRequested: (index, selected) => root.selectionRequested(trackModel, index, selected)
@@ -165,7 +198,7 @@ C.Popup {
                     Layout.fillWidth: true
                     visible: root.page === "audio"
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                    menuMode: true
+                    menuMode: true; dense: root.dense
                     heading: qsTr("Output Device"); trackModel: root.audioDevices
                     refreshable: true
                     onRefreshRequested: if (root.audioDevices) root.audioDevices.refresh()
@@ -178,7 +211,7 @@ C.Popup {
             objectName: "trackPreferencesButton"
             Layout.fillWidth: true
             Layout.preferredHeight: theme.dp(32); Layout.maximumHeight: theme.dp(32)
-            Layout.margins: theme.dp(theme.compactMenus ? 8 : 20)
+            Layout.margins: theme.dp(theme.compactMenus || root.dense ? 8 : 20)
             scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
             caption: qsTr("Show Preferences"); text: caption
             background: Rectangle { color: parent.hovered ? root.theme.hover : root.theme.field; radius: root.theme.dp(4); border.width: parent.visualFocus ? 1 : 0; border.color: root.theme.accent }

@@ -32,6 +32,7 @@ extern "C" {
 class AudioDeviceModel : public QAbstractListModel
 {
     Q_OBJECT
+    Q_PROPERTY(QString outputProfile READ outputProfile NOTIFY outputProfileChanged FINAL)
 
 public:
     AudioDeviceModel(vlc_player_t *player, QObject *parent = nullptr);
@@ -51,10 +52,22 @@ public:
     // Read the current device from the aout: the "device changed" event that reports it
     // can fire before this model subscribes, leaving no checkmark until a manual pick.
     void syncCurrent();
+    QString outputProfile() const { return m_profile; }
+    unsigned outputChannels() const { return m_channels; }
+    QStringList encodedFormats() const { return m_encoded; }
 
     QHash<int, QByteArray> roleNames() const override;
+signals:
+    void outputProfileChanged();
+
 
 private:
+    void probeOutput();
+    void setProfile(QString profile, unsigned channels, QStringList encoded);
+    QString m_profile;
+    QStringList m_encoded;
+    unsigned m_channels = 0;
+    bool m_probing = false;
     int m_inputs = 0;
     char **m_names = nullptr;
     char **m_ids = nullptr;

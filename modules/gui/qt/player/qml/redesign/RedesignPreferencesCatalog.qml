@@ -47,7 +47,7 @@ QtObject {
             { title: qsTr("Skin"), rows: [ ["skins2-last", qsTr("Skin file")] ] },
             { title: qsTr("Window"), rows: [
                 ["embedded-video", qsTr("Play video inside main window")],
-                ["qt-video-autoresize", qsTr("Resize window to fit video"), {choices: [{label: qsTr("Never"), value: false}, {label: qsTr("Always"), value: true}]}],
+                ["qt-video-autoresize", qsTr("Resize window to fit video or cover art"), {choices: [{label: qsTr("Never"), value: false}, {label: qsTr("Always"), value: true}]}],
                 ["qt-remember-window-geometry", qsTr("Remember window size and position")],
                 ["video-on-top", qsTr("Keep window above other windows")],
                 ["video-deco", qsTr("Show window decorations"), {help: qsTr("Show a border and title bar on a separate video window. Close VLCCraft. Start VLCCraft again to use this setting.")}],

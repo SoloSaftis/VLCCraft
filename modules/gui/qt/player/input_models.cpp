@@ -42,7 +42,9 @@ QString audioCodecName(const es_format_t& format)
              : format.i_profile == TrackDtsExpress ? QStringLiteral("DTS Express") : QStringLiteral("DTS");
     case VLC_CODEC_BD_LPCM: case VLC_CODEC_DVD_LPCM: return QStringLiteral("PCM");
     case VLC_CODEC_MP4A: return QStringLiteral("AAC");
-    case VLC_CODEC_MPGA: case VLC_CODEC_MP3: return QStringLiteral("MPEG Audio");
+    case VLC_CODEC_ALAC: return QStringLiteral("ALAC");
+    case VLC_CODEC_MP3: return QStringLiteral("MP3");
+    case VLC_CODEC_MPGA: return QStringLiteral("MPEG Audio");
     case VLC_CODEC_FLAC: return QStringLiteral("FLAC");
     case VLC_CODEC_OPUS: return QStringLiteral("Opus");
     case VLC_CODEC_VORBIS: return QStringLiteral("Vorbis");
@@ -159,8 +161,18 @@ QVariant TrackListModel::data(const QModelIndex &index, int role) const
     int row = index.row();
     if (!index.isValid() || row < 0 || row >= m_data.size())
         return QVariant{};
-    if (role == Qt::DisplayRole || role == LabelRole)
+    if (role == QualityRole)
+        return m_data[row].m_quality;
+    if (role == LabelRole)
         return trackLabel(row);
+    if (role == Qt::DisplayRole) {
+        const auto& track = m_data[row];
+        if (track.m_quality.isEmpty()) return track.m_title;
+        QStringList parts{trackLabel(row)};
+        for (const auto& field : track.m_quality)
+            if (!parts.first().contains(field, Qt::CaseInsensitive)) parts << field;
+        return parts.join(QStringLiteral("  ·  "));
+    }
     else if (role == Qt::CheckStateRole)
         return QVariant::fromValue<bool>(m_data[row].m_selected);
     const char* source = vlc_es_id_GetSourceUri(m_data[row].m_id.get());
@@ -196,11 +208,17 @@ bool TrackListModel::setData(const QModelIndex &index, const QVariant &value, in
     if (select)
     {
         vlc_es_id_t *es_id = m_data[row].m_id.get();
-        const enum es_format_category_e cat = vlc_es_id_GetCat(es_id);
-        enum vlc_player_select_policy policy =
-            ( cat ==  VIDEO_ES ) || m_multiSelect ? VLC_PLAYER_SELECT_SIMULTANEOUS
-                                                  : VLC_PLAYER_SELECT_EXCLUSIVE;
-        vlc_player_SelectEsId(m_player, es_id, policy);
+        // Picking an alternate video quality should replace the active stream
+        // in this window. Simultaneous selection is for multiple subtitles.
+        const auto policy = m_multiSelect ? VLC_PLAYER_SELECT_SIMULTANEOUS
+                                          : VLC_PLAYER_SELECT_EXCLUSIVE;
+        // A new decoder needs the preceding keyframe. On long GOP files the
+        // next one may be minutes away, or absent entirely.
+        const bool resync = !m_data[row].m_selected && vlc_es_id_GetCat(es_id) == VIDEO_ES
+            && vlc_player_CanSeek(m_player);
+        const auto time = resync ? vlc_player_GetTime(m_player) : VLC_TICK_INVALID;
+        if (vlc_player_SelectEsId(m_player, es_id, policy) && time != VLC_TICK_INVALID)
+            vlc_player_SetTime(m_player, time);
     }
     else
         vlc_player_UnselectEsId(m_player, m_data[row].m_id.get());
@@ -212,8 +230,12 @@ void TrackListModel::updateTracks(vlc_player_list_action action, const vlc_playe
     switch (action) {
     case VLC_PLAYER_LIST_ADDED:
     {
-        beginInsertRows({}, m_data.size(), m_data.size());
-        m_data.append(Data{ track_info });
+        Data track{track_info};
+        if (track_info->fmt.i_cat == AUDIO_ES) track.rankForOutput(m_outputChannels, m_encoded);
+        int pos = 0;
+        while (pos < m_data.size() && m_data[pos].m_rank >= track.m_rank) ++pos;
+        beginInsertRows({}, pos, pos);
+        m_data.insert(pos, track);
         endInsertRows();
         sourceNamesChanged();
         emit countChanged();
@@ -244,6 +266,7 @@ void TrackListModel::updateTracks(vlc_player_list_action action, const vlc_playe
             if (d.m_id.get() == track_info->es_id)
             {
                 d.update(track_info);
+                if (track_info->fmt.i_cat == AUDIO_ES) d.rankForOutput(m_outputChannels, m_encoded);
                 found = true;
                 break;
             }
@@ -251,12 +274,60 @@ void TrackListModel::updateTracks(vlc_player_list_action action, const vlc_playe
         }
         if (!found)
             return;
+        // Decoder metadata can arrive after insertion. Move the existing
+        // row so persistent indexes and the selection follow its ES id.
+        int dest = pos;
+        const auto rank = m_data[pos].m_rank;
+        while (dest > 0 && m_data[dest - 1].m_rank < rank) --dest;
+        while (dest + 1 < m_data.size() && m_data[dest + 1].m_rank > rank) ++dest;
+        if (dest != pos) {
+            beginMoveRows({}, pos, pos, {}, dest > pos ? dest + 1 : dest);
+            m_data.move(pos, dest);
+            endMoveRows();
+            pos = dest;
+        }
         QModelIndex dataIndex = index(pos);
-        emit dataChanged(dataIndex, dataIndex, { Qt::DisplayRole, LabelRole, Qt::CheckStateRole, ExternalRole, SourceUriRole });
+        emit dataChanged(dataIndex, dataIndex, { Qt::DisplayRole, LabelRole, QualityRole, Qt::CheckStateRole, ExternalRole, SourceUriRole });
         sourceNamesChanged();
         break;
     }
     }
+    emit selectedQualityChanged();
+}
+
+QStringList TrackListModel::selectedQuality() const
+{
+    for (const auto& track : m_data)
+        if (track.m_selected) return track.m_quality;
+    return {};
+}
+
+void TrackListModel::Data::rankForOutput(unsigned channels, const QStringList& encoded)
+{
+    // The sink's current PCM layout matters even if HDMI offers a larger profile.
+    const auto source = m_rank[1];
+    const bool compatible = !channels || source <= channels ||
+        (!m_encoded.isEmpty() && encoded.contains(m_encoded));
+    m_rank[0] = !source ? 0 : compatible ? 2 : 1;
+}
+
+void TrackListModel::setOutput(unsigned channels, const QStringList& encoded)
+{
+    if (channels == m_outputChannels && m_encoded == encoded) return;
+    m_outputChannels = channels;
+    m_encoded = encoded;
+    // Stable insertion sort keeps equal tracks and persistent indexes intact.
+    for (int i = 0; i < m_data.size(); ++i) {
+        m_data[i].rankForOutput(channels, encoded);
+        int dest = i;
+        while (dest && m_data[dest - 1].m_rank < m_data[i].m_rank) --dest;
+        if (dest != i) {
+            beginMoveRows({}, i, i, {}, dest);
+            m_data.move(i, dest);
+            endMoveRows();
+        }
+    }
+    sourceNamesChanged();
 }
 
 void TrackListModel::updateTrackSelection(vlc_es_id_t *trackid, bool selected)
@@ -272,6 +343,7 @@ void TrackListModel::updateTrackSelection(vlc_es_id_t *trackid, bool selected)
     it->m_selected = selected;
     QModelIndex dataIndex = index(pos);
     emit dataChanged(dataIndex, dataIndex, {  Qt::CheckStateRole });
+    emit selectedQualityChanged();
 }
 
 void TrackListModel::clear()
@@ -280,6 +352,7 @@ void TrackListModel::clear()
     beginRemoveRows({}, 0, m_data.size() - 1);
     m_data.clear();
     endRemoveRows();
+    emit selectedQualityChanged();
     emit countChanged();
 }
 
@@ -290,13 +363,14 @@ QHash<int, QByteArray> TrackListModel::roleNames() const
     roleNames[ExternalRole] = QByteArrayLiteral("external");
     roleNames[SourceNameRole] = QByteArrayLiteral("sourceName");
     roleNames[SourceUriRole] = QByteArrayLiteral("sourceUri");
+    roleNames[QualityRole] = QByteArrayLiteral("trackQuality");
     roleNames[LabelRole] = QByteArrayLiteral("displayLabel");
     return roleNames;
 }
 
 void TrackListModel::sourceNamesChanged()
 {
-    if (!m_data.isEmpty()) emit dataChanged(index(0), index(m_data.size() - 1), {SourceNameRole, LabelRole});
+    if (!m_data.isEmpty()) emit dataChanged(index(0), index(m_data.size() - 1), {SourceNameRole, LabelRole, Qt::DisplayRole});
 }
 
 QString TrackListModel::trackLabel(int row) const
@@ -342,11 +416,10 @@ void TrackListModel::setMultiSelect(bool multiSelect)
 }
 
 TrackListModel::Data::Data(const vlc_player_track *track_info)
-    : m_title( qfu(track_info->name) )
-    , m_label( conciseTrackLabel(track_info) )
-    , m_id( track_info->es_id, true )
-    , m_selected( track_info->selected )
+    : m_sourceBits(track_info->fmt.i_cat == AUDIO_ES ? track_info->fmt.audio.i_bitspersample : 0)
+    , m_sourceBitrate(track_info->fmt.i_bitrate)
 {
+    update(track_info);
 }
 
 void TrackListModel::Data::update(const vlc_player_track *track_info)
@@ -355,6 +428,43 @@ void TrackListModel::Data::update(const vlc_player_track *track_info)
     m_title = qfu(track_info->name);
     m_label = conciseTrackLabel(track_info);
     m_selected = track_info->selected;
+    const auto& fmt = track_info->fmt;
+    m_quality.clear();
+    if (fmt.i_cat == VIDEO_ES) {
+        const auto& v = fmt.video;
+        const unsigned w = v.i_visible_width ? v.i_visible_width : v.i_width;
+        const unsigned h = v.i_visible_height ? v.i_visible_height : v.i_height;
+        QString range;
+        if (v.dovi.rpu_present) range = QStringLiteral("Dolby Vision");
+        else if (v.transfer == TRANSFER_FUNC_HLG) range = QStringLiteral("HLG");
+        else if (v.transfer == TRANSFER_FUNC_SMPTE_ST2084) range = QStringLiteral("HDR PQ");
+        const double fps = v.i_frame_rate_base ? double(v.i_frame_rate) / v.i_frame_rate_base : 0;
+        m_rank = {quint64(w) * h, quint64(!range.isEmpty()), m_sourceBitrate, quint64(fps * 1000)};
+        if (w && h) m_quality << QStringLiteral("%1×%2").arg(w).arg(h);
+        m_quality << videoCodecName(fmt) << range;
+        if (fps) m_quality << QStringLiteral("%1 fps").arg(fps, 0, 'g', 5);
+    } else if (fmt.i_cat == AUDIO_ES) {
+        const auto& a = fmt.audio;
+        const bool lossless = fmt.i_codec == VLC_CODEC_TRUEHD || fmt.i_codec == VLC_CODEC_MLP
+            || fmt.i_codec == VLC_CODEC_ALAC || fmt.i_codec == VLC_CODEC_FLAC
+            || fmt.i_codec == VLC_CODEC_APE || fmt.i_codec == VLC_CODEC_BD_LPCM
+            || fmt.i_codec == VLC_CODEC_DVD_LPCM || (aout_BitsPerSample(fmt.i_codec) > 0
+                && fmt.i_codec != VLC_CODEC_ALAW && fmt.i_codec != VLC_CODEC_MULAW);
+        m_rank = {0, a.i_channels, quint64(lossless), m_sourceBitrate, a.i_rate};
+        if (fmt.i_codec == VLC_CODEC_A52) m_encoded = QStringLiteral("ac3");
+        else if (fmt.i_codec == VLC_CODEC_EAC3) m_encoded = QStringLiteral("eac3");
+        else if (fmt.i_codec == VLC_CODEC_DTS) m_encoded = QStringLiteral("dts");
+        else m_encoded.clear();
+        m_quality << audioCodecName(fmt) << audioChannelsName(fmt);
+        if (lossless) {
+            m_quality << qtr("Lossless");
+            if (m_sourceBits) m_quality << QStringLiteral("%1-bit").arg(m_sourceBits);
+        }
+        if (a.i_rate) m_quality << QStringLiteral("%1 kHz").arg(a.i_rate / 1000., 0, 'g', 6);
+    } else return;
+    m_quality.removeAll(QString());
+    if (m_sourceBitrate)
+        m_quality << QStringLiteral("%1 kb/s").arg(qRound(m_sourceBitrate / 1000.));
 }
 
 

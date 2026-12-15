@@ -23,6 +23,18 @@ A media player built on VLC 4, with a redesigned interface.
 | ![Video, audio and subtitle tabs in a single track picker](doc/screenshots/tracks.png) | ![Playback settings open above the gear on the left](doc/screenshots/settings.png) |
 | Choose video, audio and subtitle tracks from one menu. | Set a sleep timer or adjust video, audio and subtitles. The panel opens on the same side as the gear. |
 
+### Playback quality
+
+![Playback quality overlay comparing two video and two audio tracks](doc/screenshots/playback-quality.png)
+
+Click the resolution badge above the video or choose **Show playback quality** in the audio or video track picker. **Compare available tracks** shows alternatives when the file contains multiple streams. Checkmarks identify the streams playing now. VLCCraft reads the stream metadata and the renderer’s HDR status. A filename alone never enables an HDR label.
+
+Video tracks appear in descending order of pixel count, followed by HDR metadata, bitrate and frame rate. Audio tracks are grouped by how well they fit the current output, then ordered by channel count, lossless encoding, bitrate and sample rate. A change of output can reorder the choices without changing the audio language or track.
+
+On Linux, install `pactl` (Arch package `libpulse`) for output matching. For HDMI, VLCCraft matches the active sink to the audio capabilities reported by the kernel in `/proc/asound`. The device’s advertised formats and the active PCM profile describe the output setup. Neither confirms that the receiver is decoding a particular bitstream. If the output is unknown, ranking uses the media metadata alone.
+
+A windowed player fits the video or local cover art to the available screen area, allowing room for controls. To keep a fixed window size, set **Resize window to fit video or cover art** to **Never** in Preferences.
+
 ### Audio visualizations
 
 Play a song and open **Audio → Visualizations → Classic visualizations**. The stereo **VU meter** shows the left and right channels independently. Each needle follows the average signal level in dBFS, while the orange markers show peaks.

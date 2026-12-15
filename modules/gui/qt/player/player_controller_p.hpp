@@ -261,6 +261,7 @@ public:
     int m_musicScene = 0;
     bool m_showMusicInfo = false;
     QVLCString m_hdrStatus;
+    QVLCBool m_interlaced;
     bool            m_hasVideo = false;
     bool            m_fullscreen = false;
     bool            m_wallpaperMode = false;

@@ -196,6 +196,7 @@ public:
     Q_PROPERTY(int musicScene READ musicScene WRITE setMusicScene NOTIFY musicSceneChanged FINAL)
     Q_PROPERTY(bool showMusicInfo READ showMusicInfo WRITE setShowMusicInfo NOTIFY showMusicInfoChanged FINAL)
     Q_PROPERTY(QString hdrStatus READ hdrStatus NOTIFY hdrStatusChanged FINAL)
+    Q_PROPERTY(bool interlaced READ interlaced NOTIFY interlacedChanged FINAL)
     Q_PROPERTY(bool hasVideoOutput READ hasVideoOutput NOTIFY hasVideoOutputChanged FINAL)
     Q_PROPERTY(VLCVarChoiceModel* videoStereoMode READ getVideoStereoMode CONSTANT FINAL)
     Q_PROPERTY(VLCVarChoiceModel* zoom READ getZoom CONSTANT FINAL)
@@ -427,6 +428,7 @@ public slots:
     Q_INVOKABLE QVariantList musicLevels();
     Q_INVOKABLE void stopMusicAnalysis();
     QString hdrStatus() const;
+    bool interlaced() const;
     bool hasVideoOutput() const;
     VLCVarChoiceModel* getVideoStereoMode();
     VLCVarChoiceModel* getZoom();
@@ -541,6 +543,7 @@ signals:
     void musicSceneChanged();
     void showMusicInfoChanged();
     void hdrStatusChanged();
+    void interlacedChanged();
     void hasVideoOutputChanged( bool );
     void fullscreenChanged( bool );
     void wallpaperModeChanged( bool );

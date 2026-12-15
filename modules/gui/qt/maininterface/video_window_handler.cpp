@@ -19,6 +19,10 @@
 #include "mainctx.hpp"
 #include "util/video_window_geometry.hpp"
 
+#include "player/player_controller.hpp"
+#include "player/input_models.hpp"
+#include <QImageReader>
+#include <QTimer>
 #include <QApplication>
 #include <QScreen>
 #include <algorithm>
@@ -32,6 +36,32 @@ VideoWindowHandler::VideoWindowHandler(qt_intf_t* intf, QObject *parent)
 {
     assert(qGuiApp);
     m_hasWayland = qGuiApp->platformName().startsWith(QLatin1String("wayland"));
+
+    // Audio-only media has no video resize event. Wait for the artwork and
+    // track list to settle and read only the local image header, once per cover.
+    if (auto* player = intf->p_mainPlayerController)
+    {
+        auto* timer = new QTimer(this);
+        timer->setSingleShot(true);
+        timer->setInterval(200);
+        const auto schedule = [timer] { timer->start(); };
+        connect(player, &PlayerController::currentMetaChanged, timer, schedule);
+        connect(player->getAudioTracks(), &TrackListModel::countChanged, timer, schedule);
+        connect(timer, &QTimer::timeout, this, [this, player, last = QUrl()]() mutable {
+            const auto cover = player->getArtwork();
+            if (!m_window || !player->isStarted() || player->hasVideoOutput()
+                || player->getVideoTracks()->rowCount() || !player->getAudioTracks()->rowCount()
+                || !cover.isLocalFile() || !var_InheritBool(m_intf, "qt-video-autoresize")) {
+                last.clear();
+                return;
+            }
+            if (cover == last) return;
+            const auto size = QImageReader(cover.toLocalFile()).size();
+            if (size.isEmpty()) return;
+            last = cover;
+            setVideoSize(size.width(), size.height(), m_window->windowStates());
+        });
+    }
 
     connect( this, &VideoWindowHandler::askVideoToResize,
              this, &VideoWindowHandler::setVideoSize, Qt::QueuedConnection );
@@ -136,10 +166,18 @@ void VideoWindowHandler::setVideoSize(unsigned int w, unsigned int h, Qt::Window
         }
     }
 
-    const auto size = vlc::video::fitWindowSize(videoSize, chrome, m_window->screen()->availableGeometry().size(),
+    if (!m_window->screen()) return;
+    const auto available = m_window->screen()->availableGeometry().marginsRemoved(m_window->frameMargins());
+    const auto size = vlc::video::fitWindowSize(videoSize, chrome, available.size(),
                                                m_window->minimumSize(), m_window->maximumSize());
-    if (size.isValid())
-        m_window->resize(size);
+    if (!size.isValid()) return;
+    m_window->resize(size);
+    if (!m_hasWayland && m_window->isVisible()) {
+        // A larger video may put the bottom or right edge off screen.
+        const auto pos = m_window->position();
+        m_window->setPosition(std::clamp(pos.x(), available.x(), available.x() + std::max(0, available.width() - size.width())),
+                              std::clamp(pos.y(), available.y(), available.y() + std::max(0, available.height() - size.height())));
+    }
 }
 
 void VideoWindowHandler::setVideoFullScreen( bool fs )

@@ -17,6 +17,11 @@
  *****************************************************************************/
 
 #include "audio_device_model.hpp"
+#ifdef Q_OS_LINUX
+#include "audio_output_profile.hpp"
+#include <QProcess>
+#include <QTimer>
+#endif
 #include "player/player_controller.hpp"
 #include <vlc_player.h>
 #include <vlc_aout.h>
@@ -136,6 +141,8 @@ void AudioDeviceModel::updateCurrent(QString current)
     if (current == m_current)
         return;
     std::swap(current, m_current);
+    setProfile({}, 0, {});
+    probeOutput();
 
     int oldIndex = -1;
     int currentIndex = -1;
@@ -208,4 +215,36 @@ QHash<int, QByteArray> AudioDeviceModel::roleNames() const
         {Qt::DisplayRole, QByteArrayLiteral("display")},
         {Qt::CheckStateRole, QByteArrayLiteral("checked")}
     };
+}
+
+void AudioDeviceModel::setProfile(QString profile, unsigned channels, QStringList encoded)
+{
+    if (m_profile == profile && m_channels == channels && m_encoded == encoded) return;
+    m_profile = profile;
+    m_channels = channels;
+    m_encoded = encoded;
+    emit outputProfileChanged();
+}
+
+void AudioDeviceModel::probeOutput()
+{
+#ifdef Q_OS_LINUX
+    if (m_probing || m_current.isEmpty()) return;
+    m_probing = true;
+    auto* process = new QProcess(this);
+    const auto id = m_current;
+    const auto finish = [this, process, id] {
+        process->deleteLater();
+        m_probing = false;
+        if (id != m_current) { probeOutput(); return; }
+        const auto output = AudioOutputProfile::find(process->readAllStandardOutput(), id);
+        setProfile(output.label, output.channels, output.encoded);
+    };
+    connect(process, &QProcess::finished, this, finish);
+    connect(process, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) finish();
+    });
+    QTimer::singleShot(2500, process, &QProcess::kill);
+    process->start(QStringLiteral("pactl"), {"--format=json", "list", "sinks"});
+#endif
 }

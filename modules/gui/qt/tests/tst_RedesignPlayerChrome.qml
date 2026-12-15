@@ -45,6 +45,28 @@ TestCase {
         playSpy.clear(); volumeSpy.clear(); fullscreenSpy.clear(); closeSpy.clear()
         settledDefault()
     }
+    function test_qualityOverlay() {
+        player.videoQuality = ["3840×2160", "HEVC", "HDR PQ", "23.976 fps"]
+        player.audioQuality = ["Dolby Digital", "5.1", "48 kHz", "640 kb/s"]
+        player.outputProfile = "Receiver · HDMI · 8 ch PCM"
+        player.hdrStatus = "HDR10+ → SDR"
+        compare(player.qualityBadge, "2160p  ·  HDR10+ → SDR")
+        compare(player.videoDetails, "3840×2160  ·  HEVC  ·  23.976 fps")
+        const overlay = item("playbackQualityOverlay")
+        verify(!overlay.visible)
+        mouseClick(item("qualityToggle"))
+        tryVerify(() => overlay.visible)
+        player.videoQuality = ["1920×1080", "H.264"]
+        player.hdrStatus = ""
+        player.interlaced = true
+        compare(player.qualityBadge, "1080i")
+        mouseClick(item("closeQuality"))
+        tryVerify(() => !overlay.visible)
+        player.interlaced = false
+        player.videoQuality = []
+        player.audioQuality = []
+        player.outputProfile = ""
+    }
     function test_hdrBadge() {
         const badge = item("hdrStatusBadge")
         verify(!badge.visible)

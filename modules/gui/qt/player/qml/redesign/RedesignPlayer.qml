@@ -488,6 +488,11 @@ FocusScope {
         started: Player.isStarted
         hasVideo: MainCtx.hasEmbededVideo
         hdrStatus: Player.hasVideoOutput ? Player.hdrStatus : ""
+        fitMedia: { playerPreferences.revision; return !!playerPreferences.value("qt-video-autoresize") }
+        interlaced: Player.interlaced
+        videoQuality: Player.videoTracks.selectedQuality
+        audioQuality: Player.audioTracks.selectedQuality
+        outputProfile: Player.audioDevices.outputProfile
         audioOnly: Player.audioTracks.count > 0 && Player.videoTracks.count === 0
         seekable: started && Player.seekable
         pausable: Player.pausable
@@ -800,6 +805,10 @@ FocusScope {
         bottomLimit: view.height - view.controlsHeight
         scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
         videoTracks: Player.videoTracks
+        qualityAvailable: view.hasVideo
+        qualityVisible: view.showQuality
+        hdrStatus: view.hdrStatus
+        onQualityRequested: view.showQuality = !view.showQuality
         audioTracks: Player.audioTracks
         subtitleTracks: Player.subtitleTracks
         audioDevices: Player.audioDevices
