@@ -1136,8 +1136,15 @@ TestCase {
             compare(video.width, player.width)
             compare(video.height, player.height)
             const viewport = findChild(player, "redesignViewport")
-            compare(player.subtitleArea, Qt.rect(viewport.x / player.width, viewport.y / player.height,
-                                                 viewport.width / player.width, viewport.height / player.height))
+            if (player.fullscreen) {
+                player.revealControls()
+                tryVerify(() => player.bottomVisible)
+                const bottom = player.subtitleArea.y + player.subtitleArea.height
+                verify(Math.abs(bottom * player.height - (player.height - player.controlsHeight)) < .01)
+            } else {
+                compare(player.subtitleArea, Qt.rect(viewport.x / player.width, viewport.y / player.height,
+                                                     viewport.width / player.width, viewport.height / player.height))
+            }
         }
         player.fullscreen = false; player.minimalView = false
         testCase.width = 640; testCase.height = 360
@@ -1345,6 +1352,13 @@ TestCase {
         const prompt = findChild(player, "resumePlaybackPrompt")
         const label = findChild(player, "resumePlaybackLabel")
         tryCompare(prompt, "visible", true)
+        const safeBottom = () => (player.subtitleArea.y + player.subtitleArea.height) * player.height
+        tryVerify(() => safeBottom() <= prompt.mapToItem(player, 0, 0).y + .01)
+        player.fullscreen = true
+        player.revealControls()
+        tryVerify(() => player.bottomVisible && safeBottom() <= prompt.y + .01
+                  && prompt.y + prompt.height <= player.height - player.controlsHeight)
+        player.fullscreen = false
         compare(findChild(player, "resumeContinueButton").caption, data.caption)
         compare(prompt.Accessible.name, data.caption)
         verify(label.text.includes("00:12:34"))
