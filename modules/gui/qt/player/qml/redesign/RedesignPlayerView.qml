@@ -133,6 +133,7 @@ FocusScope {
     property Component videoContent
     property Component videoBackdropContent
     property Component artworkToolbarBackdropContent
+    property Component musicContent
     property Component addonVisualizerContent
     property bool addonVisualizerActive: false
     readonly property alias backdropSource: backdropScene
@@ -456,6 +457,12 @@ FocusScope {
                 text: root.artist; textFormat: Text.PlainText; color: "#8f8f8f"; font.pixelSize: theme.dp(14)
                 visible: !root.libraryExpanded
             }
+        }
+        Loader {
+            objectName: "musicLoader"
+            anchors.fill: parent
+            active: root.started && !root.hasVideo && !root.libraryExpanded && !root.addonVisualizerActive && !!root.musicContent
+            sourceComponent: root.musicContent
         }
         Text {
             // Near the top: the middle holds the cover, the title and the

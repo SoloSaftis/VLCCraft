@@ -192,6 +192,8 @@ public:
     Q_PROPERTY(bool teletextTransparency READ getTeletextTransparency WRITE setTeletextTransparency NOTIFY teletextTransparencyChanged FINAL)
 
     //vout properties
+    Q_PROPERTY(int musicScene READ musicScene WRITE setMusicScene NOTIFY musicSceneChanged FINAL)
+    Q_PROPERTY(bool showMusicInfo READ showMusicInfo WRITE setShowMusicInfo NOTIFY showMusicInfoChanged FINAL)
     Q_PROPERTY(QString hdrStatus READ hdrStatus NOTIFY hdrStatusChanged FINAL)
     Q_PROPERTY(bool hasVideoOutput READ hasVideoOutput NOTIFY hasVideoOutputChanged FINAL)
     Q_PROPERTY(VLCVarChoiceModel* videoStereoMode READ getVideoStereoMode CONSTANT FINAL)
@@ -415,6 +417,13 @@ public slots:
     void setTeletextTransparency( bool transparent );
 
     //vout properties
+    int musicScene() const;
+    void setMusicScene(int scene);
+    bool showMusicInfo() const;
+    void setShowMusicInfo(bool enabled);
+    Q_INVOKABLE QString musicQuality() const;
+    Q_INVOKABLE QVariantList musicLevels();
+    Q_INVOKABLE void stopMusicAnalysis();
     QString hdrStatus() const;
     bool hasVideoOutput() const;
     VLCVarChoiceModel* getVideoStereoMode();
@@ -527,6 +536,8 @@ signals:
     void teletextTransparencyChanged(bool);
 
     //vout properties
+    void musicSceneChanged();
+    void showMusicInfoChanged();
     void hdrStatusChanged();
     void hasVideoOutputChanged( bool );
     void fullscreenChanged( bool );

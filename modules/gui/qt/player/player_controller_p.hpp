@@ -46,6 +46,7 @@ typedef struct vlc_preparser_t vlc_preparser_t;
 typedef struct vlc_preparser_req vlc_preparser_req;
 
 struct AudioWaveformSource;
+class MusicAnalysis;
 class ProgressiveAudioWaveform;
 class ArtworkSelection;
 
@@ -254,6 +255,11 @@ public:
     VLCVarChoiceModel m_deinterlace;
     VLCVarChoiceModel m_deinterlaceMode;
     QVLCBool m_autoscale;
+    struct AudioSource { unsigned bits = 0, bitrate = 0, rate = 0, channels = 0; };
+    QHash<vlc_es_id_t*, AudioSource> m_audioSources;
+    std::shared_ptr<MusicAnalysis> m_musicAnalysis;
+    int m_musicScene = 0;
+    bool m_showMusicInfo = false;
     QVLCString m_hdrStatus;
     bool            m_hasVideo = false;
     bool            m_fullscreen = false;

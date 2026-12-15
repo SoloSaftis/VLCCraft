@@ -664,7 +664,7 @@ libqt_plugin_la_SOURCES = \
 	player/input_models.cpp player/input_models.hpp \
 	player/delay_estimator.cpp \
 	player/delay_estimator.hpp \
-	player/player_controller.cpp player/player_controller.hpp player/player_controller_p.hpp \
+	player/player_controller.cpp player/player_controller.hpp player/player_controller_p.hpp player/music_analysis.hpp \
 	player/series_model.cpp player/series_model.hpp \
 	player/episode_metadata.cpp player/episode_metadata.hpp \
 	util/seek_preview_cache.hpp util/seek_preview_image_provider.hpp \
@@ -1763,6 +1763,7 @@ libqml_module_player_a_QML = \
 	player/qml/redesign/RedesignSeparator.qml \
 	player/qml/redesign/RedesignSettingsDialog.qml \
 	player/qml/redesign/RedesignLibraryArtwork.qml \
+	player/qml/redesign/RedesignMusicScene.qml \
 	player/qml/redesign/RedesignAudioArtwork.qml \
 	player/qml/redesign/RedesignLibraryView.qml \
 	player/qml/redesign/RedesignBreadcrumbs.qml \
@@ -2102,6 +2103,7 @@ libqt_plugin_la_SHADER_FRAG = shaders/FadingEdge.frag \
                               shaders/FastBlend_screen.frag \
                               shaders/RoundedRectangleShadow.frag \
                               shaders/RoundedRectangleShadow_hollow.frag \
+                              shaders/MusicScene.frag \
                               shaders/VoronoiSnow.frag \
                               shaders/DualKawaseBlur_upsample.frag \
                               shaders/DualKawaseBlur_downsample.frag \
