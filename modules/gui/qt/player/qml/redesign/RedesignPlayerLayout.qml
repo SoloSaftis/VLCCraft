@@ -31,7 +31,7 @@ QtObject {
         return {version: 1, zones: {
             headerLeft: ["menu"],
             headerCenter: [], headerRight: ["minimize", "maximize", "close"],
-            footerLeft: ["library", "audio", "bookmarks", "settings", "discMenu"],
+            footerLeft: ["library", "audio", "settings", "discMenu"],
             footerCenter: ["chapterPrevious", "backward10", "previous", "play", "next", "forward10", "chapterNext"],
             footerRight: ["mute", "volume", "cast", episodesPanel, "queue", "fullscreen"], above: ["timeline"]
         }}
@@ -78,11 +78,14 @@ QtObject {
                         value.zones[zone] = value.zones[zone].filter(id => id !== "home")
                             .map(id => id === "episodes" ? episodesPanel : id)
             if (!valid(value)) return null
-            // Upgrade the previous stock toolbar without resetting custom layouts.
+            // Upgrade both previous stock toolbars without resetting custom layouts.
             const old = defaults()
+            const matchesOld = () => zones.every(zone => JSON.stringify(value.zones[zone]) === JSON.stringify(old.zones[zone]))
+            old.zones.footerLeft = ["library", "audio", "bookmarks", "settings", "discMenu"]
+            const hadBookmarksShortcut = matchesOld()
             old.zones.headerLeft = ["folder", "menu"]
             old.zones.footerLeft = ["audio", "subtitles", "bookmarks", "settings", "discMenu"]
-            if (zones.every(zone => JSON.stringify(value.zones[zone]) === JSON.stringify(old.zones[zone])))
+            if (hadBookmarksShortcut || matchesOld())
                 value.zones = defaults().zones
             const normalized = {version: 1, zones: {}}
             for (const zone of zones) normalized.zones[zone] = value.zones[zone].slice()
