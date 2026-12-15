@@ -68,6 +68,20 @@ static void ExpectText(const char *expected, bool caption)
     subpicture_region_t *region = vlc_spu_regions_first_or_null(&captured->regions);
     assert(region && region->p_text);
     assert(!strcmp(region->p_text->psz_text, expected));
+    assert(!!(region->text_flags & VLC_SUBPIC_TEXT_FLAG_FIT_TITLE) ==
+           (captured->i_channel == VOUT_SPU_CHANNEL_OSD_TITLE));
+    if (captured->i_channel == VOUT_SPU_CHANNEL_OSD_TITLE)
+    {
+        /* Resizing the window can leave the decoded video format unchanged. */
+        struct vlc_spu_updater_configuration resized = cfg;
+        resized.previous = cfg.current;
+        resized.current.display_width = 960;
+        captured->updater.ops->update(captured, &resized);
+        assert(captured->i_original_picture_width == 960);
+        region = vlc_spu_regions_first_or_null(&captured->regions);
+        assert(region && (region->text_flags & VLC_SUBPIC_TEXT_FLAG_FIT_TITLE));
+        assert(!strcmp(region->p_text->psz_text, expected));
+    }
     if (caption)
     {
         assert(region->i_align & SUBPICTURE_ALIGN_RIGHT);

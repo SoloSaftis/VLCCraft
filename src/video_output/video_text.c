@@ -46,7 +46,10 @@ static void OSDTextUpdate(subpicture_t *subpic,
     osd_spu_updater_sys_t *sys = subpic->updater.sys;
     const video_format_t *fmt_dst = cfg->current.video_dst;
 
-    if (video_format_IsSimilar(cfg->previous.video_dst, fmt_dst))
+    const bool title = subpic->i_channel == VOUT_SPU_CHANNEL_OSD_TITLE;
+    if (video_format_IsSimilar(cfg->previous.video_dst, fmt_dst) &&
+        (!title || (subpic->i_original_picture_width == cfg->current.display_width &&
+                    subpic->i_original_picture_height == cfg->current.display_height)))
         return;
 
     vlc_spu_regions_Clear( &subpic->regions );
@@ -70,6 +73,8 @@ static void OSDTextUpdate(subpicture_t *subpic,
     const int   margin_v     = margin_ratio * fmt_dst->i_visible_height;
 
     r->text_flags |= sys->position;
+    if (title)
+        r->text_flags |= VLC_SUBPIC_TEXT_FLAG_FIT_TITLE;
     if (sys->left_aligned)
     {
         r->text_flags &= ~(SUBPICTURE_ALIGN_LEFT | SUBPICTURE_ALIGN_RIGHT);
