@@ -438,6 +438,10 @@ FocusScope {
     Binding { target: Player; property: "subtitleTimelineEnabled"; value: MainCtx.redesignPlayerPreferences.subtitleTimeline }
 
     Component.onCompleted: {
+        // Migrate a saved CPU visualizer before playback starts.
+        if (Player.musicScene && !["", "none", "any"].includes(playerPreferences.value("audio-visual"))
+            && playerPreferences.stage("audio-visual", "none"))
+            playerPreferences.save()
         seriesContextTimer.restart()
         MainCtx.playqueuePanel.docked = true
         view.queueOpen = MainCtx.playqueuePanel.visible

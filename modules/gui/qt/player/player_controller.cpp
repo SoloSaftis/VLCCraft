@@ -1452,7 +1452,18 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
     const auto legacy = QString::fromUtf8(visual);
     free(visual);
     if (legacy.isEmpty() || legacy == "none")
-        d_ptr->m_musicScene = std::clamp(settings->value("Music/scene", 1).toInt(), 0, 3);
+        d_ptr->m_musicScene = std::clamp(settings->value("Music/scene", 1).toInt(), 0, int(musicScenes().size()) - 1);
+    else {
+        char* effect = var_InheritString(_p_intf, "effect-list");
+        const auto id = legacy == "visual" ? QString::fromUtf8(effect) : legacy;
+        free(effect);
+        const QStringList classic{"vuMeter", "spectrometer", "scope", "spectrum", "goom", "glspectrum", "projectm"};
+        const int index = classic.indexOf(id);
+        if (index >= 0) {
+            d_ptr->m_musicScene = 4 + index;
+            settings->setValue("Music/scene", d_ptr->m_musicScene);
+        }
+    }
     d_ptr->m_showMusicInfo = settings->value("Music/showInfo", true).toBool();
     connect(this, &PlayerController::inputChanged, this, &PlayerController::stopMusicAnalysis);
     connect( &d_ptr->m_position_timer, &QTimer::timeout, this, &PlayerController::updatePositionFromTimer );
@@ -1516,12 +1527,20 @@ PlayerController::~PlayerController()
     stopMusicAnalysis();
 }
 
+// Stable IDs shared with MusicScene.frag and saved in Music/scene.
+QStringList PlayerController::musicScenes() const
+{
+    return {tr("Album art"), tr("Orbit"), tr("Neon Horizon"), tr("Silk"),
+            tr("VU meter"), tr("Spectrometer"), tr("Scope"), tr("Spectrum"),
+            tr("Goom"), tr("3D spectrum"), tr("Prism")};
+}
+
 int PlayerController::musicScene() const { return d_ptr->m_musicScene; }
 bool PlayerController::showMusicInfo() const { return d_ptr->m_showMusicInfo; }
 
 void PlayerController::setMusicScene(int scene)
 {
-    if (scene < 0 || scene > 3 || scene == musicScene()) return;
+    if (scene < 0 || scene >= musicScenes().size() || scene == musicScene()) return;
     d_ptr->m_musicScene = scene;
     d_ptr->p_intf->mainSettings->setValue("Music/scene", scene);
     if (!scene) stopMusicAnalysis();
@@ -1543,7 +1562,7 @@ QVariantList PlayerController::musicLevels()
     if (!musicScene()) return {};
     auto& analysis = d_ptr->m_musicAnalysis;
     if (!analysis) analysis = std::make_shared<MusicAnalysis>(getPlayer());
-    return analysis->sample();
+    return analysis->sample(musicScene() == 6);
 }
 
 QString PlayerController::musicQuality() const
@@ -3141,23 +3160,11 @@ void PlayerController::toggleVisualization()
 {
     Q_D(PlayerController);
 
-    if ( d->m_audioVisualization.rowCount() < 2 )
-        return;
-
-    if ( !d->m_audioVisualization.hasCurrent()
-         || d->m_audioVisualization.currentRow() == 0 /*0th row is "Disable"*/)
-    {
-        const int r = 1 + rand() % (d->m_audioVisualization.rowCount() - 1);
-        d->m_audioVisualization.setData( d->m_audioVisualization.index( r )
-                                         , QVariant::fromValue<bool>( true )
-                                         , Qt::CheckStateRole );
-    }
-    else
-    {
-        d->m_audioVisualization.setData( d->m_audioVisualization.index(0)
-                                         , QVariant::fromValue<bool>( true )
-                                         , Qt::CheckStateRole);
-    }
+    if (d->m_audioVisualization.currentRow() > 0) {
+        d->m_audioVisualization.setData(d->m_audioVisualization.index(0), Qt::Checked, Qt::CheckStateRole);
+        setMusicScene(0);
+    } else
+        setMusicScene(musicScene() ? 0 : 1);
 }
 
 void PlayerController::requestAddSMPTETimer()

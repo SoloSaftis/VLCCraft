@@ -27,7 +27,13 @@ A media player built on VLC 4, with a redesigned interface.
 
 ![Orbit showing a live radial spectrum and the quality of a FLAC track](doc/screenshots/visualizer.png)
 
-Choose **Audio → Visualizations** while playing music. **Orbit** draws a radial spectrum, **Neon Horizon** moves a landscape to the beat, and **Silk** turns the frequency bands into flowing ribbons. Choose **Album art** for the cover or **Classic visualizations** for the older effects.
+Choose **Audio → Visualizations** while playing music. **Orbit** draws a radial spectrum, **Neon Horizon** moves a landscape to the beat, and **Silk** turns the frequency bands into flowing ribbons. Choose **Album art** for the cover.
+
+![Stereo meter showing separate levels and peak markers for each channel](doc/screenshots/stereo-meter.png)
+
+**Audio → Visualizations → Classic visualizations** offers seven GPU scenes. **VU meter** displays smoothed left and right RMS levels in dBFS with separate peak markers. **Scope** draws a waveform and **Spectrometer** wraps the frequency bands around a dial. **Spectrum** and **3D spectrum** offer bars or perspective ridges. **Goom** uses flowing plasma, and **Prism** is an original kaleidoscope inspired by projectM. Saved classic selections migrate to these scenes. Prism does not load projectM presets.
+
+Animation follows the window's render loop, including 240 Hz displays. Actual frame delivery depends on the compositor and GPU load. Select **Album art** for a still view.
 
 **Audio → Show track quality** toggles the track details. VLCCraft shows the codec, sample rate, channel count and, when available, source bit depth or bitrate. Playback settings also include the scene selector and the timeline waveform.
 

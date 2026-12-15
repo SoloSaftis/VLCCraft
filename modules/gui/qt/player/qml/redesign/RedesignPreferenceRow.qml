@@ -9,6 +9,7 @@ ColumnLayout {
     id: root
     required property var backend
     required property string optionName
+    property var musicPlayer: null
     property string label
     property var presentation: ({})
     property real scaleFactor: 1
@@ -27,8 +28,9 @@ ColumnLayout {
             || data.restartRequired !== undefined || data.supported !== undefined) backend.revision
         return data
     }
-    readonly property var currentValue: { backend.revision; return backend.value(optionName) }
+    readonly property var currentValue: { backend.revision; return musicPlayer ? musicPlayer.musicScene : backend.value(optionName) }
     readonly property var choices: {
+        if (musicPlayer) return musicPlayer.musicScenes.map((label, value) => ({label, value}))
         const options = presentation.choices || description.choices || []
         if (!presentation.choiceLabels) return options
         return options.map(row => Object.assign({}, row, {label: presentation.choiceLabels[row.value] || row.label}))
@@ -53,6 +55,11 @@ ColumnLayout {
     opacity: editorEnabled ? 1 : presentation.disabledOpacity === undefined ? 0.5 : presentation.disabledOpacity
     layer.enabled: !editorEnabled && presentation.disabledOpacity !== undefined
     function commit(value) {
+        if (musicPlayer) {
+            if (!backend.stage("audio-visual", "none") || !backend.save()) return false
+            musicPlayer.musicScene = value
+            return true
+        }
         if (presentation.inverted) value = !value
         if (presentation.toggleValues) value = value ? presentation.toggleValues.on : presentation.toggleValues.off
         return backend.stage(optionName, value)
@@ -152,7 +159,11 @@ ColumnLayout {
                 iconName: "history"; text: qsTr("Reset to default")
                 enabled: root.editorEnabled
                 visible: root.description.kind !== "action" && (rowHover.hovered || hovered || visualFocus)
-                onClicked: { root.backend.reset(root.optionName); root.editorResetRequested() }
+                onClicked: {
+                    if (root.musicPlayer) root.commit(1)
+                    else root.backend.reset(root.optionName)
+                    root.editorResetRequested()
+                }
             }
         }
         Loader {

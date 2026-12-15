@@ -97,10 +97,12 @@ TestCase {
     }
     function test_gpuScenesAndTrackInformation() {
         const panel = panelLoader.item
+        panel.musicScenes = ["Album art", "Orbit", "Neon Horizon", "Silk", "VU meter",
+            "Spectrometer", "Scope", "Spectrum", "Goom", "3D spectrum", "Prism"]
         panel.musicOptions = true
         const choice = field("modelChoiceField")
         tryCompare(choice, "displayText", "Album art")
-        for (const name of ["Orbit", "Neon Horizon", "Silk"]) {
+        for (const name of panel.musicScenes.slice(1)) {
             mouseClick(choice); keyClick(Qt.Key_Down); keyClick(Qt.Key_Return)
             tryCompare(choice, "displayText", name)
         }

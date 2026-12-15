@@ -379,6 +379,7 @@ RedesignSettingsDialog {
                         Repeater {
                             model: modelData.rows
                             delegate: RedesignPreferenceRow {
+                                musicPlayer: optionName === "audio-visual" ? Player : null
                                 required property var modelData
                                 width: parent.width
                                 backend: preferenceStore; optionName: modelData[0]; label: modelData[1]
@@ -454,6 +455,7 @@ RedesignSettingsDialog {
                         Repeater {
                             model: modelData.rows
                             delegate: RedesignPreferenceRow {
+                                musicPlayer: optionName === "audio-visual" ? Player : null
                                 required property var modelData
                                 width: parent.width; backend: preferenceStore; optionName: modelData[0]; label: modelData[1]
                                 presentation: modelData[2] || {}
@@ -502,6 +504,7 @@ RedesignSettingsDialog {
                         return root.expert ? preferenceStore.catalog(root.category, "") : []
                     }
                     delegate: RedesignPreferenceRow {
+                        musicPlayer: optionName === "audio-visual" ? Player : null
                         required property var modelData
                         width: parent.width
                         backend: preferenceStore; optionName: modelData.name; label: modelData.title || ""; presentation: modelData.presentation || {}

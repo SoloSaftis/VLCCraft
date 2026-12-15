@@ -26,6 +26,7 @@ class MusicAnalysis
     std::array<QVector3D, 3> centers{{{.6f,.2f,.1f},{.2f,.6f,.2f},{.1f,.2f,.6f}}};
     float tint = .5f;
     QVariantList uniforms;
+    QVariantList trace;
 
     void analyze(const Analysis::Frame& frame)
     {
@@ -66,6 +67,21 @@ class MusicAnalysis
         uniforms << QVariant::fromValue(levels) << tint;
         for (size_t i = 0; i < bins.size(); i += 4)
             uniforms << QVariant::fromValue(QVector4D(bins[i], bins[i+1], bins[i+2], bins[i+3]));
+        uniforms << QVariant::fromValue(QVector4D(frame.channelRms[0], frame.channelRms[1],
+                                                    frame.channelPeak[0], frame.channelPeak[1]));
+        // Align a short oscilloscope trace on a rising zero crossing.
+        trace.clear();
+        size_t begin = 0;
+        for (size_t j = 1; j < 64; ++j)
+            if (frame.waveform[j-1] <= 0 && frame.waveform[j] > 0) { begin = j; break; }
+        for (size_t j = 0; j < 32; j += 4) {
+            QVector4D v;
+            for (size_t k = 0; k < 4; ++k) {
+                const auto i = begin + (j+k)*4;
+                v[int(k)] = (frame.waveform[i]+frame.waveform[i+1]+frame.waveform[i+2]+frame.waveform[i+3])*.25f;
+            }
+            trace << QVariant::fromValue(v);
+        }
     }
 public:
     explicit MusicAnalysis(vlc_player_t* player)
@@ -75,7 +91,7 @@ public:
     }
     ~MusicAnalysis() { backend.setActivity(false); }
 
-    QVariantList sample()
+    QVariantList sample(bool scope)
     {
         const auto point = backend.snapshot();
         if (!point.epoch || point.timeUs < 0) return {};
@@ -101,6 +117,6 @@ public:
             sequence = frame.sequence;
             analyze(frame);
         }
-        return uniforms;
+        return scope ? uniforms + trace : uniforms;
     }
 };

@@ -192,6 +192,7 @@ public:
     Q_PROPERTY(bool teletextTransparency READ getTeletextTransparency WRITE setTeletextTransparency NOTIFY teletextTransparencyChanged FINAL)
 
     //vout properties
+    Q_PROPERTY(QStringList musicScenes READ musicScenes CONSTANT FINAL)
     Q_PROPERTY(int musicScene READ musicScene WRITE setMusicScene NOTIFY musicSceneChanged FINAL)
     Q_PROPERTY(bool showMusicInfo READ showMusicInfo WRITE setShowMusicInfo NOTIFY showMusicInfoChanged FINAL)
     Q_PROPERTY(QString hdrStatus READ hdrStatus NOTIFY hdrStatusChanged FINAL)
@@ -417,6 +418,7 @@ public slots:
     void setTeletextTransparency( bool transparent );
 
     //vout properties
+    QStringList musicScenes() const;
     int musicScene() const;
     void setMusicScene(int scene);
     bool showMusicInfo() const;

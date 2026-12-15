@@ -103,10 +103,16 @@ C.Pane {
                     playbackRate: Player.rate; rateAvailable: Player.ratechangable
                     reversed: Player.rate < 0; reverseAvailable: Player.rewindable && Player.ratechangable
                     musicOptions: true
+                    musicScenes: Player.musicScenes
                     musicScene: Player.musicScene
                     showMusicInfo: Player.showMusicInfo
                     onMusicInfoRequested: enabled => Player.showMusicInfo = enabled
-                    onSceneRequested: scene => Player.musicScene = scene
+                    onSceneRequested: scene => {
+                        if (root.preferenceStore.stage("audio-visual", "none")
+                            && root.preferenceStore.stage("qt-audio-waveform", false)
+                            && root.preferenceStore.save())
+                            Player.musicScene = scene
+                    }
                     visualizationModel: Player.audioVisualization
                     showWaveform: Player.audioWaveformEnabled
                     waveformState: Player.audioWaveformState

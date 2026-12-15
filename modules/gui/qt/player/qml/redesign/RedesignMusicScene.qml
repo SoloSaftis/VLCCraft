@@ -17,6 +17,7 @@ Item {
         !!Window.window && Window.window.visibility !== Window.Minimized
     readonly property bool drawing: player.musicScene > 0 && GraphicsInfo.api !== GraphicsInfo.Software
         && canvas.status !== ShaderEffect.Error
+    readonly property bool meter: drawing && player.musicScene === 4
     property string quality: ""
     function refreshInfo() { quality = visible && player.showMusicInfo ? player.musicQuality() : "" }
     onVisibleChanged: refreshInfo()
@@ -51,22 +52,169 @@ Item {
         property vector4d spectrumB
         property vector4d spectrumC
         property vector4d spectrumD
+        property vector4d waveA
+        property vector4d waveB
+        property vector4d waveC
+        property vector4d waveD
+        property vector4d waveE
+        property vector4d waveF
+        property vector4d waveG
+        property vector4d waveH
+        property vector4d stereo
         fragmentShader: "qrc:///shaders/MusicScene.frag.qsb"
+        // Drive motion from the render loop, independently of the PCM block rate.
+        // Exponential smoothing keeps the response consistent on 60–240 Hz screens.
         FrameAnimation {
             running: root.live && canvas.visible
             onRunningChanged: if (!running && root.player) root.player.stopMusicAnalysis()
             onTriggered: {
                 const dt = Math.min(frameTime, .05)
-                canvas.clockTime += dt * (.68 + .45 * canvas.levels.x + .54 * canvas.levels.w)
+                if (canvas.mode !== 4) canvas.clockTime += dt * (.68 + .45 * canvas.levels.x + .54 * canvas.levels.w)
                 const sample = root.player.musicLevels()
                 const zero = Qt.vector4d(0,0,0,0)
-                const a = Math.min(1, 42 * dt)
+                const a = 1 - Math.exp(-52 * dt)
+                if (canvas.mode === 4) {
+                    const v = sample[6] || zero
+                    const old = canvas.stereo
+                    const attack = 1 - Math.exp(-dt * 19)
+                    const decay = 1 - Math.exp(-dt * 6)
+                    canvas.stereo = Qt.vector4d(old.x + (v.x-old.x)*(v.x > old.x ? attack : decay),
+                        old.y + (v.y-old.y)*(v.y > old.y ? attack : decay),
+                        Math.max(v.z,old.z*Math.exp(-dt*1.8)), Math.max(v.w,old.w*Math.exp(-dt*1.8)))
+                    return
+                }
+                if (canvas.mode === 6) {
+                    for (let i = 0; i < 8; i++) {
+                        const key = "wave" + "ABCDEFGH"[i]
+                        canvas[key] = canvas[key].times(1-a).plus((sample[i+7] || zero).times(a))
+                    }
+                }
                 canvas.levels = canvas.levels.times(1-a).plus((sample[0] || zero).times(a))
                 canvas.tint = sample[1] === undefined ? .5 : sample[1]
                 canvas.spectrumA = canvas.spectrumA.times(1-a).plus((sample[2] || zero).times(a))
                 canvas.spectrumB = canvas.spectrumB.times(1-a).plus((sample[3] || zero).times(a))
                 canvas.spectrumC = canvas.spectrumC.times(1-a).plus((sample[4] || zero).times(a))
                 canvas.spectrumD = canvas.spectrumD.times(1-a).plus((sample[5] || zero).times(a))
+            }
+        }
+    }
+    Loader {
+        active: root.meter
+        anchors.fill: parent
+        sourceComponent: Item {
+            readonly property real diameter: Math.min(width * .422, height * .735)
+            Repeater {
+                model: 2
+                delegate: Item {
+                    id: dial
+                    required property int index
+                    readonly property real rms: index ? canvas.stereo.y : canvas.stereo.x
+                    readonly property real peak: index ? canvas.stereo.w : canvas.stereo.z
+                    readonly property real db: 20 * Math.log(Math.max(.001, rms)) / Math.LN10
+                    readonly property real peakDb: 20 * Math.log(Math.max(.001, peak)) / Math.LN10
+                    function angle(value) { return -117 + 234 * Math.max(0, Math.min(1, 1 + value/48)) }
+                    width: parent.diameter
+                    height: width
+                    x: parent.width/2 + (index ? .058 : -1.058)*width
+                    y: parent.height*.445 - height/2
+                    objectName: index ? "rightMeter" : "leftMeter"
+                    Item {
+                        anchors.fill: parent
+                        layer.enabled: true
+                        Repeater {
+                            model: 49
+                            delegate: Item {
+                                required property int index
+                                anchors.fill: parent
+                                readonly property real value: index-48
+                                rotation: -117 + index * 234/48
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: parent.height*.077
+                                    width: Math.max(1, parent.width*(index%6 ? .003 : .006))
+                                    height: parent.height*(index%6 ? .024 : .046)
+                                    radius: width/2
+                                    color: parent.value >= -3 ? "#ff5847" : parent.value >= -9 ? "#ffac54" : "#a3bed3"
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: [-48,-42,-36,-30,-24,-18,-12,-6,0]
+                            delegate: Text {
+                                required property int modelData
+                                readonly property real rad: dial.angle(modelData) * Math.PI/180
+                                x: parent.width*(.5+.336*Math.sin(rad))-width/2
+                                y: parent.height*(.5-.336*Math.cos(rad))-height/2
+                                text: modelData
+                                font.pixelSize: parent.width*.046
+                                font.weight: Font.DemiBold
+                                color: modelData >= -3 ? "#ff7460" : "#e2edf6"
+                            }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.height*.59
+                            text: dial.index ? qsTr("RIGHT") : qsTr("LEFT")
+                            font.letterSpacing: parent.width*.008
+                            font.pixelSize: parent.width*.04
+                            color: "#96aabf"; font.bold: true
+                        }
+                    }
+                    Item {
+                        anchors.fill: parent
+                        rotation: dial.angle(dial.peakDb)
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.height*.043
+                            width: parent.width*.018; height: parent.height*.028; radius: width/3
+                            color: dial.peakDb >= -3 ? "#ff5748" : "#ffbe6e"
+                        }
+                    }
+                    Item {
+                        anchors.fill: parent
+                        rotation: dial.angle(dial.db)
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.height*.065; width: parent.width*.012; height: parent.height*.061
+                            radius: width/2; color: "#fff1ab"
+                        }
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.height*.215; width: parent.width*.021; height: parent.height*.29
+                            radius: width/2; color: "#32ff6821"
+                        }
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.height*.214; width: parent.width*.009; height: parent.height*.35
+                            radius: width/2
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: "#fff5cd" }
+                                GradientStop { position: .33; color: "#ff9341" }
+                                GradientStop { position: 1; color: "#f24923" }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width*.10; height: width; radius: width/2
+                        border.width: Math.max(1,width*.07); border.color: "#617284"
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "#526173" }
+                            GradientStop { position: 1; color: "#0a111b" }
+                        }
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height*.663
+                        text: dial.db < -48 ? "−∞" : Math.round(dial.db)
+                        color: "#ffe0ad"; font.pixelSize: parent.width*.09; font.weight: Font.DemiBold
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height*.788; text: "dBFS"
+                        font.pixelSize: parent.width*.04; color: "#94a6be"
+                    }
+                }
             }
         }
     }
@@ -91,7 +239,7 @@ Item {
                 width: parent.width
                 id: song
                 text: root.title
-                visible: root.drawing
+                visible: root.drawing && !root.meter
                 font.pixelSize: 16 * root.scaleFactor; font.weight: Font.DemiBold
                 textFormat: Text.PlainText; elide: Text.ElideRight
                 color: "white"
@@ -100,7 +248,7 @@ Item {
                 width: parent.width
                 id: artistLine
                 text: [root.artist, root.player.album].filter(Boolean).join("  ·  ")
-                visible: root.drawing && text.length && root.height > 200 * root.scaleFactor
+                visible: root.drawing && !root.meter && text.length && root.height > 200 * root.scaleFactor
                 textFormat: Text.PlainText; elide: Text.ElideRight
                 font.pixelSize: 13 * root.scaleFactor; color: "#ced0df"
             }
@@ -108,7 +256,7 @@ Item {
                 id: qualityLine
                 objectName: "musicQuality"
                 width: parent.width
-                text: root.quality; textFormat: Text.PlainText; elide: Text.ElideRight
+                text: (root.meter ? root.title + "   ·   " : "") + root.quality; textFormat: Text.PlainText; elide: Text.ElideRight
                 font.pixelSize: 12 * root.scaleFactor; font.weight: Font.Medium
                 color: Qt.lighter(root.accent, 1.45)
             }

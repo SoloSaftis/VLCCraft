@@ -18,6 +18,7 @@ public:
         std::uint64_t epoch = 0, sequence = 0;
         std::int64_t timeUs = 0;
         unsigned sampleRate = 0, channels = 0;
+        std::array<float, 2> channelRms{}, channelPeak{};
         float rms = 0, peak = 0;
         std::array<float, BandCount> bands{};
         std::array<float, WaveCount> waveform{};
@@ -39,7 +40,7 @@ private:
         std::int64_t timeUs = 0;
         unsigned sampleRate = 0, channels = 0;
         std::size_t count = 0;
-        std::array<float, SampleCount> samples{};
+        std::array<float, SampleCount> samples{}, side{};
     };
     static constexpr std::size_t InputSlots = 8, OutputSlots = 128;
     void run();
