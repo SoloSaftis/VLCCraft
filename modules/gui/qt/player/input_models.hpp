@@ -26,6 +26,7 @@
 
 #include "qt.hpp"
 #include <memory>
+#include <array>
 #include <vlc_player.h>
 #include <vlc_cxx_helpers.hpp>
 #include <QAbstractListModel>
@@ -48,6 +49,7 @@ class TrackListModel : public QAbstractListModel
     QML_ELEMENT
     QML_UNCREATABLE("available tracks of a media (audio/video/sub)")
     Q_PROPERTY(int count READ getCount NOTIFY countChanged FINAL)
+    Q_PROPERTY(QStringList selectedQuality READ selectedQuality NOTIFY selectedQualityChanged FINAL)
     Q_PROPERTY(bool multiSelect READ getMultiSelect WRITE setMultiSelect NOTIFY multiSelectChanged FINAL)
 
 public:
@@ -56,6 +58,7 @@ public:
         SourceNameRole,
         SourceUriRole,
         LabelRole,
+        QualityRole,
     };
 
     TrackListModel(vlc_player_t* player, QObject* parent = nullptr);
@@ -76,6 +79,8 @@ public:
 
     QHash<int, QByteArray> roleNames() const override;
 
+    QStringList selectedQuality() const;
+    void setOutput(unsigned channels, const QStringList& encoded);
     inline int getCount() const { return m_data.size(); }
 
     inline bool getMultiSelect() const { return m_multiSelect; }
@@ -85,6 +90,7 @@ public slots:
 
 signals:
     void countChanged();
+    void selectedQualityChanged();
     void multiSelectChanged(bool multiSelect);
 
 private:
@@ -102,10 +108,18 @@ private:
 
         QString m_title;
         QString m_label;
+        QStringList m_quality;
+        std::array<quint64, 5> m_rank{};
+        QString m_encoded;
+        void rankForOutput(unsigned channels, const QStringList& encoded);
+        unsigned m_sourceBits = 0;
+        unsigned m_sourceBitrate = 0;
         //vlc_es_id_t *m_id = NULL;
         ::vlc::vlc_shared_data_ptr<vlc_es_id_t, &vlc_es_id_Hold, &vlc_es_id_Release> m_id;
         bool m_selected = false;
     };
+    unsigned m_outputChannels = 0;
+    QStringList m_encoded;
     QList<Data> m_data;
     bool m_multiSelect = false; // this only work for subtitles
 };

@@ -35,6 +35,19 @@ FocusScope {
     property bool started: false
     property bool hasVideo: false
     property string hdrStatus: ""
+    property bool fitMedia: false
+    property bool interlaced: false
+    property bool showQuality: false
+    property var videoQuality: []
+    property var audioQuality: []
+    property string outputProfile: ""
+    readonly property string resolution: {
+        const size = /^(\d+)×(\d+)$/.exec(videoQuality[0] || "")
+        return size ? size[2] + (interlaced ? "i" : "p") : ""
+    }
+    readonly property string qualityBadge: [resolution, hdrStatus].filter(Boolean).join("  ·  ")
+    readonly property string videoDetails: videoQuality.filter(field =>
+        !hdrStatus || !["HDR PQ", "HLG", "Dolby Vision"].includes(field)).join("  ·  ")
     property bool audioOnly: false
     property bool seekable: false
     property bool pausable: true
@@ -152,7 +165,7 @@ FocusScope {
             return Qt.rect(0, 0, 1, 1)
         const top = fullscreen && topVisible ? headerHeight : viewport.y
         const bottom = viewport.y + (resumePrompt.visible ? resumePrompt.y : viewport.height - overlayBottom)
-        return Qt.rect(viewport.x / videoCanvas.width, top / videoCanvas.height,
+        return Qt.rect(-videoCanvas.x / videoCanvas.width, (top - viewport.y - videoCanvas.y) / videoCanvas.height,
                        viewport.width / videoCanvas.width, Math.max(1, bottom - top) / videoCanvas.height)
     }
     readonly property alias libraryItem: libraryLoader.item
@@ -359,12 +372,12 @@ FocusScope {
         Item {
             id: videoCanvas
             objectName: "redesignVideoCanvas"
-            // Fit the picture to the client area, then mask it with the frame.
-            // The mini player retains its own picture plane and aspect ratio.
-            x: root.libraryExpanded ? 0 : -viewport.x
-            y: root.libraryExpanded ? 0 : -viewport.y
-            width: root.libraryExpanded ? viewport.width : root.width
-            height: root.libraryExpanded ? viewport.height : root.height
+            // With native sizing the window already includes space for the controls.
+            readonly property bool useViewport: root.libraryExpanded || root.fitMedia
+            x: useViewport ? 0 : -viewport.x
+            y: useViewport ? 0 : -viewport.y
+            width: useViewport ? viewport.width : root.width
+            height: useViewport ? viewport.height : root.height
             Loader { id: videoLoader; anchors.fill: parent; sourceComponent: root.videoContent }
         }
         Image {
@@ -482,6 +495,134 @@ FocusScope {
             color: "white"
             style: Text.Outline; styleColor: "black"
             font.pixelSize: theme.dp(16)
+        }
+        Rectangle {
+            id: qualityPanel
+            property bool expanded: false
+            readonly property var videoTracks: root.trackPopup ? root.trackPopup.videoTracks : null
+            readonly property var audioTracks: root.trackPopup ? root.trackPopup.audioTracks : null
+            onVisibleChanged: if (!visible) expanded = false
+            objectName: "playbackQualityOverlay"
+            visible: root.showQuality && root.started && root.hasVideo && !root.libraryExpanded
+                     && !root.minimalView && !root.presentationOnly && root.buffering >= 1
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: theme.dp(14)
+            anchors.topMargin: theme.dp(14) + (root.fullscreen ? root.headerHeight : 0)
+            width: Math.min(theme.dp(390), Math.max(0, parent.width - theme.dp(28)))
+            readonly property real bottomLimit: resumePrompt.visible ? resumePrompt.y : parent.height - root.overlayBottom
+            height: Math.min(qualityRows.implicitHeight + theme.dp(28), Math.max(0, bottomLimit - anchors.topMargin - theme.dp(8)))
+            radius: theme.dp(10)
+            color: "#e6141518"
+            border.color: "#36ffffff"
+            C.ScrollView {
+                anchors.fill: parent
+                anchors.margins: theme.dp(14)
+                contentWidth: availableWidth
+                clip: true
+                ColumnLayout {
+                    id: qualityRows
+                    width: parent.width
+                    spacing: theme.dp(6)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsTr("Playback quality")
+                            color: "white"
+                            font.pixelSize: theme.dp(16)
+                            font.weight: Font.DemiBold
+                        }
+                        C.AbstractButton {
+                            objectName: "closeQuality"
+                            text: qsTr("Close playback quality")
+                            implicitWidth: theme.dp(24)
+                            implicitHeight: theme.dp(24)
+                            contentItem: Text {
+                                text: "×"
+                                font.pixelSize: theme.dp(20)
+                                color: parent.hovered || parent.visualFocus ? root.accentColor : "white"
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            onClicked: root.showQuality = false
+                        }
+                    }
+                    Repeater {
+                        model: [
+                            {label: qsTr("Video"), detail: root.videoDetails},
+                            {label: qsTr("HDR"), detail: root.hdrStatus},
+                            {label: qsTr("Audio"), detail: root.audioQuality.join("  ·  ")},
+                            {label: qsTr("Output"), detail: root.audioQuality.length ? root.outputProfile : ""}
+                        ]
+                        RowLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            visible: modelData.detail.length > 0
+                            Text {
+                                Layout.preferredWidth: theme.dp(54)
+                                Layout.alignment: Qt.AlignTop
+                                text: modelData.label
+                                color: "#ffad59"
+                                font.pixelSize: theme.dp(13)
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.detail
+                                textFormat: Text.PlainText
+                                color: "#f3f3f5"
+                                font.pixelSize: theme.dp(13)
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+                    C.AbstractButton {
+                        objectName: "availableFormats"
+                        visible: (qualityPanel.videoTracks && qualityPanel.videoTracks.count > 1)
+                                 || (qualityPanel.audioTracks && qualityPanel.audioTracks.count > 1) || false
+                        Layout.fillWidth: true
+                        implicitHeight: theme.dp(26)
+                        text: qualityPanel.expanded ? qsTr("Hide available tracks") : qsTr("Compare available tracks")
+                        contentItem: Text {
+                            text: parent.text + (qualityPanel.expanded ? "  −" : "  +")
+                            verticalAlignment: Text.AlignVCenter
+                            font.pixelSize: theme.dp(13)
+                            font.weight: Font.DemiBold
+                            color: parent.hovered || parent.visualFocus ? "white" : "#ffad59"
+                        }
+                        onClicked: qualityPanel.expanded = !qualityPanel.expanded
+                    }
+                    Repeater {
+                        model: qualityPanel.expanded ? [qualityPanel.videoTracks, qualityPanel.audioTracks] : []
+                        ColumnLayout {
+                            id: group
+                            required property int index
+                            required property var modelData
+                            Layout.fillWidth: true
+                            visible: modelData && modelData.count > 1
+                            Text {
+                                text: group.index === 0 ? qsTr("Video · Highest resolution first") : qsTr("Audio · Best match first")
+                                font.pixelSize: theme.dp(12)
+                                color: "#c3c4c8"
+                            }
+                            Repeater {
+                                model: group.modelData
+                                Text {
+                                    required property bool checked
+                                    required property string display
+                                    Layout.fillWidth: true
+                                    text: (checked ? "✓  " : "") + display
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                    color: checked ? "#ffad59" : "white"
+                                    font.pixelSize: theme.dp(13)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         RedesignStatistics {
             objectName: "playbackStatisticsOverlay"
@@ -795,7 +936,7 @@ FocusScope {
             width: hdrLabel.implicitWidth + theme.dp(16)
             height: theme.dp(20)
             radius: theme.dp(5)
-            visible: root.started && root.hasVideo && root.hdrStatus.length > 0
+            visible: root.started && root.hasVideo && root.qualityBadge.length > 0
                 && !root.libraryExpanded && !chromeLayout.editing && !chrome.applying
                 && x >= theme.dp(6) + (chrome.custom ? chrome.headerOccupiedUntil :
                     titleControl.visible ? titleControl.x + titleControl.width : headerLeft.x + headerLeft.width)
@@ -804,17 +945,25 @@ FocusScope {
             Text {
                 id: hdrLabel
                 anchors.centerIn: parent
-                text: root.hdrStatus
+                text: root.qualityBadge
                 textFormat: Text.PlainText
                 font.pixelSize: theme.dp(12)
                 font.weight: Font.DemiBold
                 color: theme.bright
             }
-            HoverHandler { id: hdrHover }
+            C.AbstractButton {
+                id: qualityToggle
+                objectName: "qualityToggle"
+                anchors.fill: parent
+                hoverEnabled: true
+                text: qsTr("Playback quality")
+                checked: root.showQuality
+                onClicked: root.showQuality = !root.showQuality
+            }
             RedesignToolTip {
                 theme: root.theme
-                visible: hdrHover.hovered
-                text: qsTr("Video format → renderer output. A single format means both match. Display settings may affect the final picture.")
+                visible: !root.showQuality && (qualityToggle.hovered || qualityToggle.visualFocus)
+                text: qsTr("Toggle playback quality. HDR shows the source → renderer output. Display settings may affect the final picture.")
             }
         }
         Item {

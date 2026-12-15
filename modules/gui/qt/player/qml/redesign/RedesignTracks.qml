@@ -11,6 +11,7 @@ ColumnLayout {
     property bool lightTheme: false
     property var trackModel
     property string heading
+    property string hdrStatus: ""
     property bool allowDisable: false
     property int trackGroup: -1 // All tracks, embedded tracks, or external tracks.
     property bool showEmptyMessage: true
@@ -18,7 +19,8 @@ ColumnLayout {
     property bool canEditTracks: true
     property bool refreshable: false
     property bool menuMode: false
-    readonly property bool compact: menuMode && theme.compactMenus
+    property bool dense: false
+    readonly property bool compact: menuMode && (theme.compactMenus || dense)
     readonly property int count: {
         let total = 0
         for (let i = 0; i < choices.count; ++i) {
@@ -46,11 +48,12 @@ ColumnLayout {
         id: choice
         property bool chosen: false
         property string description: text
+        property string details: ""
         Layout.fillWidth: true
         implicitHeight: root.theme.dp(root.compact ? 28 : 44)
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
-        Accessible.name: text
+        Accessible.name: details.length ? text + ", " + details : text
         Accessible.role: Accessible.RadioButton
         Accessible.checkable: true
         Accessible.checked: chosen
@@ -75,10 +78,22 @@ ColumnLayout {
                 anchors.left: parent.left; anchors.leftMargin: root.theme.dp(root.compact ? 36 : 62)
                 anchors.right: parent.right; anchors.rightMargin: root.theme.dp(20)
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: choice.details.length ? -root.theme.dp(9) : 0
                 text: choice.text
                 textFormat: Text.PlainText
-                color: root.theme.foreground
+                color: root.theme.bright
                 font.pixelSize: root.theme.dp(14)
+                elide: Text.ElideRight
+            }
+            Text {
+                anchors.left: parent.left; anchors.leftMargin: root.theme.dp(root.compact ? 36 : 62)
+                anchors.right: parent.right; anchors.rightMargin: root.theme.dp(12)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: root.theme.dp(9)
+                text: choice.details
+                textFormat: Text.PlainText
+                color: root.theme.settingsHeading
+                font.pixelSize: root.theme.dp(12)
                 elide: Text.ElideRight
             }
         }
@@ -90,7 +105,7 @@ ColumnLayout {
         Layout.topMargin: theme.dp(root.compact ? 10 : 22); Layout.bottomMargin: theme.dp(root.compact ? 6 : root.allowDisable ? 18 : 14)
         spacing: theme.dp(root.compact ? 12 : 16)
         Text {
-            text: root.heading; color: root.theme.playerLabel
+            text: root.heading; color: root.theme.settingsHeading
             font.pixelSize: root.theme.dp(14)
             Layout.fillWidth: true
             elide: Text.ElideRight
@@ -148,12 +163,22 @@ ColumnLayout {
             readonly property string label: typeof model.displayLabel === "string" && model.displayLabel.length ? model.displayLabel : display
             visible: accepted
             Layout.fillWidth: true
-            implicitHeight: accepted ? root.theme.dp(root.compact ? 28 : 44) : 0
+            readonly property string details: {
+                const fields = Array.from(model.trackQuality || [])
+                const hdr = checked && root.hdrStatus ? root.hdrStatus.split(" → ")[0] : ""
+                const filtered = fields.filter(field => (external || !label.includes(field))
+                    && (!hdr || !["HDR PQ", "HLG", "Dolby Vision"].includes(field)))
+                if (hdr) filtered.unshift(hdr)
+                return filtered.join("  ·  ")
+            }
+            implicitHeight: accepted ? root.theme.dp(details.length ? (root.compact ? 44 : 52) : root.compact ? 28 : 44) : 0
             TrackChoice {
                 anchors.fill: parent
                 objectName: "trackChoice_" + track.index
                 text: track.external && track.sourceName.length ? track.sourceName : track.label
-                description: track.external && track.sourceUri.length ? text + "\n" + track.sourceUri : track.display
+                details: track.details
+                description: (track.external && track.sourceUri.length ? text + "\n" + track.sourceUri : track.display)
+                    + (track.external && details.length ? "\n" + details : "")
                 chosen: track.checked
                 onClicked: root.selectionRequested(track.index, true)
             }

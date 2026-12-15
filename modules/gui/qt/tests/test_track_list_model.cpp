@@ -4,6 +4,9 @@
 #include <QAbstractItemModelTester>
 #include <QUrl>
 #include "player/input_models.hpp"
+#include "util/audio_output_profile.hpp"
+#include <QTemporaryDir>
+#include <vlc_fourcc.h>
 #include "util/vlctick.hpp"
 
 struct TestTrackId { QByteArray uri; int references = 0; };
@@ -30,6 +33,88 @@ class TestTrackListModel : public QObject {
         return value;
     }
 private slots:
+    void outputAwareTracks() {
+        TestTrackId a{}, b{}, c{};
+        TrackListModel model(nullptr);
+        auto stereo = track(a, "Stereo", true);
+        stereo.fmt.i_cat = AUDIO_ES;
+        stereo.fmt.i_codec = VLC_CODEC_MP4A;
+        stereo.fmt.audio.i_channels = 2;
+        stereo.fmt.audio.i_rate = 48000;
+        stereo.fmt.i_bitrate = 128000;
+        auto high = stereo;
+        high.selected = false;
+        high.es_id = reinterpret_cast<vlc_es_id_t*>(&b);
+        high.fmt.i_bitrate = 320000;
+        auto surround = high;
+        surround.es_id = reinterpret_cast<vlc_es_id_t*>(&c);
+        surround.fmt.i_codec = VLC_CODEC_A52;
+        surround.fmt.audio.i_channels = 6;
+        surround.fmt.i_bitrate = 640000;
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &stereo);
+        QPersistentModelIndex original(model.index(0));
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &high);
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &surround);
+        const auto first = [&] { return model.data(model.index(0), TrackListModel::QualityRole).toStringList(); };
+        QVERIFY(first().contains("5.1"));
+        model.setOutput(2, {});
+        QVERIFY(first().contains("320 kb/s"));
+        QCOMPARE(original.row(), 1);
+        QVERIFY(model.selectedQuality().contains("128 kb/s"));
+        model.setData(model.index(0), true, Qt::CheckStateRole);
+        QCOMPARE(selected, high.es_id);
+        model.setOutput(2, {"ac3"});
+        QVERIFY(first().contains("5.1"));
+        model.setOutput(8, {});
+        QVERIFY(first().contains("5.1"));
+        QVERIFY(original.data(Qt::CheckStateRole).toBool());
+        model.clear();
+        QVERIFY(model.selectedQuality().isEmpty());
+    }
+    void videoQualityUpdates() {
+        TestTrackId a{}, b{};
+        TrackListModel model(nullptr);
+        auto first = track(a, "HDR10+ filename", true);
+        first.fmt.i_cat = VIDEO_ES;
+        first.fmt.i_codec = VLC_CODEC_HEVC;
+        first.fmt.video.i_width = 1920;
+        first.fmt.video.i_height = 1080;
+        auto other = first;
+        other.selected = false;
+        other.es_id = reinterpret_cast<vlc_es_id_t*>(&b);
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &first);
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &other);
+        QPersistentModelIndex original(model.index(0));
+        other.fmt.video.i_width = 3840;
+        other.fmt.video.i_height = 2160;
+        other.fmt.video.transfer = TRANSFER_FUNC_SMPTE_ST2084;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &other);
+        QCOMPARE(original.row(), 1);
+        QCOMPARE(model.selectedQuality(), QStringList({"1920×1080", "HEVC"}));
+        model.updateTrackSelection(first.es_id, false);
+        model.updateTrackSelection(other.es_id, true);
+        QCOMPARE(model.selectedQuality(), QStringList({"3840×2160", "HEVC", "HDR PQ"}));
+    }
+    void hdmiProfile() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(QDir(dir.path()).mkdir("card1"));
+        QFile eld(dir.filePath("card1/eld#0.0"));
+        QVERIFY(eld.open(QIODevice::WriteOnly));
+        eld.write("monitor_present 1\neld_valid 1\nmonitor_name Test AVR\nconnection_type HDMI\nsad_count 2\n"
+                  "sad0_coding_type [0x1] LPCM\nsad0_channels 6\nsad1_coding_type [0x2] AC-3\nsad1_channels 6\n");
+        eld.close();
+        const QByteArray json = R"([{"name":"usb","channel_map":"a,b","description":"Phones"},
+            {"active_port":"hdmi-output-0","channel_map":"a,b,c,d,e,f,g,h","formats":["pcm"],
+             "properties":{"object.serial":"17","alsa.name":"Test AVR","api.alsa.pcm.card":"1"}}])";
+        const auto output = AudioOutputProfile::find(json, "17", dir.path());
+        QCOMPARE(output.channels, 6u);
+        QVERIFY(output.label.contains("Test AVR · HDMI"));
+        QVERIFY(output.label.contains("AC-3"));
+        QVERIFY(output.encoded.isEmpty());
+        QCOMPARE(AudioOutputProfile::find(json, "usb", dir.path()).channels, 2u);
+        QVERIFY(AudioOutputProfile::find(json, "unrelated", dir.path()).label.isEmpty());
+    }
     void init() { references = 0; selected = nullptr; }
     void cleanup() { QCOMPARE(references, 0); }
     void chapterOffsets_data() {

@@ -695,7 +695,7 @@ libqt_plugin_la_SOURCES = \
 	util/asynctask.hpp \
 	util/accessible_compat_attached.cpp util/accessible_compat_attached.hpp \
 	util/audio_device_model.cpp  \
-	util/audio_device_model.hpp \
+	util/audio_device_model.hpp util/audio_output_profile.hpp \
 	util/redesign_folder_model.cpp util/redesign_folder_model.hpp \
 	util/series_discovery.hpp \
 	util/workerthreadset.hpp util/workerthreadset.cpp \

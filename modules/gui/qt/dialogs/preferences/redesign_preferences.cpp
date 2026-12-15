@@ -2180,7 +2180,7 @@ QVariantMap RedesignPreferences::describe(const QString& name) const
     if (name == QLatin1String("qt-embedded-open"))
         result.insert(QStringLiteral("help"), qtr("Show a file browser in Open Media. When off, use Add to select files. Changes apply when you open the dialog again."));
     if (name == QLatin1String("qt-video-autoresize"))
-        result.insert(QStringLiteral("help"), qtr("Select Never to keep the window size. Select Always to resize the window when a video opens. Fullscreen and maximized windows keep their size. Audio visualizers do not change the window size."));
+        result.insert(QStringLiteral("help"), qtr("Select Never to keep the window size. Select Always to fit the window to the video or local album artwork within the available screen area. Fullscreen and maximized windows keep their size. Audio visualizers do not change the window size."));
     if (name == QLatin1String("qt-minimal-view"))
         result.insert(QStringLiteral("help"), qtr("Start VLCCraft in compact mode. After a change, close VLCCraft. Start VLCCraft again. Launch options can override this setting."));
     if (name == QLatin1String("qt-verbose"))

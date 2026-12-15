@@ -341,6 +341,7 @@ void PlayerControllerPrivate::UpdateVouts(vout_thread_t **vouts, size_t i_vouts,
     m_deinterlace.resetObject( main_vout );
     m_deinterlaceMode.resetObject( main_vout );
     m_autoscale.resetObject( main_vout );
+    m_interlaced.resetObject( main_vout );
     // The display module can open after the vout is announced.
     if (main_vout && var_Create(main_vout, "vlccraft-hdr-status", VLC_VAR_STRING) == VLC_SUCCESS)
     {
@@ -1394,6 +1395,7 @@ PlayerControllerPrivate::PlayerControllerPrivate(PlayerController *playercontrol
     , m_deinterlaceMode((vout_thread_t*)nullptr, "deinterlace-mode")
     , m_autoscale((vout_thread_t*)nullptr, "autoscale")
     , m_hdrStatus((vout_thread_t*)nullptr, "vlccraft-hdr-status")
+    , m_interlaced((vout_thread_t*)nullptr, "deinterlace-needed")
     , m_audioStereoMode((audio_output_t*)nullptr, "stereo-mode")
     , m_audioMixMode((audio_output_t*)nullptr, "mix-mode")
     , m_audioDeviceList(m_player)
@@ -1412,7 +1414,11 @@ PlayerControllerPrivate::PlayerControllerPrivate(PlayerController *playercontrol
         m_subtitleTextPixelSize = vlc_player_GetSubtitleTextPixelSize(m_player);
     }
 
+    QObject::connect(&m_audioDeviceList, &AudioDeviceModel::outputProfileChanged, q_ptr, [this] {
+        m_audioTracks.setOutput(m_audioDeviceList.outputChannels(), m_audioDeviceList.encodedFormats());
+    });
     QObject::connect( &m_hdrStatus, &QVLCString::valueChanged, q_ptr, &PlayerController::hdrStatusChanged );
+    QObject::connect( &m_interlaced, &QVLCBool::valueChanged, q_ptr, &PlayerController::interlacedChanged );
     QObject::connect( &m_autoscale, &QVLCBool::valueChanged, q_ptr, &PlayerController::autoscaleChanged );
     QObject::connect( &m_audioVisualization, &VLCVarChoiceModel::hasCurrentChanged, q_ptr, &PlayerController::hasAudioVisualizationChanged );
 
@@ -2931,6 +2937,12 @@ void PlayerController::setWallpaperMode( bool new_val )
     Q_D(PlayerController);
     vlc_player_locker lock{ d->m_player };
     vlc_player_vout_SetWallpaperModeEnabled( d->m_player, new_val );
+}
+
+bool PlayerController::interlaced() const
+{
+    Q_D(const PlayerController);
+    return d->m_interlaced.getValue();
 }
 
 QString PlayerController::hdrStatus() const
