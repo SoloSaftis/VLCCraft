@@ -310,5 +310,5 @@ C.Menu {
     }
     MenuRow { id: customizeRow; text: qsTr("Customize Player"); glyph: "menu-customize"; onTriggered: root.activate("customize") }
     MenuRow { id: settingsRow; text: qsTr("Settings"); glyph: "menu-settings"; hint: "Ctrl + P"; onTriggered: root.activate("settings") }
-    MenuRow { id: aboutRow; text: qsTr("About VLCcraft"); glyph: "menu-about"; hint: "Shift + F1"; onTriggered: root.activate("about") }
+    MenuRow { id: aboutRow; text: qsTr("About VLCCraft"); glyph: "menu-about"; hint: "Shift + F1"; onTriggered: root.activate("about") }
 }

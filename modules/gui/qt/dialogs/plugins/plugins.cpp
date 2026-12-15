@@ -471,7 +471,7 @@ void ExtensionTab::updateButtons()
     butMoreInfo->setEnabled(extList->currentIndex().isValid() && extList->selectionModel()->hasSelection());
     if (extList->model()->rowCount() > 0) listInfo->setText(extList->model()->rowCount() == 1 ? qtr("1 extension") : qtr("%1 extensions").arg(extList->model()->rowCount()));
     else if (!searchInput->text().trimmed().isEmpty()) listInfo->setText(qtr("No extensions match your search."));
-    else if (ExtensionsManager::getInstance()->cannotLoad()) listInfo->setText(qtr("VLCcraft cannot load local extensions in this build."));
+    else if (ExtensionsManager::getInstance()->cannotLoad()) listInfo->setText(qtr("VLCCraft cannot load local extensions in this build."));
     else listInfo->setText(qtr("No local extensions were found."));
 }
 

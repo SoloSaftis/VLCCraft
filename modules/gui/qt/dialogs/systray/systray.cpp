@@ -47,9 +47,9 @@ VLCSystray::VLCSystray(MainCtx* ctx, QObject* parent)
     const QIcon iconVLC = QVLCAppIcon();
 
     setIcon(iconVLC);
-    setToolTip( qtr( "VLCcraft Media Player" ));
+    setToolTip( qtr( "VLCCraft Media Player" ));
 
-    m_menu = std::make_unique<VLCMenu>( qtr( "VLCcraft Media Player"), m_intf );
+    m_menu = std::make_unique<VLCMenu>( qtr( "VLCCraft Media Player"), m_intf );
     m_menu->setIcon( iconVLC );
     m_menu->setObjectName(QStringLiteral("redesignTrayMenu"));
     styleRedesignMenus(m_menu.get(), m_ctx);
@@ -144,7 +144,7 @@ void VLCSystray::updateTooltipName( const QString& name )
 {
     if( name.isEmpty() )
     {
-        setToolTip( qtr( "VLCcraft Media Player" ) );
+        setToolTip( qtr( "VLCCraft Media Player" ) );
     }
     else
     {
@@ -154,7 +154,7 @@ void VLCSystray::updateTooltipName( const QString& name )
         if (vlc::systray::shouldNotify(notificationSetting, visibility))
         {
             const auto showMessageTemplate = [this, &name](const auto &icon) {
-                showMessage(qtr("VLCcraft Media Player"), name, icon, var_InheritInteger(m_intf, "qt-notification-timeout"));
+                showMessage(qtr("VLCCraft Media Player"), name, icon, var_InheritInteger(m_intf, "qt-notification-timeout"));
             };
 
             assert(m_intf);
@@ -189,7 +189,7 @@ void VLCSystray::updateTooltipName( const QString& name )
 void VLCSystray::createMenu()
 {
 #ifndef Q_OS_MAC
-    auto *visibility = m_menu->addAction(qtr("&Hide VLCcraft"), this, [this] {
+    auto *visibility = m_menu->addAction(qtr("&Hide VLCCraft"), this, [this] {
         if (m_ctx->interfaceVisibility() == QWindow::Hidden) showUpdateMenu();
         else hideUpdateMenu();
     });
@@ -248,7 +248,7 @@ void VLCSystray::update()
     const bool started = player->isStarted();
     const bool playing = hasInput && player->getPlayingState() == PlayerController::PLAYING_STATE_PLAYING;
 #ifndef Q_OS_MAC
-    set("trayVisibility", m_ctx->interfaceVisibility() == QWindow::Hidden ? qtr("&Show VLCcraft") : qtr("&Hide VLCcraft"),QStringLiteral(":/logo/vlccraft16.png"));
+    set("trayVisibility", m_ctx->interfaceVisibility() == QWindow::Hidden ? qtr("&Show VLCCraft") : qtr("&Hide VLCCraft"),QStringLiteral(":/logo/vlccraft16.png"));
 #endif
     set("vlcMenuPlayPause", playing ? qtr("Pause") : qtr("&Play"), playing
         ? QStringLiteral(":/menu/ic_pause_filled.svg") : QStringLiteral(":/menu/redesign/play.svg"));
