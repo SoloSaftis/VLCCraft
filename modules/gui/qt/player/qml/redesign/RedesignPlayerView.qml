@@ -23,8 +23,8 @@ FocusScope {
     }
     // The text menus of the top row: [{key, text}], opened by the owner.
     property var menuBarEntries: []
-    // A slim top row: a house and the text menus.
-    readonly property real headerHeight: theme.dp(30)
+    // Leave room for client-side window buttons when the desktop provides no title bar.
+    readonly property real headerHeight: theme.dp(showWindowButtons ? 40 : 30)
     readonly property real controlsHeight: chrome.controlsHeight
     readonly property bool layoutReady: !chrome.applying && JSON.stringify(chrome.renderedLayout) === JSON.stringify(chromeLayout.layout)
     readonly property var chromeItems: chrome.allControls
@@ -84,7 +84,10 @@ FocusScope {
     property bool canBrowseMedia: true
     onLibraryExpandedChanged: if (libraryExpanded) miniPlayerVisible = true
     property bool libraryInitialized: false
-    onLibraryOpenChanged: if (!libraryOpen) libraryExpanded = false
+    onLibraryOpenChanged: {
+        if (!libraryOpen) libraryExpanded = false
+        else if (rightPanel.settingsOnLeft) settingsPage = ""
+    }
     property bool queueOpen: false
     onQueueOpenChanged: if (queueOpen) panelOpen = ""
     // Player panels from add-ons (AddonUiRegistry.panels). One side panel at
@@ -620,6 +623,7 @@ FocusScope {
         // Settings follows its toolbar button. Queue and add-on panels stay on the right.
         readonly property bool settingsOnLeft: root.settingsPage.length > 0 && playbackSettingsButton.visible
             && playbackSettingsButton.mapToItem(root, playbackSettingsButton.width / 2, 0).x < root.width / 2
+        onSettingsOnLeftChanged: if (settingsOnLeft && !root.libraryExpanded) root.libraryOpen = false
         x: settingsOnLeft ? theme.dp(20) : parent.width - width - theme.dp(20)
         color: theme.floatingPanel
         radius: theme.dp(10)
@@ -776,9 +780,10 @@ FocusScope {
             // Not in the default top row: the window's title bar shows the title.
             visible: !!chromeLayout.location("title") && (inHeader || root.width > theme.dp(1200))
             anchors.centerIn: parent === header ? header : undefined
-            width: !visible ? 0 : parent === header ? Math.max(0, header.width - Math.max(headerLeft.width,
+            width: parent === header ? Math.max(0, header.width - Math.max(headerLeft.width,
                 windowControls.width - (closeButton.flushToCorner ? theme.dp(6) : 0)) * 2 - theme.dp(32)) : implicitWidth
-            implicitWidth: Math.min(theme.dp(220), titleLabel.implicitWidth - titleLabel.leftPadding + theme.dp(14))
+            implicitWidth: Math.min(theme.dp(220), titleMetrics.advanceWidth + theme.dp(14))
+            TextMetrics { id: titleMetrics; font: titleLabel.font; text: root.mediaTitle }
             implicitHeight: theme.dp(36)
             Layout.fillWidth: true
             Text {

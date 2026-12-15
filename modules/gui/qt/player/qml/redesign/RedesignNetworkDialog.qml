@@ -92,7 +92,7 @@ C.Dialog {
         Column {
             width: scroll.availableWidth
             Item {
-                width: parent.width; height: Math.max(root.theme.dp(100), urlHelp.y + urlHelp.height + root.theme.dp(23))
+                width: parent.width; height: Math.max(root.theme.dp(100), urlHelp.y + urlHelp.height + root.theme.dp(21))
                 Text {
                     id: urlHeading
                     x: root.theme.dp(20); width: parent.width - root.theme.dp(40)

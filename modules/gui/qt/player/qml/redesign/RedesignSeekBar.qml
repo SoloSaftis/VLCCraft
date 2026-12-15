@@ -432,6 +432,7 @@ T.Slider {
     }
     RedesignToolTip {
         objectName: "seekTimeToolTip"
+        topMargin: root.theme.dp(4)
         theme: root.theme
         text: root.cueDragging ? qsTr("Subtitle delay: %1 s").arg((root.displayedDelayMS / 1000).toFixed(3)) : root.positionText(root.previewPosition)
         x: root.previewOffset - width / 2

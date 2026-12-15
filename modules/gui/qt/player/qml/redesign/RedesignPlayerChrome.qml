@@ -28,6 +28,7 @@ Item {
     property var originalOrder: []
     property bool ready: false
     property bool applying: false
+    property bool placed: false
     readonly property string controlIds: JSON.stringify(Object.keys(allControls))
     readonly property bool compactDividerGap: renderedLayout.zones.footerLeft.some(id => id.startsWith("divider:"))
     readonly property bool audioRight: JSON.stringify(renderedLayout.zones.footerRight.filter(id => id !== "fullscreen"))
@@ -89,6 +90,8 @@ Item {
     }
     function schedule() { if (ready) Qt.callLater(apply) }
     function apply() {
+        // Reparenting a focused time editor cancels the pending seek.
+        if (placed && JSON.stringify(renderedLayout) === JSON.stringify(model.layout)) return
         const targets = {headerLeft: headerLeft, headerCenter: headerCenter, headerRight: headerRight,
             footerLeft: footerLeft, footerCenter: footerCenter, footerRight: footerRight, above: above}
         const next = model.clone(model.layout)
@@ -111,6 +114,7 @@ Item {
                     if (allControls[id]) allControls[id].parent = targets[zone]
         }
         renderedLayout = next
+        placed = true
         applying = false
     }
     Connections { target: root.model; function onLayoutChanged() { root.schedule() } }

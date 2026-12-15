@@ -150,7 +150,8 @@ TestCase {
         width = 1600; height = 1200
         dialog.scaleFactor = data.scale; dialog.lightTheme = !!data.light; dialog.accentColor = data.accent
         dialog.newName = "Styled"
-        wait(20)
+        tryVerify(() => findChild(dialog, "addToPlaylistSave").background.color.toString() === data.fill)
+        verify(waitForRendering(dialog.background))
         fuzzyCompare(dialog.width, 713 * data.scale, .1)
         fuzzyCompare(dialog.height, 589 * data.scale, .1)
         for (const objectName of ["addToPlaylistSearch", "addToPlaylistName"])

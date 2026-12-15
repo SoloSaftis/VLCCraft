@@ -41,7 +41,7 @@ QtObject {
     function inlineLayout() {
         return {version: 1, zones: {
             headerLeft: ["folder", "menu"],
-            headerCenter: [], headerRight: ["minimize", "maximize", "close"],
+            headerCenter: [], headerRight: ["minimize", "maximize", "fullscreen", "close"],
             footerLeft: ["previous", "play", "next"], footerCenter: ["timeline"],
             footerRight: ["mute", "volume", "audio", "subtitles", "settings", episodesPanel, "queue"], above: []
         }}

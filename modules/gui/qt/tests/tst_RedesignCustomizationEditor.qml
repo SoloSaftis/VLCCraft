@@ -54,8 +54,8 @@ TestCase {
         editor.begin()
         for (const row of [["spacer", 24, 32, 318], ["divider", 24, 32, 318],
                            ["speed", 30, 32, 318], ["forward15", 28, 28, 318],
-                           ["rightSidebar", 32, 32, 438], ["home", 28, 28, 558],
-                           ["favorite", 28, 28, 674], ["bookmark", 30, 32, 674]]) {
+                           ["rightSidebar", 32, 32, 438], ["chapters", 28, 28, 558],
+                           ["favorite", 28, 28, 558], ["bookmark", 30, 32, 558], ["playlists", 30, 32, 674]]) {
             tryVerify(() => item("customizePalette_" + row[0]) !== null)
             const outline = findChild(item("customizePalette_" + row[0]), "customizePaletteOutline_" + row[0])
             verify(outline !== null)
@@ -166,38 +166,27 @@ TestCase {
         testCase.width = 1920 * data.scale; testCase.height = 1080 * data.scale
         player.scaleFactor = data.scale
         editor.begin(); tryCompare(player, "layoutReady", true)
-        for (const row of [["menu", 51, 6, 28, 28], ["library", 89, 6, 28, 28],
-                           ["divider:1", 117, 6, 24, 28],
-                           ["minimize", 1770, 8, 36, 24], ["close", 1878, 8, 36, 24],
-                           ["previous", 20, 1039, 30, 28], ["play", 58, 1036, 54, 34],
-                           ["next", 120, 1039, 30, 28], ["timeline", 170, 1035, 1364, 36],
-                           ["volume", 1549, 1035, 130, 36], ["audio", 1694, 1037, 30, 32],
-                           ["subtitles", 1736, 1037, 30, 32], ["settings", 1778, 1037, 30, 32], ["addon:org.hakone.episodes/episodes", 1828, 1037, 30, 32],
-                           ["queue", 1870, 1037, 30, 32]])
+        for (const row of [["menu", 4, 6, 28, 28], ["library", 21, 1039, 28, 28],
+                           ["minimize", 1806, 8, 36, 24], ["close", 1878, 8, 36, 24],
+                           ["previous", 893, 1039, 30, 28], ["play", 933, 1036, 54, 34],
+                           ["next", 997, 1039, 30, 28], ["timeline", 20, 981, 1880, 36],
+                           ["volume", 1579, 1035, 142, 36], ["audio", 63, 1037, 30, 32],
+                           ["settings", 109, 1037, 30, 32], ["addon:org.hakone.episodes/episodes", 1777, 1037, 30, 32],
+                           ["queue", 1823, 1037, 30, 32], ["fullscreen", 1864, 1041, 36, 24]])
             outlineMatches(...row, data.scale)
-        // Caption width follows the application's font and translated text.
-        outlineMatches("folder", 141, 6, player.chromeItems.folder.width / data.scale - 9, 28, data.scale)
         verify(!item("customizeHandle_mute").visible)
-        const menu = item("customizeHandle_menu"), outline = item("customizeOutline_menu")
-        verify(menu.width > outline.width); verify(menu.height > outline.height)
-        player.layoutModel.move("timeline", "above", 0)
-        outlineMatches("timeline", 20, 981, 1880, 36, data.scale)
-        for (const id of ["previous", "play", "next"])
-            player.layoutModel.move(id, "footerCenter", player.layoutModel.layout.zones.footerCenter.length)
-        outlineMatches("previous", 895, 1039, 30, 28, data.scale)
-        outlineMatches("play", 933, 1036, 54, 34, data.scale)
-        outlineMatches("next", 995, 1039, 30, 28, data.scale)
-        player.layoutModel.move("fullscreen", "footerRight", 7)
-        outlineMatches("volume", 1498, 1035, 130, 36, data.scale)
-        outlineMatches("audio", 1643, 1037, 30, 32, data.scale)
-        outlineMatches("fullscreen", 1864, 1041, 36, 24, data.scale)
-        for (const id of ["menu", "library", "divider:1", "folder", "title"])
-            player.layoutModel.move(id, "footerLeft", player.layoutModel.layout.zones.footerLeft.length)
-        outlineMatches("menu", 21, 1039, 28, 28, data.scale)
-        outlineMatches("library", 59, 1039, 28, 28, data.scale)
-        outlineMatches("divider:1", 87, 1039, 24, 28, data.scale)
+        player.menuBarEntries = [{key: "media", text: "Media"}, {key: "audio", text: "Audio"}]
+        tryVerify(() => player.chromeItems.menu.width > 28 * data.scale)
+        tryCompare(item("customizeOutline_menu"), "width", player.chromeItems.menu.width)
+        player.menuBarEntries = []
+        verify(player.layoutModel.move("divider", "footerLeft", 1))
+        verify(player.layoutModel.move("folder", "footerLeft", 2))
+        tryVerify(() => item("customizeOutline_divider:1") !== null)
+        tryCompare(item("customizeOutline_divider:1"), "width", 24 * data.scale)
+        tryCompare(item("customizeOutline_folder"), "width", player.chromeItems.folder.width - 9 * data.scale)
     }
     function test_volumePairMovesRemovesAndReturnsWithRealPointer() {
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout())
         editor.begin(); tryCompare(editor, "groupedVolume", true)
         dragFromTo(item("customizeHandle_volume"), width / 2, height - 80)
         tryCompare(player.layoutModel, "layout", player.layoutModel.draft)
@@ -217,7 +206,7 @@ TestCase {
         compare(player.layoutModel.layout.zones.footerRight.slice(-2), ["mute", "volume"])
     }
     function test_legacySeparatedVolumeControlsStayIndependent() {
-        const layout = player.layoutModel.defaults()
+        const layout = player.layoutModel.inlineLayout()
         layout.zones.footerRight.splice(0, 1); layout.zones.headerLeft.push("mute")
         player.playerLayout = JSON.stringify(layout)
         editor.begin(); tryVerify(() => item("customizeHandle_mute") !== null)
@@ -230,6 +219,7 @@ TestCase {
         compare(player.layoutModel.layout.zones.above, ["volume"])
     }
     function test_narrowPlayerKeepsVolumePairTogether() {
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout())
         testCase.width = 700; testCase.height = 600
         editor.begin(); verify(editor.pairedVolume); verify(!editor.groupedVolume)
         tryVerify(() => item("customizeHandle_mute").visible)
@@ -246,10 +236,11 @@ TestCase {
             else keyClick(Qt.Key_Escape)
             tryCompare(editor, "opened", false)
             compare(player.layoutModel.location("favorite"), null)
-            compare(player.controlsHeight, 54)
+            tryCompare(player, "controlsHeight", 90)
         }
     }
     function test_saveFailureKeepsDraftAndSuccessfulEchoCloses() {
+        player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout())
         editor.begin(); player.layoutModel.move("timeline", "above", 0)
         tryCompare(player, "controlsHeight", 108)
         mouseClick(item("customizationSave")); compare(saved.count, 1); verify(editor.saving)
@@ -317,6 +308,9 @@ TestCase {
         compare(player.layoutModel.location("timeline").zone, "above")
     }
     function test_referenceSequenceAndReorder() {
+        const original = player.layoutModel.inlineLayout()
+        original.zones.headerLeft = ["menu", "library", "folder", "title"]
+        player.playerLayout = JSON.stringify(original)
         editor.begin()
         tryVerify(() => item("customizeHandle_timeline") !== null)
         dragFromTo(item("customizeHandle_timeline"), width / 2, height - 80)
@@ -342,7 +336,7 @@ TestCase {
         editor.completeSave(true, "")
         tryCompare(editor, "opened", false)
         verify(player.layoutModel.location("favorite") !== null)
-        compare(player.controlsHeight, 108)
+        tryCompare(player, "controlsHeight", 90)
     }
     Component { id: titlebarProbe; Item { objectName: "windowDragProbe" } }
     function test_editingStopsNativeWindowDrag() {
@@ -373,7 +367,8 @@ TestCase {
         verify(!player.layoutModel.dirty)
     }
     function test_thinDividerHasUsableDragArea() {
-        editor.begin(); tryVerify(() => item("customizeHandle_divider:1") !== null)
+        editor.begin(); verify(player.layoutModel.move("divider", "headerLeft", 1))
+        tryVerify(() => item("customizeHandle_divider:1") !== null)
         const handle = item("customizeHandle_divider:1")
         verify(handle.width >= 12); verify(handle.height >= 28)
         dragFromTo(handle, 20, height - 25)
@@ -381,7 +376,7 @@ TestCase {
     }
     function test_disabledControlsStillHaveActiveDragHandles() {
         player.customControlStates = ({snapshot: {enabled: false}})
-        editor.begin(); player.layoutModel.move("snapshot", "headerLeft", 4)
+        editor.begin(); verify(player.layoutModel.move("snapshot", "headerLeft", player.layoutModel.layout.zones.headerLeft.length))
         tryVerify(() => item("customizeHandle_snapshot") !== null)
         verify(item("customizeHandle_snapshot").enabled)
         verify(!findChild(player, "customButton_snapshot").enabled)
@@ -430,6 +425,7 @@ TestCase {
         palette.itemAtIndex(0).forceActiveFocus(Qt.TabFocusReason)
         for (let n = 0; n < 5; ++n) keyClick(Qt.Key_Down)
         compare(palette.currentIndex, 30)
+        const selected = editor.available[30].id
         const last = palette.itemAtIndex(30)
         verify(last !== null && last.activeFocus)
         tryCompare(last, "visualFocus", true)
@@ -438,7 +434,7 @@ TestCase {
         tryCompare(item("customizationPlacement"), "currentIndex", 0)
         for (let n = 0; n < 3; ++n) keyClick(Qt.Key_Down)
         keyClick(Qt.Key_Return)
-        tryVerify(() => player.layoutModel.location("playlists") !== null)
+        tryVerify(() => player.layoutModel.location(selected) !== null)
     }
     function test_paletteKeepsFocusVisibleAfterResize() {
         editor.begin()

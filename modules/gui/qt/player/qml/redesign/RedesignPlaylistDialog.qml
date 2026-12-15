@@ -190,7 +190,7 @@ C.Dialog {
             }
             Item {
                 width: parent.width
-                height: Math.max(root.theme.dp(97), filesHelp.y + filesHelp.height + root.theme.dp(23))
+                height: Math.max(root.theme.dp(97), filesHelp.y + filesHelp.height + root.theme.dp(21))
                 Text {
                     id: filesHeading
                     x: root.theme.dp(20); width: parent.width - root.theme.dp(40)
