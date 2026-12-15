@@ -25,19 +25,40 @@ A media player built on VLC 4, with a redesigned interface.
 
 ### Audio visualizations
 
-![Orbit showing a live radial spectrum and the quality of a FLAC track](doc/screenshots/visualizer.png)
+Play a song and open **Audio → Visualizations → Classic visualizations**. The stereo **VU meter** shows the left and right channels independently. Each needle follows the average signal level in dBFS, while the orange markers show peaks.
 
-Choose **Audio → Visualizations** while playing music. **Orbit** draws a radial spectrum, **Neon Horizon** moves a landscape to the beat, and **Silk** turns the frequency bands into flowing ribbons. Choose **Album art** for the cover.
+![Stereo VU meter with two needles, peak markers and a 24-bit FLAC track](doc/screenshots/stereo-meter.png)
 
-![Stereo meter showing separate levels and peak markers for each channel](doc/screenshots/stereo-meter.png)
+| Goom | Prism |
+| --- | --- |
+| ![Ribbons of blue and red plasma in Goom](doc/screenshots/goom.png) | ![A kaleidoscope of interlocking neon lines in Prism](doc/screenshots/prism.png) |
+| Flowing plasma responds to the beat. | An original kaleidoscope inspired by projectM. |
 
-**Audio → Visualizations → Classic visualizations** offers seven GPU scenes. **VU meter** displays smoothed left and right RMS levels in dBFS with separate peak markers. **Scope** draws a waveform and **Spectrometer** wraps the frequency bands around a dial. **Spectrum** and **3D spectrum** offer bars or perspective ridges. **Goom** uses flowing plasma, and **Prism** is an original kaleidoscope inspired by projectM. Saved classic selections migrate to these scenes. Prism does not load projectM presets.
+| Spectrometer | Scope |
+| --- | --- |
+| ![A circular spectrometer with a sweeping radial trace](doc/screenshots/spectrometer.png) | ![A green waveform across the oscilloscope grid](doc/screenshots/scope.png) |
+| See the frequency bands arranged around a dial. | Follow the waveform of the playing audio. |
 
-Animation follows the window's render loop, including 240 Hz displays. Actual frame delivery depends on the compositor and GPU load. Select **Album art** for a still view.
+| Spectrum | 3D spectrum |
+| --- | --- |
+| ![Multicolored frequency bars in Spectrum](doc/screenshots/spectrum.png) | ![Pink and blue ridges in 3D spectrum](doc/screenshots/spectrum-3d.png) |
+| Compare the strength of different frequencies. | Watch the spectrum move in perspective. |
 
-**Audio → Show track quality** toggles the track details. VLCCraft shows the codec, sample rate, channel count and, when available, source bit depth or bitrate. Playback settings also include the scene selector and the timeline waveform.
+Saved classic selections migrate to these scenes. Prism does not load projectM presets.
 
-The new scenes use Qt's GPU renderer. A background worker analyzes decoded audio locally. An adaptive classifier learns the balance of bass, mids and treble for color changes in Orbit and Silk. No model download, microphone, network service or ROCm installation is needed. Software rendering falls back to artwork. Reduced motion freezes the animation.
+#### More scenes
+
+Choose **Orbit**, **Neon Horizon** or **Silk** directly under **Audio → Visualizations**.
+
+| Orbit | Neon Horizon | Silk |
+| --- | --- | --- |
+| ![Orbit's circular spectrum](doc/screenshots/visualizer.png) | ![Neon Horizon's sunset, mountains and grid](doc/screenshots/neon-horizon.png) | ![Flowing ribbons in Silk](doc/screenshots/silk.png) |
+
+**Audio → Show track quality** toggles track details. VLCCraft shows the codec, sample rate, channel count and, when available, source bit depth or bitrate. Playback settings also include the scene selector and the timeline waveform.
+
+Animation follows the window’s render loop, including on 240 Hz displays. Frame delivery depends on the compositor and GPU load. Choose **Album art** for a still view.
+
+The scenes use Qt’s GPU renderer and analyze decoded audio locally. An adaptive classifier learns the balance of bass, mids and treble for color changes in Orbit and Silk. No model download, microphone, network service or ROCm installation is needed. Software rendering falls back to artwork. Reduced motion freezes the animation.
 
 ## Credits
 
