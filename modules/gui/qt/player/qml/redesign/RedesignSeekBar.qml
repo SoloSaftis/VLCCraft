@@ -197,18 +197,29 @@ T.Slider {
     hoverEnabled: true
     Accessible.name: qsTr("Playback position")
 
-    background: Rectangle {
-        color: theme.field
-        radius: theme.dp(6)
-        border.color: root.visualFocus ? theme.accent : "transparent"
-        border.width: theme.dp(1)
+    // Keep the whole control draggable. Only waveform and cue views need
+    // the full height for their content.
+    readonly property bool slim: !waveformActive && !timelineActive
+    readonly property real railHeight: slim ? theme.dp(4) : availableHeight
+    background: Item {
         Rectangle {
-            x: root.leftPadding
-            y: root.topPadding
-            width: root.visualPosition * (root.availableWidth - root.handle.width) + root.handle.width
-            height: root.availableHeight
-            radius: theme.dp(4)
-            color: theme.progress
+            objectName: "seekRail"
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            height: root.slim ? root.railHeight : parent.height
+            color: root.slim ? (root.lightTheme ? "#b9b9b9" : "#555555") : theme.field
+            radius: root.slim ? height / 2 : theme.dp(6)
+            border.color: root.visualFocus ? theme.accent : "transparent"
+            border.width: theme.dp(1)
+        }
+        Rectangle {
+            x: root.slim ? 0 : root.leftPadding
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.slim ? root.handle.x + root.handle.width / 2
+                             : root.visualPosition * (root.availableWidth - root.handle.width) + root.handle.width
+            height: root.railHeight
+            radius: root.slim ? height / 2 : theme.dp(4)
+            color: root.slim ? theme.accent : theme.progress
             visible: root.value > root.from && !root.waveformActive
         }
     }
@@ -225,8 +236,8 @@ T.Slider {
             visible: startPosition > 0.0005 && relative > 0 && relative < 1
             x: Math.round(root.leftPadding + root.handle.width / 2
                 + (root.mirrored ? 1 - relative : relative) * (root.availableWidth - root.handle.width) - width / 2)
-            y: root.topPadding
-            width: Math.max(2, root.theme.dp(2)); height: root.availableHeight
+            y: (root.height - height) / 2
+            width: Math.max(2, root.theme.dp(2)); height: root.railHeight
             color: root.theme.foreground
             opacity: root.enabled ? 0.8 : 0.35
         }
@@ -367,9 +378,9 @@ T.Slider {
     handle: Rectangle {
         z: 1
         x: root.leftPadding + root.visualPosition * (root.availableWidth - width)
-        y: root.topPadding
+        y: (root.height - height) / 2
         width: theme.dp(root.waveformActive ? 4 : 8)
-        height: root.availableHeight
+        height: root.slim ? width : root.availableHeight
         radius: width / 2
         color: theme.accent
         opacity: root.enabled ? 1 : 0.35

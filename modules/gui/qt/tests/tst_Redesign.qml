@@ -1164,16 +1164,16 @@ TestCase {
         compare(video.width, player.width)
         compare(video.height, player.height)
     }
-    function test_picturePlaneDoesNotReceiveBorderOrChromeClicks() {
+    function test_picturePlaneReachesBothEdgesButNotControls() {
         consumeVideoHover = true
         const video = player.videoItem
         const spy = createTemporaryObject(videoClickProbe, testCase, {target: video})
         mouseClick(player, 5, 180)
-        compare(spy.count, 0)
-        mouseClick(player, 20, 180)
         compare(spy.count, 1)
+        mouseClick(player, player.width - 5, 180)
+        compare(spy.count, 2)
         mouseClick(findChild(player, "playButton"))
-        compare(spy.count, 1)
+        compare(spy.count, 2)
         verify(player.playing)
     }
     function test_lightPaletteAndExpandedLibrary() {
@@ -1389,7 +1389,7 @@ TestCase {
         verify(!findChild(player, "playbackStatisticsOverlay").visible)
         compare(player.settingsPage, "")
         const viewport = findChild(player, "redesignViewport")
-        compare(Qt.rect(viewport.x, viewport.y, viewport.width, viewport.height), Qt.rect(10, 10, player.width - 20, player.height - 20))
+        compare(Qt.rect(viewport.x, viewport.y, viewport.width, viewport.height), Qt.rect(0, 0, player.width, player.height))
         player.fullscreen = true
         compare(Qt.rect(viewport.x, viewport.y, viewport.width, viewport.height), Qt.rect(0, 0, player.width, player.height))
         player.fullscreen = false
