@@ -54,6 +54,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                     label: modelData.label
+                    spacing: theme.dp(5)
                     labelColor: theme.playerLabel; valueColor: theme.playerLabel
                     from: Number(description.minimum || 0) * 10; to: Number(description.maximum || 1) * 10
                     currentValue: { root.backend.revision; return Number(root.backend.value(modelData.name)) * 10 }

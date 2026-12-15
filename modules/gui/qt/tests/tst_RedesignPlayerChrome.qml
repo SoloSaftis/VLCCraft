@@ -31,7 +31,7 @@ TestCase {
     }
     function init() {
         player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout()); player.layoutModel.reload()
-        player.scaleFactor = 1; player.lightTheme = false
+        player.menuBarEntries = []; player.scaleFactor = 1; player.lightTheme = false
         player.libraryOpen = false; player.libraryExpanded = false
         player.addonPanels = []; player.panelOpen = ""; player.settingsPage = ""
         player.fullscreen = false; player.controlsHideTimeout = 1800
@@ -79,6 +79,12 @@ TestCase {
         tryCompare(panel, "x", 20)
         player.settingsPage = "audio"
         compare(panel.x, 20)
+        mouseClick(item("libraryToggleButton"))
+        tryCompare(player, "settingsPage", "")
+        verify(player.libraryOpen)
+        mouseClick(button)
+        tryCompare(player, "libraryOpen", false)
+        compare(player.settingsPage, "playback")
         mouseClick(item("queueButton"))
         tryCompare(player, "queueOpen", true)
         compare(panel.x, right)
@@ -108,10 +114,14 @@ TestCase {
         // Qt layouts round each control independently at fractional scales.
         const tolerance = data.scale === 1 ? 1 : 3
         const divider = player.chromeItems["divider:1"]
-        tryVerify(() => Math.abs(divider.mapToItem(player, 0, 0).x - 99 * data.scale) < tolerance)
+        // The text menu has no fixed width. Exercise it with a real entry.
+        player.menuBarEntries = [{key: "media", text: "Media"}]
+        tryVerify(() => item("mainMenuButton").width > 0)
+        const menuWidth = () => item("mainMenuButton").width
+        tryVerify(() => Math.abs(divider.mapToItem(player, 0, 0).x - menuWidth() - 69 * data.scale) < tolerance)
         const folderIcon = findChild(item("mediaFolderButton"), "redesignButtonIcon")
         verify(folderIcon)
-        tryVerify(() => Math.abs(folderIcon.mapToItem(player, 0, 0).x - 113 * data.scale) < tolerance)
+        tryVerify(() => Math.abs(folderIcon.mapToItem(player, 0, 0).x - menuWidth() - 81 * data.scale) < tolerance)
         const saved = player.layoutModel.serialize()
         player.layoutModel.finish(true)
         player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout())
@@ -120,8 +130,8 @@ TestCase {
         settledDefault()
         player.scaleFactor = data.scale
         player.playerLayout = saved
-        tryVerify(() => Math.abs(divider.mapToItem(player, 0, 0).x - 99 * data.scale) < tolerance)
-        tryVerify(() => Math.abs(folderIcon.mapToItem(player, 0, 0).x - 113 * data.scale) < tolerance)
+        tryVerify(() => Math.abs(divider.mapToItem(player, 0, 0).x - menuWidth() - 69 * data.scale) < tolerance)
+        tryVerify(() => Math.abs(folderIcon.mapToItem(player, 0, 0).x - menuWidth() - 81 * data.scale) < tolerance)
     }
     function test_fullscreenOpacityBlendsBackgroundWithoutFadingControls_data() {
         return [{tag: "dark quarter", light: false, alpha: 0.25},
@@ -175,6 +185,9 @@ TestCase {
         verify(close !== null)
         const icon = findChild(close, "redesignButtonIcon")
         tryVerify(() => close.visible && close.mapToItem(player, close.width, 0).x === player.width - player.theme.dp(6))
+        // Let hover and press animations from the previous case settle.
+        mouseMove(player, width / 2, height / 2)
+        tryCompare(icon.parent, "scale", 1)
         const before = icon.mapToItem(player, 0, 0)
         const titleWidth = item("mediaTitleControl").width
         player.maximized = !!data.max; player.fullscreen = !!data.full
@@ -279,8 +292,9 @@ TestCase {
         const saved = player.layoutModel.serialize()
         player.playerLayout = saved
         verify(!player.layoutModel.editing)
-        tryVerify(() => Math.abs(point("seekBar").y - 986) < 1)
-        compare(player.controlsHeight, 108)
+        // Saving collapses the editor's drop row to the 36 px timeline.
+        tryVerify(() => Math.abs(point("seekBar").y - 998) < 1)
+        compare(player.controlsHeight, 90)
         player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout()); settledDefault()
         compare(player.controlsHeight, 54)
     }

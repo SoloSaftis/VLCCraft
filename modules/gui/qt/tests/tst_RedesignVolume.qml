@@ -31,7 +31,7 @@ TestCase {
         wheelEvents = []; moved.clear(); mute.clear()
         mouseMove(testCase, 600, 300)
     }
-    function test_coneForwardsVerticalAndHorizontalWheelInput() {
+    function test_sliderForwardsVerticalAndHorizontalWheelInput() {
         mouseWheel(slider(), 40, 14, 0, 120)
         compare(wheelEvents.length, 1); compare(wheelEvents[0].y, 120)
         mouseWheel(slider(), 40, 14, 0, -240)
@@ -83,41 +83,34 @@ TestCase {
         mouseWheel(control, 40, 14, 0, 120)
         compare(wheelEvents.length, 1)
     }
-    function test_fillIsVisibleInsideTheCone() {
+    function test_lineShowsFilledAndEmptySections() {
         const control = slider()
-        tryCompare(findChild(control, "volumeConeFill"), "status", Image.Ready)
+        const track = findChild(control, "volumeLineBackground")
+        const fill = findChild(control, "volumeLineFill")
         verify(waitForRendering(control))
-        // Under load the first frame can predate the loaded fill: grab again
-        // until it shows, then check the unfilled part of that same frame.
-        let image = null, filled = null, empty = null
-        tryVerify(() => {
-            image = testImages.grabWindow(testCase)
-            filled = image.point(control, 10, 14); empty = image.point(control, 80, 14)
-            return image.green(filled.x, filled.y) > 100
-        }, 5000, "The filled cone must be visible")
-        verify(image.red(empty.x, empty.y) < 20, "The unfilled cone must stay dark")
+        const image = testImages.grabWindow(testCase)
+        for (const [fraction, color] of [[.25, control.theme.accent], [.9, control.theme.hover]]) {
+            const p = image.point(track, track.width * fraction, track.height / 2)
+            for (const [channel, value] of [["red", color.r], ["green", color.g], ["blue", color.b]])
+                fuzzyCompare(image[channel](p.x, p.y), Math.round(value * 255), 1)
+        }
+        compare(fill.height, track.height)
     }
-    function test_updatesKeepTheLoadedArtworkAndShowActualVolume() {
+    function test_handleFollowsLevelAndTooltipShowsActualVolume() {
         const control = slider()
-        const fill = findChild(control, "volumeConeFill")
-        const empty = findChild(control, "volumeConeBackground")
-        const clip = findChild(control, "volumeConeClip")
-        tryCompare(fill, "status", Image.Ready)
-        tryCompare(empty, "status", Image.Ready)
-        const fillSource = fill.source, emptySource = empty.source
+        const fill = findChild(control, "volumeLineFill")
+        const handle = findChild(control, "volumeLineHandle")
         for (const level of [0, 0.25, 0.75, 1.25, 2, 1, 0.5]) {
             player.volume = level
-            compare(fill.source, fillSource)
-            compare(empty.source, emptySource)
-            compare(fill.status, Image.Ready)
-            compare(empty.status, Image.Ready)
             compare(control.currentVolume, level)
-            fuzzyCompare(clip.width, Math.min(level / player.maxVolume, 1) * (control.width - 4), 0.01)
+            const width = control.width - control.leftPadding - control.rightPadding
+            fuzzyCompare(fill.width, Math.min(level / player.maxVolume, 1) * width, 0.01)
+            fuzzyCompare(handle.x + handle.width / 2, fill.width, 0.01)
             compare(findChild(control, "redesignToolTip").text, Math.round(level * 100) + "%")
         }
         player.muted = true
-        compare(fill.source, fillSource); compare(empty.source, emptySource)
-        // A decrease from above the cone's range uses the actual backend level.
+        verify(fill.parent.opacity < 1)
+        // Wheel input uses the backend level even above the displayed range.
         player.volume = 2
         mouseWheel(control, 40, 14, 0, -120)
         compare(wheelEvents.length, 1)

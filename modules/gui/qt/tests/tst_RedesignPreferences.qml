@@ -231,7 +231,7 @@ TestCase {
         verify(!note.visible)
         const height = startupRow.implicitHeight
         startupStore.metadata.restartRequired = true; startupStore.revision++
-        tryCompare(note, "visible", true); compare(note.text, "Close Hakone. Start Hakone again to use this change.")
+        tryCompare(note, "visible", true); compare(note.text, "Close VLCCraft. Start VLCCraft again to use this change.")
         tryVerify(() => startupRow.implicitHeight > height)
         startupStore.revision++
         verify(note.visible)

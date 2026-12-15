@@ -140,7 +140,10 @@ Item {
                 actual.y + (actual.height - dp(height)) / 2, dp(width), dp(height))
         }
         if (id.startsWith("divider:")) return centered(24, 28)
-        if (["menu", "library", "favorite", "mute"].includes(id)) return centered(28, 28)
+        // The text menu can span several translated labels.
+        if (id === "menu") return Qt.rect(actual.x, actual.y + (actual.height - dp(28)) / 2,
+                                          Math.max(dp(28), actual.width), dp(28))
+        if (["library", "favorite", "mute"].includes(id)) return centered(28, 28)
         if (id === "folder") return Qt.rect(actual.x + dp(6), actual.y + (actual.height - dp(28)) / 2,
             Math.max(0, actual.width - dp(9)), dp(28))
         if (id === "title") {
@@ -362,6 +365,7 @@ Item {
     C.Popup {
         id: panel
         objectName: "customizationPanel"
+        readonly property bool compact: height < root.theme.dp(308)
         z: root.z + 1
         popupType: C.Popup.Item
         parent: root.player
@@ -383,7 +387,7 @@ Item {
         contentItem: Item {
             Keys.onEscapePressed: root.cancel()
             Rectangle {
-                width: parent.width; height: root.theme.dp(94); radius: root.theme.dp(14); color: root.theme.field
+                width: parent.width; height: root.theme.dp(panel.compact ? 48 : 94); radius: root.theme.dp(14); color: root.theme.field
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: parent.height / 2; color: parent.color }
             }
             Text {
@@ -400,13 +404,14 @@ Item {
             }
             Text {
                 x: root.theme.dp(19); y: root.theme.dp(52.5); width: parent.width - root.theme.dp(40); height: root.theme.dp(34)
+                visible: !panel.compact
                 text: qsTr("Drag items to the player to add or move them. Drag items into this box to remove them.")
                 color: root.theme.playerLabel; font.pixelSize: root.theme.dp(14); wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter
             }
             GridView {
                 id: controlPalette
                 objectName: "customizationPalette"
-                x: root.theme.dp(22); y: root.theme.dp(114); width: Math.max(0, parent.width - root.theme.dp(44))
+                x: root.theme.dp(22); y: root.theme.dp(panel.compact ? 58 : 114); width: Math.max(0, parent.width - root.theme.dp(44))
                 height: Math.max(0, parent.height - y - root.theme.dp(74)); clip: true
                 cellWidth: Math.min(width, root.theme.dp(110))
                 cellHeight: root.theme.dp(120)

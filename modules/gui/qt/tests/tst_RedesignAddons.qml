@@ -154,7 +154,8 @@ TestCase {
     function test_websiteNeedsAnExplicitClickAndAWebAddress() {
         page.selectedId = store.records[0].identifier
         for (const url of ["file:///tmp/test", "javascript:alert(1)", "", "https://example.test/addon", "http://example.test/addon"]) {
-            store.records[0].website = url; store.rebuild(); wait(20)
+            store.records = store.records.map((row, i) => i === 0 ? Object.assign({}, row, {website: url}) : row)
+            store.rebuild(); wait(20)
             const web = url.startsWith("http")
             compare(page.canOpenWebsite, web); compare(item("addonDetailsWebsite").visible, web)
             compare(websiteSpy.count, 0)

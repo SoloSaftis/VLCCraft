@@ -21,7 +21,8 @@ TestCase {
     }
     function test_paletteMatchesInitialReference() {
         const rows = catalog.available(player.layoutModel.layout)
-        compare(rows.length, 30)
+        compare(rows.length, 31)
+        verify(rows.some(row => row.id === "bookmarks"))
         compare(rows.slice(0, 9).map(row => row.id), ["spacer", "divider", "speed", "forward15", "backward15", "stop", "repeat", "shuffle", "record"])
         compare(rows.slice(-4).map(row => row.id), ["playlists", "folder", "title", "subtitles"])
         for (const row of catalog.entries) {
