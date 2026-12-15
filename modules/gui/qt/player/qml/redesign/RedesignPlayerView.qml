@@ -615,9 +615,12 @@ FocusScope {
         z: 3
         visible: root.panelOpen.length > 0 || (root.queueOpen && !root.floatingQueue) || root.settingsPage.length > 0
         width: Math.min(theme.dp(400), root.width * 0.48)
-        anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right
+        anchors.top: parent.top; anchors.bottom: parent.bottom
         anchors.topMargin: header.height + theme.dp(20); anchors.bottomMargin: toolbar.height + theme.dp(20)
-        anchors.rightMargin: theme.dp(20)
+        // Settings follows its toolbar button. Queue and add-on panels stay on the right.
+        readonly property bool settingsOnLeft: root.settingsPage.length > 0 && playbackSettingsButton.visible
+            && playbackSettingsButton.mapToItem(root, playbackSettingsButton.width / 2, 0).x < root.width / 2
+        x: settingsOnLeft ? theme.dp(20) : parent.width - width - theme.dp(20)
         color: theme.floatingPanel
         radius: theme.dp(10)
         border.width: 0

@@ -63,6 +63,27 @@ TestCase {
             && point("playbackSettingsButton").x + item("playbackSettingsButton").width <= point("episodesButton").x
             && point("episodesButton").x + item("episodesButton").width <= point("queueButton").x)
     }
+    function test_settingsPanelFollowsButton() {
+        const panel = item("redesignRightPanel")
+        const button = item("playbackSettingsButton")
+        const right = player.width - panel.width - 20
+        mouseClick(button)
+        compare(player.settingsPage, "playback")
+        tryCompare(panel, "x", right)
+        mouseClick(button)
+
+        player.playerLayout = ""
+        player.layoutModel.reload()
+        tryVerify(() => point("playbackSettingsButton").x < player.width / 2)
+        mouseClick(button)
+        tryCompare(panel, "x", 20)
+        player.settingsPage = "audio"
+        compare(panel.x, 20)
+        mouseClick(item("queueButton"))
+        tryCompare(player, "queueOpen", true)
+        compare(panel.x, right)
+        mouseClick(item("queueButton"))
+    }
     function test_settingsButtonClosesEverySettingsPage_data() {
         return ["playback", "video", "audio", "subtitles"].map(page => ({tag: page, page: page}))
     }
