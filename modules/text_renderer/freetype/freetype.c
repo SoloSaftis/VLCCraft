@@ -1142,9 +1142,31 @@ static subpicture_region_t *Render( filter_t *p_filter,
     else if( p_region_in->i_y > 0 && (unsigned)p_region_in->i_y < i_max_height )
         i_max_height -= p_region_in->i_y;
 
-    text_block.i_max_width = i_max_width;
+    const bool fit_title = (p_region_in->text_flags & VLC_SUBPIC_TEXT_FLAG_FIT_TITLE) != 0;
+    /* Leave the same 4% inset on both sides as the OSD placement. */
+    text_block.i_max_width = fit_title ? i_max_width - 2 * (i_max_width / 25) : i_max_width;
     text_block.i_max_height = i_max_height;
-    rv = LayoutTextBlock( p_filter, &text_block, &text_block.p_laid, &bbox, &i_max_face_height );
+    const int initial_scale = p_sys->i_scale;
+    for( int percent = 100; ; percent -= 12 )
+    {
+        rv = LayoutTextBlock( p_filter, &text_block, &text_block.p_laid, &bbox, &i_max_face_height );
+        if( rv != VLC_SUCCESS || !fit_title || !text_block.p_laid ||
+            !text_block.p_laid->p_next || percent <= 52 )
+            break;
+
+        /* Prefer two readable lines over forcing a long name onto one. */
+        if( percent <= 76 && !text_block.p_laid->p_next->p_next )
+            break;
+
+        /* Try at most four smaller layouts before rasterizing. Keep wrapping
+         * rather than shrink below 16 pixels or half the requested size. */
+        const int next_scale = initial_scale * (percent - 12) / 100;
+        if( next_scale <= 0 || i_font_default_size * next_scale < 16 * initial_scale )
+            break;
+        FreeLines( text_block.p_laid );
+        text_block.p_laid = NULL;
+        p_sys->i_scale = next_scale;
+    }
 
     /* Don't attempt to render text that couldn't be laid out
      * properly. */
