@@ -165,8 +165,9 @@ over a system VLC.
 
 ```sh
 ./bootstrap
-mkdir ../vlccraft-build && cd ../vlccraft-build
-LUAC=luac5.1 ../vlccraft/configure \
+src="$PWD"
+mkdir ../VLCCraft-build && cd ../VLCCraft-build
+LUAC=luac5.1 "$src/configure" \
     --prefix="$PWD/install" --disable-debug \
     --enable-qt --enable-wayland \
     --enable-libplacebo --enable-vulkan \
@@ -192,7 +193,7 @@ Notes:
   curl -LO https://code.videolan.org/videolan/medialibrary/-/archive/0.15.0/medialibrary-0.15.0.tar.bz2
   sha512sum medialibrary-0.15.0.tar.bz2   # compare with contrib/src/medialibrary/SHA512SUMS
   mkdir ml && tar -xjf medialibrary-0.15.0.tar.bz2 -C ml --strip-components=1 && cd ml
-  for p in ../vlccraft/contrib/src/medialibrary/000*.patch; do patch -p1 < "$p"; done
+  for p in "$src"/contrib/src/medialibrary/000*.patch; do patch -p1 < "$p"; done
   meson setup build --prefix="$PWD/install" --libdir=lib --default-library=static \
       --buildtype=release -Dlibvlc=disabled -Dtests=disabled -Dlibtool_workaround=true
   ninja -C build install
@@ -202,11 +203,29 @@ Notes:
   downloads crates. Leave the option out to build it.
 - `--disable-debug` also turns assertions off.
 
+### Optional Rust waveform scanner on Linux
+
+For the Qt player, add `--enable-rust` to the configure command above in a
+fresh build directory. This enables VLC's Rust modules and uses Rust for
+peak calculation when scanning local audio files. The scanner uses only the
+Rust standard library and works with the add-on runtime disabled. The
+default build keeps the C++ implementation. Streaming audio continues to
+use the progressive C++ scanner in either build.
+
+To run the standalone peak calculation tests from the build directory, use
+
+```sh
+rustc --edition=2021 --test "$src/modules/gui/qt/player/waveform_peaks.rs" -o test-waveform-peaks
+./test-waveform-peaks
+```
+
+### Packaging on Linux
+
 To package a native build, stage the install from the build directory and run the packaging script. Use the same absolute prefix you passed to configure.
 
 ```sh
 make install DESTDIR="$PWD/stage"
-../vlccraft/extras/package/vlccraft-linux.sh "$PWD/stage$PWD/install"
+"$src/extras/package/vlccraft-linux.sh" "$PWD/stage$PWD/install"
 ```
 
 Run it from the build tree with `./vlccraft`, or from the prefix with
