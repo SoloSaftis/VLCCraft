@@ -2,11 +2,13 @@
 
 A media player built on VLC 4, with a redesigned interface.
 
-![VLCCraft playing Beyond the Ridge with the timeline above the playback controls](doc/screenshots/player.png)
+![VLCCraft with Open media centered over the mountain sunset](doc/screenshots/idle.png)
 
 [Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
 
 ## Inside the player
+
+![VLCCraft playing Beyond the Ridge with the timeline above the playback controls](doc/screenshots/player.png)
 
 | Library | Track selection |
 | --- | --- |
