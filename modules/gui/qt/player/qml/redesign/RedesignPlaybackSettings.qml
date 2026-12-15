@@ -22,6 +22,7 @@ ColumnLayout {
     property string waveformState: "off"
     property int musicScene: 0
     property bool musicOptions: false
+    property var musicScenes: []
     property bool showMusicInfo: false
     signal sceneRequested(int scene)
     signal musicInfoRequested(bool enabled)
@@ -127,11 +128,11 @@ ColumnLayout {
                 {label: qsTr("Waveform"), iconName: "visual-waveform", waveform: true, enabled: root.waveformAvailable || root.showWaveform})
         }
         if (musicOptions) {
-            if (options.length) options[0].label = qsTr("Album art")
-            else options.push({label: qsTr("Album art"), scene: 0, enabled: true, checked: !musicScene})
-            options.splice(1, 0, {label: qsTr("Orbit"), scene: 1, enabled: true},
-                {label: qsTr("Neon Horizon"), scene: 2, enabled: true},
-                {label: qsTr("Silk"), scene: 3, enabled: true})
+            const waveform = options.find(option => option.waveform)
+            const scenes = musicScenes.map((name, i) => ({label: name, scene: i, enabled: true,
+                checked: i === musicScene}))
+            if (waveform) scenes.push(waveform)
+            return scenes
         }
         return options
     }

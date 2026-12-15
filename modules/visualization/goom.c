@@ -85,7 +85,6 @@ vlc_module_end ()
  * Local prototypes
  *****************************************************************************/
 #define MAX_BLOCKS 100
-#define GOOM_DELAY VLC_TICK_FROM_MS(400)
 
 typedef struct
 {
@@ -99,6 +98,7 @@ typedef struct
     vlc_mutex_t   lock;
     vlc_cond_t    wait;
     bool          b_exit;
+    bool          flushed;
 
     /* Audio properties */
     unsigned i_channels;
@@ -249,6 +249,11 @@ static block_t *DoWork( filter_t *p_filter, block_t *p_in_buf )
 static void Flush( filter_t *p_filter )
 {
     goom_thread_t *p_thread = p_filter->p_sys;
+    vlc_mutex_lock(&p_thread->lock);
+    while (p_thread->i_blocks > 0)
+        block_Release(p_thread->pp_blocks[--p_thread->i_blocks]);
+    p_thread->flushed = true;
+    vlc_mutex_unlock(&p_thread->lock);
     vout_FlushAll( p_thread->p_vout );
 }
 
@@ -272,6 +277,10 @@ static int FillBuffer( int16_t *p_data, int *pi_data,
                        date_t *pi_date, date_t *pi_date_end,
                        goom_thread_t *p_this )
 {
+    if (p_this->flushed) {
+        *pi_data = 0;
+        p_this->flushed = false;
+    }
     int i_samples = 0;
     block_t *p_block;
 
@@ -298,8 +307,7 @@ static int FillBuffer( int16_t *p_data, int *pi_data,
             float *p_float = (float *)p_block->p_buffer;
 
             p_data[*pi_data] = FloatToInt16( p_float[0] );
-            if( p_this->i_channels > 1 )
-                p_data[512 + *pi_data] = FloatToInt16( p_float[1] );
+            p_data[512 + *pi_data] = FloatToInt16( p_float[p_this->i_channels > 1 ? 1 : 0] );
 
             (*pi_data)++;
             p_block->p_buffer += (sizeof(float) * p_this->i_channels);
@@ -394,13 +402,16 @@ static void *Thread( void *p_thread_data )
         if (!p_thread->display_ready)
             continue;
 
-        plane = goom_update( p_plugin_info, p_data, 0, 0.0,
-                             NULL, NULL );
-
-        p_pic = picture_pool_Wait( p_thread->pool );
+        // Never block shutdown behind a paused or backlogged video output.
+        p_pic = picture_pool_Get( p_thread->pool );
         if( unlikely(p_pic == NULL) )
             continue;
 
+        plane = goom_update( p_plugin_info, p_data, 0, 0.0, NULL, NULL );
+        if (unlikely(!plane)) {
+            picture_Release(p_pic);
+            continue;
+        }
         const plane_t src = {
             .i_lines = p_thread->fmt.i_height,
             .i_pitch = p_thread->fmt.i_width * 4,
@@ -410,7 +421,7 @@ static void *Thread( void *p_thread_data )
         };
         plane_CopyPixels(&p_pic->p[0], &src);
 
-        p_pic->date = date_Get( &i_pts ) + GOOM_DELAY;
+        p_pic->date = date_Get( &i_pts );
         p_pic->b_progressive = true;
         vout_PutPicture( p_thread->p_vout, p_pic );
     }

@@ -39,7 +39,7 @@ bool AddonAudioAnalysis::append(std::uint64_t epoch, Format format, const void* 
     // Copy at most 2,048 source samples. Surround channels do not increase this bound.
     const unsigned observedChannels = std::min(channels, 2u);
     for (std::size_t frame = 0; frame < input.count; ++frame) {
-        double sum = 0;
+        double sum = 0, left = 0;
         for (unsigned channel = 0; channel < observedChannels; ++channel) {
             const auto* sample = source + (frame * channels + channel) * sampleBytes;
             double value = 0;
@@ -48,9 +48,12 @@ bool AddonAudioAnalysis::append(std::uint64_t epoch, Format format, const void* 
             case Format::Signed16: value = load<std::int16_t>(sample) / 32768.0; break;
             case Format::Signed32: value = load<std::int32_t>(sample) / 2147483648.0; break;
             }
-            sum += std::isfinite(value) ? std::clamp(value, -1.0, 1.0) : 0;
+            value = std::isfinite(value) ? std::clamp(value, -1.0, 1.0) : 0;
+            if (channel == 0) left = value;
+            sum += value;
         }
         input.samples[frame] = float(sum / observedChannels);
+        input.side[frame] = float(left - sum / observedChannels);
     }
     m_write.store(write + 1, std::memory_order_release); return true;
 }
@@ -64,6 +67,15 @@ AddonAudioAnalysis::Frame AddonAudioAnalysis::analyze(const Input& input)
         fft[i] = value * (0.5 - 0.5 * std::cos(2 * pi * i / (SampleCount - 1)));
     }
     frame.rms = float(std::sqrt(sum / input.count));
+    for (size_t ch = 0; ch < 2; ++ch) {
+        double squares = 0;
+        for (size_t i = 0; i < input.count; ++i) {
+            const float v = input.samples[i] + (ch ? -input.side[i] : input.side[i]);
+            squares += v*v;
+            frame.channelPeak[ch] = std::max(frame.channelPeak[ch], std::abs(v));
+        }
+        frame.channelRms[ch] = float(std::sqrt(squares/input.count));
+    }
     for (std::size_t i = 0; i < WaveCount; ++i) frame.waveform[i] = input.samples[std::min(input.count - 1, i * input.count / WaveCount)];
     for (std::size_t i = 1, j = 0; i < SampleCount; ++i) {
         std::size_t bit = SampleCount >> 1;

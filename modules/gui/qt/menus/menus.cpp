@@ -481,10 +481,11 @@ void VLCMenuBar::AudioMenu( QMenu * current )
         auto* visualizations = THEMIM->getAudioVisualizations();
         auto* menu = current->addMenu(qtr("&Visualizations"));
         auto* scenes = new QActionGroup(menu);
-        const QStringList labels{qtr("Album art"), qtr("Orbit"), qtr("Neon Horizon"), qtr("Silk")};
+        const auto labels = THEMIM->musicScenes();
+        auto* classics = new QMenu(qtr("Classic visualizations"), menu);
         for (int i = 0; i < labels.size(); ++i)
         {
-            auto* action = menu->addAction(labels.at(i));
+            auto* action = (i < 4 ? menu : classics)->addAction(labels.at(i));
             scenes->addAction(action);
             action->setCheckable(true);
             QObject::connect(menu, &QMenu::aboutToShow, action, [action, i, visualizations, player = THEMIM] {
@@ -496,9 +497,7 @@ void VLCMenuBar::AudioMenu( QMenu * current )
                 player->setMusicScene(i);
             });
         }
-        if (visualizations->rowCount() > 0)
-            menu->addMenu(new CheckableListMenu(qtr("Classic visualizations"), visualizations,
-                                               QActionGroup::ExclusionPolicy::Exclusive, menu));
+        menu->addMenu(classics);
         current->addAction(new BooleanPropertyAction(qtr("Show track quality"), THEMIM, "showMusicInfo", current));
         VolumeEntries( current );
     }

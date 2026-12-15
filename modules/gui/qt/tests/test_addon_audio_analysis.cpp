@@ -11,6 +11,21 @@ class TestAddonAudioAnalysis : public QObject
     Q_OBJECT
     using Analysis = AddonAudioAnalysis;
 private slots:
+    void meterKeepsChannelsAndPeaksSeparate() {
+        Analysis analysis; analysis.reset(3); analysis.setActive(true);
+        std::array<float, 2048> samples{};
+        for (size_t i = 0; i < 1024; ++i) {
+            samples[i*2] = .25f;
+            samples[i*2+1] = i%2 ? -.75f : 0;
+        }
+        QVERIFY(analysis.append(3, Analysis::Format::Float32, samples.data(), sizeof samples, 1024, 2, 48000, 0, 1));
+        Analysis::Frame frame;
+        QTRY_VERIFY(analysis.frameAt(3, 0, &frame));
+        QCOMPARE(frame.channelRms[0], .25f);
+        QCOMPARE(frame.channelRms[1], float(.75/std::sqrt(2.)));
+        QCOMPARE(frame.channelPeak[0], .25f);
+        QCOMPARE(frame.channelPeak[1], .75f);
+    }
     void spectrumAndEnvelopeUseDecodedSamples() {
         Analysis analysis; analysis.reset(7); analysis.setActive(true);
         std::array<float, 2048> samples{};

@@ -14,7 +14,9 @@ static inline bool visualization_GetSize(vlc_object_t *obj, unsigned *width,
     {
         case 0:
         {
-            const uint64_t packed = var_InheritInteger(obj, "visualization-window-size");
+            /* Only Qt publishes this runtime variable. Without a window use
+             * the module defaults, never a configuration lookup. */
+            const uint64_t packed = var_GetInteger(vlc_object_instance(obj), "visualization-window-size");
             const unsigned w = packed >> 32, h = packed & UINT32_MAX;
             if (w == 0 || h == 0 || w > INT_MAX || h > INT_MAX)
                 return false;
