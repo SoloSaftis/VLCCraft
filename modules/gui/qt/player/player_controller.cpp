@@ -23,6 +23,8 @@
 #include "dialogs/extensions/extensions_manager.hpp"
 #include "player_controller.hpp"
 #include "player_controller_p.hpp"
+#include "music_analysis.hpp"
+#include <QSettings>
 #include "subtitle_timeline_scanner.hpp"
 #include "audio_waveform_scanner.hpp"
 #include "util/shared_input_item.hpp"
@@ -686,6 +688,14 @@ static void on_player_track_list_changed(vlc_player_t *, enum vlc_player_list_ac
             break;
         case AUDIO_ES:
             msg_Dbg( that->p_intf, "on_player_track_list_changed (audio)");
+            // Decoder updates can replace 24-bit FLAC with 32-bit PCM.
+            // Retain only the demuxer's values for each original track.
+            if (action == VLC_PLAYER_LIST_ADDED) {
+                const auto& fmt = trackPtr->fmt;
+                that->m_audioSources.insert(trackPtr->es_id, {fmt.audio.i_bitspersample,
+                    fmt.i_bitrate, fmt.audio.i_rate, fmt.audio.i_channels});
+            } else if (action == VLC_PLAYER_LIST_REMOVED)
+                that->m_audioSources.remove(trackPtr->es_id);
             that->m_audioTracks.updateTracks( action, trackPtr.get() );
             break;
         case SPU_ES:
@@ -1437,6 +1447,14 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
     : QObject(NULL)
     , d_ptr( new PlayerControllerPrivate(this, _p_intf) )
 {
+    auto* settings = _p_intf->mainSettings;
+    char* visual = var_InheritString(_p_intf, "audio-visual");
+    const auto legacy = QString::fromUtf8(visual);
+    free(visual);
+    if (legacy.isEmpty() || legacy == "none")
+        d_ptr->m_musicScene = std::clamp(settings->value("Music/scene", 1).toInt(), 0, 3);
+    d_ptr->m_showMusicInfo = settings->value("Music/showInfo", true).toBool();
+    connect(this, &PlayerController::inputChanged, this, &PlayerController::stopMusicAnalysis);
     connect( &d_ptr->m_position_timer, &QTimer::timeout, this, &PlayerController::updatePositionFromTimer );
     connect( &d_ptr->m_time_timer, &QTimer::timeout, this, &PlayerController::updateTimeFromTimer );
     connect(this, &PlayerController::inputChanged, this, [this] {
@@ -1495,6 +1513,76 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
 
 PlayerController::~PlayerController()
 {
+    stopMusicAnalysis();
+}
+
+int PlayerController::musicScene() const { return d_ptr->m_musicScene; }
+bool PlayerController::showMusicInfo() const { return d_ptr->m_showMusicInfo; }
+
+void PlayerController::setMusicScene(int scene)
+{
+    if (scene < 0 || scene > 3 || scene == musicScene()) return;
+    d_ptr->m_musicScene = scene;
+    d_ptr->p_intf->mainSettings->setValue("Music/scene", scene);
+    if (!scene) stopMusicAnalysis();
+    emit musicSceneChanged();
+}
+
+void PlayerController::setShowMusicInfo(bool enabled)
+{
+    if (showMusicInfo() == enabled) return;
+    d_ptr->m_showMusicInfo = enabled;
+    d_ptr->p_intf->mainSettings->setValue("Music/showInfo", enabled);
+    emit showMusicInfoChanged();
+}
+
+void PlayerController::stopMusicAnalysis() { d_ptr->m_musicAnalysis.reset(); }
+
+QVariantList PlayerController::musicLevels()
+{
+    if (!musicScene()) return {};
+    auto& analysis = d_ptr->m_musicAnalysis;
+    if (!analysis) analysis = std::make_shared<MusicAnalysis>(getPlayer());
+    return analysis->sample();
+}
+
+QString PlayerController::musicQuality() const
+{
+    vlc_player_locker lock{getPlayer()};
+    const auto* track = vlc_player_GetSelectedTrack(getPlayer(), AUDIO_ES);
+    if (!track) return {};
+    const auto& fmt = track->fmt;
+    const auto source = d_ptr->m_audioSources.value(track->es_id);
+    const auto channels = source.channels ? source.channels : fmt.audio.i_channels;
+    const auto rate = source.rate ? source.rate : fmt.audio.i_rate;
+    QStringList fields;
+    bool lossless = false;
+    switch (fmt.i_codec)
+    {
+        case VLC_CODEC_FLAC: fields << "FLAC"; lossless = true; break;
+        case VLC_CODEC_ALAC: fields << "ALAC"; lossless = true; break;
+        case VLC_CODEC_APE: fields << "APE"; lossless = true; break;
+        case VLC_CODEC_MP3: fields << "MP3"; break;
+        case VLC_CODEC_MPGA: fields << (fmt.i_original_fourcc == VLC_CODEC_MP3 ? "MP3" : "MPEG Audio"); break;
+        case VLC_CODEC_MP4A: fields << "AAC"; break;
+        case VLC_CODEC_VORBIS: fields << "Vorbis"; break;
+        case VLC_CODEC_OPUS: fields << "Opus"; break;
+        case VLC_CODEC_DTS: fields << "DTS"; break;
+        case VLC_CODEC_S16L: case VLC_CODEC_S16B: case VLC_CODEC_S24L: case VLC_CODEC_S24B:
+        case VLC_CODEC_S32L: case VLC_CODEC_S32B: case VLC_CODEC_F32L: case VLC_CODEC_F32B:
+            fields << "PCM"; lossless = true; break;
+        default:
+            const auto name = QString::fromUtf8(vlc_fourcc_GetDescription(AUDIO_ES, fmt.i_codec));
+            if (!name.isEmpty()) fields << name;
+    }
+    if (lossless) fields << tr("Lossless");
+    if (lossless && source.bits) fields << tr("%1-bit").arg(source.bits);
+    if (rate) fields << tr("%1 kHz").arg(rate / 1000., 0, 'g', 6);
+    if (source.bitrate) fields << tr("%1 kb/s").arg(qRound(source.bitrate / 1000.));
+    if (channels == 1) fields << tr("Mono");
+    else if (channels == 2) fields << tr("Stereo");
+    else if (channels) fields << tr("%1 channels").arg(channels);
+    return fields.join(QStringLiteral("  ·  "));
 }
 
 bool PlayerController::getSubtitleTimelineEnabled() const { return d_ptr->m_subtitleTimelineEnabled; }

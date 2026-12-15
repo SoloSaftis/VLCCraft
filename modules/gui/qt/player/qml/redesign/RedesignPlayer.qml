@@ -398,6 +398,13 @@ FocusScope {
     }
     Binding { target: Player; property: "seekPreviewEnabled"; value: MainCtx.redesignPlayerPreferences.seekPreview }
     Connections {
+        target: Player
+        function onMusicSceneChanged() {
+            if (Player.musicScene && playerPreferences.stage("audio-visual", "none"))
+                playerPreferences.save()
+        }
+    }
+    Connections {
         target: Player.audioVisualization
         function onDataChanged() { reconcileVisualization.restart() }
     }
@@ -407,12 +414,13 @@ FocusScope {
         // Native variable callbacks can run inside a preference save. Wait for
         // that transaction to finish before reconciling an external choice.
         onTriggered: {
-            if (!Player.audioWaveformEnabled) return
+            if (!Player.audioWaveformEnabled && !Player.musicScene) return
             const model = Player.audioVisualization
             for (let i = 0; i < model.rowCount(); ++i) {
                 const value = String(model.choiceValue(i))
                 if (!value || !model.data(model.index(i, 0), Qt.CheckStateRole)) continue
                 const effect = ["scope", "spectrum", "spectrometer", "vuMeter", "dummy"].includes(value)
+                Player.musicScene = 0
                 if (!playerPreferences.stage("qt-audio-waveform", false)) return
                 if (effect && !playerPreferences.stage("effect-list", value)) return
                 if (playerPreferences.stage("audio-visual", effect ? "visual" : value)) playerPreferences.save()
@@ -601,6 +609,20 @@ FocusScope {
             if (library && Player.artist) library.openArtistByName(Player.artist)
         }
         trackPopup: tracksPopup
+        musicContent: Component {
+            RedesignMusicScene {
+                visible: Player.audioTracks.count > 0 && Player.videoTracks.count === 0
+                player: Player
+                showDetails: !view.resumeAvailable && !view.settingsPage.length && !view.minimalView
+                bottomInset: view.fullscreen && view.bottomVisible ? view.controlsHeight : 0
+                title: view.mediaTitle
+                artist: view.artist
+                accent: view.theme.accent
+                scaleFactor: view.scaleFactor
+                playing: view.playing
+                reducedMotion: view.theme.reducedMotion
+            }
+        }
         addonVisualizerContent: Component {
             AddonVisualizerSurface {
                 controller: typeof AddonVisualizers === "undefined" ? null : AddonVisualizers

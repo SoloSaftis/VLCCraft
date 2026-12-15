@@ -25,9 +25,13 @@ A media player built on VLC 4, with a redesigned interface.
 
 ### Audio visualizations
 
-![Goom running in the player with an audio track](doc/screenshots/visualizer.png)
+![Orbit showing a live radial spectrum and the quality of a FLAC track](doc/screenshots/visualizer.png)
 
-Play a song and choose **Audio → Visualizations**. To show a waveform on the timeline, open **Playback settings → Audio Visualizer → Waveform** for a local file. When video is already using the player surface, VLC can open the effect in a separate window.
+Choose **Audio → Visualizations** while playing music. **Orbit** draws a radial spectrum, **Neon Horizon** moves a landscape to the beat, and **Silk** turns the frequency bands into flowing ribbons. Choose **Album art** for the cover or **Classic visualizations** for the older effects.
+
+**Audio → Show track quality** toggles the track details. VLCCraft shows the codec, sample rate, channel count and, when available, source bit depth or bitrate. Playback settings also include the scene selector and the timeline waveform.
+
+The new scenes use Qt's GPU renderer. A background worker analyzes decoded audio locally. An adaptive classifier learns the balance of bass, mids and treble for color changes in Orbit and Silk. No model download, microphone, network service or ROCm installation is needed. Software rendering falls back to artwork. Reduced motion freezes the animation.
 
 ## Credits
 

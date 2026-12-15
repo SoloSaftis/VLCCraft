@@ -20,6 +20,11 @@ ColumnLayout {
     property bool showWaveform: false
     property bool waveformAvailable: true
     property string waveformState: "off"
+    property int musicScene: 0
+    property bool musicOptions: false
+    property bool showMusicInfo: false
+    signal sceneRequested(int scene)
+    signal musicInfoRequested(bool enabled)
     property var visualizationModel
     readonly property var sleepChoices: [
         {label: qsTr("Off"), value: 0}, {label: qsTr("15 minutes"), value: 15},
@@ -121,6 +126,13 @@ ColumnLayout {
             options.splice(meter >= 0 ? meter : Math.min(4, options.length), 0,
                 {label: qsTr("Waveform"), iconName: "visual-waveform", waveform: true, enabled: root.waveformAvailable || root.showWaveform})
         }
+        if (musicOptions) {
+            if (options.length) options[0].label = qsTr("Album art")
+            else options.push({label: qsTr("Album art"), scene: 0, enabled: true, checked: !musicScene})
+            options.splice(1, 0, {label: qsTr("Orbit"), scene: 1, enabled: true},
+                {label: qsTr("Neon Horizon"), scene: 2, enabled: true},
+                {label: qsTr("Silk"), scene: 3, enabled: true})
+        }
         return options
     }
     RowLayout {
@@ -139,17 +151,19 @@ ColumnLayout {
             videoBackdropContent: root.videoBackdropContent
             scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
             model: root.visualizerOptions; textRole: "label"
-            currentIndex: root.showWaveform ? root.visualizerOptions.findIndex(option => option.waveform)
+            currentIndex: root.musicScene ? root.visualizerOptions.findIndex(option => option.scene === root.musicScene)
+                : root.showWaveform ? root.visualizerOptions.findIndex(option => option.waveform)
                 : root.visualizerOptions.findIndex(option => !option.waveform && option.checked)
             displayText: currentIndex < 0 ? qsTr("Disabled") : currentText
             enabled: count > 0
             opacity: enabled ? 1 : .5
-            showSelectionMark: true; showIcons: true; choiceHeight: 46
+            showSelectionMark: true; showIcons: true; choiceHeight: root.musicOptions ? 38 : 46
             restrictChoices: true
             Accessible.name: qsTr("Audio Visualizer")
             onActivated: index => {
                 const choice = root.visualizerOptions[index]
-                if (choice.waveform) root.waveformRequested()
+                if (choice.scene !== undefined) root.sceneRequested(choice.scene)
+                else if (choice.waveform) root.waveformRequested()
                 else root.visualizationRequested(choice.nativeIndex)
             }
         }
@@ -167,6 +181,15 @@ ColumnLayout {
         visible: root.showWaveform && root.waveformState === "unavailable"
         text: qsTr("VLCCraft cannot read audio levels for this file.")
         color: theme.foreground; font.pixelSize: theme.dp(12); wrapMode: Text.WordWrap
+    }
+    RedesignSwitchRow {
+        objectName: "showMusicInfoSetting"
+        visible: root.musicOptions
+        Layout.fillWidth: true
+        scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+        label: qsTr("Show track quality"); checked: root.showMusicInfo
+        labelColor: theme.playerLabel
+        onToggled: checked => root.musicInfoRequested(checked)
     }
     RedesignSettingSlider {
         objectName: "playbackRateControl"

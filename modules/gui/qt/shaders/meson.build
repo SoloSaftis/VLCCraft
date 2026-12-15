@@ -21,6 +21,7 @@ shader_sources = [
     'FastBlend_screen.frag',
     'RoundedRectangleShadow.frag',
     'RoundedRectangleShadow_hollow.frag',
+    'MusicScene.frag',
     'VoronoiSnow.frag',
     'DualKawaseBlur_downsample.frag',
     'DualKawaseBlur_upsample.frag',

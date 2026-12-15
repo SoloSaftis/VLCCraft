@@ -479,15 +479,27 @@ void VLCMenuBar::AudioMenu( QMenu * current )
         current->addSeparator();
 
         auto* visualizations = THEMIM->getAudioVisualizations();
-        if (visualizations->rowCount() > 0)
-            current->addMenu(new CheckableListMenu(qtr("&Visualizations"), visualizations,
-                                                   QActionGroup::ExclusionPolicy::Exclusive, current));
-        else
+        auto* menu = current->addMenu(qtr("&Visualizations"));
+        auto* scenes = new QActionGroup(menu);
+        const QStringList labels{qtr("Album art"), qtr("Orbit"), qtr("Neon Horizon"), qtr("Silk")};
+        for (int i = 0; i < labels.size(); ++i)
         {
-            auto* menu = current->addMenu(qtr("&Visualizations"));
-            menu->addAction(qtr("Open media…"), THEDP, [] { THEDP->simpleOpenDialog(); });
-            menu->addAction(qtr("Audio preferences…"), THEDP, [] { THEDP->prefsPageDialog(QStringLiteral("audio")); });
+            auto* action = menu->addAction(labels.at(i));
+            scenes->addAction(action);
+            action->setCheckable(true);
+            QObject::connect(menu, &QMenu::aboutToShow, action, [action, i, visualizations, player = THEMIM] {
+                action->setChecked(player->musicScene() == i && visualizations->currentRow() <= 0);
+            });
+            QObject::connect(action, &QAction::triggered, THEMIM, [player = THEMIM, visualizations, i] {
+                if (visualizations->currentRow() > 0)
+                    visualizations->setData(visualizations->index(0), Qt::Checked, Qt::CheckStateRole);
+                player->setMusicScene(i);
+            });
         }
+        if (visualizations->rowCount() > 0)
+            menu->addMenu(new CheckableListMenu(qtr("Classic visualizations"), visualizations,
+                                               QActionGroup::ExclusionPolicy::Exclusive, menu));
+        current->addAction(new BooleanPropertyAction(qtr("Show track quality"), THEMIM, "showMusicInfo", current));
         VolumeEntries( current );
     }
 }

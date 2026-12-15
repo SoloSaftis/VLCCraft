@@ -43,7 +43,7 @@ C.Pane {
         const effect = ["scope", "spectrum", "spectrometer", "vuMeter", "dummy"].includes(value)
         if (effect && !preferenceStore.stage("effect-list", value)) return
         if (!preferenceStore.stage("audio-visual", effect ? "visual" : value || "none")) return
-        preferenceStore.save()
+        if (preferenceStore.save()) Player.musicScene = 0
     }
 
     ColumnLayout {
@@ -102,6 +102,11 @@ C.Pane {
                     sleepTimerMinutes: root.sleepTimerMinutes
                     playbackRate: Player.rate; rateAvailable: Player.ratechangable
                     reversed: Player.rate < 0; reverseAvailable: Player.rewindable && Player.ratechangable
+                    musicOptions: true
+                    musicScene: Player.musicScene
+                    showMusicInfo: Player.showMusicInfo
+                    onMusicInfoRequested: enabled => Player.showMusicInfo = enabled
+                    onSceneRequested: scene => Player.musicScene = scene
                     visualizationModel: Player.audioVisualization
                     showWaveform: Player.audioWaveformEnabled
                     waveformState: Player.audioWaveformState

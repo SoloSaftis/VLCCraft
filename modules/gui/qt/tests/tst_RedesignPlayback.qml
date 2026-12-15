@@ -29,6 +29,8 @@ TestCase {
             showSubtitleTimeline: testCase.timelineVisible
             showWaveform: testCase.waveformVisible
             waveformAvailable: testCase.waveformAvailable
+            onSceneRequested: scene => musicScene = scene
+            onMusicInfoRequested: enabled => showMusicInfo = enabled
             onWaveformRequested: testCase.waveformVisible = true
             onSubtitleTimelineRequested: enabled => testCase.timelineVisible = enabled
             onRateRequested: value => testCase.rateValue = (testCase.rateValue < 0 ? -1 : 1) * value
@@ -92,6 +94,23 @@ TestCase {
         verify(!field("visualizerPreferences").visible)
         verify(choice.visible)
         compare(choice.displayText, "Disabled")
+    }
+    function test_gpuScenesAndTrackInformation() {
+        const panel = panelLoader.item
+        panel.musicOptions = true
+        const choice = field("modelChoiceField")
+        tryCompare(choice, "displayText", "Album art")
+        for (const name of ["Orbit", "Neon Horizon", "Silk"]) {
+            mouseClick(choice); keyClick(Qt.Key_Down); keyClick(Qt.Key_Return)
+            tryCompare(choice, "displayText", name)
+        }
+        const toggle = findChild(field("showMusicInfoSetting"), "settingSwitch")
+        mouseClick(toggle)
+        verify(panel.showMusicInfo)
+        mouseClick(toggle)
+        verify(!panel.showMusicInfo)
+        panel.musicScene = 0
+        panel.musicOptions = false
     }
     function test_waveformModeAndNativeChoicesKeepTheirIdentities() {
         const choice = field("modelChoiceField")
