@@ -670,7 +670,7 @@ ColumnLayout {
                                             qsTr("Repository: %1").arg(root.pendingPackage.source || ""), qsTr("Release tag: %1").arg(root.pendingPackage.tag || ""),
                                             root.pendingPackage.developerSource ? qsTr("Local development package") : "",
                                             root.pendingPackage.distributionSource ? qsTr("Package from the app distribution") : "",
-                                            root.pendingPackage.registry === true ? qsTr("Listed in the VLCcraft add-on registry. The app checked the release against it.") : "",
+                                            root.pendingPackage.registry === true ? qsTr("Listed in the VLCCraft add-on registry. The app checked the release against it.") : "",
                                             root.pendingPackage.publisherVerified === true ? qsTr("Publisher verified") : qsTr("Publisher not verified")].filter(value => value.length > 0).join("\n")
                                         textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; color: root.theme.foreground; font.pixelSize: root.theme.dp(13)
                                     }

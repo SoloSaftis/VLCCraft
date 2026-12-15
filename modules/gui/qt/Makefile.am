@@ -4283,7 +4283,7 @@ TESTS += tests/tst_RedesignCapture.qml
 EXTRA_DIST += tests/tst_RedesignGotoTime.qml
 TESTS += tests/tst_RedesignGotoTime.qml
 qml_test_SOURCES = tests/qml_test.cpp tests/qml_test.hpp
-nodist_qml_test_SOURCES = tests/qml_test.moc.cpp
+nodist_qml_test_SOURCES = tests/qml_test.moc.cpp assets.cpp
 CLEANFILES += $(nodist_qml_test_SOURCES) $(nodist_qml_test_SOURCES:.moc.cpp=.moc.cpp.json)
 qml_test_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 qml_test_CXXFLAGS = $(AM_CXXFLAGS) $(QT_CFLAGS) -fPIC $(CXXFLAGS_qt) ${QT_QUICK_TEST_CFLAGS} -DQUICK_TEST_SOURCE_DIR="\"${srcdir}/tests\"" -I"${builddir}/tests"

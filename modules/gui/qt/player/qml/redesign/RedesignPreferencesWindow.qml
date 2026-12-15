@@ -87,7 +87,7 @@ RedesignSettingsDialog {
             }
         }
         title: qsTr("Reset all settings")
-        message: qsTr("This action replaces all VLCcraft settings with the default settings. After this action, close VLCcraft. Start VLCcraft again.")
+        message: qsTr("This action replaces all VLCCraft settings with the default settings. After this action, close VLCCraft. Start VLCCraft again.")
         confirmText: qsTr("Reset"); destructive: true
         onAccepted: root.resetSettings()
     }
@@ -96,7 +96,7 @@ RedesignSettingsDialog {
         function onChanged() { if (!preferenceStore.errorMessage.length) root.resetFailed = false }
         function onHistoryCleared(success) {
             root.actionMessageIsError = !success
-            root.actionMessage = success ? qsTr("VLCcraft cleared the playback history.") : qsTr("VLCcraft cannot clear the playback history. Try again.")
+            root.actionMessage = success ? qsTr("VLCCraft cleared the playback history.") : qsTr("VLCCraft cannot clear the playback history. Try again.")
         }
         function onPluginScanChanged() {
             root.actionMessage = preferenceStore.pluginScanMessage
@@ -137,7 +137,7 @@ RedesignSettingsDialog {
         if (action === "redesign-clear-history") {
             if (!preferenceStore.clearHistory()) {
                 actionMessageIsError = true
-                actionMessage = qsTr("VLCcraft cannot clear the playback history. Try again.")
+                actionMessage = qsTr("VLCCraft cannot clear the playback history. Try again.")
             }
             return
         }
@@ -151,13 +151,13 @@ RedesignSettingsDialog {
         if (action !== "redesign-config-folder") return
         actionMessageIsError = true
         const folder = preferenceStore.configurationFolder()
-        actionMessage = folder.toString().length && Qt.openUrlExternally(folder) ? "" : qsTr("VLCcraft cannot open the settings folder.")
+        actionMessage = folder.toString().length && Qt.openUrlExternally(folder) ? "" : qsTr("VLCCraft cannot open the settings folder.")
     }
     function resetSettings() {
         resetFailed = !preferenceStore.resetAll()
         if (!resetFailed) {
             actionMessageIsError = false
-            actionMessage = qsTr("VLCcraft saved the default settings. Close VLCcraft. Start VLCcraft again to use all settings.")
+            actionMessage = qsTr("VLCCraft saved the default settings. Close VLCCraft. Start VLCCraft again to use all settings.")
         }
     }
     onDismissRequested: root.closeSettings()
@@ -490,7 +490,7 @@ RedesignSettingsDialog {
                     visible: root.advanced && !root.search.length
                     width: parent.width
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                    caption: root.expert ? qsTr("Hide all VLCcraft options") : qsTr("All VLCcraft options")
+                    caption: root.expert ? qsTr("Hide all VLCCraft options") : qsTr("All VLCCraft options")
                     text: caption; selected: root.expert
                     onClicked: root.expert = !root.expert
                 }

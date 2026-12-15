@@ -1,10 +1,10 @@
-# VLCcraft
+# VLCCraft
 
 A media player built on VLC 4, with a redesigned interface.
 
-![VLCcraft playing Beyond the Ridge with the timeline above the playback controls](doc/screenshots/player.png)
+![VLCCraft playing Beyond the Ridge with the timeline above the playback controls](doc/screenshots/player.png)
 
-[Download the Linux build](https://github.com/SoloSaftis/VLCcraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
+[Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
 
 ## Inside the player
 
@@ -26,7 +26,7 @@ Play a song and choose **Audio → Visualizations**. To show a waveform on the t
 
 ## Credits
 
-VLCcraft starts from the code of [Hakone](https://github.com/hakone-org/hakone),
+VLCCraft starts from the code of [Hakone](https://github.com/hakone-org/hakone),
 which is [VLC media player](https://www.videolan.org/vlc/) with an interface
 adapted from *VLC Redesign* by [Juxtopposed](https://www.juxtopposed.com/)
 (CC BY 4.0). The player and the interface are the work of those projects; see
@@ -34,10 +34,10 @@ adapted from *VLC Redesign* by [Juxtopposed](https://www.juxtopposed.com/)
 [THANKS](THANKS). The licences are unchanged: GPLv2 or later for the player,
 LGPLv2.1 or later for libVLC.
 
-The rest of this file describes what VLCcraft changes and how it takes in
+The rest of this file describes what VLCCraft changes and how it takes in
 changes from VLC and Hakone.
 
-The player is named VLCcraft. The executable, desktop file and settings directory keep the lowercase name `vlccraft`. The name Hakone is
+The player is named VLCCraft. The executable, desktop file and settings directory keep the lowercase name `vlccraft`. The name Hakone is
 kept where it belongs to Hakone: credits and copyright lines, Hakone's web
 addresses, and the names used by its add-on system (`x-hakone-...` manifest
 keys, `org.hakone....` add-on ids, the `hakone-addon-worker` program), so
@@ -118,7 +118,7 @@ The repository follows two sources:
 
 | Remote | What | Address |
 | --- | --- | --- |
-| `hakone` | the redesigned player VLCcraft starts from | `https://github.com/hakone-org/hakone.git` |
+| `hakone` | the redesigned player VLCCraft starts from | `https://github.com/hakone-org/hakone.git` |
 | `videolan` | official VLC | `https://code.videolan.org/videolan/vlc.git` |
 
 ```sh
@@ -139,7 +139,7 @@ git cherry-pick -x <commit on videolan/master>
 A full merge of `videolan/master` is possible but touches many of the files
 Hakone has changed, mostly in `modules/gui/qt`, so expect conflicts.
 
-Because VLCcraft renames the program, a merge from Hakone also conflicts on
+Because VLCCraft renames the program, a merge from Hakone also conflicts on
 lines that only differ in the name. `extras/rename/rename_hakone.py` does the
 rename by rule; run it on Hakone's side first, in a scratch branch, and merge
 that:

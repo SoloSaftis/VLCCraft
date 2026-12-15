@@ -650,6 +650,7 @@ TestCase {
         const button = findChild(player, "openFileButton")
         const background = findChild(player, "idleLandscape")
         tryVerify(() => button.visible && background.visible && player.layoutReady)
+        tryCompare(background, "status", Image.Ready)
         for (const scale of [1, 1.25]) {
             player.scaleFactor = scale
             waitForRendering(player)

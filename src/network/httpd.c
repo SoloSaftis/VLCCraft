@@ -279,7 +279,7 @@ static size_t httpd_HtmlError (char **body, int code, const char *url)
         "<body>\n"
         "<h1>%d %s%s%s%s</h1>\n"
         "<hr />\n"
-        "<a href=\"https://github.com/SoloSaftis/VLCcraft\">VLCcraft</a>\n"
+        "<a href=\"https://github.com/SoloSaftis/VLCCraft\">VLCCraft</a>\n"
         "</body>\n"
         "</html>\n", errname, code, errname,
         (url_Encoded ? " (" : ""), (url_Encoded ? url_Encoded : ""), (url_Encoded ? ")" : ""));
