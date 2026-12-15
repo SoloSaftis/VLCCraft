@@ -452,7 +452,7 @@ const QStringList& presetOptions()
         names += overlayOptions();
         names += audioFilterFloatOptions();
         names.append(QStringLiteral("sub-source"));
-        names += {QStringLiteral("preferred-resolution"), QStringLiteral("d3d11-hdr-mode")};
+        names += {QStringLiteral("preferred-resolution"), QStringLiteral("d3d11-hdr-mode"), QStringLiteral("pl-output-hint")};
         return names;
     }();
     return names;

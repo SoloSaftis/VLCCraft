@@ -15,9 +15,12 @@ TestCase {
         property var live: ({})
         property string lastOption
         property bool hdrSupported: false
+        property bool placebo: false
         function value(name) { return values[name] }
         function videoValue(name) { return live[name] === undefined ? values[name] : live[name] }
         function describe(name) {
+            if (name === "pl-output-hint") return placebo ? {kind: "integer", choices:
+                ["Auto", "SDR", "HDR10", "HLG"].map((label, value) => ({label: label, value: value}))} : {}
             if (name === "d3d11-hdr-mode") return hdrSupported ? {kind: "string", choices: ["auto", "never", "always", "generate"].map(value => ({value: value}))} : {}
             if (["marq-opacity", "logo-opacity", "puzzle-rows", "puzzle-cols"].includes(name)) return {kind: "integer", minimum: 0, maximum: 255}
             if (["puzzle-preview", "brightness-threshold"].includes(name)) return {kind: "bool"}
@@ -81,7 +84,7 @@ TestCase {
             "antiflicker-window-size": 10, "antiflicker-softening-size": 10,
             "hqdn3d-luma-spat": 4, "hqdn3d-luma-temp": 6, "hqdn3d-chroma-spat": 3, "hqdn3d-chroma-temp": 4.5,
             "erase-mask": "", "erase-x": 0, "erase-y": 0, "anaglyph-scheme": "red-cyan"}
-        store.hdrSupported = false
+        store.hdrSupported = false; store.placebo = false
         store.live = {}; store.revision++; store.lastOption = ""
         video.width = 356
         for (const name of ["Essential", "Crop", "Colors", "Geometry", "Overlay", "Advanced"]) item("video" + name + "Section").expanded = false
@@ -192,6 +195,21 @@ TestCase {
         compare(store.values.zoom, 1); compare(store.values.autoscale, false)
         compare(choice.displayText, "1:1 Original")
         compare(store.values.crop, ""); compare(store.values["aspect-ratio"], "")
+    }
+    function test_linuxHdrOutputModes() {
+        if (Qt.platform.os !== "linux") skip("Linux libplacebo output")
+        store.placebo = true
+        store.stage("pl-output-hint", 0)
+        const choice = item("pl-output-hintChoice")
+        tryCompare(choice, "enabled", true)
+        compare(choice.displayText, "Auto")
+        for (const mode of [1, 2, 3, 0]) {
+            choice.currentIndex = mode
+            choice.activated(mode)
+            compare(store.values["pl-output-hint"], mode)
+        }
+        compare(store.values["d3d11-hdr-mode"], undefined)
+        verify(!item("videoGenerateHdr").visible)
     }
     function enableHdr() {
         store.hdrSupported = true

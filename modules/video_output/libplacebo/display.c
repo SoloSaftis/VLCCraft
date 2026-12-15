@@ -79,6 +79,10 @@ typedef struct vout_display_sys_t
     char *hook_path;
 
     struct pl_dovi_metadata dovi_metadata;
+    bool dovi_active;
+    bool hdrplus_active;
+    const char *hdr_source;
+    const char *hdr_output;
 } vout_display_sys_t;
 
 // Display callbacks
@@ -175,6 +179,7 @@ static int Open(vout_display_t *vd,
 
     vd->info.subpicture_chromas = subfmts;
     vd->ops = &ops;
+    var_Create(vlc_object_parent(vd), "vlccraft-hdr-status", VLC_VAR_STRING);
 
     UpdateParams(vd);
     (void) context;
@@ -189,6 +194,8 @@ error:
 
 static void Close(vout_display_t *vd)
 {
+    var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", "");
+    var_Destroy(vlc_object_parent(vd), "vlccraft-hdr-status");
     vout_display_sys_t *sys = vd->sys;
     pl_gpu gpu = sys->pl->gpu;
 
@@ -218,6 +225,38 @@ static void Close(vout_display_t *vd)
     vlc_placebo_Release(sys->pl);
 }
 
+// Report the rendered surface, not the requested mode or a claim about
+// the display's physical signal. Notify Qt only when the format changes.
+static void ReportHdr(vout_display_t *vd, const struct pl_color_space *input,
+                      const struct pl_color_space *output)
+{
+    vout_display_sys_t *sys = vd->sys;
+    const char *source = sys->dovi_active ? "Dolby Vision"
+                       : sys->hdrplus_active ? "HDR10+"
+                       : input->transfer == PL_COLOR_TRC_HLG ? "HLG"
+                       : input->transfer == PL_COLOR_TRC_PQ ?
+                         (input->primaries == PL_COLOR_PRIM_BT_2020 ? "HDR10" : "HDR PQ")
+                       : NULL;
+    const char *surface = !source ? NULL
+                        : output->transfer == PL_COLOR_TRC_PQ ?
+                          (output->primaries == PL_COLOR_PRIM_BT_2020 ? "HDR10" : "HDR PQ")
+                        : output->transfer == PL_COLOR_TRC_HLG ? "HLG"
+                        : output->transfer == PL_COLOR_TRC_UNKNOWN ? "?"
+                        : pl_color_space_is_hdr(output) ? "HDR" : "SDR";
+    if (source == sys->hdr_source && surface == sys->hdr_output)
+        return;
+
+    sys->hdr_source = source;
+    sys->hdr_output = surface;
+    char status[64];
+    if (surface && strcmp(source, surface))
+        snprintf(status, sizeof(status), "%s → %s", source, surface);
+    else
+        snprintf(status, sizeof(status), "%s", source ? source : "");
+    var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", status);
+    msg_Dbg(vd, "HDR status: %s", source ? status : "SDR");
+}
+
 static void PictureRender(vout_display_t *vd, picture_t *pic,
                           const vlc_render_subpicture *subpicture,
                           vlc_tick_t date)
@@ -229,6 +268,15 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
 
     if (vlc_placebo_MakeCurrent(sys->pl) != VLC_SUCCESS)
         return;
+
+    // Dolby Vision reshaping produces BT.2020/PQ even when the base layer
+    // advertises SDR or HLG. Set the hint before acquiring the first frame.
+    const bool dovi = picture_GetAncillary(pic, VLC_ANCILLARY_ID_DOVI) != NULL;
+    if (dovi != sys->dovi_active) {
+        sys->dovi_active = dovi;
+        msg_Dbg(vd, "Dolby Vision reshaping %s", dovi ? "active" : "inactive");
+        UpdateColorspaceHint(vd, vd->fmt);
+    }
 
     struct pl_swapchain_frame frame;
     if (!pl_swapchain_start_frame(sys->pl->swapchain, &frame)) {
@@ -265,10 +313,18 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     }
 
     struct vlc_ancillary *hdrplus = picture_GetAncillary(pic, VLC_ANCILLARY_ID_HDR10PLUS);
-    if (hdrplus) {
-        vlc_video_hdr_dynamic_metadata_t *hdm = vlc_ancillary_GetData(hdrplus);
+    // On hybrid files, HDR10+ describes the base layer, not reshaped pixels.
+    const vlc_video_hdr_dynamic_metadata_t *hdm = hdrplus && !dovi
+        ? vlc_ancillary_GetData(hdrplus) : NULL;
+    if (hdm && hdm->application_version <= 1) {
         vlc_placebo_HdrMetadata(hdm, &img.color.hdr);
-    }
+#if PL_API_VER >= 242
+        if (!sys->hdrplus_active)
+            msg_Dbg(vd, "HDR10+ scene metadata active (average %.1f nits)", img.color.hdr.scene_avg);
+        sys->hdrplus_active = true;
+#endif
+    } else
+        sys->hdrplus_active = false;
 
     // Upload the image data for each plane
     struct pl_plane_data data[4];
@@ -475,6 +531,8 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         goto done;
     }
 
+    ReportHdr(vd, &img.color, &target.color);
+
     /* Work on the final display, after scaling, color management and overlays.
      * Decoder pictures and saved snapshots retain their original pixels. */
     if (render_target != frame.fbo)
@@ -528,24 +586,13 @@ static void UpdateColorspaceHint(vout_display_t *vd, const video_format_t *fmt)
     switch (var_InheritInteger(vd, "pl-output-hint")) {
     case OUTPUT_AUTO: ;
         const struct pl_color_space csp = vlc_placebo_ColorSpace(fmt);
-        hint.primaries = csp.primaries;
-        hint.transfer = csp.transfer;
-        hint.hdr = (struct pl_hdr_metadata) {
-            .prim.green.x   = fmt->mastering.primaries[0] / 50000.0f,
-            .prim.green.y   = fmt->mastering.primaries[1] / 50000.0f,
-            .prim.blue.x    = fmt->mastering.primaries[2] / 50000.0f,
-            .prim.blue.y    = fmt->mastering.primaries[3] / 50000.0f,
-            .prim.red.x     = fmt->mastering.primaries[4] / 50000.0f,
-            .prim.red.y     = fmt->mastering.primaries[5] / 50000.0f,
-            .prim.white.x   = fmt->mastering.white_point[0] / 50000.0f,
-            .prim.white.y   = fmt->mastering.white_point[1] / 50000.0f,
-            .max_luma       = fmt->mastering.max_luminance / 10000.0f,
-            .min_luma       = fmt->mastering.min_luminance / 10000.0f,
-            .max_cll        = fmt->lighting.MaxCLL,
-            .max_fall       = fmt->lighting.MaxFALL,
-        };
+        hint.primaries = sys->dovi_active ? PL_COLOR_PRIM_BT_2020 : csp.primaries;
+        hint.transfer = sys->dovi_active ? PL_COLOR_TRC_PQ : csp.transfer;
+        hint.hdr = csp.hdr;
         break;
     case OUTPUT_SDR:
+        hint.primaries = PL_COLOR_PRIM_BT_709;
+        hint.transfer = PL_COLOR_TRC_SRGB;
         break;
     case OUTPUT_HDR10:
         hint.primaries = PL_COLOR_PRIM_BT_2020;
@@ -737,7 +784,11 @@ vlc_module_begin ()
             DEBAND_GRAIN_TEXT, DEBAND_GRAIN_LONGTEXT)
 
     set_section("Colorspace conversion", NULL)
-    add_integer("pl-output-hint", true, OUTPUT_HINT_TEXT, OUTPUT_HINT_LONGTEXT)
+#ifdef __linux__
+    add_integer("pl-output-hint", OUTPUT_AUTO, OUTPUT_HINT_TEXT, OUTPUT_HINT_LONGTEXT)
+#else
+    add_integer("pl-output-hint", OUTPUT_SDR, OUTPUT_HINT_TEXT, OUTPUT_HINT_LONGTEXT)
+#endif
             change_integer_list(output_values, output_text)
     add_placebo_color_map_opts("pl")
     add_integer("pl-target-prim", PL_COLOR_PRIM_UNKNOWN, PRIM_TEXT, PRIM_LONGTEXT)

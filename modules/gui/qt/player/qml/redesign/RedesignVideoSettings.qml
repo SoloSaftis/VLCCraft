@@ -23,7 +23,12 @@ ColumnLayout {
     spacing: 0
 
     function current(name) { backend.revision; liveRevision; return backend.videoValue(name) }
-    readonly property var hdrDescription: { backend.revision; return backend.describe("d3d11-hdr-mode") }
+    readonly property bool usePlaceboHdr: {
+        backend.revision
+        return Qt.platform.os === "linux" && backend.describe("pl-output-hint").kind === "integer"
+    }
+    readonly property string hdrOption: usePlaceboHdr ? "pl-output-hint" : "d3d11-hdr-mode"
+    readonly property var hdrDescription: { backend.revision; return backend.describe(hdrOption) }
     readonly property bool hdrSupported: hdrDescription.kind !== undefined
     function supportsHdrPolicy(value) {
         return (hdrDescription.choices || []).some(row => row.value === value)
@@ -276,12 +281,12 @@ ColumnLayout {
         help: qsTr("Zoom ratios use the video's actual pixel size.")
     }
     Choice {
-        label: qsTr("HDR"); optionName: "d3d11-hdr-mode"
+        label: qsTr("HDR"); optionName: root.hdrOption
         enabled: root.hdrSupported
         opacity: enabled ? 1 : .5
         restrictChoices: true
         choiceHeight: 46; popupGap: 20; subsequentLabelOffset: 1
-        choices: [
+        choices: root.usePlaceboHdr ? root.hdrDescription.choices : [
             {label: qsTr("Auto"), value: "auto", enabled: root.supportsHdrPolicy("auto")},
             {label: qsTr("Off"), value: "never", enabled: root.supportsHdrPolicy("never")},
             {label: "HDR10", value: "always", enabled: root.supportsHdrPolicy("always")},
@@ -289,8 +294,9 @@ ColumnLayout {
             {label: "Dolby Vision", value: "dolbyvision", enabled: false},
             {label: "HLG", value: "hlg", enabled: false}
         ]
-        help: enabled ? qsTr("Use Direct3D11 output for this setting. The mode applies when a video output starts. Unavailable formats are dimmed.")
-                      : qsTr("This VLCCraft build does not include Direct3D11 HDR output.")
+        help: root.usePlaceboHdr ? qsTr("Reopen the video to apply this libplacebo output mode. Supported Dolby Vision and HDR10+ metadata are processed automatically.")
+                      : enabled ? qsTr("Use Direct3D11 output for this setting. The mode applies when a video output starts. Unavailable formats are dimmed.")
+                      : qsTr("This build has no configurable HDR video output.")
         emptyText: root.current(optionName) === "generate" ? qsTr("SDR to HDR") : qsTr("Auto")
     }
     Choice {

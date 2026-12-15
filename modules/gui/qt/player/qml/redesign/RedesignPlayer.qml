@@ -183,6 +183,11 @@ FocusScope {
         } else library.resetLocation(requestedLibraryCategory)
         requestedLibraryCategory = -1
     }
+    readonly property string hdrOption: {
+        playerPreferences.revision
+        return Qt.platform.os === "linux" && playerPreferences.describe("pl-output-hint").kind === "integer"
+            ? "pl-output-hint" : "d3d11-hdr-mode"
+    }
     function showCustomChoice(action, anchor) {
         customChoice.mode = action
         if (action === "speed") {
@@ -193,6 +198,9 @@ FocusScope {
                 {action: "1", label: qsTr("1:1 Original")}, {action: "2", label: qsTr("2:1 Double")},
                 {action: "-1", label: qsTr("Fit Inside Window")}, {action: "-2", label: qsTr("Fill Window")},
                 {action: "-3", label: qsTr("Fit Window Width")}, {action: "-4", label: qsTr("Fit Window Height")}]
+        } else if (hdrOption === "pl-output-hint") {
+            customChoice.entries = playerPreferences.describe(hdrOption).choices.map(row =>
+                ({action: String(row.value), label: row.label}))
         } else {
             const supported = playerPreferences.describe("d3d11-hdr-mode").choices || []
             customChoice.entries = [{action: "auto", label: qsTr("Auto")}, {action: "never", label: qsTr("Off")},
@@ -342,14 +350,14 @@ FocusScope {
         checkedAction: {
             playerPreferences.revision
             if (mode === "speed") return String(Math.abs(Player.rate))
-            if (mode === "hdr") return String(playerPreferences.value("d3d11-hdr-mode"))
+            if (mode === "hdr") return String(playerPreferences.value(rootPlayer.hdrOption))
             return String(playerPreferences.value("autoscale") ? -Math.max(1, Number(playerPreferences.value("fit")) || 1) : playerPreferences.value("zoom"))
         }
         onActionRequested: action => {
             if (mode === "speed") {
                 if (action === "custom") { view.queueOpen = false; view.settingsPage = "playback" }
                 else Player.rate = (Player.rate < 0 ? -1 : 1) * Number(action)
-            } else if (mode === "hdr") playerPreferences.stage("d3d11-hdr-mode", action)
+            } else if (mode === "hdr") playerPreferences.stage(rootPlayer.hdrOption, rootPlayer.hdrOption === "pl-output-hint" ? Number(action) : action)
             else {
                 const value = Number(action)
                 if (value < 0) { playerPreferences.stage("fit", -value); playerPreferences.stage("autoscale", true) }
@@ -449,7 +457,7 @@ FocusScope {
                     : MainPlaylistController.repeatMode === PlaylistController.PLAYBACK_REPEAT_NONE ? qsTr("Repeat off") : qsTr("Repeat all")},
             shuffle: {checked: MainPlaylistController.random}, record: {enabled: Player.isStarted, checked: Player.recording},
             snapshot: {enabled: Player.isStarted && view.hasVideo}, pip: {enabled: Player.isStarted && view.hasVideo},
-            hdr: {enabled: Player.hasVideoOutput && playerPreferences.describe("d3d11-hdr-mode").kind !== undefined},
+            hdr: {enabled: Player.hasVideoOutput && playerPreferences.describe(rootPlayer.hdrOption).kind !== undefined},
             zoom: {enabled: Player.hasVideoOutput},
             playlists: {enabled: MainCtx.mediaLibraryAvailable},
             favorite: {enabled: Player.isStarted && !!favoriteLoader.item && !favoriteLoader.item.busy,
@@ -467,6 +475,7 @@ FocusScope {
         playing: Player.playingState === Player.PLAYING_STATE_PLAYING
         started: Player.isStarted
         hasVideo: MainCtx.hasEmbededVideo
+        hdrStatus: Player.hasVideoOutput ? Player.hdrStatus : ""
         audioOnly: Player.audioTracks.count > 0 && Player.videoTracks.count === 0
         seekable: started && Player.seekable
         pausable: Player.pausable

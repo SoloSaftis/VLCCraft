@@ -339,6 +339,16 @@ void PlayerControllerPrivate::UpdateVouts(vout_thread_t **vouts, size_t i_vouts,
     m_deinterlace.resetObject( main_vout );
     m_deinterlaceMode.resetObject( main_vout );
     m_autoscale.resetObject( main_vout );
+    // The display module can open after the vout is announced.
+    if (main_vout && var_Create(main_vout, "vlccraft-hdr-status", VLC_VAR_STRING) == VLC_SUCCESS)
+    {
+        m_hdrStatus.resetObject(main_vout);
+        var_Destroy(main_vout, "vlccraft-hdr-status");
+    }
+    else {
+        m_hdrStatus.clearObject();
+        emit q->hdrStatusChanged();
+    }
 
     emit q->voutListChanged(vouts, i_vouts);
     if( hadVideo != m_hasVideo )
@@ -1373,6 +1383,7 @@ PlayerControllerPrivate::PlayerControllerPrivate(PlayerController *playercontrol
     , m_deinterlace((vout_thread_t*)nullptr, "deinterlace")
     , m_deinterlaceMode((vout_thread_t*)nullptr, "deinterlace-mode")
     , m_autoscale((vout_thread_t*)nullptr, "autoscale")
+    , m_hdrStatus((vout_thread_t*)nullptr, "vlccraft-hdr-status")
     , m_audioStereoMode((audio_output_t*)nullptr, "stereo-mode")
     , m_audioMixMode((audio_output_t*)nullptr, "mix-mode")
     , m_audioDeviceList(m_player)
@@ -1391,6 +1402,7 @@ PlayerControllerPrivate::PlayerControllerPrivate(PlayerController *playercontrol
         m_subtitleTextPixelSize = vlc_player_GetSubtitleTextPixelSize(m_player);
     }
 
+    QObject::connect( &m_hdrStatus, &QVLCString::valueChanged, q_ptr, &PlayerController::hdrStatusChanged );
     QObject::connect( &m_autoscale, &QVLCBool::valueChanged, q_ptr, &PlayerController::autoscaleChanged );
     QObject::connect( &m_audioVisualization, &VLCVarChoiceModel::hasCurrentChanged, q_ptr, &PlayerController::hasAudioVisualizationChanged );
 
@@ -2812,6 +2824,12 @@ void PlayerController::setWallpaperMode( bool new_val )
     Q_D(PlayerController);
     vlc_player_locker lock{ d->m_player };
     vlc_player_vout_SetWallpaperModeEnabled( d->m_player, new_val );
+}
+
+QString PlayerController::hdrStatus() const
+{
+    Q_D(const PlayerController);
+    return d->m_hdrStatus.getValue();
 }
 
 bool PlayerController::getAutoscale( ) const

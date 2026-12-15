@@ -24,7 +24,7 @@ export VLC_LIB_PATH="$base/lib/vlc"
 export VLC_LIBEXEC_PATH="$base/libexec/vlc"
 export VLC_DATA_PATH="$base/share/vlc"
 export VLC_LOCALE_PATH="$base/share/locale"
-exec "$base/bin/vlccraft" "$@"
+exec "$base/bin/vlccraft" --vout=pl,any "$@"
 LAUNCH
 chmod +x "$app/vlccraft"
 tar -C "$temp" -czf vlccraft-linux-x86_64.tar.gz vlccraft

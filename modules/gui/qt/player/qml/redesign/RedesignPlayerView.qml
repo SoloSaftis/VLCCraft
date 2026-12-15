@@ -34,6 +34,7 @@ FocusScope {
     property bool playing: false
     property bool started: false
     property bool hasVideo: false
+    property string hdrStatus: ""
     property bool audioOnly: false
     property bool seekable: false
     property bool pausable: true
@@ -771,6 +772,35 @@ FocusScope {
                         onHoveredChanged: if (hovered) root.menuBarHovered(modelData.key, menuEntry)
                     }
                 }
+            }
+        }
+        Rectangle {
+            objectName: "hdrStatusBadge"
+            anchors.verticalCenter: parent.verticalCenter
+            x: (chrome.custom ? chrome.headerRightEdge : windowControls.x) - width - theme.dp(10)
+            width: hdrLabel.implicitWidth + theme.dp(16)
+            height: theme.dp(20)
+            radius: theme.dp(5)
+            visible: root.started && root.hasVideo && root.hdrStatus.length > 0
+                && !root.libraryExpanded && !chromeLayout.editing && !chrome.applying
+                && x >= theme.dp(6) + (chrome.custom ? chrome.headerOccupiedUntil :
+                    titleControl.visible ? titleControl.x + titleControl.width : headerLeft.x + headerLeft.width)
+            color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.14)
+            border.color: root.accentColor
+            Text {
+                id: hdrLabel
+                anchors.centerIn: parent
+                text: root.hdrStatus
+                textFormat: Text.PlainText
+                font.pixelSize: theme.dp(12)
+                font.weight: Font.DemiBold
+                color: theme.bright
+            }
+            HoverHandler { id: hdrHover }
+            RedesignToolTip {
+                theme: root.theme
+                visible: hdrHover.hovered
+                text: qsTr("Video format → renderer output. A single format means both match. Display settings may affect the final picture.")
             }
         }
         Item {
