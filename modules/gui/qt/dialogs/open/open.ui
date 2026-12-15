@@ -242,7 +242,7 @@
           <item row="7" column="1">
            <widget class="QLineEdit" name="advancedLineInput">
             <property name="toolTip">
-             <string>Complete MRL for vlccraft internal</string>
+             <string>Complete MRL for VLCcraft internal</string>
             </property>
            </widget>
           </item>

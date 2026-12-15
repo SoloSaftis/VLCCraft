@@ -106,7 +106,7 @@ FocusScope {
     property real volume: 1
     property real maxVolume: 1.25
     property real buffering: 1
-    property string mediaTitle: qsTr("vlccraft Media Player")
+    property string mediaTitle: qsTr("VLCcraft Media Player")
     property string locationTitle: qsTr("Home")
     property string timeText: "00:00:00"
     property real timeLabelFontSize: 15
@@ -366,7 +366,8 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0.45; color: "transparent" }
+                    GradientStop { position: 0.3; color: "transparent" }
+                    GradientStop { position: 0.6; color: "#66091020" }
                     GradientStop { position: 1; color: "#99091020" }
                 }
             }
@@ -383,14 +384,21 @@ FocusScope {
         }
 
 
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: Math.max(0, Math.min(parent.height * 0.10, (parent.height - height) / 2))
-            width: parent.width
-            spacing: theme.dp(12)
+        Item {
+            anchors.fill: parent
             visible: idleLandscape.visible
+            ChromeButton {
+                id: openFileButton
+                objectName: "openFileButton"
+                anchors.centerIn: parent
+                scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+                iconName: "folder"; text: qsTr("Open media"); caption: text
+                accent: true
+                onClicked: root.openMenuRequested(this)
+            }
             Text {
+                anchors.top: openFileButton.bottom
+                anchors.topMargin: theme.dp(12)
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 visible: viewport.height > theme.dp(140)
@@ -399,15 +407,6 @@ FocusScope {
                 font.pixelSize: theme.dp(16)
                 style: Text.Raised
                 styleColor: "#80000000"
-            }
-            ChromeButton {
-                id: openFileButton
-                objectName: "openFileButton"
-                anchors.horizontalCenter: parent.horizontalCenter
-                scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                iconName: "folder"; text: qsTr("Open media"); caption: text
-                accent: true
-                onClicked: root.openMenuRequested(this)
             }
         }
         RedesignAudioArtwork {

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
-Name=vlccraft Media Player (Audio CD)
-Name[fr]=Lecteur multimédia vlccraft (CD Audio)
+Name=VLCcraft Media Player (Audio CD)
+Name[fr]=Lecteur multimédia VLCcraft (CD Audio)
 NoDisplay=true
 Exec=@bindir@/vlccraft --started-from-file cdda://%f
 Icon=vlccraft

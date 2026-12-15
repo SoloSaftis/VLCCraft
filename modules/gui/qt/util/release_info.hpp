@@ -47,7 +47,7 @@ struct Release
     QString notes;
     QUrl pageUrl;
     Asset asset;
-    QString productName = QStringLiteral("vlccraft");
+    QString productName = QStringLiteral("VLCcraft");
     QString subtitle;
 };
 
