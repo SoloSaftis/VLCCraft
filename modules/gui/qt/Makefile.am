@@ -1407,6 +1407,7 @@ libqt_plugin_la_RES = \
 	pixmaps/menu/volume-high.svg \
 	pixmaps/menu/volume-low.svg \
 	pixmaps/menu/volume-muted.svg \
+	pixmaps/misc/duskscape.png \
 	pixmaps/misc/vlccraft.svg \
 	pixmaps/misc/new_indicator.svg \
 	pixmaps/misc/theme_dark.svg \

@@ -356,6 +356,21 @@ FocusScope {
             height: root.libraryExpanded ? viewport.height : root.height
             Loader { id: videoLoader; anchors.fill: parent; sourceComponent: root.videoContent }
         }
+        Image {
+            id: idleLandscape
+            objectName: "idleLandscape"
+            anchors.fill: parent
+            visible: !root.started && !root.hasVideo
+            source: visible ? "qrc:///misc/duskscape.png" : ""
+            fillMode: Image.PreserveAspectCrop
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.45; color: "transparent" }
+                    GradientStop { position: 1; color: "#99091020" }
+                }
+            }
+        }
         Rectangle {
             // The outer border leaves a rounded opening over the native video layer.
             anchors.fill: parent
@@ -368,22 +383,22 @@ FocusScope {
         }
 
 
-        // An honest empty state; the supplied cat is reference footage only.
         Column {
-            anchors.centerIn: parent
-            width: Math.min(parent.width - theme.dp(40), theme.dp(420))
-            spacing: theme.dp(18)
-            visible: !root.started && !root.hasVideo
-            RedesignIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: theme.dp(48); height: width
-                name: "logo"; color: theme.accent
-            }
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Math.max(0, Math.min(parent.height * 0.10, (parent.height - height) / 2))
+            width: parent.width
+            spacing: theme.dp(12)
+            visible: idleLandscape.visible
             Text {
-                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                visible: viewport.height > theme.dp(140)
                 text: qsTr("Drop a file to start playing")
-                color: "#cccccc"
-                font.pixelSize: theme.dp(18)
+                color: "white"
+                font.pixelSize: theme.dp(16)
+                style: Text.Raised
+                styleColor: "#80000000"
             }
             ChromeButton {
                 id: openFileButton
