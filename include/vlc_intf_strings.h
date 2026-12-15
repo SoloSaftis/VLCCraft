@@ -73,16 +73,16 @@
 /*************** Video filters **************/
 
 #define I_LONGHELP N_("<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" /></head><body>" \
-    "<h2>Welcome to vlccraft Media Player Help</h2>" \
+    "<h2>Welcome to VLCcraft Media Player Help</h2>" \
         "<h3>Documentation</h3>" \
-            "<p>You can find news, downloads and information about vlccraft on the <a href=\"https://github.com/SoloSaftis/vlccraft\">vlccraft website</a>.</p>" \
-            "<p>vlccraft is based on VLC media player, so most of VLC's documentation on VideoLAN's <a href=\"https://wiki.videolan.org\">wiki</a> website also applies.</p>" \
+            "<p>You can find news, downloads and information about VLCcraft on the <a href=\"https://github.com/SoloSaftis/VLCcraft\">VLCcraft website</a>.</p>" \
+            "<p>VLCcraft is based on VLC media player, so most of VLC's documentation on VideoLAN's <a href=\"https://wiki.videolan.org\">wiki</a> website also applies.</p>" \
             "<p>For all the saving, converting, transcoding, encoding, muxing and streaming tasks, you should find useful information in VLC's <a href=\"https://wiki.videolan.org/Documentation:Streaming_HowTo\">Streaming Documentation</a>.</p>" \
             "<p>If you are unsure about terminology, please consult VLC's <a href=\"https://wiki.videolan.org/Knowledge_Base\">knowledge base</a>.</p>" \
         "<h3>Help</h3>" \
-            "<p>To report a problem or ask a question, please use the <a href=\"https://github.com/SoloSaftis/vlccraft/issues\">vlccraft issue tracker</a>. Please do not ask VideoLAN for help with vlccraft.</p>" \
+            "<p>To report a problem or ask a question, please use the <a href=\"https://github.com/SoloSaftis/VLCcraft/issues\">VLCcraft issue tracker</a>. Please do not ask VideoLAN for help with VLCcraft.</p>" \
         "<h3>Contribute to the project</h3>" \
-            "<p>vlccraft is free software developed on <a href=\"https://github.com/SoloSaftis/vlccraft\">GitHub</a>. You can help by giving some of your time to test, report bugs, translate and code. And of course, you can <b>promote</b> vlccraft Media Player.</p>" \
+            "<p>VLCcraft is free software developed on <a href=\"https://github.com/SoloSaftis/VLCcraft\">GitHub</a>. You can help by giving some of your time to test, report bugs, translate and code. And of course, you can <b>promote</b> VLCcraft Media Player.</p>" \
     "</body></html>")
 
 #endif

@@ -52,7 +52,7 @@
              <bool>true</bool>
             </property>
             <property name="text">
-             <string>vlccraft Media Player</string>
+             <string>VLCcraft Media Player</string>
             </property>
            </widget>
           </item>

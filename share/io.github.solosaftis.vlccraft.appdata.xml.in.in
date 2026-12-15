@@ -5,11 +5,11 @@
     <id>io.github.solosaftis.vlccraft</id>
     <launchable type="desktop-id">vlccraft.desktop</launchable>
     <metadata_license>CC0-1.0</metadata_license>
-    <name>vlccraft</name>
-    <summary>vlccraft Media Player, the open-source multimedia player</summary>
+    <name>VLCcraft</name>
+    <summary>VLCcraft Media Player, the open-source multimedia player</summary>
     <description>
         <p>
-            vlccraft is a free and open source multimedia player based on VLC.
+            VLCcraft is a free and open source multimedia player based on VLC.
             It plays most multimedia files as well as DVDs, Audio CDs, VCDs,
             and various streaming protocols.
         </p>
@@ -23,6 +23,6 @@
         <library>libvlc.so.@LIBVLC_ABI_MAJOR@</library>
     </provides>
     <project_license>GPL-2.0+</project_license>
-    <developer_name>vlccraft contributors, VideoLAN et al.</developer_name>
+    <developer_name>VLCcraft contributors, VideoLAN et al.</developer_name>
     <content_rating type="oars-1.1" />
 </component>

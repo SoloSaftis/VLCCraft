@@ -643,6 +643,25 @@ TestCase {
         verify(trackPicker.height <= testCase.height - 114)
         verify(findChild(trackPicker.contentItem, "trackTab_subtitles").visible)
     }
+    function test_idleLandscapeAndOpenButton() {
+        player.playerLayout = ""
+        player.started = false
+        player.hasVideo = false
+        const button = findChild(player, "openFileButton")
+        const background = findChild(player, "idleLandscape")
+        tryVerify(() => button.visible && background.visible && player.layoutReady)
+        for (const scale of [1, 1.25]) {
+            player.scaleFactor = scale
+            waitForRendering(player)
+            const center = button.mapToItem(background, button.width / 2, button.height / 2)
+            fuzzyCompare(center.x, background.width / 2, 0.5)
+            fuzzyCompare(center.y, background.height / 2, 0.5)
+        }
+        player.started = true
+        verify(!button.visible && !background.visible)
+        player.hasVideo = true
+        verify(!button.visible && !background.visible)
+    }
     function test_defaultToolbar() {
         player.playerLayout = ""
         const button = findChild(player, "audioButton")

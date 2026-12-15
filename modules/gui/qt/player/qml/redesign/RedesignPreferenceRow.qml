@@ -203,7 +203,7 @@ ColumnLayout {
         objectName: "preferenceRestartNote"
         Layout.fillWidth: true
         visible: !!root.description.restartRequired
-        text: qsTr("Close vlccraft. Start vlccraft again to use this change.")
+        text: qsTr("Close VLCcraft. Start VLCcraft again to use this change.")
         color: theme.foreground; font.pixelSize: theme.dp(12); wrapMode: Text.WordWrap
     }
     Component {

@@ -256,7 +256,7 @@
               <item>
                <widget class="QPlainTextEdit" name="optionsText">
                 <property name="placeholderText">
-                 <string>One vlccraft input option per line</string>
+                 <string>One VLCcraft input option per line</string>
                 </property>
                 <property name="lineWrapMode">
                  <enum>QPlainTextEdit::NoWrap</enum>
