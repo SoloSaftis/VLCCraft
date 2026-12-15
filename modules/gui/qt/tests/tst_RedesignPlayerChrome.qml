@@ -45,6 +45,48 @@ TestCase {
         playSpy.clear(); volumeSpy.clear(); fullscreenSpy.clear(); closeSpy.clear()
         settledDefault()
     }
+    function test_narrowVideoTimeline() {
+        testCase.width = 517
+        testCase.height = 617
+        player.showWindowButtons = false
+        player.playerLayout = ""
+        player.layoutModel.reload()
+        tryVerify(() => player.layoutReady && player.controlsHeight === 90)
+        const elapsed = item("elapsedTimeLabel")
+        const seek = item("seekBar")
+        verify(elapsed.visible)
+        compare(elapsed.color, Qt.rgba(1, 1, 1, 1))
+        verify(point("elapsedTimeLabel").x + elapsed.width <= point("seekBar").x)
+        compare(item("seekRail").height, 4)
+        verify(seek.height >= 28)
+        const row = item("playbackButtonRow")
+        const left = item("customFooterLeft"), center = item("customFooterCenter"), right = item("customFooterRight")
+        tryVerify(() => row.scale < 1 && row.scale > 0 && left.x + left.width <= center.x
+                  && center.x + center.width <= right.x)
+        fuzzyCompare(center.mapToItem(player, center.width / 2, 0).x, player.width / 2, 1)
+        player.lightTheme = true
+        compare(elapsed.color, Qt.rgba(1, 1, 1, 1))
+        testCase.width = 1280
+        tryCompare(row, "scale", 1)
+    }
+    function test_titleScrollsOnlyOnOverflow() {
+        testCase.width = 497
+        player.playerLayout = ""
+        player.layoutModel.reload()
+        const banner = item("windowTitleBanner")
+        tryVerify(() => banner.visible && banner.width > 100)
+        verify(!banner.scrolling)
+        player.mediaTitle = "Long title with a very long subtitle and an extended edition release date (2026)"
+        tryVerify(() => banner.scrolling)
+        const strip = banner.children[0]
+        tryVerify(() => strip.mapToItem(banner, 0, 0).x < -1, 3500)
+        testCase.width = 1440
+        tryVerify(() => !banner.scrolling && strip.mapToItem(banner, 0, 0).x >= 0)
+        testCase.width = 497
+        tryVerify(() => banner.scrolling)
+        player.mediaTitle = "Short title"
+        tryVerify(() => !banner.scrolling)
+    }
     function test_qualityOverlay() {
         player.videoQuality = ["3840×2160", "HEVC", "HDR PQ", "23.976 fps"]
         player.audioQuality = ["Dolby Digital", "5.1", "48 kHz", "640 kb/s"]

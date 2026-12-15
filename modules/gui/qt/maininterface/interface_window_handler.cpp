@@ -104,7 +104,11 @@ InterfaceWindowHandler::InterfaceWindowHandler(qt_intf_t *_p_intf, MainCtx* main
         }
 
         int margin = m_mainCtx->windowExtendedMargin() * 2;
-        int width = 640 + margin;
+        // A 720px square video on a 145% display needs only 497 logical
+        // pixels plus the frame. Keep the larger minimum for the library.
+        const bool fitVideo = m_mainCtx->hasEmbededVideo()
+            && var_InheritBool(p_intf, "qt-video-autoresize");
+        int width = (fitVideo ? 480 : 640) + margin;
         int height = 360 + margin;
 
         double intfScaleFactor = m_mainCtx->getIntfScaleFactor();
@@ -113,6 +117,7 @@ InterfaceWindowHandler::InterfaceWindowHandler(qt_intf_t *_p_intf, MainCtx* main
 
         m_window->setMinimumSize( QSize(scaledWidth, scaledHeight) );
     };
+    connect( m_mainCtx, &MainCtx::hasEmbededVideoChanged, this, updateMinimumSize );
     connect( m_mainCtx, &MainCtx::intfScaleFactorChanged, this, updateMinimumSize );
     connect( m_mainCtx, &MainCtx::windowExtendedMarginChanged, this, updateMinimumSize );
     connect( m_mainCtx, &MainCtx::mainInterfaceModesChanged, this, updateMinimumSize );

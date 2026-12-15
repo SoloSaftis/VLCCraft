@@ -6,6 +6,7 @@ Item {
     id: root
     required property RedesignTheme theme
     required property RedesignPlayerLayout model
+    property real titleRowHeight: 0
     required property Item headerHost
     required property Item footerHost
     required property var controls
@@ -144,6 +145,7 @@ Item {
         RowLayout {
             id: headerLeft
             objectName: "customHeaderLeft"
+            anchors.verticalCenterOffset: root.titleRowHeight / 2
             x: root.theme.dp(4)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
@@ -159,6 +161,7 @@ Item {
         RowLayout {
             id: headerRight
             objectName: "customHeaderRight"
+            anchors.verticalCenterOffset: root.titleRowHeight ? (root.titleRowHeight - parent.height) / 2 : 0
             anchors.right: parent.right; anchors.rightMargin: root.allControls.close && root.allControls.close.flushToCorner ? 0 : root.theme.dp(6)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
@@ -177,8 +180,17 @@ Item {
             spacing: root.theme.dp(10)
         }
         Item {
+            objectName: "playbackButtonRow"
             anchors.bottom: parent.bottom
-            width: parent.width; height: root.theme.dp(54)
+            anchors.horizontalCenter: parent.horizontalCenter
+            // Reserve equal space on each side of the centered controls. The
+            // timeline above keeps its own scale and full pointer target.
+            readonly property real neededWidth: root.preferredWidth("footerCenter")
+                + 2 * (Math.max(footerLeft.implicitWidth, footerRight.implicitWidth) + root.theme.dp(30))
+            scale: root.hasStretch("footerCenter") || !root.hasTimeline("above") || !visible
+                ? 1 : Math.min(1, parent.width / Math.max(1, neededWidth))
+            width: scale > 0 ? parent.width / scale : 0
+            height: root.theme.dp(54)
             RowLayout {
                 id: footerLeft
                 objectName: "customFooterLeft"

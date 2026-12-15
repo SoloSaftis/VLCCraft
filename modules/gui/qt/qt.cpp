@@ -447,8 +447,8 @@ vlc_module_begin ()
               QT_DISABLE_VOLUME_KEYS_LONGTEXT      /* longtext */)
 #endif
 
-    /* vlccraft uses the window title bar of the desktop, like other programs */
-    add_bool( "qt-titlebar", true,
+    /* The integrated title bar can scroll long media names. */
+    add_bool( "qt-titlebar", false,
               QT_CLIENT_SIDE_DECORATION_TEXT, QT_CLIENT_SIDE_DECORATION_LONGTEXT )
 
     add_bool( "qt-menubar", false, QT_MENUBAR_TEXT, QT_MENUBAR_LONGTEXT )

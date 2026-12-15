@@ -24,7 +24,10 @@ FocusScope {
     // The text menus of the top row: [{key, text}], opened by the owner.
     property var menuBarEntries: []
     // Leave room for client-side window buttons when the desktop provides no title bar.
-    readonly property real headerHeight: theme.dp(showWindowButtons ? 40 : 30)
+    readonly property bool integratedTitle: showWindowButtons && !fullscreen && !chromeLayout.editing
+        && chrome.custom && chrome.renderedLayout.zones.headerCenter.length === 0
+        && !chromeLayout.location("title")
+    readonly property real headerHeight: theme.dp(integratedTitle ? 70 : showWindowButtons ? 40 : 30)
     readonly property real controlsHeight: chrome.controlsHeight
     readonly property bool layoutReady: !chrome.applying && JSON.stringify(chrome.renderedLayout) === JSON.stringify(chromeLayout.layout)
     readonly property var chromeItems: chrome.allControls
@@ -362,13 +365,11 @@ FocusScope {
             bottom: parent.bottom
             left: parent.left
             right: parent.right
-            topMargin: root.libraryExpanded || root.fullscreen ? 0 : root.minimalView ? theme.dp(10) : root.headerHeight
-            bottomMargin: root.libraryExpanded || root.fullscreen ? 0 : root.minimalView ? theme.dp(10) : root.controlsHeight
-            leftMargin: root.libraryExpanded || root.fullscreen ? 0 : theme.dp(10)
-            rightMargin: root.libraryExpanded || root.fullscreen ? 0 : theme.dp(10)
+            topMargin: root.libraryExpanded || root.fullscreen || root.minimalView ? 0 : root.headerHeight
+            bottomMargin: root.libraryExpanded || root.fullscreen || root.minimalView ? 0 : root.controlsHeight
         }
         clip: true
-        Rectangle { anchors.fill: parent; color: audioArtwork.ready && audioArtwork.visible ? "transparent" : "black"; radius: theme.dp(10) }
+        Rectangle { anchors.fill: parent; color: audioArtwork.ready && audioArtwork.visible ? "transparent" : "black"; radius: root.libraryExpanded ? theme.dp(10) : 0 }
         Item {
             id: videoCanvas
             objectName: "redesignVideoCanvas"
@@ -404,7 +405,7 @@ FocusScope {
             radius: theme.dp(root.libraryExpanded ? 10 : 19)
             border.width: theme.dp(root.libraryExpanded ? 5 : 10)
             border.color: theme.background
-            visible: (root.libraryExpanded || !root.fullscreen) && !(audioArtwork.ready && audioArtwork.visible)
+            visible: root.libraryExpanded && !(audioArtwork.ready && audioArtwork.visible)
         }
 
 
@@ -906,7 +907,7 @@ FocusScope {
                         objectName: "menuBar_" + modelData.key
                         text: modelData.text
                         implicitHeight: theme.dp(24)
-                        implicitWidth: menuLabel.implicitWidth + theme.dp(16)
+                        implicitWidth: menuLabel.implicitWidth + theme.dp(root.width < theme.dp(600) ? 8 : 16)
                         focusPolicy: root.presentationOnly ? Qt.NoFocus : Qt.StrongFocus
                         hoverEnabled: true
                         Accessible.role: Accessible.MenuItem
@@ -932,7 +933,8 @@ FocusScope {
         Rectangle {
             objectName: "hdrStatusBadge"
             anchors.verticalCenter: parent.verticalCenter
-            x: (chrome.custom ? chrome.headerRightEdge : windowControls.x) - width - theme.dp(10)
+            anchors.verticalCenterOffset: chrome.titleRowHeight / 2
+            x: (root.integratedTitle ? header.width : chrome.custom ? chrome.headerRightEdge : windowControls.x) - width - theme.dp(10)
             width: hdrLabel.implicitWidth + theme.dp(16)
             height: theme.dp(20)
             radius: theme.dp(5)
@@ -964,6 +966,55 @@ FocusScope {
                 theme: root.theme
                 visible: !root.showQuality && (qualityToggle.hovered || qualityToggle.visualFocus)
                 text: qsTr("Toggle playback quality. HDR shows the source → renderer output. Display settings may affect the final picture.")
+            }
+        }
+        Item {
+            id: banner
+            objectName: "windowTitleBanner"
+            visible: root.integratedTitle
+            x: theme.dp(12)
+            width: Math.max(0, chrome.headerRightEdge - x - theme.dp(12))
+            height: chrome.titleRowHeight
+            clip: true
+            Accessible.role: Accessible.StaticText
+            Accessible.name: root.mediaTitle
+            readonly property bool scrolling: visible && width > 0 && titleText.implicitWidth > width
+            readonly property real distance: titleText.implicitWidth + theme.dp(52)
+            Row {
+                id: titleStrip
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: theme.dp(52)
+                x: banner.scrolling ? 0 : Math.max(0, (banner.width - titleText.implicitWidth) / 2)
+                Text {
+                    id: titleText
+                    text: root.mediaTitle
+                    textFormat: Text.PlainText
+                    font.pixelSize: theme.dp(14)
+                    color: theme.bright
+                    onTextChanged: if (banner.scrolling) titleScroll.restart()
+                }
+                Text {
+                    visible: banner.scrolling
+                    text: visible ? titleText.text : ""
+                    font: titleText.font
+                    textFormat: Text.PlainText
+                    color: titleText.color
+                    Accessible.ignored: true
+                }
+                transform: Translate { id: titleOffset }
+            }
+            SequentialAnimation {
+                id: titleScroll
+                running: banner.scrolling
+                loops: Animation.Infinite
+                onStopped: titleOffset.x = 0
+                PropertyAction { target: titleOffset; property: "x"; value: 0 }
+                PauseAnimation { duration: 1400 }
+                NumberAnimation {
+                    target: titleOffset; property: "x"
+                    from: 0; to: -banner.distance
+                    duration: Math.round(1000 * banner.distance / theme.dp(42))
+                }
             }
         }
         Item {
@@ -1138,13 +1189,22 @@ FocusScope {
                 Text {
                     id: elapsedTime
                     objectName: "elapsedTimeLabel"
-                    visible: root.width > theme.dp(650)
+                    visible: chrome.hasTimeline("above") || root.width > theme.dp(650)
                     Layout.preferredWidth: Math.max(theme.dp(chrome.hasTimeline("above") ? 74 : chrome.audioRight ? 84 : 82), implicitWidth)
                     leftPadding: chrome.hasTimeline("above") ? 0 : theme.dp(8)
                     horizontalAlignment: Text.AlignHCenter
                     text: root.timeText
                     textFormat: Text.PlainText
-                    color: editing ? "transparent" : theme.foreground
+                    color: editing ? "transparent" : "white"
+                    Rectangle {
+                        z: -1
+                        anchors.fill: parent
+                        anchors.topMargin: -theme.dp(2)
+                        anchors.bottomMargin: -theme.dp(2)
+                        radius: theme.dp(4)
+                        color: "#424242"
+                        visible: root.lightTheme && !elapsedTime.editing
+                    }
                     font.pixelSize: theme.dp(root.timeLabelFontSize)
                     readonly property bool canEdit: root.started && root.seekable && !root.presentationOnly
                     readonly property bool editing: timeEditor.visible
@@ -1380,6 +1440,7 @@ FocusScope {
         // Keep room for the palette on short windows and large display scales.
         reserveEditingRow: root.height >= theme.dp(600)
         headerHost: header; footerHost: toolbar
+        titleRowHeight: root.integratedTitle ? theme.dp(40) : 0
         extraControlComponent: Component {
             RedesignExtraControl {
                 readonly property string panelId: controlId.startsWith("addon:") ? controlId.slice(6) : ""
