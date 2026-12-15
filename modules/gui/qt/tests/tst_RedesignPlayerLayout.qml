@@ -20,13 +20,24 @@ TestCase {
         compare(layout.location("fullscreen").zone, "footerRight")
         compare(layout.location("cast").zone, "footerRight")
     }
+    function test_queueReplacesBookmarksShortcut() {
+        const previous = layout.defaults()
+        previous.zones.footerLeft = ["library", "audio", "bookmarks", "settings", "discMenu"]
+        layout.savedLayout = JSON.stringify(previous)
+        layout.reload()
+        compare(layout.location("bookmarks"), null)
+        compare(layout.location("queue").zone, "footerRight")
+        compare(layout.layout, layout.defaults())
+        previous.zones.headerLeft.push("favorite")
+        compare(layout.decode(JSON.stringify(previous)), previous)
+    }
     function test_toolbarUpgrade() {
         const old = layout.defaults()
         old.zones.headerLeft = ["folder", "menu"]
         old.zones.footerLeft = ["audio", "subtitles", "bookmarks", "settings", "discMenu"]
         const updated = layout.decode(JSON.stringify(old))
         compare(updated.zones.headerLeft, ["menu"])
-        compare(updated.zones.footerLeft, ["library", "audio", "bookmarks", "settings", "discMenu"])
+        compare(updated.zones.footerLeft, ["library", "audio", "settings", "discMenu"])
         old.zones.headerLeft = ["home", "menu", "favorite"]
         const customized = layout.decode(JSON.stringify(old))
         compare(customized.zones.headerLeft, ["menu", "favorite"])
