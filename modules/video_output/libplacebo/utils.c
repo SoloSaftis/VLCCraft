@@ -459,9 +459,17 @@ void vlc_placebo_HdrMetadata(const vlc_video_hdr_dynamic_metadata_t *src,
                              struct pl_hdr_metadata *dst)
 {
 #if PL_API_VER >= 242
+    if (src->application_version > 1)
+        return;
+
+    // ST 2094-40 stores linear values relative to 10,000 cd/m². libplacebo
+    // expects nits. Use the final MaxRGB percentile for missing MaxSCL.
+    const size_t n = src->num_histogram;
+    const float fallback = n && n <= ARRAY_SIZE(src->histogram)
+                         ? src->histogram[n - 1].percentile : 0.0f;
     for (size_t i = 0; i < ARRAY_SIZE(dst->scene_max); i++)
-        dst->scene_max[i] = src->maxscl[i];
-    dst->scene_avg = src->average_maxrgb;
+        dst->scene_max[i] = 10000.0f * (src->maxscl[i] > 0 ? src->maxscl[i] : fallback);
+    dst->scene_avg = 10000.0f * src->average_maxrgb;
 
     if (src->tone_mapping_flag) {
         static_assert(sizeof(dst->ootf.anchors) == sizeof(src->bezier_curve_anchors), "array mismatch");

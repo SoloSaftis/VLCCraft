@@ -233,13 +233,18 @@ Run it from the build tree with `./vlccraft`, or from the prefix with
 
 ## HDR on Wayland
 
-HDR output needs the libplacebo video output, and it has to be told not to
-assume an SDR screen:
+The portable Linux launcher prefers libplacebo. For a build-tree run, use
+`./vlccraft --vout=pl,any <file>`. Enable HDR in the desktop display settings
+and leave **Video → HDR** on **Automatic**. Reopen the video after changing
+the output mode. Choose **SDR** to tone-map HDR video to standard range.
 
-```sh
-vlccraft --vout=pl --pl-output-hint=0 <file>
-```
+During HDR playback, the player header shows the video format and, when it
+differs, the renderer output. **HDR10+ → HDR10** means the renderer uses
+HDR10+ scene metadata and produces HDR10. **Dolby Vision → SDR** indicates
+tone mapping to SDR. A question mark means the surface format is unknown.
+The badge hides for SDR sources and when the menus need the space.
 
-`--pl-output-hint` is 1 (SDR) by default, which tone-maps HDR video instead of
-passing it to the compositor. With 0, HDR video is sent as HDR10 and SDR video
-stays SDR.
+The badge describes the rendering surface. The compositor and display
+determine the final signal. Supported Dolby Vision metadata takes priority
+on hybrid streams. This does not imply native Dolby Vision or HDR10+
+passthrough. DTS decoding uses FFmpeg and works without a surround receiver.

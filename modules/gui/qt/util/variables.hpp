@@ -151,6 +151,7 @@ public:
             {
                 Derived* derived = static_cast<Derived*>(this);
                 m_value = VLCVarTypeTraits<BaseType>::fromValue(currentvalue);
+                VLCVarTypeTraits<BaseType>::releaseValue(currentvalue);
                 emit derived->valueChanged( m_value );
             }
 

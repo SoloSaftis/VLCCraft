@@ -215,7 +215,7 @@ static const int output_values[] = {
 };
 
 static const char * const output_text[] = {
-    "Automatic (passthrough)",
+    "Automatic",
     "Standard gamut SDR",
     "HDR10 (BT.2020+PQ)",
     "BT.2020+HLG",

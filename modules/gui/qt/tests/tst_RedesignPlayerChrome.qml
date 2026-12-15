@@ -30,6 +30,7 @@ TestCase {
                   && item("mainMenuButton").parent.objectName !== "customHeaderLeft")
     }
     function init() {
+        player.hdrStatus = ""
         player.playerLayout = JSON.stringify(player.layoutModel.inlineLayout()); player.layoutModel.reload()
         player.menuBarEntries = []; player.scaleFactor = 1; player.lightTheme = false
         player.libraryOpen = false; player.libraryExpanded = false
@@ -43,6 +44,19 @@ TestCase {
         player.mediaTitle = "The Wand S01E11"; player.mediaFolderTitle = "S01"
         playSpy.clear(); volumeSpy.clear(); fullscreenSpy.clear(); closeSpy.clear()
         settledDefault()
+    }
+    function test_hdrBadge() {
+        const badge = item("hdrStatusBadge")
+        verify(!badge.visible)
+        player.hdrStatus = "Dolby Vision → HDR10"
+        tryVerify(() => badge.visible)
+        player.hasVideo = false
+        verify(!badge.visible)
+        player.hasVideo = true
+        player.playerLayout = ""; player.layoutModel.reload()
+        tryVerify(() => player.layoutReady && badge.visible)
+        player.hdrStatus = ""
+        verify(!badge.visible)
     }
     function alternate() {
         const model = player.layoutModel

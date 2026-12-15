@@ -13,6 +13,18 @@ const char vlc_module_name[] = "libplacebo_plane_test";
 
 int main(void)
 {
+#if PL_API_VER >= 242
+    const vlc_video_hdr_dynamic_metadata_t meta = {
+        .application_version = 1, .maxscl = {0.1f, 0.05f, 0},
+        .average_maxrgb = 0.015f, .num_histogram = 1,
+        .histogram = {{100, 0.08f}},
+    };
+    struct pl_hdr_metadata hdr = {0};
+    vlc_placebo_HdrMetadata(&meta, &hdr);
+    assert(hdr.scene_max[0] == 1000 && hdr.scene_max[1] == 500);
+    assert(hdr.scene_max[2] == 800 && hdr.scene_avg == 150);
+#endif
+
     const struct {
         vlc_fourcc_t chroma;
         unsigned width_den, height_den;

@@ -15,6 +15,9 @@ Item {
     property var renderedLayout: model.defaults()
     // "custom" means that the layout zones hold the controls, which is so
     // for every layout but the one the bars are written in.
+    readonly property real headerRightEdge: headerRight.x
+    readonly property real headerOccupiedUntil: Math.max(headerLeft.x + headerLeft.width,
+        headerCenter.implicitWidth > 0 ? headerCenter.x + headerCenter.width : 0)
     readonly property bool custom: JSON.stringify(renderedLayout) !== JSON.stringify(model.inlineLayout())
     property bool reserveEditingRow: true
     // The row above the buttons is as tall as the button row while the layout
