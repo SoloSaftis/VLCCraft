@@ -83,7 +83,8 @@ struct dxgi_swapchain
 
     ComPtr<IDXGISwapChain1> dxgiswapChain;   /* DXGI 1.2 swap chain */
     bool                    send_metadata;
-    DXGI_HDR_METADATA_HDR10 hdr10;
+    DXGI_HDR_METADATA_HDR10 hdr10 = {};
+    bool metadata_error = false;
 
     bool                   logged_capabilities = false;
 };
@@ -159,7 +160,7 @@ void DXGI_SelectSwapchainColorspace(dxgi_swapchain *display, const libvlc_video_
     for (int i=0; color_spaces[i].name; ++i)
     {
         hr = dxgiswapChain3->CheckColorSpaceSupport(color_spaces[i].dxgi, &support);
-        if (SUCCEEDED(hr) && support) {
+        if (SUCCEEDED(hr) && (support & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT)) {
             if (!display->logged_capabilities)
                 msg_Dbg(display->obj, "supports colorspace %s", color_spaces[i].name);
             score = 0;
@@ -212,7 +213,7 @@ void DXGI_SelectSwapchainColorspace(dxgi_swapchain *display, const libvlc_video_
                     }
                 }
 
-                msg_Dbg(display->obj, "Output max luminance: %.1f, colorspace %s, bits per pixel %d", desc1.MaxFullFrameLuminance, csp?csp->name:"unknown", desc1.BitsPerColor);
+                msg_Dbg(display->obj, "Output max luminance: %.1f, colorspace %s, bits per color %u", desc1.MaxFullFrameLuminance, csp?csp->name:"unknown", desc1.BitsPerColor);
                 //sys->display.luminance_peak = desc1.MaxFullFrameLuminance;
             }
         }
@@ -222,7 +223,16 @@ void DXGI_SelectSwapchainColorspace(dxgi_swapchain *display, const libvlc_video_
     if (SUCCEEDED(hr))
         msg_Dbg(display->obj, "using colorspace %s", color_spaces[best].name);
     else
+    {
         msg_Err(display->obj, "Failed to set colorspace %s. (hr=0x%lX)", color_spaces[best].name, hr);
+        // Keep the shader and badge consistent with the actual swap chain.
+        if (best && SUCCEEDED(dxgiswapChain3->SetColorSpace1(color_spaces[0].dxgi)))
+            best = 0;
+        else if (display->colorspace)
+            best = int(display->colorspace - color_spaces);
+        else
+            best = 0;
+    }
 done:
     display->colorspace = &color_spaces[best];
     display->send_metadata = color_spaces[best].transfer == (video_transfer_func_t) cfg->transfer &&
@@ -388,9 +398,19 @@ void DXGI_LocalSwapchainSetMetadata( dxgi_swapchain *display, libvlc_video_metad
         hdr10.MaxFrameAverageLightLevel = p_hdr10->MaxFrameAverageLightLevel;
         if (memcmp(&display->hdr10, &hdr10, sizeof(hdr10)))
         {
-            memcpy(&display->hdr10, &hdr10, sizeof(hdr10));
-            dxgiswapChain4->SetHDRMetaData(DXGI_HDR_METADATA_TYPE_HDR10,
-                                            sizeof( &display->hdr10 ), &display->hdr10 );
+            HRESULT hr = dxgiswapChain4->SetHDRMetaData(DXGI_HDR_METADATA_TYPE_HDR10,
+                                                         sizeof(hdr10), &hdr10);
+            if (SUCCEEDED(hr))
+            {
+                display->hdr10 = hdr10;
+                display->metadata_error = false;
+                msg_Dbg(display->obj, "Submitted HDR10 metadata to DXGI");
+            }
+            else if (!display->metadata_error)
+            {
+                display->metadata_error = true;
+                msg_Warn(display->obj, "DXGI rejected HDR10 metadata (hr=0x%lX)", hr);
+            }
         }
     }
 }
@@ -455,6 +475,9 @@ bool DXGI_UpdateSwapChain( dxgi_swapchain *display, IDXGIAdapter *dxgiadapter,
 
     if ( !display->dxgiswapChain.Get() )
     {
+        display->colorspace = nullptr;
+        display->hdr10 = {};
+        display->metadata_error = false;
         display->pixelFormat = newPixelFormat;
 
         if (display->swapchainSurfaceType == SWAPCHAIN_SURFACE_DCOMP)
