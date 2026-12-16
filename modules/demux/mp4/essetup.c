@@ -882,6 +882,14 @@ static bool SetupAudioFromWaveFormatEx( const MP4_Box_t *p_WMA2, es_format_t *p_
     return false;
 }
 
+/* Use the Dolby configuration box for alternate tracks before a decoder
+ * is opened. The generic MP4 sample entry can report a placeholder count. */
+static unsigned DolbyChannels( uint8_t acmod, uint8_t lfe )
+{
+    static const uint8_t channels[] = { 2, 1, 2, 3, 3, 4, 4, 5 };
+    return channels[acmod & 7] + lfe;
+}
+
 int SetupAudioES( demux_t *p_demux, const mp4_track_t *p_track,
                   const MP4_Box_t *p_sample, es_format_t *p_fmt,
                   track_config_t *p_cfg )
@@ -1037,6 +1045,10 @@ int SetupAudioES( demux_t *p_demux, const mp4_track_t *p_track,
             const MP4_Box_t *p_dec3 = MP4_BoxGet(  p_sample, "dec3" );
             if( p_dec3 && BOXDATA(p_dec3) )
             {
+                if( BOXDATA(p_dec3)->i_num_ind_sub == 1 &&
+                    !BOXDATA(p_dec3)->stream[0].i_num_dep_sub )
+                    p_fmt->audio.i_channels = DolbyChannels(
+                        BOXDATA(p_dec3)->stream[0].i_acmod, BOXDATA(p_dec3)->stream[0].i_lfeon );
                 p_fmt->i_bitrate = BOXDATA(p_dec3)->i_data_rate * 1000;
             }
             break;
@@ -1053,6 +1065,8 @@ int SetupAudioES( demux_t *p_demux, const mp4_track_t *p_track,
             MP4_Box_t *p_dac3 = MP4_BoxGet(  p_sample, "dac3" );
             if( p_dac3 && BOXDATA(p_dac3) )
             {
+                p_fmt->audio.i_channels = DolbyChannels(
+                    BOXDATA(p_dac3)->i_acmod, BOXDATA(p_dac3)->i_lfeon );
                 static const int pi_bitrate[] = {
                      32,  40,  48,  56,
                      64,  80,  96, 112,
