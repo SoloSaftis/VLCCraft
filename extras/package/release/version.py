@@ -67,7 +67,7 @@ def reported_version(output):
     # The CLI uses "vlccraft version"; accept the product-name banner and the
     # pre-rebrand "VLC" banners too.
     # Match the application token, never a version in the parenthesized changeset.
-    banner = re.search(r'^(?:vlccraft|VLC) (?:version|[Mm]edia [Pp]layer) (\S+)(?=\s|$)', output, re.MULTILINE)
+    banner = re.search(r'^(?:vlccraft|VLC) (?:version|media player) (\S+)(?=\s|$)', output, re.MULTILINE | re.IGNORECASE)
     if not banner:
         raise ValueError('Could not read the application version from vlccraft --version output')
     return banner[1]

@@ -6,6 +6,8 @@ A media player built on VLC 4, with a redesigned interface.
 
 [Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
 
+[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.16.1) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
+
 ## Inside the player
 
 | Playback | Seek preview |
@@ -29,7 +31,7 @@ A media player built on VLC 4, with a redesigned interface.
 
 Click the resolution badge above the video or choose **Show playback quality** in the audio or video track picker. **Compare available tracks** shows alternatives when the file contains multiple streams. Checkmarks identify the streams playing now. VLCCraft reads the stream metadata and the renderer’s HDR status. A filename alone never enables an HDR label.
 
-Video tracks appear in descending order of pixel count, followed by HDR metadata, bitrate and frame rate. Audio tracks are grouped by how well they fit the current output, then ordered by channel count, lossless encoding, bitrate and sample rate. A change of output can reorder the choices without changing the audio language or track.
+Video tracks appear in descending order of pixel count, followed by HDR metadata, bitrate and frame rate. Audio tracks are grouped by how well they fit the current output, then ordered by channel count, lossless encoding, bitrate and sample rate. When a movie starts, VLCCraft selects the highest-ranked eligible embedded audio track. Ties keep the original selection. Set a preferred audio language to limit automatic changes to that language. Without a language preference the highest-ranked track may be in another language. Explicit track choices take priority. Changing outputs during playback reorders the list and leaves your selection alone.
 
 On Linux, install `pactl` (Arch package `libpulse`) for output matching. For HDMI, VLCCraft matches the active sink to the audio capabilities reported by the kernel in `/proc/asound`. The device’s advertised formats and the active PCM profile describe the output setup. Neither confirms that the receiver is decoding a particular bitstream. If the output is unknown, ranking uses the media metadata alone.
 
