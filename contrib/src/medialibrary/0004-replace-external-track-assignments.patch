@@ -39,7 +39,7 @@ index aed3e391..dc4e4c39 100644
    )
 +  external_track_test = executable('external_track_assignments', 'test/unittest/ExternalTrackAssignments.cpp',
 +    link_with: [medialib], include_directories: includes,
-+    dependencies: [sqlite_dep, threads_dep], build_by_default: false,
++    dependencies: [sqlite3_dep, threads_dep], build_by_default: false,
 +  )
 +  test('Media.ExternalTrackAssignments', external_track_test,
 +    args: [meson.current_build_dir() / 'track-assignments'], timeout: 15,

@@ -88,7 +88,7 @@ index 2e55731f..b77f0dad 100644
 +  addon_playlist_test = executable('addon_playlist_tests',
 +    ['test/unittest/AddonPlaylistTests.cpp', addon_playlist_fs],
 +    link_with: [medialib], include_directories: addon_playlist_includes,
-+    dependencies: [sqlite_dep, threads_dep], build_by_default: false,
++    dependencies: [sqlite3_dep, threads_dep], build_by_default: false,
 +  )
 +  test('Playlist.AddonTransaction', addon_playlist_test,
 +    args: [meson.current_build_dir() / 'addon-playlist'], timeout: 30,
@@ -97,7 +97,7 @@ index 2e55731f..b77f0dad 100644
 +  addon_playlist_regressions = executable('addon_playlist_regressions',
 +    ['test/unittest/PlaylistTests.cpp', 'test/unittest/MediaLibraryTester.cpp', addon_playlist_fs],
 +    link_with: [medialib], include_directories: addon_playlist_includes,
-+    dependencies: [sqlite_dep, threads_dep], build_by_default: false)
++    dependencies: [sqlite3_dep, threads_dep], build_by_default: false)
 +  foreach case : ['AppendMany', 'InsertMany', 'MoveMany', 'RemoveMany',
 +      'RemoveReAddMedia', 'InsertRemoveDuplicateMedia', 'CheckDbModel',
 +      'IsReadOnly', 'NbMedia', 'Duration', 'UpdateNbMediaOnInsertAndDelete',
