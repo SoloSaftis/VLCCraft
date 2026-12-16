@@ -811,6 +811,8 @@ void UpdateModel::dismissPresentation()
     Q_D(UpdateModel);
     d->presentationDismissed = true;
     resetExplicitCheck();
+}
+
 UpdateModel::Status UpdateModel::updateStatusOnAcknowledgment() const
 {
     Q_D(const UpdateModel);
