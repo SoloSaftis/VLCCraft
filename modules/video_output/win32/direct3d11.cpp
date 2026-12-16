@@ -178,6 +178,7 @@ typedef struct vout_display_sys_t
     vout_display_place_t     scalePlace;
 
     // HDR mode
+    bool                     reportHdr = false;
     enum d3d11_hdr           hdrMode = hdr_Auto;
     d3d11_tonemapper         *tonemapProc = nullptr;
 } vout_display_sys_t;
@@ -348,6 +349,24 @@ static int UpdateDisplayFormat(vout_display_t *vd, const video_format_t *fmt)
         }
     }
 
+    // Report the renderer surface. Windows controls the physical display link.
+    if (sys->reportHdr)
+    {
+        const auto describe = [](video_transfer_func_t transfer, video_color_primaries_t primaries) {
+            if (transfer == TRANSFER_FUNC_HLG) return "HLG";
+            if (transfer == TRANSFER_FUNC_SMPTE_ST2084)
+                return primaries == COLOR_PRIMARIES_BT2020 ? "HDR10" : "HDR PQ";
+            return "SDR";
+        };
+        const char *source = describe(vd->source->transfer, vd->source->primaries);
+        const char *surface = describe(new_display.transfer, new_display.primaries);
+        char status[64];
+        if (strcmp(source, surface))
+            snprintf(status, sizeof(status), "%s → %s", source, surface);
+        else
+            snprintf(status, sizeof(status), "%s", strcmp(source, "SDR") ? source : "");
+        var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", status);
+    }
     return VLC_SUCCESS;
 }
 
@@ -617,6 +636,7 @@ static int OpenGeneric(vout_display_t *vd,
         return VLC_ENOMEM;
     vd->sys = sys;
 
+    sys->reportHdr = var_Create(vlc_object_parent(vd), "vlccraft-hdr-status", VLC_VAR_STRING) == VLC_SUCCESS;
     char *psz_hdr = var_InheritString(vd, "d3d11-hdr-mode");
     sys->hdrMode = HdrModeFromString(vlc_object_logger(vd), psz_hdr);
     free(psz_hdr);
@@ -742,6 +762,11 @@ static void Close(vout_display_t *vd)
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     CommonWindowClean(sys->video_wnd);
 #endif
+    if (sys->reportHdr)
+    {
+        var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", "");
+        var_Destroy(vlc_object_parent(vd), "vlccraft-hdr-status");
+    }
     Direct3D11Close(vd);
     delete sys;
 }

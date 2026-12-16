@@ -6,7 +6,7 @@ A media player built on VLC 4, with a redesigned interface.
 
 [Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
 
-[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.16.1) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
+[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.2) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
 
 ## Inside the player
 
@@ -275,6 +275,12 @@ make install DESTDIR="$PWD/stage"
 
 Run it from the build tree with `./vlccraft`, or from the prefix with
 `install/bin/vlccraft`.
+
+## HDR on Windows 11
+
+Enable HDR for the playback display in Windows, set video output to Direct3D 11 and leave HDR on **Auto**. Reopen the video after changing these settings. Try the [15-second HDR10 test pattern](https://github.com/SoloSaftis/VLCCraft/releases/download/vlccraft-2026.12.17.2/VLCCraft-HDR10-test.mp4).
+
+The badge reports the source and Direct3D render surface. **HDR10** means both use PQ with BT.2020 primaries. **HDR10 → SDR** indicates conversion to standard range. Windows and the graphics driver control the physical output. Check the display's signal information separately. A 12-bit connection can carry HDR10 video.
 
 ## HDR on Wayland
 
