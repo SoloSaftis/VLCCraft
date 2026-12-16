@@ -24,7 +24,7 @@ index 2ef905d0..aed3e391 100644
 +  sqlite_busy_test = executable('sqlite_busy_tests', 'test/unittest/SqliteBusyTests.cpp',
 +    link_with: [medialib],
 +    include_directories: includes,
-+    dependencies: [sqlite_dep, threads_dep],
++    dependencies: [sqlite3_dep, threads_dep],
 +    build_by_default: false,
 +  )
 +  test('Sqlite.BusyTimeout', sqlite_busy_test,
