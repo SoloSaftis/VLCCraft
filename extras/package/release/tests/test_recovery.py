@@ -189,6 +189,8 @@ class RecoveryTests(unittest.TestCase):
             (directory / extra).write_bytes(data)
             (directory / (extra + '.sha256')).write_text(f'{digest}  {extra}\n')
             metadata[key] = dict(asset_name=extra, size=len(data), sha256=digest)
+        if target == 'win64':
+            metadata['msix']['test_signed'] = True
         (directory / spec['metadata']).write_text(json.dumps(metadata))
         return metadata
 
@@ -239,9 +241,9 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     recovery.validate_package(directory, 'macos-x86_64', VERSION, OLD)
         self.assertEqual(recovery.target_asset_names(VERSION, 'win64'),
-                         [f'vlccraft-{VERSION}-win64.{extension}' for extension in ('zip', 'exe', 'msi')])
+                         [f'vlccraft-{VERSION}-win64.{extension}' for extension in ('zip', 'exe', 'msi', 'msix', 'cer')])
 
-    def test_windows_package_requires_both_installers(self):
+    def test_windows_package_requires_all_installers(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp) / 'valid'
             self.fixture_package(directory, 'win64', OLD)
@@ -250,6 +252,10 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(metadata['msi']['asset_name'], f'vlccraft-{VERSION}-win64.msi')
         tamper = {
             'package from before the installers': lambda d, m: (m.pop('installer'), m.pop('msi')),
+            'no MSIX': lambda d, m: m.pop('msix'),
+            'no certificate': lambda d, m: m.pop('cer'),
+            'no signing status': lambda d, m: m['msix'].pop('test_signed'),
+            'tampered MSIX': lambda d, m: (d / m['msix']['asset_name']).write_bytes(b'other MSIX'),
             'no MSI': lambda d, m: m.pop('msi'),
             'installer named as the MSI': lambda d, m: m['installer'].update(asset_name=m['msi']['asset_name']),
             'tampered MSI': lambda d, m: (d / m['msi']['asset_name']).write_bytes(b'other MSI'),
@@ -372,16 +378,17 @@ class RecoveryTests(unittest.TestCase):
             self.assertIn(f'`{old}`', notes)
             self.assertIn(f'`{new}`', notes)
             self.assertIn('| Package | Binary source commit | Download |', notes)
+            self.assertIn('self-signed test certificate', notes)
             rows = [line for line in notes.splitlines() if '[download](#)' in line]
             self.assertEqual(len(rows), 4)
             self.assertTrue(rows[0].startswith('| win64 |'))
             for package in manifest['packages']:
                 links = '[download](#)' + (' · [disk image](#)' if package['target'].startswith('macos-') else
-                                           ' · [installer](#) · [MSI](#)' if package['target'] == 'win64' else '')
+                                           ' · [installer](#) · [MSI](#) · [MSIX](#) · [signing certificate](#)' if package['target'] == 'win64' else '')
                 self.assertIn(f'| {package["target"]} | `{package["source_commit"]}` | {links} |', rows)
                 self.assertEqual('disk_image' in package, package['target'].startswith('macos-'))
                 self.assertEqual('msi' in package, package['target'] == 'win64')
-            for extension, label in (('exe', 'installer'), ('msi', 'MSI')):
+            for extension, label in (('exe', 'installer'), ('msi', 'MSI'), ('msix', 'MSIX'), ('cer', 'signing certificate')):
                 installer = f'vlccraft-{VERSION}-win64.{extension}'
                 self.assertEqual((output / installer).read_bytes(), f'{label} win64'.encode())
                 self.assertTrue((output / (installer + '.sha256')).is_file())
@@ -399,8 +406,8 @@ class RecoveryTests(unittest.TestCase):
                 checksum_names.add(filename)
             self.assertEqual(checksum_names, {p['asset_name'] for p in manifest['packages']} |
                              {p[key]['asset_name'] for p in manifest['packages']
-                              for key in ('disk_image', 'installer', 'msi') if key in p})
-            self.assertEqual(len(checksum_names), 8)
+                              for key in ('disk_image', 'installer', 'msi', 'msix', 'cer') if key in p})
+            self.assertEqual(len(checksum_names), 10)
             # An incomplete set must not produce a "complete" output directory.
             (artifacts / f'{VERSION}-win64/windows-build.json').unlink()
             with self.assertRaises(OSError):
@@ -509,7 +516,7 @@ class RecoveryTests(unittest.TestCase):
             notes_index = args.index('--notes-file')
             self.assertEqual(args[notes_index + 1], str(output / 'RELEASE_NOTES.md'))
             self.assertEqual(set(args[notes_index + 2:]), {str(output / name) for name in expected})
-            self.assertEqual(len(args[notes_index + 2:]), 17)
+            self.assertEqual(len(args[notes_index + 2:]), 21)
             self.assertIn(str(output / f'vlccraft-{VERSION}-win64.msi'), args)
             self.assertIn(str(output / f'vlccraft-{VERSION}-win64.exe.sha256'), args)
             self.assertIn(str(output / f'vlccraft-{VERSION}-macos-arm64.dmg'), args)

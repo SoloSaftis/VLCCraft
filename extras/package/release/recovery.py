@@ -19,7 +19,8 @@ MACOS_ARM_RUNNERS = ('macos-15', 'macos-14', 'macos-26')
 # Extra downloads of the same app, as (metadata key, extension, label). The
 # archive remains the package that update metadata and in-app checks select.
 DISK_IMAGE = (('disk_image', 'dmg', 'disk image'),)
-INSTALLERS = (('installer', 'exe', 'installer'), ('msi', 'msi', 'MSI'))
+INSTALLERS = (('installer', 'exe', 'installer'), ('msi', 'msi', 'MSI'),
+              ('msix', 'msix', 'MSIX'), ('cer', 'cer', 'signing certificate'))
 
 TARGETS = {
     # Macs also publish a drag-to-install disk image.
@@ -29,8 +30,7 @@ TARGETS = {
                          metadata='macos-x86_64-build.json', job='macos (macos-15-intel, x86_64)'),
     'linux-x86_64': dict(platform='linux', architecture='x86_64', extension='tar.gz', extras=(),
                          metadata='linux-build.json', job='linux'),
-    # Windows also publishes NSIS and MSI installers. The windows-smoke job
-    # builds the MSI, tests both installers and uploads the complete package.
+    # windows-smoke adds the MSI, signed MSIX and public signing certificate.
     'win64': dict(platform='windows', architecture='x86_64', extension='zip', extras=INSTALLERS,
                   metadata='windows-build.json', job='windows-smoke'),
 }
@@ -206,6 +206,8 @@ def validate_package(directory, target, version, source):
             # Packages built before this download existed cannot be reused.
             raise ValueError(f'{target}: {label} {extra_name!r} missing from package metadata; rebuild this target')
         validate_asset(directory, f'{target}: {label}', extra, extra_name)
+    if target == 'win64' and not isinstance(metadata['msix'].get('test_signed'), bool):
+        raise ValueError('Missing MSIX signing status')
     return metadata
 
 
@@ -284,6 +286,8 @@ def assemble(artifacts, output, version, current, run_id, repository, previous_r
         for key, _, _ in TARGETS[name]['extras']:
             extra = metadata[key]
             packages[-1][key] = dict(asset_name=extra['asset_name'], size=extra['size'], sha256=extra['sha256'])
+        if name == 'win64':
+            packages[-1]['msix']['test_signed'] = metadata['msix']['test_signed']
     for package in packages:
         expected = f'{update_metadata["package_prefix"]}-{version}-{package["target"]}.{TARGETS[package["target"]]["extension"]}'
         if package['asset_name'] != expected:
@@ -312,6 +316,11 @@ def assemble(artifacts, output, version, current, run_id, repository, previous_r
     for package in sorted(packages, key=lambda item: item['target'] != 'win64'):
         links = '[download](#)' + ''.join(f' · [{label}](#)' for _, _, label in TARGETS[package['target']]['extras'])
         notes += f'| {package["target"]} | `{package["source_commit"]}` | {links} |\n'
+    windows = next(p for p in packages if p['target'] == 'win64')
+    if windows['msix']['test_signed']:
+        notes += ('\nThe MSIX uses a self-signed test certificate. Windows requires explicit trust '
+                  'for this signer. Use the ZIP if you cannot independently verify the certificate.\n'
+                  f'\nPublic certificate SHA-256 `{windows["cer"]["sha256"]}`\n')
     (output / 'UPDATE_METADATA.json').write_text(json.dumps(update_metadata, indent=2) + '\n')
     (output / 'RELEASE_NOTES.md').write_text(append_metadata(notes, update_metadata))
     sums = ''.join(f'{file_digest(output / name)}  {name}\n' for name in package_asset_names(version))

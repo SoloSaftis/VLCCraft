@@ -89,6 +89,7 @@ jobs:
           else
             echo 'prerelease=false' >> "$GITHUB_OUTPUT"
           fi
+          python3 -m pip install Pillow==11.3.0
           python3 -m unittest discover -s extras/package/release/tests
       - name: Plan builds and validate recovery source
         id: plan
@@ -419,7 +420,7 @@ jobs:
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
           "$WINDOWS_BUILD_IMAGE"
           bash extras/package/release/build-windows.sh
-      # windows-smoke adds the MSI and uploads the complete win64 package.
+      # windows-smoke adds the MSI and MSIX and uploads the complete win64 package.
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.prepare.outputs.version }}-win64-build
@@ -444,22 +445,22 @@ jobs:
       - name: Verify portable package
         shell: pwsh
         run: |
-          Expand-Archive downloads/hakone-${{ needs.prepare.outputs.version }}-win64.zip "$env:RUNNER_TEMP/relocated"
-          $hakone = "$env:RUNNER_TEMP/relocated/hakone-win64/hakone.exe"
-          python extras/package/release/version.py "$env:RELEASE_TAG" --executable $hakone --require-module qt --require-module avcodec --require-module medialibrary
+          Expand-Archive downloads/vlccraft-${{ needs.prepare.outputs.version }}-win64.zip "$env:RUNNER_TEMP/relocated"
+          $vlccraft = "$env:RUNNER_TEMP/relocated/vlccraft-win64/vlccraft.exe"
+          python extras/package/release/version.py "$env:RELEASE_TAG" --executable $vlccraft --require-module qt --require-module avcodec --require-module medialibrary
           if ($LASTEXITCODE -ne 0) { throw 'Compiled version or required plugin verification failed' }
           python -c "import wave; w=wave.open('sample.wav','wb'); w.setparams((1,2,48000,0,'NONE','not compressed')); w.writeframes(b'\0\0'*96000); w.close()"
           $sample = (Resolve-Path sample.wav).Path
           # Reuse the portable profile to exercise the cached graphics probe.
           foreach ($attempt in 1..2) {
-            $log = "$env:RUNNER_TEMP/hakone-smoke-$attempt.log"
-            $process = Start-Process $hakone -ArgumentList '--ignore-config','-vv','-I','qt','--no-video','--aout=dummy','--no-qt-privacy-ask','--no-qt-updates-notif','--no-media-library','--no-metadata-network-access','--play-and-exit','--file-logging',"--logfile=$log",$sample -PassThru
-            if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'Hakone startup timed out' }
-            if ($process.ExitCode -ne 0) { throw "Hakone exited $($process.ExitCode)" }
+            $log = "$env:RUNNER_TEMP/vlccraft-smoke-$attempt.log"
+            $process = Start-Process $vlccraft -ArgumentList '--ignore-config','-vv','-I','qt','--no-video','--aout=dummy','--no-qt-privacy-ask','--no-qt-updates-notif','--no-media-library','--no-metadata-network-access','--play-and-exit','--file-logging',"--logfile=$log",$sample -PassThru
+            if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'VLCCraft startup timed out' }
+            if ($process.ExitCode -ne 0) { throw "VLCCraft exited $($process.ExitCode)" }
             $messages = Get-Content $log -Raw
             if ($messages -notmatch 'using interface module "qt"') { throw 'Qt interface did not start' }
             if ($messages -notmatch 'using audio decoder module') { throw 'Audio decoder did not start' }
-            if ($messages -match 'failed to load component|QQmlApplicationEngine failed|is not installed|qml loading|Cannot load the (VLC|Hakone) interface|svg icon plugin is not found|Scene Graph Error|Failed to create RHI|Failed to initialize graphics backend') { throw 'Qt interface reported a startup failure' }
+            if ($messages -match 'failed to load component|QQmlApplicationEngine failed|is not installed|qml loading|Cannot load the (VLC|VLCCraft) interface|svg icon plugin is not found|Scene Graph Error|Failed to create RHI|Failed to initialize graphics backend') { throw 'Qt interface reported a startup failure' }
           }
       - name: Find or install WiX 3
         shell: pwsh
@@ -477,21 +478,31 @@ jobs:
         shell: pwsh
         run: |
           # A clean copy: the portable check above wrote to its profile.
-          Expand-Archive downloads/hakone-$env:RELEASE_TAG-win64.zip "$env:RUNNER_TEMP/msi-package"
-          Remove-Item "$env:RUNNER_TEMP/msi-package/hakone-win64/portable" -Recurse -Force
-          python extras/package/release/build-msi.py "$env:RUNNER_TEMP/msi-package/hakone-win64" --output downloads --wix $env:WIX_BIN
+          Expand-Archive downloads/vlccraft-$env:RELEASE_TAG-win64.zip "$env:RUNNER_TEMP/msi-package"
+          Remove-Item "$env:RUNNER_TEMP/msi-package/vlccraft-win64/portable" -Recurse -Force
+          python extras/package/release/build-msi.py "$env:RUNNER_TEMP/msi-package/vlccraft-win64" --output downloads --wix $env:WIX_BIN
           if ($LASTEXITCODE -ne 0) { throw 'MSI build failed' }
-      - name: Install, run and uninstall both installers
+      - name: Install icon resizer
+        run: python -m pip install Pillow==11.3.0
+      - name: Build, sign and check MSIX
+        shell: pwsh
+        env:
+          MSIX_PFX_BASE64: ${{ secrets.MSIX_PFX_BASE64 }}
+          MSIX_PFX_PASSWORD: ${{ secrets.MSIX_PFX_PASSWORD }}
+        run: |
+          $version = [DateTime]::UtcNow.ToString('yyyy.M.d') + "." + $env:GITHUB_RUN_NUMBER
+          ./extras/package/release/build-msix.ps1 -Downloads downloads -Tag $env:RELEASE_TAG -Version $version -Package "$env:RUNNER_TEMP/msi-package/vlccraft-win64"
+      - name: Install, run and uninstall NSIS and MSI
         shell: pwsh
         run: >-
           ./extras/package/release/test-windows-installers.ps1 -Downloads downloads -Tag $env:RELEASE_TAG
-          -Reference "$env:RUNNER_TEMP/msi-package/hakone-win64"
+          -Reference "$env:RUNNER_TEMP/msi-package/vlccraft-win64"
       - name: Keep installer logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.prepare.outputs.version }}-win64-installer-logs
-          path: ${{ runner.temp }}/hakone-msi-*.log
+          path: ${{ runner.temp }}/vlccraft-msi-*.log
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
@@ -500,6 +511,8 @@ jobs:
             downloads/*.zip
             downloads/*.exe
             downloads/*.msi
+            downloads/*.msix
+            downloads/*.cer
             downloads/*.sha256
             downloads/*-build.json
           if-no-files-found: error
