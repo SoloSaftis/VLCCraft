@@ -71,6 +71,52 @@ private slots:
         model.clear();
         QVERIFY(model.selectedQuality().isEmpty());
     }
+    void openingAudio() {
+        TestTrackId a{}, b{}, c{"file:///alternate.mka"};
+        TrackListModel model(nullptr);
+        auto first = track(a, "English", true);
+        first.fmt.i_cat = AUDIO_ES;
+        first.fmt.i_codec = VLC_CODEC_MP4A;
+        first.fmt.audio.i_channels = 2;
+        first.fmt.psz_language = const_cast<char*>("eng");
+        first.fmt.i_bitrate = 128000;
+        auto high = first;
+        high.selected = false;
+        high.es_id = reinterpret_cast<vlc_es_id_t*>(&b);
+        high.fmt.psz_language = const_cast<char*>("nor");
+        high.fmt.i_bitrate = 320000;
+        auto external = high;
+        external.es_id = reinterpret_cast<vlc_es_id_t*>(&c);
+        external.fmt.i_bitrate = 640000;
+        for (auto* t : { &first, &high, &external })
+            model.updateTracks(VLC_PLAYER_LIST_ADDED, t);
+        QVERIFY(!model.bestOpeningAudio(nullptr, false));
+        QVERIFY(!model.bestOpeningAudio(external.es_id, false));
+        QCOMPARE(model.bestOpeningAudio(first.es_id, false), high.es_id);
+        QVERIFY(!model.bestOpeningAudio(first.es_id, true));
+        high.fmt.psz_language = const_cast<char*>("en");
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &high);
+        QCOMPARE(model.bestOpeningAudio(first.es_id, true), high.es_id);
+        high.fmt.audio.i_channels = 6;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &high);
+        model.setOutput(2, {});
+        QCOMPARE(model.bestOpeningAudio(high.es_id, true), first.es_id);
+        model.setOutput(6, {});
+        QCOMPARE(model.bestOpeningAudio(first.es_id, false), high.es_id);
+        high.fmt.i_priority = ES_PRIORITY_NOT_DEFAULTABLE; // Alternate MP4 audio
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &high);
+        QCOMPARE(model.bestOpeningAudio(first.es_id, false), high.es_id);
+        high.fmt.i_priority = ES_PRIORITY_NOT_SELECTABLE;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &high);
+        QVERIFY(!model.bestOpeningAudio(first.es_id, false));
+        model.updateTracks(VLC_PLAYER_LIST_REMOVED, &high);
+        high.fmt = first.fmt;
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &high);
+        QVERIFY(!model.bestOpeningAudio(first.es_id, false));
+        QSignalSpy manual(&model, &TrackListModel::manualSelectionRequested);
+        model.setData(model.index(0), true, Qt::CheckStateRole);
+        QCOMPARE(manual.size(), 1);
+    }
     void videoQualityUpdates() {
         TestTrackId a{}, b{};
         TrackListModel model(nullptr);

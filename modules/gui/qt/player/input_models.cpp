@@ -203,6 +203,7 @@ bool TrackListModel::setData(const QModelIndex &index, const QVariant &value, in
     if (!value.canConvert<bool>())
         return false;
     bool select = value.toBool();
+    emit manualSelectionRequested();
     vlc_player_locker lock{ m_player };
 
     if (select)
@@ -300,6 +301,23 @@ QStringList TrackListModel::selectedQuality() const
     for (const auto& track : m_data)
         if (track.m_selected) return track.m_quality;
     return {};
+}
+
+vlc_es_id_t* TrackListModel::bestOpeningAudio(vlc_es_id_t* current, bool keepLanguage) const
+{
+    const auto active = std::find_if(m_data.cbegin(), m_data.cend(),
+        [current](const Data& track) { return track.m_id.get() == current; });
+    if (active == m_data.cend() || !active->m_autoSelectable)
+        return nullptr;
+
+    // Walk the same descending order the picker uses. Keep the container's
+    // default on ties and never replace an explicitly attached audio stream.
+    for (const auto& track : m_data) {
+        if (track.m_rank <= active->m_rank) break;
+        if (track.m_autoSelectable && (!keepLanguage || track.m_language == active->m_language))
+            return track.m_id.get();
+    }
+    return nullptr;
 }
 
 void TrackListModel::Data::rankForOutput(unsigned channels, const QStringList& encoded)
@@ -445,6 +463,10 @@ void TrackListModel::Data::update(const vlc_player_track *track_info)
         if (fps) m_quality << QStringLiteral("%1 fps").arg(fps, 0, 'g', 5);
     } else if (fmt.i_cat == AUDIO_ES) {
         const auto& a = fmt.audio;
+        const auto* language = fmt.psz_language ? vlc_find_iso639(fmt.psz_language, true) : nullptr;
+        m_language = qfu(language ? language->psz_iso639_2T : fmt.psz_language).toLower();
+        m_autoSelectable = fmt.i_priority > ES_PRIORITY_NOT_SELECTABLE
+            && !vlc_es_id_GetSourceUri(track_info->es_id);
         const bool lossless = fmt.i_codec == VLC_CODEC_TRUEHD || fmt.i_codec == VLC_CODEC_MLP
             || fmt.i_codec == VLC_CODEC_ALAC || fmt.i_codec == VLC_CODEC_FLAC
             || fmt.i_codec == VLC_CODEC_APE || fmt.i_codec == VLC_CODEC_BD_LPCM

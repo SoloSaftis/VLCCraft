@@ -205,6 +205,9 @@ public:
     //tracks
     TrackListModel m_videoTracks;
     TrackListModel m_audioTracks;
+    QTimer m_openingAudioTimer;
+    bool m_openingAudioPending = false;
+    void selectOpeningAudio();
     TrackListModel m_subtitleTracks;
 
     ::vlc::vlc_shared_data_ptr<vlc_es_id_t, &vlc_es_id_Hold, &vlc_es_id_Release> m_secondarySpuEsId;

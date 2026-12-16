@@ -221,6 +221,39 @@ void PlayerControllerPrivate::UpdateProgram(enum vlc_player_list_action action, 
     emit q->isEncryptedChanged( prgm->scrambled );
 }
 
+void PlayerControllerPrivate::selectOpeningAudio()
+{
+    if (!m_openingAudioPending) return;
+    m_openingAudioPending = false;
+    if (m_audioTracks.getCount() < 2 || !m_videoTracks.getCount()
+        || var_InheritInteger(p_intf, "audio-track") >= 0
+        || vlc::wrap_cptr(var_InheritString(p_intf, "audio-track-id")))
+        return;
+
+    vlc_player_locker lock{m_player};
+    if (!m_currentItem || !isCurrentItemSynced() || !vlc_player_GetVideoTrackCount(m_player))
+        return;
+
+    // Item-specific track IDs and language overrides take precedence.
+    {
+        vlc_mutex_locker itemLock{&m_currentItem->lock};
+        for (int i = 0; i < m_currentItem->i_options; ++i) {
+            QByteArray option(m_currentItem->ppsz_options[i]);
+            if (option.startsWith(':')) option.remove(0, 1);
+            if (option.startsWith("audio-track=") || option.startsWith("audio-track-id=")
+                || option.startsWith("audio-language=")) return;
+        }
+    }
+    const auto* current = vlc_player_GetSelectedTrack(m_player, AUDIO_ES);
+    if (!current) return;
+    const auto language = vlc::wrap_cptr(vlc_player_GetCategoryLanguage(m_player, AUDIO_ES));
+    const bool keepLanguage = language && *language.get() && strcmp(language.get(), "system")
+        && strcmp(language.get(), "any");
+    auto* best = m_audioTracks.bestOpeningAudio(current->es_id, keepLanguage);
+    if (best && vlc_player_GetTrack(m_player, best))
+        vlc_player_SelectEsId(m_player, best, VLC_PLAYER_SELECT_EXCLUSIVE);
+}
+
 void PlayerControllerPrivate::UpdateTrackSelection(vlc_es_id_t *trackid, bool selected)
 {
     if (trackid == NULL)
@@ -521,11 +554,20 @@ static void on_player_state_changed(vlc_player_t *, enum vlc_player_state state,
         that->m_playing_status = static_cast<PlayerController::PlayingState>(state);
         switch ( state ) {
         case VLC_PLAYER_STATE_STARTED:
+            that->m_openingAudioPending = true;
+            that->m_openingAudioTimer.stop();
             msg_Dbg( that->p_intf, "on_player_state_changed VLC_PLAYER_STATE_STARTED");
             break;
         case VLC_PLAYER_STATE_PLAYING:
         {
             msg_Dbg( that->p_intf, "on_player_state_changed VLC_PLAYER_STATE_PLAYING");
+            if (that->m_openingAudioPending && !that->m_openingAudioTimer.isActive()) {
+                // The initial device report and stream list arrive independently.
+                // Give the output probe a bounded window, including on systems
+                // without a device profile. Never reapply on pause or resume.
+                that->m_audioDeviceList.syncCurrent();
+                that->m_openingAudioTimer.start(that->m_audioDeviceList.outputChannels() ? 0 : 650);
+            }
             SharedAOut aout = q->getAout();
             that->m_audioStereoMode.resetObject( aout.get() );
             that->m_audioMixMode.resetObject( aout.get() );
@@ -617,6 +659,10 @@ static void on_player_state_changed(vlc_player_t *, enum vlc_player_state state,
 
             break;
         }
+        }
+        if (state == VLC_PLAYER_STATE_STOPPING || state == VLC_PLAYER_STATE_STOPPED) {
+            that->m_openingAudioPending = false;
+            that->m_openingAudioTimer.stop();
         }
         if (state == VLC_PLAYER_STATE_PLAYING || state == VLC_PLAYER_STATE_PAUSED)
             that->requestAutoMetadata();
@@ -720,6 +766,11 @@ static void on_player_track_selection_changed(vlc_player_t *, vlc_es_id_t * unse
     SharedEsId selectedPtr = SharedEsId(selected);
 
     that->callAsync([that,unselectedPtr,selectedPtr] () {
+        if (unselectedPtr && vlc_es_id_GetCat(unselectedPtr.get()) == AUDIO_ES
+            && that->m_openingAudioTimer.isActive()) {
+            that->m_openingAudioPending = false;
+            that->m_openingAudioTimer.stop();
+        }
         if (unselectedPtr)
             that->UpdateTrackSelection( unselectedPtr.get(), false );
         if (selectedPtr)
@@ -1414,8 +1465,20 @@ PlayerControllerPrivate::PlayerControllerPrivate(PlayerController *playercontrol
         m_subtitleTextPixelSize = vlc_player_GetSubtitleTextPixelSize(m_player);
     }
 
+    m_openingAudioTimer.setSingleShot(true);
+    QObject::connect(&m_openingAudioTimer, &QTimer::timeout, q_ptr, [this] { selectOpeningAudio(); });
+    QObject::connect(&m_audioTracks, &TrackListModel::manualSelectionRequested, q_ptr, [this] {
+        m_openingAudioPending = false;
+        m_openingAudioTimer.stop();
+    });
+    QObject::connect(q_ptr, &PlayerController::inputChanged, q_ptr, [this](bool available) {
+        m_openingAudioTimer.stop();
+        m_openingAudioPending = available;
+    });
     QObject::connect(&m_audioDeviceList, &AudioDeviceModel::outputProfileChanged, q_ptr, [this] {
         m_audioTracks.setOutput(m_audioDeviceList.outputChannels(), m_audioDeviceList.encodedFormats());
+        if (m_openingAudioTimer.isActive() && m_audioDeviceList.outputChannels())
+            m_openingAudioTimer.start(0);
     });
     QObject::connect( &m_hdrStatus, &QVLCString::valueChanged, q_ptr, &PlayerController::hdrStatusChanged );
     QObject::connect( &m_interlaced, &QVLCBool::valueChanged, q_ptr, &PlayerController::interlacedChanged );

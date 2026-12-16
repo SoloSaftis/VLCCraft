@@ -81,6 +81,7 @@ public:
 
     QStringList selectedQuality() const;
     void setOutput(unsigned channels, const QStringList& encoded);
+    vlc_es_id_t* bestOpeningAudio(vlc_es_id_t* current, bool keepLanguage) const;
     inline int getCount() const { return m_data.size(); }
 
     inline bool getMultiSelect() const { return m_multiSelect; }
@@ -91,6 +92,7 @@ public slots:
 signals:
     void countChanged();
     void selectedQualityChanged();
+    void manualSelectionRequested();
     void multiSelectChanged(bool multiSelect);
 
 private:
@@ -111,6 +113,8 @@ private:
         QStringList m_quality;
         std::array<quint64, 5> m_rank{};
         QString m_encoded;
+        QString m_language;
+        bool m_autoSelectable = false;
         void rankForOutput(unsigned channels, const QStringList& encoded);
         unsigned m_sourceBits = 0;
         unsigned m_sourceBitrate = 0;
