@@ -276,6 +276,10 @@ make install DESTDIR="$PWD/stage"
 Run it from the build tree with `./vlccraft`, or from the prefix with
 `install/bin/vlccraft`.
 
+## Platform launchers
+
+[Windows playback profiles and HDR checks](extras/package/release/windows/) · [Linux launcher and checks](extras/package/release/linux/)
+
 ## HDR on Windows 11
 
 Enable HDR for the playback display in Windows, set video output to Direct3D 11 and leave HDR on **Auto**. Reopen the video after changing these settings. Try the [15-second HDR10 test pattern](https://github.com/SoloSaftis/VLCCraft/releases/download/vlccraft-2026.12.17.2/VLCCraft-HDR10-test.mp4).
@@ -286,7 +290,7 @@ To check the display and render surface together, close VLCCraft and run the fol
 
 ```powershell
 .\VLCCraft\vlccraft.exe --qt-compositor=win7 --vout=direct3d11 --d3d11-hdr-mode=auto --play-and-exit --file-logging "--logfile=$PWD\hdr.log" -vvv .\VLCCraft-HDR10-test.mp4 | Out-Null
-.\extras\package\release\test-windows-hdr.ps1 -Log .\hdr.log
+.\extras\package\release\windows\test-windows-hdr.ps1 -Log .\hdr.log
 ```
 
 Use a fresh log for each run. For the same clip on an SDR display, add `-Expected SDR` to the check. Neither test measures the panel itself.
@@ -294,6 +298,12 @@ Use a fresh log for each run. For the same clip on an SDR display, add `-Expecte
 For an HDR10 movie with audio, use a separate log per clip and add `-RequireAudio -RequireNoDrops` to the check. It checks WASAPI startup and rejects late picture drops and decoder drop messages. Frames that arrived late but were displayed are counted separately. For Intel HEVC Main 10 playback, add `-RequireIntelP010` to check that the decoder limited queued work and Direct3D rendered P010 hardware surfaces. Run with `--hw-dec` and leave late-frame dropping enabled. The decoder keeps the original path when the driver lacks D3D11 fences or a fence fails.
 
 The badge reports the source and Direct3D render surface. **HDR10** means both use PQ with BT.2020 primaries. **HDR10 → SDR** indicates conversion to standard range. Windows and the graphics driver control the physical output. Check the display's signal information separately. A 12-bit connection can carry HDR10 video.
+
+### GPU music visualizers on Windows
+
+Use `--qt-compositor=win7 --qt-titlebar --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec` to run the original Qt Quick music shaders alongside native Direct3D video. The compositor name also applies to Windows 11. Restart the player when switching compositors. Leave `QT_QUICK_BACKEND` unset so Qt can use the GPU. The `platform` profile uses the software music scenes instead.
+
+For the verbose HDR check above, add `-RequireGpuInterface` to verify hardware adapter selection by Qt separately from video decoding. To check the effects themselves, play a stereo music file with reduced motion disabled and switch through all ten scenes. Scope should follow the waveform, and the two VU needles should respond independently.
 
 ## UHD Blu-ray playback
 

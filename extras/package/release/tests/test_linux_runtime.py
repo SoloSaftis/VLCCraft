@@ -159,7 +159,7 @@ class RuntimeTests(unittest.TestCase):
             app = Path(temp) / 'VLC [Juxtopposed]' / 'AppDir'
             (app / 'usr/bin').mkdir(parents=True)
             launch = app / 'AppRun'
-            shutil.copy2(SCRIPTS / 'AppRun.linux', launch)
+            shutil.copy2(SCRIPTS / 'linux' / 'AppRun', launch)
             launch.chmod(0o755)
             binary = app / 'usr/bin/vlccraft'
             binary.write_text(f'#!{sys.executable}\nimport os,sys,json\nprint(json.dumps(dict(cwd=os.getcwd(), args=sys.argv[1:], env=dict(os.environ))))\n')
