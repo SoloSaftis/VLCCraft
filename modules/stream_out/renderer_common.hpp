@@ -64,6 +64,7 @@ static const char *const conversion_quality_list_text[] = {
     N_( "Medium (medium quality and medium bandwidth)" ),
     N_( "Low (low quality and low bandwidth)" ),
     N_( "Low CPU (low quality but high bandwidth)" ),
+    N_( "4K UHD (3840×2160, HEVC, high CPU and bandwidth)" ),
 };
 
 enum {
@@ -72,6 +73,7 @@ enum {
     CONVERSION_QUALITY_MEDIUM = 1,
     CONVERSION_QUALITY_LOW = 2,
     CONVERSION_QUALITY_LOWCPU = 3,
+    CONVERSION_QUALITY_UHD = 4,
 };
 
 static const int conversion_quality_list[] = {
@@ -80,6 +82,7 @@ static const int conversion_quality_list[] = {
     CONVERSION_QUALITY_MEDIUM,
     CONVERSION_QUALITY_LOW,
     CONVERSION_QUALITY_LOWCPU,
+    CONVERSION_QUALITY_UHD,
 };
 
 static inline int vlc_sout_renderer_ResolveConversionQuality(int quality)

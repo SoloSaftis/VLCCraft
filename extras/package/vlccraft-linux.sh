@@ -36,7 +36,15 @@ export VLC_LIB_PATH="$base/lib/vlc"
 export VLC_LIBEXEC_PATH="$base/libexec/vlc"
 export VLC_DATA_PATH="$base/share/vlc"
 export VLC_LOCALE_PATH="$base/share/locale"
-exec "$base/bin/vlccraft" --vout=pl,any "$@"
+# The USB drive can prefill direct HD Blu-rays faster than UHD and
+# menu sessions. Keep explicit disc cache overrides authoritative.
+hd_cache=--bluray-hd-caching=3000
+for arg in "$@"; do
+    case "$arg" in
+        --disc-caching|--disc-caching=*|--bluray-hd-caching|--bluray-hd-caching=*) hd_cache= ;;
+    esac
+done
+exec "$base/bin/vlccraft" --vout=pl,any ${hd_cache:+"$hd_cache"} "$@"
 LAUNCH
 chmod +x "$app/vlccraft"
 tar --numeric-owner --owner=0 --group=0 -C "$temp" -czf vlccraft-linux-x86_64.tar.gz vlccraft

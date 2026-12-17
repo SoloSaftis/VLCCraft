@@ -432,7 +432,7 @@ void VLCMenuBar::VolumeEntries( QMenu *current )
  * Without it the only way to turn a track off is to choose the selected
  * track again, which nobody finds.
  **/
-static QMenu* trackMenuWithDisable(const QString& title, QAbstractListModel* model, QWidget* parent)
+static QMenu* trackMenuWithDisable(const QString& title, TrackListModel* model, QWidget* parent)
 {
     auto* menu = new CheckableListMenu(title, model, QActionGroup::ExclusionPolicy::ExclusiveOptional, parent);
     auto* disable = new QAction(qtr("Disable"), menu);
@@ -453,8 +453,7 @@ static QMenu* trackMenuWithDisable(const QString& title, QAbstractListModel* mod
     QObject::connect(model, &QAbstractItemModel::modelReset, disable, refresh);
     QObject::connect(model, &QAbstractItemModel::rowsRemoved, disable, refresh);
     QObject::connect(disable, &QAction::triggered, disable, [model, refresh]() {
-        for (int row = 0; row < model->rowCount(); ++row)
-            model->setData(model->index(row), false, Qt::CheckStateRole);
+        model->disableAll();
         refresh();
     });
     return menu;

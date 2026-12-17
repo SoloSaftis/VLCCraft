@@ -50,6 +50,10 @@ TestCase {
     }
     function cleanup() {
         menu.dismiss(); actions.dismiss(); combo.popup.close(); tracks.close()
+        tracks.page = "subtitles"
+        tracks.audioTracks = tracks.subtitleTracks = undefined
+        streams.clear()
+        trackSelection.clear()
         findChild(preset, "playerPresetActions").dismiss()
         findChild(preset, "playerPresetMenu").close()
         redesignAppearance.compactMenus = false
@@ -121,7 +125,7 @@ TestCase {
         redesignAppearance.compactMenus = true
         tracks.open()
         tryCompare(tracks, "opened", true)
-        verify(tracks.height < 524)
+        tryVerify(() => tracks.height < 524)
         const embedded = findChild(tracks, "embeddedTrackChoices")
         compare(findChild(embedded, "disableTracks").implicitHeight, 28)
         const external = findChild(tracks, "externalTrackChoices")
@@ -129,6 +133,61 @@ TestCase {
         compare(findChild(external, "addExternalTracks").iconName, "")
         verify(findChild(findChild(embedded, "disableTracks"), "selectionMark").visible)
     }
+    ListModel { id: streams; dynamicRoles: true }
+    SignalSpy { id: trackSelection; target: tracks; signalName: "selectionRequested" }
+    // ListModel converts JS arrays to nested models. Give Array.from the
+    // same indexed strings it would see from the native QStringList role.
+    function quality(fields) {
+        const result = {length: fields.length}
+        fields.forEach((field, index) => result[index] = field)
+        return result
+    }
+    function test_trackMetadataAndScrolling() {
+        for (let i = 0; i < 12; ++i) {
+            const title = "English · Dolby TrueHD 7.1 (" + (i + 1) + ")"
+            streams.append({display: title, displayLabel: title, checked: i === 0,
+                            trackQuality: quality(["ENG", "Dolby TrueHD", "7.1", "Lossless", "24-bit", "96 kHz", "4480 kb/s"])})
+        }
+        tracks.audioTracks = streams
+        tracks.page = "audio"
+        tracks.open()
+        tryCompare(tracks, "opened", true)
+        const embedded = findChild(tracks, "embeddedTrackChoices")
+        const row = findChild(embedded, "trackChoice_11")
+        const view = findChild(tracks, "trackScrollView").contentItem
+        tryVerify(() => view.contentHeight > view.height)
+        compare(row.text, "English · Dolby TrueHD 7.1 (12)")
+        compare(row.details, "ENG  ·  Lossless  ·  24-bit  ·  96 kHz  ·  4480 kb/s")
+        verify(row.description.includes("4480 kb/s"))
+        row.forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(() => view.contentY > 0 && row.mapToItem(view, 0, row.height).y <= view.height + 1)
+        keyClick(Qt.Key_Space)
+        compare(trackSelection.count, 1)
+        compare(trackSelection.signalArguments[0][1], 11)
+        tracks.page = "subtitles"
+        tryCompare(view, "contentY", 0)
+    }
+    function test_externalSubtitleDetailsWrap() {
+        redesignAppearance.compactMenus = true
+        streams.append({display: "Norwegian", displayLabel: "Norwegian (2)", checked: true,
+                        external: true, sourceName: "movie.mks", sourceUri: "file:///movie.mks",
+                        trackQuality: quality(["NOR", "Blu-ray PGS", "Bitmap", "Forced"])})
+        const area = createTemporaryObject(smallArea, testCase)
+        const popup = createTemporaryObject(smallPopup, area, {placementArea: area, subtitleTracks: streams})
+        popup.open()
+        tryCompare(popup, "opened", true)
+        const row = findChild(findChild(popup, "externalTrackChoices"), "trackChoice_0")
+        const details = findChild(row, "trackDetails")
+        compare(row.text, "movie.mks")
+        compare(row.details, "Norwegian (2)  ·  NOR  ·  Blu-ray PGS  ·  Bitmap  ·  Forced")
+        tryVerify(() => details.lineCount > 1 && !details.truncated)
+        tryVerify(() => details.mapToItem(row, 0, details.height).y <= row.height)
+        verify(row.description.includes("file:///movie.mks"))
+        verify(row.description.includes("Blu-ray PGS"))
+        popup.close()
+    }
+    Component { id: smallArea; Item { width: 360; height: 520 } }
+    Component { id: smallPopup; RedesignTrackPopup {} }
     function test_compactGeometryScales() {
         redesignAppearance.compactMenus = true
         menu.scaleFactor = actions.scaleFactor = 1.5

@@ -252,8 +252,10 @@ struct demux_cc
             case CC_PACE_OK_WAIT:
                 /* Yield: return to let the input thread doing controls  */
                 return VLC_DEMUXER_SUCCESS;
-            case CC_PACE_OK:
             case CC_PACE_OK_ENDED:
+                // The receiver can stop long before the end of a disc.
+                return VLC_DEMUXER_EOF;
+            case CC_PACE_OK:
                 break;
             default:
                 vlc_assert_unreachable();
@@ -275,19 +277,19 @@ struct demux_cc
             /* Signal EOF to the sout when the es_out is empty (so when the
              * DecoderThread fifo are empty) */
             bool b_empty = true;
-            int ret = es_out_Control( p_demux->s->out, ES_OUT_DRAIN );
-            if( ret == VLC_SUCCESS )
+            if( es_out_Control( p_demux->s->out, ES_OUT_DRAIN ) == VLC_SUCCESS )
                 es_out_Control( p_demux->s->out, ES_OUT_IS_EMPTY, &b_empty );
             if( b_empty )
                 p_renderer->pf_send_input_event( p_renderer->p_opaque,
                                                  CC_INPUT_EVENT_EOF,
                                                  cc_input_arg{ true } );
 
-            /* Don't return EOF until the chromecast is not EOF. This allows
+            /* Local EOF is not receiver EOF. Return the pacing result instead
+             * of the underlying demux result, so short inputs stay available. This allows
              * this demux filter to have more controls over the sout. Indeed,
              * we still can seek or change tracks when the input is EOF and we
              * should continue to handle CC errors. */
-            ret = pace == CC_PACE_OK ? VLC_DEMUXER_SUCCESS : VLC_DEMUXER_EOF;
+            return VLC_DEMUXER_SUCCESS;
         }
 
         return ret;
@@ -383,6 +385,10 @@ struct demux_cc
         }
         case DEMUX_SET_ES:
         case DEMUX_SET_ES_LIST:
+            // Pass the hint through to the disc navigator. Overlay changes
+            // can use the existing encoder and HTTP session without a seek.
+            if (var_Type(p_demux, "input-selecting-subtitle") != 0)
+                break;
             /* Seek back to the last known pos when changing tracks. This will
              * flush sout streams, make sout del/add called right away and
              * clear CC buffers. */

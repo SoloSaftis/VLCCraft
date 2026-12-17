@@ -38,6 +38,7 @@ ColumnLayout {
     }
     readonly property RedesignTheme theme: RedesignTheme { scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor }
     signal selectionRequested(int index, bool selected)
+    signal revealRequested(Item choice)
     signal disableRequested()
     signal editRequested()
     signal addRequested()
@@ -50,7 +51,9 @@ ColumnLayout {
         property string description: text
         property string details: ""
         Layout.fillWidth: true
-        implicitHeight: root.theme.dp(root.compact ? 28 : 44)
+        implicitHeight: Math.max(root.theme.dp(root.compact ? 28 : 44),
+                                 labels.implicitHeight + root.theme.dp(root.compact ? 8 : 14))
+        onVisualFocusChanged: if (visualFocus) root.revealRequested(choice)
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         Accessible.name: details.length ? text + ", " + details : text
@@ -74,27 +77,35 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.theme.accent
             }
-            Text {
-                anchors.left: parent.left; anchors.leftMargin: root.theme.dp(root.compact ? 36 : 62)
+            Column {
+                id: labels
+                anchors.left: parent.left; anchors.leftMargin: root.theme.dp(root.compact ? 36 : 56)
                 anchors.right: parent.right; anchors.rightMargin: root.theme.dp(20)
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: choice.details.length ? -root.theme.dp(9) : 0
-                text: choice.text
-                textFormat: Text.PlainText
-                color: root.theme.bright
-                font.pixelSize: root.theme.dp(14)
-                elide: Text.ElideRight
-            }
-            Text {
-                anchors.left: parent.left; anchors.leftMargin: root.theme.dp(root.compact ? 36 : 62)
-                anchors.right: parent.right; anchors.rightMargin: root.theme.dp(12)
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: root.theme.dp(9)
-                text: choice.details
-                textFormat: Text.PlainText
-                color: root.theme.settingsHeading
-                font.pixelSize: root.theme.dp(12)
-                elide: Text.ElideRight
+                spacing: root.theme.dp(2)
+                Text {
+                    objectName: "trackTitle"
+                    width: parent.width
+                    text: choice.text
+                    textFormat: Text.PlainText
+                    color: root.theme.bright
+                    font.pixelSize: root.theme.dp(14)
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+                Text {
+                    objectName: "trackDetails"
+                    width: parent.width
+                    visible: text.length > 0
+                    text: choice.details
+                    textFormat: Text.PlainText
+                    color: root.theme.settingsHeading
+                    font.pixelSize: root.theme.dp(13)
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                }
             }
         }
         RedesignToolTip { theme: root.theme; text: parent.description; contentTextFormat: Text.PlainText; visible: (parent.hovered || parent.visualFocus) && parent.description.length > 0 }
@@ -163,22 +174,32 @@ ColumnLayout {
             readonly property string label: typeof model.displayLabel === "string" && model.displayLabel.length ? model.displayLabel : display
             visible: accepted
             Layout.fillWidth: true
-            readonly property string details: {
+            readonly property bool showSource: external && sourceName.length > 0
+            readonly property var fields: {
                 const fields = Array.from(model.trackQuality || [])
                 const hdr = checked && root.hdrStatus ? root.hdrStatus.split(" → ")[0] : ""
-                const filtered = fields.filter(field => (external || !label.includes(field))
+                const title = showSource && !model.displayLabel ? sourceName : label
+                const filtered = fields.filter(field => field && !title.includes(field)
                     && (!hdr || !["HDR PQ", "HLG", "Dolby Vision"].includes(field)))
                 if (hdr) filtered.unshift(hdr)
-                return filtered.join("  ·  ")
+                // The external filename replaces the title. Keep the model's
+                // language and track number visible for multi-stream files.
+                if (showSource && model.displayLabel && label !== sourceName)
+                    filtered.unshift(label)
+                return filtered
             }
-            implicitHeight: accepted ? root.theme.dp(details.length ? (root.compact ? 44 : 52) : root.compact ? 28 : 44) : 0
+            implicitHeight: accepted ? button.implicitHeight : 0
             TrackChoice {
+                id: button
                 anchors.fill: parent
                 objectName: "trackChoice_" + track.index
-                text: track.external && track.sourceName.length ? track.sourceName : track.label
-                details: track.details
-                description: (track.external && track.sourceUri.length ? text + "\n" + track.sourceUri : track.display)
-                    + (track.external && details.length ? "\n" + details : "")
+                text: track.showSource ? track.sourceName : track.label
+                details: track.fields.join("  ·  ")
+                description: {
+                    const title = track.external && track.sourceUri.length ? text + "\n" + track.sourceUri : track.display
+                    const missing = track.fields.filter(field => !title.includes(field))
+                    return missing.length ? title + "\n" + missing.join("  ·  ") : title
+                }
                 chosen: track.checked
                 onClicked: root.selectionRequested(track.index, true)
             }

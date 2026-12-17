@@ -118,12 +118,14 @@ vlc_module_begin ()
     add_string( CFG_PREFIX "aspect", NULL,
                 ASPECT_TEXT, ASPECT_LONGTEXT )
 
+    add_bool( CFG_PREFIX "tight", false, N_("Discard decoder padding after scaling"), NULL )
+        change_private()
     add_bool( CFG_PREFIX "padd", true,
               PADD_TEXT, PADD_LONGTEXT )
 vlc_module_end ()
 
 static const char *const ppsz_filter_options[] = {
-    "width", "height", "aspect", "padd", NULL
+    "width", "height", "aspect", "padd", "tight", NULL
 };
 
 typedef struct
@@ -331,12 +333,23 @@ static int Activate( filter_t *p_filter )
         }
     }
 
-    /* xxx, should the clean area include the letter-boxing?
-     *  probably not, as some codecs can make use of that information
-     *  and it should be a scaled version of the input clean area
-     *   -- davidf */
-    fmt.video.i_width = p_filter->fmt_in.video.i_width * fmt.video.i_visible_width / p_filter->fmt_in.video.i_visible_width;
-    fmt.video.i_height = p_filter->fmt_in.video.i_height * fmt.video.i_visible_height / p_filter->fmt_in.video.i_visible_height;
+    if (var_GetBool(p_filter, CFG_PREFIX "tight"))
+    {
+        // Padding on decoded VC-1 pictures belongs to the source. The
+        // Cast encoder needs exactly the requested output dimensions.
+        fmt.video.i_x_offset = fmt.video.i_y_offset = 0;
+        fmt.video.i_width = fmt.video.i_visible_width;
+        fmt.video.i_height = fmt.video.i_visible_height;
+    }
+    else
+    {
+        /* xxx, should the clean area include the letter-boxing?
+         *  probably not, as some codecs can make use of that information
+         *  and it should be a scaled version of the input clean area
+         *   -- davidf */
+        fmt.video.i_width = p_filter->fmt_in.video.i_width * fmt.video.i_visible_width / p_filter->fmt_in.video.i_visible_width;
+        fmt.video.i_height = p_filter->fmt_in.video.i_height * fmt.video.i_visible_height / p_filter->fmt_in.video.i_visible_height;
+    }
 
     filter_chain_Reset( p_sys->p_chain, &p_filter->fmt_in, p_filter->vctx_in, &fmt );
     es_format_Clean( &fmt );

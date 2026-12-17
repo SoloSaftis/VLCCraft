@@ -33,6 +33,8 @@
 #include <vlc_threads.h>
 #include <vlc_sout.h>
 #include <vlc_codec.h>
+#include <vlc_configuration.h>
+#include <limits.h>
 
 #include <x265.h>
 
@@ -54,6 +56,8 @@ vlc_module_begin ()
     set_capability("video encoder", 200)
     set_callback(Open)
     set_subcategory(SUBCAT_INPUT_VCODEC)
+    add_bool("sout-x265-live-uhd", false, N_("Fast UHD live encoding"), NULL)
+        change_private()
 vlc_module_end ()
 
 typedef struct
@@ -164,20 +168,42 @@ static int  Open (vlc_object_t *p_this)
     p_enc->fmt_in.i_codec = p_enc->fmt_in.video.i_chroma = VLC_CODEC_I420;
 
     x265_param *param = &p_sys->param;
-    x265_param_default(param);
-
-    param->frameNumThreads = vlc_GetCPUCount();
-    if(param->frameNumThreads > X265_MAX_FRAME_THREADS)
-        param->frameNumThreads = X265_MAX_FRAME_THREADS;
-    param->bEnableWavefront = 0; // buggy in x265, use frame threading for now
-    param->maxCUSize = 16; /* use smaller macroblock */
+    static const char *const options[] = { "live-uhd", NULL };
+    config_ChainParse(p_enc, "sout-x265-", options, p_enc->p_cfg);
+    const bool live = var_GetBool(p_enc, "sout-x265-live-uhd");
+    if (live) {
+        if (x265_param_default_preset(param, "ultrafast", NULL) < 0) {
+            free(p_sys);
+            return VLC_EGENERIC;
+        }
+        param->bframes = 0;
+        param->lookaheadDepth = 0;
+        param->bOpenGOP = 0;
+        param->rc.rfConstant = 24;
+        param->rc.vbvMaxBitrate = 16000;
+        param->rc.vbvBufferSize = 16000;
+        param->rc.cuTree = 0;
+    } else {
+        x265_param_default(param);
+        param->frameNumThreads = vlc_GetCPUCount();
+        if (param->frameNumThreads > X265_MAX_FRAME_THREADS)
+            param->frameNumThreads = X265_MAX_FRAME_THREADS;
+        param->bEnableWavefront = 0; // legacy frame-threaded configuration
+        param->maxCUSize = 16;
+    }
 
 #if X265_BUILD >= 6
     param->fpsNum = p_enc->fmt_in.video.i_frame_rate;
     param->fpsDenom = p_enc->fmt_in.video.i_frame_rate_base;
-    if (!param->fpsNum) {
+    if (!param->fpsNum || !param->fpsDenom) {
         param->fpsNum = 25;
         param->fpsDenom = 1;
+    }
+    if (live) {
+        uint64_t gop = (2ULL * param->fpsNum + param->fpsDenom / 2) / param->fpsDenom;
+        param->keyframeMax = gop > 0 && gop < INT_MAX ? (int)gop : 50;
+        msg_Dbg(p_enc, "x265 live UHD: ultrafast, GOP %d, 16 Mb/s VBV limit",
+                param->keyframeMax);
     }
 #else
     if (p_enc->fmt_in.video.i_frame_rate_base) {
@@ -214,6 +240,7 @@ static int  Open (vlc_object_t *p_this)
         return VLC_EGENERIC;
     }
 
+    p_enc->p_sys = p_sys;
     x265_nal *nal;
     uint32_t i_nal;
     if (x265_encoder_headers(p_sys->h, &nal, &i_nal) < 0) {
@@ -250,7 +277,6 @@ static int  Open (vlc_object_t *p_this)
         .encode_video = Encode,
     };
     p_enc->ops = &ops;
-    p_enc->p_sys = p_sys;
 
     return VLC_SUCCESS;
 }

@@ -31,7 +31,7 @@ TestCase {
                 {label: "Automatic", value: -1}, {label: "High (high quality and high bandwidth)", value: 0},
                 {label: "Medium (medium quality and medium bandwidth)", value: 1},
                 {label: "Low (low quality and low bandwidth)", value: 2},
-                {label: "Low CPU (low quality but high bandwidth)", value: 3}]}
+                {label: "Low CPU (low quality but high bandwidth)", value: 3}, {label: "4K UHD", value: 4}]}
             if (name === "sout-x264-preset") return {kind: "string", choices: [
                 {label: "fast", value: "fast"}, {label: "medium", value: "medium"}, {label: "slow", value: "slow"}]}
             if (name === "redesign-subtitle-background") return {kind: "integer", choices: [{label: "None", value: 0}, {label: "Box", value: 1}]}
@@ -178,6 +178,9 @@ TestCase {
         compare(store.value(spec[0]), -1)
         compare(choice.displayText, "Automatic")
         mouseClick(choice); keyClick(Qt.Key_End); keyClick(Qt.Key_Return)
+        compare(store.value(spec[0]), 4)
+        compare(choice.displayText, "4K UHD (2160p)")
+        mouseClick(choice); keyClick(Qt.Key_End); keyClick(Qt.Key_Up); keyClick(Qt.Key_Return)
         compare(store.value(spec[0]), 3)
         compare(choice.displayText, "Low CPU use")
         mouseMove(row, 20, row.height / 2)

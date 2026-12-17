@@ -7,13 +7,17 @@ enum {
     TRANSCODING_NONE = 0,
     TRANSCODING_VIDEO = 1,
     TRANSCODING_AUDIO = 2,
+    TRANSCODING_UHD = 4,
+    TRANSCODING_UHD_FAILED = 8,
 };
 
 // Retry only if the next chain can change a stream that actually exists.
 // Keep earlier conversions, including video when moving on to stereo MP3.
 constexpr int castNextConversion(int current, bool video, bool audio)
 {
-    return video && !(current & TRANSCODING_VIDEO) ? current | TRANSCODING_VIDEO :
+    return (current & TRANSCODING_UHD) ?
+           ((current & ~TRANSCODING_UHD) | TRANSCODING_UHD_FAILED) :
+           video && !(current & TRANSCODING_VIDEO) ? current | TRANSCODING_VIDEO :
            audio && !(current & TRANSCODING_AUDIO) ? current | TRANSCODING_AUDIO :
            current;
 }

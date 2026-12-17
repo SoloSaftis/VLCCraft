@@ -251,6 +251,13 @@ intf_sys_t::~intf_sys_t()
     free( m_art_url );
 }
 
+bool intf_sys_t::needsStartupHandoff()
+{
+    vlc::threads::mutex_locker locker(m_lock);
+    return !m_played_once && !isFinishedPlaying() &&
+           (m_state == Loading || m_state == Buffering || m_request_load);
+}
+
 void intf_sys_t::preservePlaybackOnTeardown()
 {
     vlc::threads::mutex_locker locker( m_lock );
@@ -938,7 +945,11 @@ void intf_sys_t::processMediaMessage( const castchannel::CastMessage& msg , cons
                     setState( LoadFailed );
                 else
                 {
-                    if (idleReason == "FINISHED")
+                    // A seek or track change sends STOP for the old HTTP
+                    // stream. Its acknowledgement must not end the new input.
+                    if (m_state != Stopping &&
+                        (idleReason == "FINISHED" || idleReason == "CANCELLED" ||
+                         (idleReason.empty() && (m_state == Playing || m_state == Paused))))
                         m_cc_eof = true;
                     setState( Ready );
                 }
