@@ -29,18 +29,26 @@ def stats(values):
 
 def timing(lines):
     phase = 'startup'
-    previous_render = None
+    previous_render = previous_submit_end = None
     samples = defaultdict(list)
     for line in lines:
         status = STATUS.search(line)
         if status:
             phase = status[1]
-            previous_render = None
+            previous_render = previous_submit_end = None
         probe = PROBE.search(line)
         if not probe:
             continue
         stage, start, duration = probe.groups()
         samples[phase, stage].append(int(duration))
+        # These two calls are adjacent in PictureDisplay. A gap here
+        # includes scheduling delays and time spent writing the probe log.
+        if stage == 'submit':
+            previous_submit_end = int(start) + int(duration)
+        elif stage == 'swap':
+            if previous_submit_end is not None and int(start) >= previous_submit_end:
+                samples[phase, 'submit_to_swap_gap'].append(int(start) - previous_submit_end)
+            previous_submit_end = None
         if stage == 'render':
             start = int(start)
             if previous_render is not None and start >= previous_render:

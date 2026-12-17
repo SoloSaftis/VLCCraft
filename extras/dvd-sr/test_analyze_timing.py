@@ -28,6 +28,19 @@ class TimingTest(unittest.TestCase):
         self.assertEqual(result['fallback', 'render'][0], 1)
         self.assertNotIn(('fallback', 'render_gap'), result)
 
+    def test_submit_to_swap_excludes_submit_duration(self):
+        result = timing([
+            'vlctime submit 100 5',
+            'vlctime send 101 10',
+            'vlctime swap 135 3',
+            'vlctime swap 160 4',
+            'vlctime submit 200 10',
+            'Renderer status: |||fallback',
+            'vlctime swap 260 1',
+        ])
+        self.assertEqual(result['startup', 'submit_to_swap_gap'], (1, 30, 30, 30))
+        self.assertNotIn(('fallback', 'submit_to_swap_gap'), result)
+
     def test_session(self):
         row = dict(pid=1, startedMs=0, updatedMs=1000, state='playing',
                    scaleState='active', output=[1280, 720], displayed=1,
