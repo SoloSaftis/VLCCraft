@@ -75,6 +75,8 @@ FocusScope {
     property bool hasNext: false
     property bool muted: false
     property bool fullscreen: false
+    property bool discMenu: false
+    readonly property bool fullscreenMenu: fullscreen && discMenu && started && hasVideo
     property int autoHideMode: 1
     property int controlsHideTimeout: 1800
     property int cursorHideTimeout: 1000
@@ -84,8 +86,11 @@ FocusScope {
     property int fullscreenControlsSensitivity: 3
     // Video and artwork stay behind the bars even when desktop blur is off.
     readonly property bool playbackOverlay: started && !libraryExpanded && !minimalView
+    // Keep labels and icons opaque. Linux overlays need a lighter tint
+    // to leave the picture visible on dark disc menus.
+    readonly property real playbackTint: Qt.platform.os === "linux" ? 0.58 : 0.78
     readonly property real chromeOpacity: playbackOverlay
-        ? Math.max(0.1, Math.min(0.78, fullscreenControlsOpacity))
+        ? Math.max(0.1, Math.min(playbackTint, fullscreenControlsOpacity))
         : fullscreen ? Math.max(0.1, Math.min(1, fullscreenControlsOpacity)) : 1
     readonly property color chromeBackground: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, chromeOpacity)
     property point _lastControlMotion: Qt.point(-1, -1)
@@ -200,7 +205,7 @@ FocusScope {
         for (let item = seek; item && item !== root; item = item.parent) y += item.y
         return y
     }
-    readonly property bool controlsLocked: elapsedTime.editing || chromeLayout.editing || customMenuOpen || queueOpen || panelOpen.length > 0 || libraryOpen || settingsPage.length > 0 || resumeAvailable || !!trackPopup && trackPopup.visible
+    readonly property bool controlsLocked: elapsedTime.editing || chromeLayout.editing || customMenuOpen || queueOpen || panelOpen.length > 0 || libraryOpen || settingsPage.length > 0 || (resumeAvailable && !fullscreenMenu) || !!trackPopup && trackPopup.visible
     readonly property alias topVisible: header.visible
     readonly property alias bottomVisible: toolbar.visible
     readonly property RedesignTheme theme: RedesignTheme { scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor }
@@ -326,6 +331,20 @@ FocusScope {
         keyPressed(event)
     }
     Timer { id: revealTimer; interval: root.controlsHideTimeout; running: root.fullscreen }
+    // A pointer parked at a screen edge must not cover authored menu items.
+    // Keep each edge independent and require real motion to reveal it again.
+    Timer {
+        id: discEdgeTimer
+        interval: root.controlsHideTimeout
+        onTriggered: {
+            root._headerRevealed = false
+            root._toolbarRevealed = false
+        }
+    }
+    onFullscreenMenuChanged: {
+        if (fullscreenMenu) discEdgeTimer.restart()
+        else discEdgeTimer.stop()
+    }
     Timer { id: cursorHideTimer; interval: Math.max(0, root.cursorHideTimeout) }
     onFullscreenChanged: {
         _lastControlMotion = Qt.point(-1, -1)
@@ -341,6 +360,8 @@ FocusScope {
         const moved = first || distance > Math.max(0, fullscreenControlsSensitivity)
         const atTop = position.y >= 0 && position.y < headerEdge.height
         const atBottom = position.y <= height && position.y >= height - bottomEdge.height
+        if (fullscreenMenu && !moved) return
+        if (fullscreenMenu && (atTop || atBottom)) discEdgeTimer.restart()
         if (!atTop) _headerRevealed = false
         else if (moved || header.visible) _headerRevealed = true
         if (!atBottom) _toolbarRevealed = false
@@ -667,7 +688,7 @@ FocusScope {
             anchors.bottomMargin: theme.dp(24) + root.overlayBottom
             width: Math.max(0, Math.min(parent.width - theme.dp(24), theme.dp(550)))
             height: Math.max(theme.dp(52), resumeRow.implicitHeight + theme.dp(20))
-            visible: root.resumeAvailable && !root.minimalView
+            visible: root.resumeAvailable && !root.fullscreenMenu && !root.minimalView
             Accessible.role: Accessible.Dialog
             Accessible.name: resumeContinueButton.caption
             color: theme.lightTheme ? theme.panel : "#161616"
@@ -849,6 +870,7 @@ FocusScope {
         parent: backdropScene
         z: 4
         anchors.top: parent.top; width: parent.width; height: theme.dp(48)
+        HoverHandler { enabled: root.fullscreenMenu; blocking: false }
     }
     Item {
         id: bottomEdge
@@ -864,7 +886,7 @@ FocusScope {
         objectName: "redesignHeader"
         anchors.top: parent.top; width: parent.width; height: root.headerHeight
         color: root.chromeBackground
-        visible: !root.minimalView && (!root.fullscreen || root._headerRevealed || header.activeFocus || revealTimer.running || root.controlsLocked)
+        visible: !root.minimalView && (!root.fullscreen || root._headerRevealed || (!root.fullscreenMenu && header.activeFocus) || revealTimer.running || root.controlsLocked)
         Loader { anchors.fill: parent; active: !chromeLayout.editing; sourceComponent: root.titleBarDragContent }
         RowLayout {
             id: headerLeft
@@ -1143,7 +1165,7 @@ FocusScope {
             : chromeLayout.editing || chrome.custom
                 ? Qt.rgba(artworkFill.r, artworkFill.g, artworkFill.b, root.chromeOpacity) : root.chromeBackground
         visible: !root.minimalView && !root.libraryExpanded && (!root.fullscreen || root.showFullscreenControls || chromeLayout.editing)
-            && (!root.autoHideActive || (root.fullscreen ? root._toolbarRevealed : bottomHover.hovered) || toolbar.activeFocus || revealTimer.running || root.controlsLocked)
+            && ((!root.autoHideActive && !root.fullscreenMenu) || (root.fullscreen ? root._toolbarRevealed : bottomHover.hovered) || (!root.fullscreenMenu && toolbar.activeFocus) || revealTimer.running || root.controlsLocked)
         Loader {
             objectName: "artworkToolbarBackdropLoader"
             anchors.fill: parent
