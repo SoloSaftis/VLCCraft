@@ -66,6 +66,7 @@ dvdnav_status_t dvdnav_jump_to_sector_by_time(dvdnav_t *, uint64_t, int32_t);
 
 #include "disc_helper.h"
 #include "dvd_description.h"
+#include "dvdnav_mouse.h"
 
 /*****************************************************************************
  * Module descriptor
@@ -207,7 +208,7 @@ typedef struct
     bool        b_vobu_e_ptm;
     vlc_tick_t  i_last_pcr;
 
-    vlc_mouse_t oldmouse;
+    struct dvdnav_mouse_queue mouse;
 } demux_sys_t;
 
 static int Control( demux_t *, int, va_list );
@@ -258,6 +259,7 @@ static int EsOutDrainOnce( demux_t *p_demux )
 }
 
 static void EventMouse( const vlc_mouse_t *mouse, void *p_data );
+static void ProcessMouse( demux_t * );
 
 #if DVDNAV_VERSION >= 60100
 static void DvdNavLog( void *foo, dvdnav_logger_level_t i, const char *p, va_list z)
@@ -356,7 +358,7 @@ static int CommonOpen( vlc_object_t *p_this,
 
     ps_track_init( p_sys->tk );
     p_sys->b_readahead = b_readahead;
-    vlc_mouse_Init( &p_sys->oldmouse );
+    DvdMouseInit( &p_sys->mouse );
 
     /* Configure dvdnav */
     if( dvdnav_set_readahead_flag( p_sys->dvdnav, p_sys->b_readahead ) !=
@@ -674,6 +676,7 @@ static void Close( vlc_object_t *p_this )
  *****************************************************************************/
 static void RandomAccessCleanup(demux_sys_t *p_sys)
 {
+    DvdMouseDiscard( &p_sys->mouse );
     p_sys->highlight.b_pending = false;
 }
 
@@ -920,6 +923,7 @@ static int Control( demux_t *p_demux, int i_query, va_list args )
 
         case DEMUX_NAV_ACTIVATE:
         {
+            DvdMouseDiscard( &p_sys->mouse );
             pci_t *pci = dvdnav_get_current_nav_pci( p_sys->dvdnav );
 
             if( StillStep( p_demux, 1 ) || StillSkipIfNoButtons( p_demux ) )
@@ -979,6 +983,7 @@ static int Control( demux_t *p_demux, int i_query, va_list args )
 
         case DEMUX_NAV_MENU:
         {
+            DvdMouseDiscard( &p_sys->mouse );
             if( CallRootTitleMenu( p_sys->dvdnav, &p_sys->cur_title,
                                                   &p_sys->cur_seekpoint ) )
             {
@@ -1026,6 +1031,8 @@ static int Demux( demux_t *p_demux )
     int i_event;
     int32_t i_len;
     dvdnav_status_t status;
+
+    ProcessMouse( p_demux );
 
     if( p_sys->b_wait_empty )
     {
@@ -1199,6 +1206,7 @@ static int Demux( demux_t *p_demux )
 
         dvdnav_vts_change_event_t *event = (dvdnav_vts_change_event_t*)packet;
         msg_Dbg( p_demux, "DVDNAV_VTS_CHANGE" );
+        DvdMouseDiscard( &p_sys->mouse );
         msg_Dbg( p_demux, "     - vtsN=%d", event->new_vtsN );
         msg_Dbg( p_demux, "     - domain=%d", event->new_domain );
 
@@ -1271,6 +1279,7 @@ static int Demux( demux_t *p_demux )
         dvdnav_cell_change_event_t *event =
             (dvdnav_cell_change_event_t*)packet;
         msg_Dbg( p_demux, "DVDNAV_CELL_CHANGE" );
+        DvdMouseDiscard( &p_sys->mouse );
         msg_Dbg( p_demux, "     - cellN=%d", event->cellN );
         msg_Dbg( p_demux, "     - pgN=%d", event->pgN );
         msg_Dbg( p_demux, "     - cell_length=%"PRId64, event->cell_length );
@@ -1414,6 +1423,7 @@ static int Demux( demux_t *p_demux )
 
     case DVDNAV_HOP_CHANNEL:
         msg_Dbg( p_demux, "DVDNAV_HOP_CHANNEL" );
+        DvdMouseDiscard( &p_sys->mouse );
         p_sys->i_vobu_index = 0;
         p_sys->i_vobu_flush = 0;
         /* the hop ended any still and any pending drain wait */
@@ -2105,30 +2115,37 @@ static bool StillStep( demux_t *p_demux, int i_dir )
     return true;
 }
 
+/* The window and decoder hold their mouse locks during this callback.
+ * Calling ES output here can deadlock against decoder teardown on a title
+ * change. Queue translated video coordinates only, never a PCI pointer. */
 static void EventMouse( const vlc_mouse_t *newmouse, void *p_data )
 {
     demux_t *p_demux = p_data;
     demux_sys_t *p_sys = p_demux->p_sys;
 
-    if( !newmouse )
-    {
-        vlc_mouse_Init( &p_sys->oldmouse );
+    DvdMousePush( &p_sys->mouse, newmouse );
+}
+
+static void ProcessMouse( demux_t *p_demux )
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+    struct dvdnav_mouse_action mouse;
+    if( !DvdMouseTake( &p_sys->mouse, &mouse ) )
         return;
-    }
 
-    /* FIXME? PCI usage thread safe? */
     pci_t *pci = dvdnav_get_current_nav_pci( p_sys->dvdnav );
+    if( !pci || !pci->hli.hl_gi.btn_ns )
+        return;
 
-    if( vlc_mouse_HasMoved( &p_sys->oldmouse, newmouse ) )
-        dvdnav_mouse_select( p_sys->dvdnav, pci, newmouse->i_x, newmouse->i_y );
-    if( vlc_mouse_HasPressed( &p_sys->oldmouse, newmouse, MOUSE_BUTTON_LEFT ) )
+    if( !mouse.activate )
+        dvdnav_mouse_select( p_sys->dvdnav, pci, mouse.x, mouse.y );
+    else if( dvdnav_mouse_activate( p_sys->dvdnav, pci, mouse.x, mouse.y )
+             == DVDNAV_STATUS_OK )
     {
         vlc_mutex_lock( &p_sys->event_lock );
         ButtonUpdate( p_demux, true );
         vlc_mutex_unlock( &p_sys->event_lock );
-        dvdnav_mouse_activate( p_sys->dvdnav, pci, newmouse->i_x, newmouse->i_y );
     }
-    p_sys->oldmouse = *newmouse;
 }
 
 /*****************************************************************************
