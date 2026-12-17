@@ -229,3 +229,11 @@ subdir('chromecast')
 
 # HLS module
 subdir('hls')
+
+if host_machine.system() == 'linux'
+    vlc_modules += {
+        'name' : 'stream_out_airplay2',
+        'sources' : files('airplay2.c'),
+        'plugin_dir' : 'stream_out',
+    }
+endif

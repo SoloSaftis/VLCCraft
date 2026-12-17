@@ -241,3 +241,54 @@ to keep playback embedded and disable sizing to each video track.
 See [GPU upscaling and AMD test steps](../extras/dvd-sr/README.md). Keep the
 disc navigation and HDR paths separate from low-resolution SDR enhancement.
 Check the renderer label and log the movie and menu intervals separately.
+
+## Remote playback from Linux
+
+The renderer menu distinguishes video and audio-only services. A receiver
+can advertise more than one service. The same device may have different
+capabilities on [AirPlay 2 audio](../extras/airplay2/README.md) and Google
+Cast. Use local playback for interactive disc menus. Casting converts or
+remuxes selected media tracks and does not mirror the desktop or Java menus.
+
+The Cast compatibility path recognizes HEVC with TrueHD by UHD width or
+Blu-ray transport IDs. It requests H.264 and stereo MP3, with the video
+resolution chosen by the configured conversion profile. Audio-only TrueHD
+uses an elementary stereo MP3 stream. This loses surround information.
+HDR tone mapping and fidelity on the TV have not been verified. Other
+combinations retain the ordinary stream selection and fallback policy.
+
+The HTTP sender starts with 256 KiB for video or 16 KiB for audio, then
+refills in chunks of at least 64 KiB or 4 KiB respectively, allowing a
+short final response at end of stream. Producer pacing thresholds are
+4 MiB and 256 KiB. The receiver controls its own playback buffer.
+
+Local tests used five seconds of synthetic HEVC Main10 and six-channel
+TrueHD. Medium conversion produced a 1920×1080 H.264 stream with stereo
+MP3 and 119 of 120 video frames. Audio-only conversion produced 210 MP3
+frames. The HTTP callback was exercised with a local FIFO, including
+reconnect, end of stream and blocked-reader shutdown. Retest each real
+receiver for startup, sustained playback, colors, audio sync, seek, stop
+and return to Local. The previous build needed a termination signal after
+a failed Cast attempt, so confirm the device is released before retrying.
+
+## Comparing optical startup and exit
+
+On Linux a second UHD title closed in 0.77 s including 7 ms inside
+`bd_close`. The first UHD needed approximately six seconds inside that
+call. Both played through menus. A separate session on the second UHD
+stalled before demux cleanup after unsuccessful Cast attempts and needed
+SIGTERM. Keep that case separate from Java shutdown timing.
+
+On a standard disc with 70 HDMV and 80 BD-J titles, first title selection
+took about 38 s from launch, including drive initialization. The first
+video buffer filled in 2.46 s. Around 64 s the disc entered an authored
+indefinite still. Measure waiting for user input separately. These are
+baseline measurements from Linux. No Windows session was run here.
+
+The shared demuxer now logs mount/path, library open, settings/metadata,
+playlist scan, total indexing, parser startup and elapsed time per active
+playlist. Compare these stages on Windows and Linux, distinguishing cold
+from warm starts. Direct playlist labels are sorted from the original
+title metadata without rereading each playlist. This removes redundant
+work on multi-playlist discs. It does not avoid the initial title scan
+or guarantee a shorter startup on a particular drive.
