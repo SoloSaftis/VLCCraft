@@ -68,3 +68,27 @@ for one player launch to test direct VA surface import. Look for
 `VA-API DMA-BUF import active` and check for later fallback. If a driver
 rejects export or a layout is unsupported after negotiation, the renderer
 tries VAImage upload. Leave the variable unset to use normal conversion.
+
+### Native AMD VideoSR capability check on Linux
+
+Build the standalone probe with AMF 1.5.3 headers. Point AMF_LIB at the
+directory containing libamfrt64.so.1 from a licensed Linux AMF runtime.
+Use the system loader path instead if the runtime is already installed.
+
+    c++ -std=c++17 -O2 extras/dvd-sr/probe_amf.cpp -ldl -o /tmp/probe-amf
+    LD_LIBRARY_PATH="$AMF_LIB" timeout 15 /tmp/probe-amf 1.0
+    LD_LIBRARY_PATH="$AMF_LIB" timeout 15 /tmp/probe-amf 1.1
+
+On December 17, 2026, an RX 9070 XT with RADV and Mesa 26.3.2 loaded
+private copies of the [AMD Linux runtime](https://repo.radeon.com/amf/).
+25.20-399 returned AMF_NOT_SUPPORTED creating HQScaler. With 26.20.618-1
+and the Radeon ICD, VideoSR 1.0 produced a 1440×1152 NV12 frame from a
+720×576 input and passed the asymmetric luma check. Version 1.1 failed
+at QueryOutput with a Windows-only diagnostic. Both runs warned about
+missing VK_AMD_device_coherent_memory. Test a real frame before offering
+the mode. Component creation alone would incorrectly advertise 1.1.
+
+This is a capability check. Before changing defaults, measure sustained
+playback including transfer costs against LiveActionSR with the
+[benchmark guide](../../doc/playback-benchmarks.md). Keep AMD runtime
+binaries outside this repository.
