@@ -28,6 +28,7 @@
 #endif
 
 #include <vlc_common.h>
+#include <vlc_threads.h>
 #include <vlc_plugin.h>
 #include <vlc_vout_display.h>
 #include <vlc_fs.h>
@@ -41,6 +42,7 @@
 #include <libplacebo/utils/upload.h>
 #include <libplacebo/swapchain.h>
 #include <libplacebo/shaders/lut.h>
+#include "liveaction.h"
 
 typedef struct vout_display_sys_t
 {
@@ -81,8 +83,11 @@ typedef struct vout_display_sys_t
     struct pl_dovi_metadata dovi_metadata;
     bool dovi_active;
     bool hdrplus_active;
-    const char *hdr_source;
-    const char *hdr_output;
+    const struct pl_hook *liveaction;
+    bool scale_failed;
+    unsigned late_frames, scale_frames;
+    bool overloaded;
+    char last_status[128];
 } vout_display_sys_t;
 
 // Display callbacks
@@ -220,6 +225,7 @@ static void Close(vout_display_t *vd)
     free(sys->lut_path);
 
     pl_mpv_user_shader_destroy(&sys->hook);
+    pl_mpv_user_shader_destroy(&sys->liveaction);
     free(sys->hook_path);
 
     vlc_placebo_Release(sys->pl);
@@ -228,7 +234,7 @@ static void Close(vout_display_t *vd)
 // Report the rendered surface, not the requested mode or a claim about
 // the display's physical signal. Notify Qt only when the format changes.
 static void ReportHdr(vout_display_t *vd, const struct pl_color_space *input,
-                      const struct pl_color_space *output)
+                      const struct pl_color_space *output, int scale)
 {
     vout_display_sys_t *sys = vd->sys;
     const char *source = sys->dovi_active ? "Dolby Vision"
@@ -243,25 +249,28 @@ static void ReportHdr(vout_display_t *vd, const struct pl_color_space *input,
                         : output->transfer == PL_COLOR_TRC_HLG ? "HLG"
                         : output->transfer == PL_COLOR_TRC_UNKNOWN ? "?"
                         : pl_color_space_is_hdr(output) ? "HDR" : "SDR";
-    if (source == sys->hdr_source && surface == sys->hdr_output)
-        return;
-
-    sys->hdr_source = source;
-    sys->hdr_output = surface;
-    char status[64];
-    if (surface && strcmp(source, surface))
+    char status[128];
+    const unsigned w = vd->fmt->i_visible_width, h = vd->fmt->i_visible_height;
+    if (scale > 0)
+        snprintf(status, sizeof(status), "|%u×%u → %u×%u|%u×%u|LiveActionSR",
+                 w, h, vd->place->width, vd->place->height, w*2, h*2);
+    else if (scale < 0)
+        strcpy(status, "|fallback");
+    else if (surface && strcmp(source, surface))
         snprintf(status, sizeof(status), "%s → %s", source, surface);
     else
         snprintf(status, sizeof(status), "%s", source ? source : "");
+    if (!strcmp(sys->last_status, status))
+        return;
+    strcpy(sys->last_status, status);
     var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", status);
-    msg_Dbg(vd, "HDR status: %s", source ? status : "SDR");
+    msg_Dbg(vd, "Renderer status: %s", *status ? status : "SDR");
 }
 
 static void PictureRender(vout_display_t *vd, picture_t *pic,
                           const vlc_render_subpicture *subpicture,
                           vlc_tick_t date)
 {
-    VLC_UNUSED(date);
     vout_display_sys_t *sys = vd->sys;
     pl_gpu gpu = sys->pl->gpu;
     bool failed = false;
@@ -524,14 +533,67 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         break;
     }
 
-    // Dispatch the actual image rendering with the pre-configured parameters
-    if (!pl_render_image(sys->renderer, &img, &target, &sys->params)) {
+    // Preserve user shaders and HDR. The network expects a separate,
+    // uncropped luma plane, with no decoder padding in its coordinates.
+    const unsigned w = vd->fmt->i_visible_width, h = vd->fmt->i_visible_height;
+    const bool requested = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale") != 0;
+    const bool eligible = requested && !sys->hook && !sys->dovi_active && !sys->hdrplus_active &&
+        !pl_color_space_is_hdr(&img.color) && pic->i_planes >= 2 &&
+        (vd->fmt->i_chroma == VLC_CODEC_I420 || vd->fmt->i_chroma == VLC_CODEC_YV12 ||
+         vd->fmt->i_chroma == VLC_CODEC_NV12) &&
+        w && h && w <= 1280 && h <= 1280 && (w <= 720 || h <= 720) &&
+        vd->place->width > w && vd->place->height > h &&
+        img.crop.x0 == 0 && img.crop.y0 == 0 && img.crop.x1 == w && img.crop.y1 == h &&
+        img.planes[0].texture->params.w == (int)w && img.planes[0].texture->params.h == (int)h;
+    if (!requested) {
+        sys->scale_frames = sys->late_frames = 0;
+        sys->overloaded = false;
+        sys->scale_failed = false;
+    }
+    if (eligible && !sys->liveaction && !sys->scale_failed) {
+        if (gpu->glsl.compute && gpu->limits.max_tex_2d_dim >= 4*w)
+            sys->liveaction = LoadLiveAction(gpu);
+        if (!sys->liveaction) {
+            sys->scale_failed = true;
+            msg_Warn(vd, "LiveActionSR unavailable, keeping standard scaling");
+        }
+    }
+    struct pl_render_params params = sys->params;
+    bool active = eligible && !sys->scale_failed;
+    if (active) {
+        params.hooks = &sys->liveaction;
+        params.num_hooks = 1;
+    }
+    bool rendered = pl_render_image(sys->renderer, &img, &target, &params);
+    if (active && (!rendered
+#if PL_API_VER >= 360
+        || (pl_renderer_get_errors(sys->renderer).errors & PL_RENDER_ERR_HOOKS)
+#endif
+        )) {
+        active = false;
+        sys->scale_failed = true;
+        msg_Warn(vd, "LiveActionSR failed, keeping standard scaling");
+        params = sys->params;
+        rendered = pl_render_image(sys->renderer, &img, &target, &params);
+    }
+    if (!rendered) {
         msg_Err(vd, "Failed rendering frame!");
         failed = true;
         goto done;
     }
-
-    ReportHdr(vd, &img.color, &target.color);
+    ReportHdr(vd, &img.color, &target.color, active ? 1 : eligible ? -1 : 0);
+    if (active && date != VLC_TICK_INVALID) {
+        if (vlc_tick_now() > date + VLC_TICK_FROM_MS(3))
+            sys->late_frames++;
+        if (++sys->scale_frames == 25) {
+            if (sys->overloaded && sys->late_frames >= 4) {
+                msg_Warn(vd, "Disabling LiveActionSR after repeated missed deadlines");
+                sys->scale_failed = true;
+            }
+            sys->overloaded = sys->late_frames >= 4;
+            sys->scale_frames = sys->late_frames = 0;
+        }
+    }
 
     /* Work on the final display, after scaling, color management and overlays.
      * Decoder pictures and saved snapshots retain their original pixels. */
@@ -545,7 +607,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
                 msg_Warn(vd, "Cannot draw the video blur");
             target.planes[0].texture = frame.fbo;
             pl_tex_clear(gpu, frame.fbo, (float[4]) {0, 0, 0, 0});
-            if (!pl_render_image(sys->renderer, &img, &target, &sys->params))
+            if (!pl_render_image(sys->renderer, &img, &target, &params))
                 failed = true;
         }
         sys->backdrop_failed = !success;

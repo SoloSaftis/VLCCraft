@@ -45,7 +45,9 @@ if [[ "$mode" == --dependencies-only ]]; then
 fi
 # Unlike Windows API DLLs, the Vulkan loader is a redistributable dependency.
 cp "$work/contrib/x86_64-w64-mingw32/bin/vulkan-1.dll" "$work/install/"
-mkdir -p "$work/install/licenses/vulkan-loader"
+mkdir -p "$work/install/licenses/vulkan-loader" "$work/install/licenses/LiveActionSR"
+cp "$root/extras/dvd-sr/LICENSE.LiveActionSR" "$root/extras/dvd-sr/NOTICE.md" \
+    "$work/install/licenses/LiveActionSR/"
 cp "$work/contrib/contrib-win64/vulkan-loader/LICENSE.txt" \
     "$work/contrib/contrib-win64/vulkan-loader/LICENSES/"*.txt \
     "$work/install/licenses/vulkan-loader/"

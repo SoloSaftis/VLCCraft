@@ -36,6 +36,7 @@
 #include <vlc/libvlc_renderer_discoverer.h>
 #include <vlc/libvlc_media_player.h>
 
+#include <algorithm>
 #include <cassert>
 #include <math.h>
 #include <new>
@@ -49,6 +50,7 @@
 #include "d3d11_tonemap.h"
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
 #include "d3d11_swapchain.h"
+#include "dvd_sr.h"
 #include "common.h"
 #endif
 
@@ -128,6 +130,11 @@ typedef struct vout_display_sys_t
 {
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     struct event_thread_t    *video_wnd = nullptr;
+    LiveActionSR<>           neuralScale;
+    LiveActionSR<true>       qualityScale;
+    int                      lastScaleMode = 0;
+    d3d11_scaler             *nativeScale = nullptr;
+    bool                     nativeUnavailable = false;
 #endif
     bool                     place_changed = false;
 
@@ -180,6 +187,11 @@ typedef struct vout_display_sys_t
 
     // HDR mode
     bool                     reportHdr = false;
+    char                     surfaceStatus[64] = {};
+    enum class Scale { Unknown, Standard, Starting, Fallback, Native, Balanced, Quality };
+    Scale                    scaleStatus = Scale::Unknown;
+    unsigned                 scaleSrcWidth = 0, scaleSrcHeight = 0;
+    unsigned                 scaleWidth = 0, scaleHeight = 0;
     enum d3d11_hdr           hdrMode = hdr_Auto;
     d3d11_tonemapper         *tonemapProc = nullptr;
 } vout_display_sys_t;
@@ -367,11 +379,12 @@ static int UpdateDisplayFormat(vout_display_t *vd, const video_format_t *fmt)
         };
         const char *source = describe(vd->source->transfer, vd->source->primaries);
         const char *surface = describe(new_display.transfer, new_display.primaries);
-        char status[64];
+        auto &status = sys->surfaceStatus;
         if (strcmp(source, surface))
             snprintf(status, sizeof(status), "%s → %s", source, surface);
         else
             snprintf(status, sizeof(status), "%s", strcmp(source, "SDR") ? source : "");
+        sys->scaleStatus = vout_display_sys_t::Scale::Unknown;
         var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", status);
     }
     return VLC_SUCCESS;
@@ -768,6 +781,7 @@ static void Close(vout_display_t *vd)
 {
     vout_display_sys_t *sys = static_cast<vout_display_sys_t *>(vd->sys);
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if (sys->nativeScale) D3D11_UpscalerDestroy(sys->nativeScale);
     CommonWindowClean(sys->video_wnd);
 #endif
     if (sys->reportHdr)
@@ -1104,6 +1118,94 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
             p_sys = D3D11_TonemapperGetOutput(sys->tonemapProc);
         renderSrc = p_sys->renderSrc;
     }
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    const video_format_t &src = picture->format;
+    const vlc_tick_t scaleStart = vlc_tick_now();
+    bool enhanced = false;
+    bool quality = false;
+    const char *engine = nullptr;
+    using Scale = vout_display_sys_t::Scale;
+    Scale scaleStatus = Scale::Standard;
+    ID3D11ShaderResourceView *scaled[DXGI_MAX_SHADER_VIEW] = {};
+    if (sys->swapCb == D3D11_LocalSwapchainSwap && sys->upscaleMode == upscale_LinearSampler &&
+        sys->projection_mode == PROJECTION_MODE_RECTANGULAR && !sys->tonemapProc &&
+        src.i_visible_width && src.i_visible_height &&
+        std::max(src.i_visible_width, src.i_visible_height) <= 1280 &&
+        std::min(src.i_visible_width, src.i_visible_height) <= 720 && !src.i_x_offset && !src.i_y_offset &&
+        src.transfer != TRANSFER_FUNC_SMPTE_ST2084 && src.transfer != TRANSFER_FUNC_HLG &&
+        !src.mastering.max_luminance && vd->place->width > src.i_visible_width &&
+        vd->place->height > src.i_visible_height)
+    {
+        const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
+        quality = mode == 3;
+        if (sys->lastScaleMode != mode) {
+            sys->qualityScale.disable(vd);
+            sys->neuralScale.disable(vd);
+            sys->lastScaleMode = mode;
+        }
+        if (mode != 2) {
+            if (sys->nativeScale) D3D11_UpscalerDestroy(sys->nativeScale);
+            sys->nativeScale = nullptr;
+            sys->nativeUnavailable = false;
+        }
+        if (mode == 2 && !sys->nativeUnavailable && !sys->neuralScale.fallback()) {
+            engine = D3D11_NativeScale(VLC_OBJECT(vd), sys->d3d_dev, &sys->nativeScale,
+                sys->picQuad.generic.textureFormat, &src, renderSrc[0], scaled);
+            if (!engine) {
+                if (sys->nativeScale) D3D11_UpscalerDestroy(sys->nativeScale);
+                sys->nativeScale = nullptr;
+                sys->nativeUnavailable = true;
+                msg_Warn(vd, "Native video upscaling unavailable, trying LiveActionSR Balanced");
+            }
+        }
+        if (mode && !engine) {
+            scaled[0] = quality ? sys->qualityScale.run(vd, sys->d3d_dev, renderSrc[0], src)
+                                : sys->neuralScale.run(vd, sys->d3d_dev, renderSrc[0], src);
+            scaled[1] = renderSrc[1];
+            if (src.i_chroma == VLC_CODEC_I420 || src.i_chroma == VLC_CODEC_YV12)
+                scaled[2] = renderSrc[2];
+        }
+        if (scaled[0]) {
+            scaleStatus = engine ? Scale::Native : quality ? Scale::Quality : Scale::Balanced;
+            renderSrc = scaled;
+            enhanced = true;
+        } else if (mode) {
+            const bool starting = quality ? sys->qualityScale.starting() : sys->neuralScale.starting();
+            scaleStatus = starting ? Scale::Starting : Scale::Fallback;
+        }
+    }
+    // The final viewport and the reconstruction surface are distinct.
+    // Continue reporting actual source and fitted sizes after a fallback.
+    const unsigned dstWidth = vd->place->width, dstHeight = vd->place->height;
+    const unsigned srcWidth = vd->source->i_visible_width, srcHeight = vd->source->i_visible_height;
+    if (sys->reportHdr && (scaleStatus != sys->scaleStatus ||
+        dstWidth != sys->scaleWidth || dstHeight != sys->scaleHeight ||
+        srcWidth != sys->scaleSrcWidth || srcHeight != sys->scaleSrcHeight)) {
+        sys->scaleSrcWidth = srcWidth;
+        sys->scaleSrcHeight = srcHeight;
+        sys->scaleWidth = dstWidth;
+        sys->scaleHeight = dstHeight;
+        sys->scaleStatus = scaleStatus;
+        char status[192];
+        if (enhanced) {
+            const char *name = engine ? engine : quality ? "LiveActionSR Quality" : "LiveActionSR Balanced";
+            snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|%u×%u|%s|active", sys->surfaceStatus,
+                     srcWidth, srcHeight, dstWidth, dstHeight,
+                     2*src.i_visible_width, 2*src.i_visible_height, name);
+        } else if (srcWidth && srcHeight && dstWidth && dstHeight &&
+                   sys->projection_mode == PROJECTION_MODE_RECTANGULAR &&
+                   sys->upscaleMode == upscale_LinearSampler) {
+            const char *state = scaleStatus == Scale::Starting ? "starting" :
+                                scaleStatus == Scale::Fallback ? "fallback" : "standard";
+            snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|||%s",
+                     sys->surfaceStatus, srcWidth, srcHeight, dstWidth, dstHeight, state);
+        } else {
+            snprintf(status, sizeof(status), "%s", sys->surfaceStatus);
+        }
+        msg_Dbg(vd, "Playback quality %s", status);
+        var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", status);
+    }
+#endif
     D3D11_RenderQuad(sys->d3d_dev, &sys->picQuad,
                      sys->projection_mode == PROJECTION_MODE_RECTANGULAR ? &sys->flatVShader : &sys->projectionVShader,
                      renderSrc, SelectRenderPlane, sys);
@@ -1120,10 +1222,21 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         }
     }
 
+    const vlc_tick_t render_start = sys->log_level >= 4 ? vlc_tick_now() : 0;
+    const int result = sys->frameReady ? VLC_SUCCESS : D3D11_WaitFence(sys->fence);
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if (enhanced) {
+        const auto interval = src.i_frame_rate && src.i_frame_rate_base
+            ? vlc_tick_from_samples(src.i_frame_rate_base, src.i_frame_rate) : 0;
+        const auto elapsed = vlc_tick_now() - scaleStart;
+        if (quality)
+            sys->qualityScale.budget(vd, date, picture->date, interval, elapsed);
+        else
+            sys->neuralScale.budget(vd, date, picture->date, interval, elapsed);
+    }
+#endif
     if (sys->frameReady)
         return;
-    const vlc_tick_t render_start = sys->log_level >= 4 ? vlc_tick_now() : 0;
-    const int result = D3D11_WaitFence(sys->fence);
     if (result == VLC_EGENERIC)
         msg_Warn(vd, "GPU render fence failed or timed out, disabling fallback pacing");
     else if (result == VLC_SUCCESS && sys->log_level >= 4)

@@ -769,7 +769,7 @@ static void blurayMountForMenu(demux_t *p_demux)
     demux_sys_t *p_sys = p_demux->p_sys;
     struct stat st;
 
-    if (!p_sys->psz_bd_path || !var_InheritBool(p_demux, "bluray-menu"))
+    if (!p_sys->psz_bd_path || !p_sys->b_menu)
         return;
     if (vlc_stat(p_sys->psz_bd_path, &st) != 0 || !S_ISBLK(st.st_mode))
         return; /* a folder, an image file, or a drive that is mounted already */
@@ -1054,6 +1054,12 @@ static int blurayOpen(vlc_object_t *object)
 
     p_sys->i_still_end_time = STILL_IMAGE_NOT_SET;
 
+    /* A per-item shortcut must not change the user's preference, nor
+     * mount a disc solely for Java when playing the main feature directly. */
+    const char *query = forced ? strchr(p_demux->psz_url, '?') : NULL;
+    p_sys->b_menu = !(query && !strcmp(query, "?play=main")) &&
+                    var_InheritBool(p_demux, "bluray-menu");
+
     /* init demux info fields */
     p_sys->updates = 0;
 
@@ -1212,7 +1218,6 @@ static int blurayOpen(vlc_object_t *object)
     p_sys->i_cover_idx = -1;
     attachThumbnail(p_demux);
 
-    p_sys->b_menu = var_InheritBool(p_demux, "bluray-menu");
     p_sys->i_normal_time = VLC_TICK_INVALID;
     p_sys->b_normal_time_pending = true;
 
@@ -3374,6 +3379,12 @@ static void blurayUpdatePlaylist(demux_t *p_demux, unsigned i_playlist)
 
     blurayRestartParser(p_demux, true, false);
 
+    /* The previous parser is gone. Do not restart its replacement a
+     * second time just because the previous playlist was a slideshow. */
+    if (p_sys->clip_application_type == BD_CLIP_APP_TYPE_TS_MAIN_PATH_TIMED_SLIDESHOW)
+        es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_DISABLE_LOW_DELAY);
+    p_sys->clip_application_type = 0;
+
     /* read title info and init some values */
     if (!p_sys->b_menu)
         p_sys->cur_title = bd_get_current_title(p_sys->bluray);
@@ -3428,17 +3439,20 @@ static void blurayOnClipUpdate(demux_t *p_demux, uint32_t clip)
         p_sys->p_clip_info->video_streams[0].format == BLURAY_VIDEO_FORMAT_2160P);
 
     CLPI_CL *clpi = bd_get_clpi(p_sys->bluray, clip);
-    if(clpi && clpi->clip.application_type != p_sys->clip_application_type)
+    const unsigned type = clpi ? clpi->clip.application_type : 0;
+    if (clpi)
+        bd_free_clpi(clpi);
+    if (type != p_sys->clip_application_type)
     {
         if(p_sys->clip_application_type == BD_CLIP_APP_TYPE_TS_MAIN_PATH_TIMED_SLIDESHOW ||
-           clpi->clip.application_type == BD_CLIP_APP_TYPE_TS_MAIN_PATH_TIMED_SLIDESHOW)
+           type == BD_CLIP_APP_TYPE_TS_MAIN_PATH_TIMED_SLIDESHOW)
             blurayRestartParser(p_demux, false, false);
 
-        if(clpi->clip.application_type == BD_CLIP_APP_TYPE_TS_MAIN_PATH_TIMED_SLIDESHOW)
+        if(type == BD_CLIP_APP_TYPE_TS_MAIN_PATH_TIMED_SLIDESHOW)
             es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_ENABLE_LOW_DELAY);
         else
             es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_DISABLE_LOW_DELAY);
-        bd_free_clpi(clpi);
+        p_sys->clip_application_type = type;
     }
 
     vlc_mutex_unlock(&p_sys->pl_info_lock);
@@ -3660,18 +3674,23 @@ static int blurayDemux(demux_t *p_demux)
         }
     }
 
-    block_t *p_block = block_Alloc(BD_READ_SIZE);
+    /* A full movie read can contain many seconds of a sparse menu.
+     * Return to the navigation loop after one M2TS packet on timed slideshows. */
+    const int read_size = p_sys->b_menu &&
+        p_sys->clip_application_type == BD_CLIP_APP_TYPE_TS_MAIN_PATH_TIMED_SLIDESHOW
+        ? 192 : BD_READ_SIZE;
+    block_t *p_block = block_Alloc(read_size);
     if (!p_block)
         return VLC_DEMUXER_EGENERIC;
 
     int nread;
 
     if (p_sys->b_menu == false) {
-        nread = bd_read(p_sys->bluray, p_block->p_buffer, BD_READ_SIZE);
+        nread = bd_read(p_sys->bluray, p_block->p_buffer, read_size);
         while (bd_get_event(p_sys->bluray, &e))
             blurayHandleEvent(p_demux, &e, false);
     } else {
-        nread = bd_read_ext(p_sys->bluray, p_block->p_buffer, BD_READ_SIZE, &e);
+        nread = bd_read_ext(p_sys->bluray, p_block->p_buffer, read_size, &e);
         while (e.event != BD_EVENT_NONE) {
             blurayHandleEvent(p_demux, &e, false);
             bd_get_event(p_sys->bluray, &e);

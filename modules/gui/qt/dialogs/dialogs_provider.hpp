@@ -257,6 +257,7 @@ public slots:
 
     void openDialog();
     void openDiscDialog();
+    void openAdvancedDiscDialog();
     void openFileDialog();
     void openUrlDialog();
     void openNetDialog();
@@ -337,6 +338,7 @@ signals:
     void showRedesignBookmarks();
     void showRedesignGotoTime();
     void showRedesignPreferencesPage(const QString& page);
+    void showRedesignDisc();
     void showRedesignNetworkStreams();
     void showRedesignNetworkPlaylist(const QStringList& urls, const QString& name);
     void showRedesignAddToPlaylist(const QVariantList& media, int type);

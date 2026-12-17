@@ -70,6 +70,7 @@
 #include <vlc_playlist.h>
 
 #include <QEvent>
+#include <QMetaMethod>
 #include <QApplication>
 #include <QSignalMapper>
 #include <QFileDialog>
@@ -1219,6 +1220,17 @@ void DialogsProvider::openFileDialog()
     openDialog( OpenDialog::OPEN_FILE_TAB );
 }
 void DialogsProvider::openDiscDialog()
+{
+#ifdef _WIN32
+    if (isSignalConnected(QMetaMethod::fromSignal(&DialogsProvider::showRedesignDisc))) {
+        emit showRedesignDisc();
+        return;
+    }
+#endif
+    openAdvancedDiscDialog();
+}
+
+void DialogsProvider::openAdvancedDiscDialog()
 {
     ensureDialog(m_discOpenDialog, nullptr, OpenDialog::OPEN_DISC_TAB);
     m_discOpenDialog->showTab(OpenDialog::OPEN_DISC_TAB, OpenDialog::OPEN_AND_PLAY);

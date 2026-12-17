@@ -284,6 +284,8 @@ int D3D11OpenDeinterlace(filter_t *filter)
         goto error;
 
     char *psz_mode = var_InheritString( filter, "deinterlace-mode" );
+    const bool film = (!psz_mode || !strcmp(psz_mode, "auto")) &&
+        var_GetBool(vlc_object_instance(filter), "win32-dvd-film");
     const struct filter_mode_t *p_mode = GetFilterMode(psz_mode);
     if (p_mode == NULL)
     {
@@ -335,6 +337,16 @@ int D3D11OpenDeinterlace(filter_t *filter)
     InitDeinterlacingContext( &sys->context );
 
     sys->context.settings = p_mode->settings;
+    // Opt-in only. Keep the hardware motion compensation and render one
+    // picture at each input timestamp, avoiding double-rate upscaling.
+    const video_format_t *in = &filter->fmt_in.video;
+    if (film && sys->context.settings.b_double_rate && in->i_visible_height <= 576 &&
+        in->i_frame_rate && in->i_frame_rate_base &&
+        in->i_frame_rate <= 30ULL * in->i_frame_rate_base) {
+        sys->context.settings.b_double_rate = false;
+        msg_Dbg(filter, "DVD film mode: single-rate hardware deinterlacing %u/%u fps",
+                in->i_frame_rate, in->i_frame_rate_base);
+    }
     sys->context.settings.b_use_frame_history = rateCaps.PastFrames != 0 ||
         rateCaps.FutureFrames != 0;
     if (sys->context.settings.b_use_frame_history != p_mode->settings.b_use_frame_history)

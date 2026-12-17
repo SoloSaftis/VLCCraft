@@ -115,6 +115,14 @@ libvlc_InternalActionsClean(libvlc_int_t *p_libvlc);
 #define KEY_MEDIA_EJECT          0x00700000
 #define KEY_MEDIA_CLOSE_TRAY     0x00710000
 
+/* Windows player requests for the current active video. */
+#define KEY_NEURAL_SCALE_OFF     0x00720000
+#define KEY_NEURAL_SCALE_ON      0x00720001
+#define KEY_DVD_FILM_OFF         0x00720002
+#define KEY_DVD_FILM_ON          0x00720003
+#define KEY_VIDEO_SCALE_NATIVE   0x00720004
+#define KEY_VIDEO_SCALE_QUALITY  0x00720005
+
 #define KEY_MOUSEWHEELUP     0x00F00000
 #define KEY_MOUSEWHEELDOWN   0x00F10000
 #define KEY_MOUSEWHEELLEFT   0x00F20000

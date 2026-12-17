@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtQuick.Window
+import QtQuick.Controls.Basic as DiscControls
 import VLC.MainInterface
 import VLC.Player
 import VLC.Playlist
@@ -487,7 +488,12 @@ FocusScope {
         playing: Player.playingState === Player.PLAYING_STATE_PLAYING
         started: Player.isStarted
         hasVideo: MainCtx.hasEmbededVideo
-        hdrStatus: Player.hasVideoOutput ? Player.hdrStatus : ""
+        readonly property var rendererFields: Player.hasVideoOutput ? Player.hdrStatus.split("|") : []
+        hdrStatus: rendererFields[0] || ""
+        upscaleStatus: rendererFields[1] || ""
+        neuralSize: rendererFields[2] || ""
+        upscaleEngine: rendererFields[3] || ""
+        scaleState: rendererFields[4] || ""
         fitMedia: { playerPreferences.revision; return !!playerPreferences.value("qt-video-autoresize") }
         interlaced: Player.interlaced
         videoQuality: Player.videoTracks.selectedQuality
@@ -880,7 +886,7 @@ FocusScope {
         switch (action) {
         case "file": DialogsProvider.simpleOpenDialog(); break
         case "directory": DialogsProvider.PLOpenDir(); break
-        case "disc": DialogsProvider.openDiscDialog(); break
+        case "disc": rootPlayer.showDiscDialog(); break
         case "network": DialogsProvider.openNetDialog(); break
         case "capture": DialogsProvider.openCaptureDialog(); break
         case "convert": DialogsProvider.openAndTranscodingDialogs(); break
@@ -891,16 +897,174 @@ FocusScope {
         case "about": DialogsProvider.aboutDialog(); break
         }
     }
+    function playDisc(letter, kind, skipMenus) {
+        if (pendingEject || !/^[A-Z]$/.test(letter) || !["dvd", "bluray", "cdda", "vcd", "dvda"].includes(kind)) return
+        const scheme = kind === "dvd" && skipMenus ? "dvdsimple" : kind
+        const suffix = kind === "bluray" && skipMenus ? "?play=main" : ""
+        MainCtx.setSettingValue("disc/lastFormat", kind)
+        MainPlaylistController.append([scheme + ":///" + letter + ":/" + suffix], true)
+    }
+
+    function showDiscDialog() {
+        if (Qt.platform.os !== "windows") { DialogsProvider.openDiscDialog(); return }
+        if (discPicker.visible) return
+        driveBox.model = discDrives().map(letter => letter + ":")
+        driveBox.currentIndex = driveBox.count ? 0 : -1
+        formatBox.currentIndex = Math.max(0, formatBox.schemes.indexOf(MainCtx.settingValue("disc/lastFormat", "dvd")))
+        discPicker.open()
+    }
+
+    Connections {
+        target: DialogsProvider
+        ignoreUnknownSignals: true
+        function onShowRedesignDisc() { rootPlayer.showDiscDialog() }
+    }
+
+    DiscControls.Dialog {
+        id: discPicker
+        objectName: "redesignDiscPicker"
+        parent: view
+        popupType: DiscControls.Popup.Item
+        modal: true; dim: true; focus: true
+        title: qsTr("Open Disc")
+        readonly property RedesignTheme paletteTheme: RedesignTheme {
+            scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
+        }
+        width: Math.max(0, Math.min(paletteTheme.dp(480), view.width - paletteTheme.dp(24)))
+        height: Math.max(0, Math.min(paletteTheme.dp(330), view.height - paletteTheme.dp(24)))
+        x: Math.round((view.width - width) / 2)
+        y: Math.round((view.height - height) / 2)
+        padding: paletteTheme.dp(20)
+        header: null; footer: null
+        background: RedesignDialogSurface { theme: discPicker.paletteTheme; videoBackdropContent: rootPlayer.menuBackdropContent }
+        DiscControls.Overlay.modal: Rectangle { color: "#80000000" }
+        onOpened: formatBox.forceActiveFocus()
+        function play(skip) {
+            if (!visible || driveBox.currentIndex < 0 || rootPlayer.pendingEject) return
+            const letter = driveBox.currentText.charAt(0)
+            const kind = formatBox.schemes[formatBox.currentIndex]
+            accept()
+            rootPlayer.playDisc(letter, kind, skip)
+        }
+        component DiscButton: RedesignButton {
+            scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
+            text: caption
+        }
+        component DiscChoice: RedesignComboBox {
+            scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
+            videoBackdropContent: rootPlayer.menuBackdropContent
+            width: parent.width
+        }
+        contentItem: DiscControls.ScrollView {
+            id: discScroll
+            clip: true
+            contentWidth: availableWidth
+            DiscControls.ScrollBar.horizontal.policy: DiscControls.ScrollBar.AlwaysOff
+            Column {
+                width: discScroll.availableWidth
+                spacing: discPicker.paletteTheme.dp(12)
+                Text {
+                    text: discPicker.title
+                    color: discPicker.paletteTheme.bright
+                    font.pixelSize: discPicker.paletteTheme.dp(20)
+                }
+                DiscChoice {
+                    id: formatBox
+                    readonly property var schemes: ["dvd", "bluray", "cdda", "vcd", "dvda"]
+                    model: ["DVD", "Blu-ray", qsTr("Audio CD"), "VCD", "DVD-Audio"]
+                    Accessible.name: qsTr("Disc format")
+                }
+                DiscChoice {
+                    id: driveBox
+                    Accessible.name: qsTr("Disc drive")
+                    enabled: count > 0
+                    displayText: count ? currentText : qsTr("No drive found. Insert a disc and refresh.")
+                }
+                Flow {
+                    width: parent.width
+                    spacing: discPicker.paletteTheme.dp(8)
+                    DiscButton {
+                        caption: qsTr("Refresh")
+                        onClicked: {
+                            driveBox.model = rootPlayer.discDrives().map(letter => letter + ":")
+                            driveBox.currentIndex = driveBox.count ? 0 : -1
+                        }
+                    }
+                    DiscButton {
+                        caption: qsTr("Advanced…")
+                        onClicked: {
+                            discPicker.close()
+                            if (typeof DialogsProvider.openAdvancedDiscDialog === "function") DialogsProvider.openAdvancedDiscDialog()
+                            else DialogsProvider.openDiscDialog()
+                        }
+                    }
+                }
+                Flow {
+                    width: parent.width
+                    spacing: discPicker.paletteTheme.dp(8)
+                    DiscButton { caption: qsTr("Cancel"); onClicked: discPicker.reject() }
+                    DiscButton {
+                        visible: formatBox.currentIndex < 2
+                        caption: qsTr("Skip menus")
+                        enabled: driveBox.count > 0 && !rootPlayer.pendingEject
+                        onClicked: discPicker.play(true)
+                    }
+                    DiscButton {
+                        caption: formatBox.currentIndex < 2 ? qsTr("Play with menus") : qsTr("Play")
+                        enabled: driveBox.count > 0 && !rootPlayer.pendingEject
+                        primaryAction: true
+                        onClicked: discPicker.play(false)
+                    }
+                }
+            }
+        }
+    }
+    Binding {
+        target: MainCtx; property: "useGlobalShortcuts"; value: false
+        when: discPicker.visible
+        restoreMode: Binding.RestoreBindingOrValue
+    }
+
     // All top-row popups share native positioning and keyboard navigation.
-    function discActions() {
-        const actions = [{id: "open-disc", text: qsTr("Open Disc…")}]
+    function discDrives() {
         const drives = []
         for (const row of applicationProfiles.describe("dvd").choices || []) {
             const path = String(row.value).toUpperCase()
             if (!/^[A-Z]:[\\/]?$/.test(path) || drives.includes(path[0])) continue
             const letter = path[0]
             drives.push(letter)
+        }
+        return drives
+    }
+
+    property bool dvdFilmRate: String(MainCtx.settingValue("video/dvdFilmRate", false)) === "true"
+    readonly property bool requestFilmRate: Qt.platform.os === "windows" && dvdFilmRate &&
+        /^dvd(simple|nav)?:/i.test(Player.url.toString())
+    onRequestFilmRateChanged: MainCtx.sendVLCHotkey(requestFilmRate ? 0x00720003 : 0x00720002)
+    property bool dvdUpscale: String(MainCtx.settingValue("video/dvdNeural2x", false)) === "true"
+    property bool videoUpscale: String(MainCtx.settingValue("video/lowResNeural2x", MainCtx.settingValue("video/streamNeural2x", false))) === "true"
+    property string upscaleMethod: String(MainCtx.settingValue("video/upscaleMethod", "auto"))
+    readonly property bool requestUpscale: {
+        if (!Player.isStarted || Player.isMenu || Player.isInteractive)
+            return false
+        const url = Player.url.toString()
+        if (/^dvd(simple|nav)?:/i.test(url)) return dvdUpscale && Player.length.valid() && Player.length.toSeconds() > 0
+        return videoUpscale && Player.hasVideoOutput
+    }
+    readonly property int scaleCommand: !requestUpscale ? 0x00720000 :
+        Qt.platform.os !== "windows" ? 0x00720001 :
+        upscaleMethod === "quality" ? 0x00720005 :
+        upscaleMethod === "balanced" ? 0x00720001 : 0x00720004
+    onScaleCommandChanged: MainCtx.sendVLCHotkey(scaleCommand)
+    function discActions() {
+        const actions = [{id: "open-disc", text: qsTr("Open Disc…")},
+                         {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: dvdUpscale},
+                         {id: "dvd-film", text: qsTr("DVD film mode (source fps on next open)"), checked: dvdFilmRate}]
+        const drives = discDrives()
+        for (const letter of drives) {
             actions.push({text: ""})
+            actions.push({id: "dvd:" + letter, text: qsTr("Play DVD %1: with menus").arg(letter)})
+            actions.push({id: "movie:" + letter, text: qsTr("Play Blu-ray Movie %1: (skip menus)").arg(letter)})
             actions.push({id: "eject:" + letter, text: qsTr("Eject %1:").arg(letter)})
             actions.push({id: "close-tray:" + letter, text: qsTr("Close tray %1:").arg(letter)})
         }
@@ -1010,6 +1174,17 @@ FocusScope {
                         .arg(stats.displayedPictures || 0).arg(stats.latePictures || 0).arg(stats.lostPictures || 0)
                     : qsTr("Playback statistics")
                 return [
+                    ...(["windows", "linux"].includes(Qt.platform.os) ? [
+                        {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: rootPlayer.dvdUpscale},
+                        {id: "video-upscale", text: qsTr("Upscale other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale},
+                        ...(Qt.platform.os === "windows" ? [
+                            {text: ""},
+                            {id: "scale-auto", text: qsTr("Automatic GPU upscaling"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod)},
+                            {id: "scale-balanced", text: qsTr("LiveActionSR Balanced"), checked: rootPlayer.upscaleMethod === "balanced"},
+                            {id: "scale-quality", text: qsTr("LiveActionSR Quality"), checked: rootPlayer.upscaleMethod === "quality"}
+                        ] : []),
+                        {text: ""}
+                    ] : []),
                     {id: "ai-setup", text: qsTr("Set up an AI client…")},
                     {id: "ai-stats", text: label, checked: view.showStatistics},
                     {text: ""},
@@ -1031,9 +1206,24 @@ FocusScope {
             return result
         }
         onCustomActionTriggered: id => {
-            if (id === "open-disc") DialogsProvider.openDiscDialog()
+            if (id === "open-disc") rootPlayer.showDiscDialog()
+            else if (/^dvd:[A-Z]$/.test(id)) rootPlayer.playDisc(id.slice(-1), "dvd", false)
+            else if (/^movie:[A-Z]$/.test(id) && !rootPlayer.pendingEject)
+                rootPlayer.playDisc(id.slice(-1), "bluray", true)
             else if (id.startsWith("eject:") || id.startsWith("close-tray:")) rootPlayer.trayAction(id)
-            else if (id === "ai-setup")
+            else if (["scale-auto", "scale-balanced", "scale-quality"].includes(id)) {
+                rootPlayer.upscaleMethod = id.slice(6)
+                MainCtx.setSettingValue("video/upscaleMethod", rootPlayer.upscaleMethod)
+            } else if (id === "dvd-film") {
+                rootPlayer.dvdFilmRate = !rootPlayer.dvdFilmRate
+                MainCtx.setSettingValue("video/dvdFilmRate", rootPlayer.dvdFilmRate)
+            } else if (id === "dvd-upscale") {
+                rootPlayer.dvdUpscale = !rootPlayer.dvdUpscale
+                MainCtx.setSettingValue("video/dvdNeural2x", rootPlayer.dvdUpscale)
+            } else if (id === "video-upscale") {
+                rootPlayer.videoUpscale = !rootPlayer.videoUpscale
+                MainCtx.setSettingValue("video/lowResNeural2x", rootPlayer.videoUpscale)
+            } else if (id === "ai-setup")
                 Qt.openUrlExternally("https://github.com/SoloSaftis/VLCCraft/blob/master/extras/mcp/README.md")
             else if (id === "ai-stats") view.showStatistics = !view.showStatistics
             else if (id === "ai-quit") DialogsProvider.quit()

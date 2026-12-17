@@ -227,6 +227,8 @@ endif
 
 libdirect3d11_plugin_la_SOURCES = video_output/win32/direct3d11.cpp \
  video_output/win32/d3d11_quad.cpp video_output/win32/d3d11_quad.h \
+ video_output/win32/quality_matrix.h video_output/win32/quality_matrix.cl.h \
+ video_output/win32/dvd_sr.h video_output/liveaction_weights.h video_output/liveaction_quality.h \
  video_output/win32/d3d11_scaler.cpp video_output/win32/d3d11_scaler.h \
  video_output/win32/d3d11_shaders.cpp video_output/win32/d3d11_shaders.h \
  video_output/win32/d3d11_tonemap.cpp video_output/win32/d3d11_tonemap.h \

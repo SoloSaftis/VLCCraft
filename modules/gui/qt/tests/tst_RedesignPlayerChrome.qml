@@ -109,6 +109,37 @@ TestCase {
         player.audioQuality = []
         player.outputProfile = ""
     }
+    function test_upscaleBadge() {
+        player.videoQuality = ["720×576", "MPEG-2"]
+        player.interlaced = true
+        player.upscaleStatus = "720×576 → 3840×2160"
+        compare(player.qualityBadge, "AI  720×576 → 3840×2160")
+        compare(player.videoDetails, "720×576  ·  MPEG-2")
+        for (const engine of ["Intel VSR", "AMD VideoSR", "RTX VSR", "LiveActionSR", "LiveActionSR Balanced", "LiveActionSR Quality"]) {
+            player.upscaleEngine = engine
+            compare(player.qualityBadge, engine + "  720×576 → 3840×2160")
+        }
+        player.upscaleEngine = ""
+        player.scaleState = "fallback"
+        player.upscaleStatus = "1280×720 → 3779×2126"
+        compare(player.qualityBadge, "Standard scaling  1280×720 → 3779×2126")
+        player.upscaleStatus = "1280×720 → 3840×2160"
+        compare(player.qualityBadge, "Standard scaling  1280×720 → 3840×2160")
+        player.scaleState = "standard"
+        compare(player.qualityBadge, "Standard scaling  1280×720 → 3840×2160")
+        player.upscaleStatus = "720×576 → 720×576"
+        compare(player.qualityBadge, "576i")
+        player.upscaleStatus = "1280×720 → 3840×2160"
+        player.scaleState = "starting"
+        compare(player.qualityBadge, "Preparing upscaler  1280×720 → 3840×2160")
+        player.scaleState = ""
+        player.upscaleStatus = "fallback"
+        compare(player.qualityBadge, "576i  ·  Standard scaling")
+        player.upscaleStatus = ""
+        compare(player.qualityBadge, "576i")
+        player.interlaced = false
+        player.videoQuality = []
+    }
     function test_hdrBadge() {
         const badge = item("hdrStatusBadge")
         verify(!badge.visible)

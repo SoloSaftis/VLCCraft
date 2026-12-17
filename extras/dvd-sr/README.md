@@ -1,0 +1,30 @@
+# Low-resolution video playback
+
+Use **AI & MCP → DVD video upscaling** or **Upscale other video (source ≤ 720p)**. Both start off. The Disc menu shares the DVD setting. Existing on/off preferences survive upgrades. DVD film mode is separate and takes effect on the next open on Windows.
+
+Windows uses one method for both source switches. **Automatic GPU upscaling** tries Intel VSR, RTX VSR or AMD AMF VideoSR on the active video adapter with compatible NV12 input. AMD needs an AMF-enabled build and runtime. If native processing is unavailable, the Direct3D compute shader uses LiveActionSR Balanced. Choose **LiveActionSR Balanced** or **LiveActionSR Quality** to use the selected network directly on Windows. Quality uses 32 channels versus 16 for Balanced and can exceed the frame budget, especially for 720p. The badge reports standard scaling if the deadline guard trips. Linux libplacebo runs LiveActionSR Balanced directly on suitable GPUs including AMD Vulkan devices. It preserves explicit user shaders.
+
+Only one enhancement engine processes a frame. The original synthetic model is retired. LiveActionSR runs seven convolutions and reconstructs four luma samples per source pixel. Chroma uses normal scaling. Decoded luma can differ from the training color matrix and range. Playback quality reports the engine and intermediate dimensions. On Windows the badge shows source and fitted video area even when enhanced scaling falls back to standard scaling. A 1280×720 source can pass through a 2560×1440 LiveActionSR step and fill a 3840×2160 display. The fitted area can be smaller in a window or when aspect ratios differ. The Screen row describes the monitor, not the model output.
+
+The controls target enlarged SDR video through 1280×720 including portrait, local files and streams. Menus, HDR and unsupported formats retain normal playback. Linux currently requires uncropped I420, YV12 or NV12 and compute support. On Windows ordinary scaling continues during background shader compilation. At least four frames over 3 ms late in each of two consecutive 25-frame windows disable enhancement until reset. On Windows the guard also detects three consecutive timestamp gaps over 1.5 frame intervals when rendering takes longer than one frame. Gaps of 250 ms or more reset the count. These checks measure render timing and source intervals, not final scanout.
+
+## Intel acceleration on Windows
+
+With Khronos OpenCL headers available at build time, Quality probes the D3D11 device for Intel subgroup matrix support. OpenCL is loaded dynamically from System32. Unsupported hardware or driver initialization failures retain the Direct3D Quality shader. Look for "LiveActionSR Quality Intel XMX active" in the log and verify that no subsequent fallback occurred.
+
+The matrix kernels keep all seven layers and the original 32-channel weights. They use half precision for the matrix inputs and float accumulation. Half conversion can change rounding. The shared surfaces remain on the GPU. Input must be NV12 or planar 8-bit luma with an even height and a visible width divisible by 16. Check both 720×576 with 736-pixel decoder allocation and 1280×720. Measure actual playback separately from standalone throughput. The timing guard remains enabled.
+
+## Weights
+
+[PianoNic LiveActionSR Balanced](https://huggingface.co/PianoNic/LiveActionSR-2x/blob/323758788f666034f36e1d7e6628db7816e31ef3/balanced.json) and [Quality](https://huggingface.co/PianoNic/LiveActionSR-2x/blob/323758788f666034f36e1d7e6628db7816e31ef3/quality.json) are MIT licensed. See LICENSE.LiveActionSR and NOTICE.md. To regenerate the shared constants, download those files and run `python3 extras/dvd-sr/convert.py balanced.json` and `python3 extras/dvd-sr/convert.py quality.json` from the repository root. The converter verifies SHA-256 before writing. Playback needs no Python or model downloads.
+
+## Verification
+
+Run `pwsh -File extras/dvd-sr/test_shader.ps1` with LLVM-MinGW on PATH. The D3D11 WARP test covers both texture view types, odd visible sizes, padding, deadline shutdown and reactivation. The standalone executable also accepts input and output filenames for a 720×576 raw 8-bit luma hardware probe producing 1440×1152 float32 samples. Append the model name (balanced or quality), then optionally 720p for a 1280×720 input and 2560×1440 output. For a 720×576 input use nv12 to test the padded 736-wide decoder layout. On Intel run test_matrix.ps1 with -OpenCLInclude pointing at the directory containing CL/cl_d3d11.h to compare the actual Intel path against the original D3D11 shader.
+
+On Linux with Vulkan and libplacebo development files, run from the repository root.
+
+    cc -Imodules/video_output/libplacebo extras/dvd-sr/test_placebo.c -lplacebo -o test-liveaction
+    ./test-liveaction
+
+For the AMD desktop, verify the Vulkan adapter is Radeon. Launch with `--vout=libplacebo -vvv`, select upscaling and compare identical scenes on and off. Check the LiveActionSR badge, seek, fullscreen, window resizing, disc menus and a low-resolution stream. Compare steady-state frame losses, audio losses and GPU load separately from title transitions. Check HDR passthrough with enhancement enabled and confirm that an explicit user shader takes priority. Software Vulkan only verifies the shader.
