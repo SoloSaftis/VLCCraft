@@ -9,7 +9,11 @@
 #include <stdint.h>
 #include "liveaction.h"
 
-enum { W = 35, H = 21, N = W * H };
+// Exercise both complete row pairs and an unpaired final row.
+#ifndef TEST_HEIGHT
+#define TEST_HEIGHT 21
+#endif
+enum { W = 35, H = TEST_HEIGHT, N = W * H };
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "Failed line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 
 static int index_at(int x, int y)

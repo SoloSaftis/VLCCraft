@@ -21,6 +21,12 @@ libplacebo_plugin_la_SOURCES = $(LIBPLACEBO_COMMONSOURCES) \
 libplacebo_plugin_la_CFLAGS = $(AM_CFLAGS) $(LIBPLACEBO_CFLAGS)
 libplacebo_plugin_la_LIBADD = $(LIBPLACEBO_LIBS) libplacebo_utils.la
 
+if HAVE_VAAPI
+libplacebo_plugin_la_SOURCES += video_output/libplacebo/va_import.h video_output/libplacebo/va_layout.h
+libplacebo_plugin_la_CFLAGS += $(LIBVA_CFLAGS) -DVLC_PL_LIBVA
+libplacebo_plugin_la_LIBADD += $(LIBVA_LIBS)
+endif
+
 vout_PLUGINS += libplacebo_plugin.la
 
 ### Vulkan ###

@@ -44,11 +44,22 @@
 #include <libplacebo/shaders/lut.h>
 #include "liveaction.h"
 
+#if defined(__linux__) && defined(VLC_PL_LIBVA) && PL_API_VER >= 360
+# include <va/va.h>
+# if VA_CHECK_VERSION(1, 1, 0)
+#  define VLC_PL_VA_IMPORT
+#  include "va_import.h"
+# endif
+#endif
+
 typedef struct vout_display_sys_t
 {
     vlc_placebo_t *pl;
     pl_renderer renderer;
     pl_tex plane_tex[4];
+#ifdef VLC_PL_VA_IMPORT
+    struct va_import va;
+#endif
     pl_tex fbo;
     struct vlc_placebo_backdrop *backdrop;
     bool backdrop_failed;
@@ -147,6 +158,12 @@ static int Open(vout_display_t *vd,
     vlc_placebo_ReleaseCurrent(sys->pl);
 
     // Attempt using the input format as the display format
+#ifdef VLC_PL_VA_IMPORT
+    sys->va.format = va_import_format(gpu, context, vd->source);
+    if (sys->va.format)
+        fmt->i_chroma = vd->source->i_chroma;
+    else
+#endif
     if (vlc_placebo_FormatSupported(gpu, vd->source->i_chroma)) {
         fmt->i_chroma = vd->source->i_chroma;
     } else {
@@ -209,6 +226,9 @@ static void Close(vout_display_t *vd)
 
     if (vlc_placebo_MakeCurrent(sys->pl) == VLC_SUCCESS) {
         pl_gpu_finish(gpu);
+#ifdef VLC_PL_VA_IMPORT
+        va_import_release(gpu, &sys->va);
+#endif
         for (int i = 0; i < 4; i++)
             pl_tex_destroy(gpu, &sys->plane_tex[i]);
         for (int i = 0; i < sys->num_overlays; i++)
@@ -313,12 +333,24 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     bool need_vflip = frame.flipped;
 #endif
 
+    video_format_t storage = *vd->fmt;
+#ifdef VLC_PL_VA_IMPORT
+    va_import_release(gpu, &sys->va);
+    if (sys->va.format)
+        storage.i_chroma = sys->va.format;
+#endif
     struct pl_frame img = {
         .num_planes = pic->i_planes,
         .color      = vlc_placebo_ColorSpace(vd->fmt),
-        .repr       = vlc_placebo_ColorRepr(vd->fmt),
+        .repr       = vlc_placebo_ColorRepr(&storage),
         .crop = vlc_placebo_PictureCrop(pic, vd->source),
     };
+
+#ifdef VLC_PL_VA_IMPORT
+    if (sys->va.format == VLC_CODEC_P010)
+        img.repr.bits = (struct pl_bit_encoding){ .sample_depth = 16,
+            .color_depth = 10, .bit_shift = 6 };
+#endif
 
     vlc_placebo_frame_DoviMetadata(&img, pic, &sys->dovi_metadata);
 
@@ -344,21 +376,32 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     } else
         sys->hdrplus_active = false;
 
-    // Upload the image data for each plane
-    struct pl_plane_data data[4];
-    if (!vlc_placebo_PlaneData(pic, data)) {
-        // This should never happen, in theory
-        assert(!"Failed processing the picture_t into pl_plane_data!?");
-    }
-
-    for (int i = 0; i < pic->i_planes; i++) {
-        struct pl_plane *plane = &img.planes[i];
-        if (!pl_upload_plane(gpu, plane, &sys->plane_tex[i], &data[i])) {
-            msg_Err(vd, "Failed uploading image data!");
+#ifdef VLC_PL_VA_IMPORT
+    if (sys->va.format) {
+        if (!va_import_frame(vd, gpu, &sys->va, pic, &img, sys->plane_tex)) {
+            msg_Err(vd, "Failed reading VA-API surface");
             failed = true;
             goto done;
         }
+    } else
+#endif
+    {
+        struct pl_plane_data data[4];
+        if (!vlc_placebo_PlaneData(pic, data)) {
+            failed = true;
+            goto done;
+        }
+        for (int i = 0; i < pic->i_planes; i++) {
+            if (!pl_upload_plane(gpu, &img.planes[i], &sys->plane_tex[i], &data[i])) {
+                msg_Err(vd, "Failed uploading image data!");
+                failed = true;
+                goto done;
+            }
+        }
+    }
 
+    for (int i = 0; i < img.num_planes; i++) {
+        struct pl_plane *plane = &img.planes[i];
         // Matches only the chroma planes, never luma or alpha
         if (sys->yuv_chroma_loc != PL_CHROMA_UNKNOWN && i != 0 && i != 3)
             pl_chroma_location_offset(sys->yuv_chroma_loc, &plane->shift_x,
@@ -553,9 +596,9 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     // Automatic reserves the wider network for film-rate sources.
     const bool quality = mode == 3 || (mode == 2 && interval >= VLC_TICK_FROM_MS(33));
     const bool eligible = requested && !sys->hook && !sys->dovi_active && !sys->hdrplus_active &&
-        !pl_color_space_is_hdr(&img.color) && pic->i_planes >= 2 &&
+        !pl_color_space_is_hdr(&img.color) && img.num_planes >= 2 &&
         (vd->fmt->i_chroma == VLC_CODEC_I420 || vd->fmt->i_chroma == VLC_CODEC_YV12 ||
-         vd->fmt->i_chroma == VLC_CODEC_NV12) &&
+         storage.i_chroma == VLC_CODEC_NV12) &&
         img.crop.x0 == 0 && img.crop.y0 == 0 && img.crop.x1 == w && img.crop.y1 == h &&
         img.planes[0].texture->params.w == (int)w && img.planes[0].texture->params.h == (int)h;
     if (!eligible || mode != sys->scale_mode) {

@@ -1044,6 +1044,9 @@ check_PROGRAMS += test_modules_video_output_libplacebo_plane
 test_modules_video_output_libplacebo_plane_SOURCES = modules/video_output/libplacebo/plane.c \
     ../modules/video_output/libplacebo/utils.c ../modules/video_output/libplacebo/utils.h
 test_modules_video_output_libplacebo_plane_CPPFLAGS = $(AM_CPPFLAGS) $(LIBPLACEBO_CFLAGS)
+if HAVE_VAAPI
+test_modules_video_output_libplacebo_plane_CPPFLAGS += $(LIBVA_CFLAGS) -DVLC_PL_LIBVA
+endif
 test_modules_video_output_libplacebo_plane_LDADD = $(LIBPLACEBO_LIBS) $(LIBVLCCORE) $(LIBM)
 if HAVE_VULKAN
 check_PROGRAMS += test_modules_video_output_libplacebo_backdrop

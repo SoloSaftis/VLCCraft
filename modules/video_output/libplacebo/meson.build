@@ -14,11 +14,13 @@ libplacebo_utils = static_library('vlc_libplacebo_utils',
                                 dependencies: [libplacebo_dep, m_lib],
                                 include_directories: [vlc_include_dirs])
 
+placebo_va = libva_dep.found() and host_machine.system() == 'linux'
 vlc_modules += {
     'name' : 'placebo',
     'sources' : files('instance.c', 'display.c'),
     'link_with' : [libplacebo_utils],
-    'dependencies' : [libplacebo_dep],
+    'dependencies' : [libplacebo_dep] + (placebo_va ? [libva_dep] : []),
+    'c_args' : placebo_va ? ['-DVLC_PL_LIBVA'] : [],
     'plugin_dir' : 'video_output',
 }
 

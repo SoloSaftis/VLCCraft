@@ -508,7 +508,8 @@ if libplacebo_dep.found()
         'sources': files('video_output/libplacebo/plane.c'),
         'suite': ['modules', 'test_modules'],
         'link_with': [libvlccore, libplacebo_utils],
-        'dependencies': [libplacebo_dep, m_lib],
+        'dependencies': [libplacebo_dep, m_lib] + (placebo_va ? [libva_dep] : []),
+        'c_args': placebo_va ? ['-DVLC_PL_LIBVA'] : [],
     }
 endif
 

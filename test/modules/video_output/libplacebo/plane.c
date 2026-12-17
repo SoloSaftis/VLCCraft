@@ -11,8 +11,52 @@
 
 const char vlc_module_name[] = "libplacebo_plane_test";
 
+#if defined(__linux__) && defined(VLC_PL_LIBVA)
+# include <va/va.h>
+# if VA_CHECK_VERSION(1, 1, 0)
+#  include "../../../../modules/video_output/libplacebo/va_layout.h"
+static void check_import_layout(bool ten)
+{
+    const unsigned pitch = ten ? 256 : 128;
+    VADRMPRIMESurfaceDescriptor d = {
+        .fourcc = ten ? VA_FOURCC_P010 : VA_FOURCC_NV12,
+        .width = 128, .height = 64, .num_layers = 2, .num_objects = 1,
+        .objects = {{ .fd = 0, .size = 96 * pitch }},
+        .layers = {
+            { .num_planes = 1, .pitch = {pitch},
+              .drm_format = ten ? VA_FOURCC('R','1','6',' ') : VA_FOURCC('R','8',' ',' ') },
+            { .num_planes = 1, .pitch = {pitch}, .offset = {64 * pitch},
+              .drm_format = ten ? VA_FOURCC('G','R','3','2') : VA_FOURCC('G','R','8','8') },
+        }
+    };
+    assert(va_import_layout(&d, ten, 127, 63));
+    assert(!va_import_layout(&d, !ten, 127, 63));
+    assert(!va_import_layout(&d, ten, 129, 63));
+    d.layers[1].object_index[0] = 1;
+    assert(!va_import_layout(&d, ten, 127, 63));
+    d.num_objects = 2;
+    d.objects[1].size = pitch * 32;
+    d.layers[1].offset[0] = 0;
+    assert(va_import_layout(&d, ten, 127, 63));
+    d.objects[1].size--;
+    assert(!va_import_layout(&d, ten, 127, 63));
+    d.objects[1].size++;
+    d.layers[1].pitch[0]--;
+    assert(!va_import_layout(&d, ten, 127, 63));
+    d.layers[1].pitch[0]++;
+    d.layers[1].drm_format = VA_FOURCC('R','G','8','8');
+    assert(!va_import_layout(&d, ten, 127, 63));
+}
+#  define CHECK_VA_IMPORT
+# endif
+#endif
+
 int main(void)
 {
+#ifdef CHECK_VA_IMPORT
+    check_import_layout(false);
+    check_import_layout(true);
+#endif
 #if PL_API_VER >= 242
     const vlc_video_hdr_dynamic_metadata_t meta = {
         .application_version = 1, .maxscl = {0.1f, 0.05f, 0},

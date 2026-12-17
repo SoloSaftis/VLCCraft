@@ -45,12 +45,32 @@ static const struct pl_hook *LoadLiveAction(pl_gpu gpu, bool quality)
         if (n) APPEND("//!BIND F%d\n", n-1);
         if (n<6)
             APPEND("//!SAVE F%d\n//!WIDTH HOOKED.w %d *\n//!HEIGHT HOOKED.h\n"
-                   "//!COMPONENTS 4\n//!COMPUTE 8 8\n",n,groups);
+                   "//!COMPONENTS 4\n//!COMPUTE 8 %d 8 8\n",n,groups,n ? 16 : 8);
         else
             APPEND("//!WIDTH HOOKED.w 2 *\n//!HEIGHT HOOKED.h 2 *\n"
                    "//!COMPONENTS 1\n//!COMPUTE 16 16 8 8\n");
         APPEND("#define W coeff%d\nvoid hook(){\n"
                "ivec2 t=ivec2(gl_GlobalInvocationID.xy), sz=ivec2(HOOKED_size);\n",n);
+        // The five hidden convolutions reuse each weight across two rows.
+        // Pair vertically so odd widths cannot cross a packed channel
+        // boundary. A final odd row writes only the first accumulator.
+        if (n > 0 && n < 6) {
+            APPEND("t.y*=2; ivec2 dim=imageSize(out_image);\n"
+                   "if(any(greaterThanEqual(t,dim))) return;\n"
+                   "int g=t.x/sz.x; ivec2 p=t-ivec2(g*sz.x,0);\n"
+                   "vec4 s=W[g*%d],v=s;\n"
+                   "for(int k=0;k<9;k++){ivec2 d=p+ivec2(k%%3,k/3)-1;\n"
+                   "ivec2 q=clamp(d,ivec2(0),sz-1),u=clamp(d+ivec2(0,1),ivec2(0),sz-1);\n"
+                   "for(int c=0;c<%d;c++){ivec2 o=ivec2(c*sz.x,0);\n"
+                   "vec4 x=texelFetch(F%d_raw,q+o,0),y=texelFetch(F%d_raw,u+o,0);\n"
+                   "int i=g*%d+1+k*%d+c*4;\n"
+                   "s+=x.x*W[i]+x.y*W[i+1]+x.z*W[i+2]+x.w*W[i+3];\n"
+                   "v+=y.x*W[i]+y.y*W[i+1]+y.z*W[i+2]+y.w*W[i+3];}}\n"
+                   "imageStore(out_image,t,max(s,vec4(0)));\n"
+                   "if(t.y+1<dim.y)imageStore(out_image,t+ivec2(0,1),max(v,vec4(0)));}\n#undef W\n",
+                   stride,groups,n-1,n-1,stride,groups*4);
+            continue;
+        }
         if (n<6)
             APPEND("if(any(greaterThanEqual(t,imageSize(out_image)))) return;\n"
                    "int g=t.x/sz.x; ivec2 p=t-ivec2(g*sz.x,0);\n");
