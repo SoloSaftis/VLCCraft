@@ -81,13 +81,13 @@ void system_Configure( libvlc_int_t *p_this, int i_argc, const char *const ppsz_
     {
         char *compositor = var_InheritString(p_this, "qt-compositor");
         /* DirectComposition cannot query the containing HDR display. Prefer
-         * the native video window on Windows 8+ for automatic selection.
+         * the native video window with GPU controls for both movies and music.
          * Keep explicit compositor and Qt backend overrides intact. */
         if (compositor && !strcmp(compositor, "auto") && !getenv("QT_QUICK_BACKEND")
             && IsWindows8OrGreater()
             && var_Create(p_this, "qt-compositor", VLC_VAR_STRING) == VLC_SUCCESS)
         {
-            if (var_SetString(p_this, "qt-compositor", "platform") == VLC_SUCCESS)
+            if (var_SetString(p_this, "qt-compositor", "win7") == VLC_SUCCESS)
             {
                 free(compositor);
                 compositor = var_InheritString(p_this, "qt-compositor");
