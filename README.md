@@ -6,7 +6,11 @@ A media player built on VLC 4, with a redesigned interface.
 
 [Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
 
-[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.4) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
+[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.7) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
+
+Open **AI & MCP** in the top row to check playback counters and [connect an MCP client](extras/mcp/README.md). The optional local server requires Node.js 22 or newer. On Windows, standalone players retain numeric playback counters for the latest 128 sessions. Set `VLCCRAFT_NO_DIAGNOSTICS=1` before launch to opt out. Automatic library discovery of network shares is off for standalone Windows launches. Use `--ml-network-discovery` to opt in.
+
+Developers can follow the [Linux playback handoff](doc/linux-handoff-2026.12.17.7.md) for platform-specific checks.
 
 ## Inside the player
 
