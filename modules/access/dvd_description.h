@@ -20,6 +20,32 @@
 
 #include <dvdread/version.h>
 
+/* DVD-Video IFO channel counts are stored as channels minus one. The
+ * packet identifies the codec. Never change it to agree with the IFO. */
+static inline void dvdFillAudioFormat(es_format_t *fmt, const audio_attr_t *attr)
+{
+    vlc_fourcc_t codec;
+    switch (attr->audio_format) {
+    case 0: codec = VLC_CODEC_A52; break;
+    case 2:
+    case 3: codec = VLC_CODEC_MPGA; break;
+    case 4: codec = VLC_CODEC_DVD_LPCM; break;
+    case 6: codec = VLC_CODEC_DTS; break;
+    default: return;
+    }
+    if (fmt->i_codec != codec)
+        return;
+
+    if (!fmt->audio.i_channels && !attr->multichannel_extension)
+        fmt->audio.i_channels = attr->channels + 1;
+    if (!fmt->audio.i_rate) {
+        if (attr->sample_frequency == 0)
+            fmt->audio.i_rate = 48000;
+        else if (attr->sample_frequency == 1 && codec == VLC_CODEC_DVD_LPCM)
+            fmt->audio.i_rate = 96000;
+    }
+}
+
 /**
  * DVD audio track code_extension values as defined in the DVD-Video spec.
  * Maps audio_attr_t.code_extension to translatable description strings.

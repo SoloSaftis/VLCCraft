@@ -66,6 +66,7 @@
 #include <libbluray/bluray-version.h>
 #include <libbluray/keys.h>
 #include "bluray_menu.h"
+#include "bluray_feature.h"
 #include <libbluray/meta_data.h>
 #include <libbluray/overlay.h>
 #include <libbluray/clpi_data.h>
@@ -195,6 +196,9 @@ vlc_module_begin ()
     set_subcategory(SUBCAT_INPUT_ACCESS)
     set_capability("access", 500)
     add_bool("bluray-menu", true, BD_MENU_TEXT, BD_MENU_LONGTEXT)
+    add_integer_with_range("bluray-hd-caching", 0, 0, 60000,
+        N_("Direct HD Blu-ray caching (ms)"),
+        N_("Use a separate read buffer for direct 720p or 1080p titles. Zero inherits disc caching."))
     add_string("bluray-region", ppsz_region_code[REGION_DEFAULT], BD_REGION_TEXT, BD_REGION_LONGTEXT)
         change_string_list(ppsz_region_code, ppsz_region_code_text)
 
@@ -264,6 +268,7 @@ typedef struct
     /* Titles */
     unsigned int        i_title;
     unsigned int        i_main_title;
+    unsigned            hd_cache_ms;
     input_title_t       **pp_title;
     unsigned            cur_title;
     unsigned            menu_title;
@@ -282,6 +287,7 @@ typedef struct
 
     vlc_mutex_t             pl_info_lock;
     BLURAY_TITLE_INFO      *p_pl_info;
+    BLURAY_TITLE_INFO      *opening_title; /* direct play, until first read */
     const BLURAY_CLIP_INFO *p_clip_info;
     enum
     {
@@ -830,6 +836,14 @@ static void bluraySendBackgroundImage(vlc_object_t *p_obj,
  * cache current playlist (title) information
  *****************************************************************************/
 
+static void discardOpeningTitle(demux_sys_t *sys)
+{
+    if (sys->opening_title) {
+        bd_free_title_info(sys->opening_title);
+        sys->opening_title = NULL;
+    }
+}
+
 static void setTitleInfo(demux_sys_t *p_sys, BLURAY_TITLE_INFO *info)
 {
     vlc_mutex_lock(&p_sys->pl_info_lock);
@@ -1274,6 +1288,16 @@ static int blurayOpen(vlc_object_t *object)
         }
     }
 
+    // At this point the playlist index is available, even before the
+    // first read. Leave menu, unknown, and UHD disc buffers untouched.
+    const BLURAY_TITLE_INFO *opening_info = p_sys->opening_title;
+    if (opening_info && opening_info->clip_count && opening_info->clips[0].video_stream_count) {
+        const unsigned format = opening_info->clips[0].video_streams[0].format;
+        if (format == BLURAY_VIDEO_FORMAT_720P || format == BLURAY_VIDEO_FORMAT_1080I ||
+            format == BLURAY_VIDEO_FORMAT_1080P)
+            p_sys->hd_cache_ms = var_InheritInteger(p_demux, "bluray-hd-caching");
+    }
+
     p_sys->p_tf_out = timestamps_filter_es_out_New(p_demux->out);
     if(unlikely(!p_sys->p_tf_out))
         goto error;
@@ -1325,6 +1349,7 @@ static void blurayClose(vlc_object_t *object)
 
     const vlc_tick_t closing = vlc_tick_now();
     episodeStop(p_sys);
+    discardOpeningTitle(p_sys);
     setTitleInfo(p_sys, NULL);
 
     /*
@@ -1394,6 +1419,9 @@ static uint8_t blurayGetStreamsUnlocked(demux_sys_t *p_sys,
         case BD_EVENT_AUDIO_STREAM:
             *pp_streams = p_sys->p_clip_info->audio_streams;
             return p_sys->p_clip_info->audio_stream_count;
+        case BD_EVENT_SECONDARY_AUDIO_STREAM:
+            *pp_streams = p_sys->p_clip_info->sec_audio_streams;
+            return p_sys->p_clip_info->sec_audio_stream_count;
         case BD_EVENT_PG_TEXTST_STREAM:
             *pp_streams = p_sys->p_clip_info->pg_streams;
             return p_sys->p_clip_info->pg_stream_count;
@@ -1462,15 +1490,48 @@ static const char *blurayAudioFormatName(uint8_t i_format)
     }
 }
 
-static void setStreamLang(demux_sys_t *p_sys, es_format_t *p_fmt)
+/* The playlist can describe both the core and an extension. A COMBO
+ * rate or layout is not a single stream property. Leave it to the decoder. */
+static void blurayFillAudioFormat(audio_format_t *audio, const BLURAY_STREAM_INFO *stream)
+{
+    if (!audio->i_rate) {
+        switch (stream->rate) {
+        case BLURAY_AUDIO_RATE_48:  audio->i_rate = 48000; break;
+        case BLURAY_AUDIO_RATE_96:  audio->i_rate = 96000; break;
+        case BLURAY_AUDIO_RATE_192: audio->i_rate = 192000; break;
+        }
+    }
+    if (!audio->i_channels) {
+        if (stream->format == BLURAY_AUDIO_FORMAT_MONO)
+            audio->i_channels = 1;
+        else if (stream->format == BLURAY_AUDIO_FORMAT_STEREO)
+            audio->i_channels = 2;
+    }
+}
+
+static void blurayFillStreamInfo(demux_sys_t *p_sys, es_format_t *p_fmt)
 {
     vlc_mutex_lock(&p_sys->pl_info_lock);
 
     BLURAY_STREAM_INFO *p_stream = blurayGetStreamInfoByPIDUnlocked(p_sys, p_fmt->i_id);
     if(p_stream)
     {
-        free(p_fmt->psz_language);
-        p_fmt->psz_language = strndup((const char *)p_stream->lang, 3);
+        /* Do not erase an existing TS language with an empty or
+         * undetermined playlist entry. The field is three bytes long. */
+        char lang[4];
+        memcpy(lang, p_stream->lang, 3);
+        lang[3] = '\0';
+        if (strspn(lang, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") == 3 &&
+            strcasecmp(lang, "und")) {
+            char *copy = strdup(lang);
+            if (copy) {
+                free(p_fmt->psz_language);
+                p_fmt->psz_language = copy;
+            }
+        }
+
+        if (p_fmt->i_cat == AUDIO_ES)
+            blurayFillAudioFormat(&p_fmt->audio, p_stream);
 
         /* The disc names the format of every audio stream; the decoder only
          * knows the one that plays. */
@@ -1573,7 +1634,7 @@ static es_out_id_t *bluray_esOutAddUnlocked(bluray_esout_priv_t *esout_priv,
                 b_select = true;
             fmt.i_priority = ES_PRIORITY_NOT_SELECTABLE;
         }
-        setStreamLang(p_sys, &fmt);
+        blurayFillStreamInfo(p_sys, &fmt);
         break ;
     case SPU_ES:
         if (esout_priv->selected.i_spu_pid != -1) {
@@ -1581,7 +1642,7 @@ static es_out_id_t *bluray_esOutAddUnlocked(bluray_esout_priv_t *esout_priv,
                 b_select = p_sys->b_spu_enable;
             fmt.i_priority = ES_PRIORITY_NOT_SELECTABLE;
         }
-        setStreamLang(p_sys, &fmt);
+        blurayFillStreamInfo(p_sys, &fmt);
         break ;
     default:
         ;
@@ -1602,10 +1663,12 @@ static es_out_id_t *bluray_esOutAddUnlocked(bluray_esout_priv_t *esout_priv,
             msg_Info(p_demux, "Reusing ES %d", p_fmt->i_id);
             p_pair->b_recyling = false;
             p_es = p_pair->p_es;
-            if(!es_format_IsSimilar(p_fmt, &p_pair->fmt) ||
+            if(!es_format_IsSimilar(&fmt, &p_pair->fmt) ||
                p_fmt->b_packetized != p_pair->fmt.b_packetized ||
                strcmp(fmt.psz_language ? fmt.psz_language : "",
                       p_pair->fmt.psz_language ? p_pair->fmt.psz_language : "") ||
+               strcmp(fmt.psz_description ? fmt.psz_description : "",
+                      p_pair->fmt.psz_description ? p_pair->fmt.psz_description : "") ||
                esout_priv->b_restart_decoders_on_reuse)
                 es_out_Control(esout_priv->p_dst_out, ES_OUT_SET_ES_FMT, p_pair->p_es, &fmt);
             es_format_Clean(&p_pair->fmt);
@@ -2661,6 +2724,7 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
     const BLURAY_DISC_INFO *di = bd_get_disc_info(p_sys->bluray);
 
     /* get and set the titles */
+    struct bd_feature_scan scan = {0};
     uint32_t i_title = menu_titles;
     p_sys->playlist_count = 0;
     p_sys->menu_title = 0;
@@ -2668,8 +2732,11 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
     p_sys->direct_title = 0;
 
     if (!p_sys->b_menu) {
+        const vlc_tick_t start = vlc_tick_now();
         i_title = bd_get_titles(p_sys->bluray, TITLES_RELEVANT, 60);
         p_sys->i_main_title = bd_get_main_title(p_sys->bluray);
+        msg_Dbg(p_demux, "Blu-ray main title scan: %u candidates in %" PRId64 " ms",
+                i_title, MS_FROM_VLC_TICK(vlc_tick_now() - start));
     }
 
     for (uint32_t i = 0; i < i_title; i++) {
@@ -2683,7 +2750,15 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
                 if (asprintf(&t->psz_name, "%05u.mpls", title_info->playlist) < 0)
                     t->psz_name = NULL;
                 blurayUpdateTitleInfo(t, title_info);
-                bd_free_title_info(title_info);
+                /* Keep just the selected playlist, angle zero. A failed
+                 * menu falling back to direct playback has a live output
+                 * already and must still reset its parser. */
+                if (!bdFeatureRemember(&scan, title_info, i)) {
+                    if (i == p_sys->i_main_title && !p_sys->p_out)
+                        p_sys->opening_title = title_info;
+                    else
+                        bd_free_title_info(title_info);
+                }
             }
 
         } else if (i == 0) {
@@ -2711,6 +2786,34 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
             blurayAddPlaylists(p_demux);
     }
 
+    if (!p_sys->b_menu) {
+        unsigned selected = bdFeatureChoice(&scan, p_sys->i_main_title);
+        if (selected != p_sys->i_main_title)
+            msg_Dbg(p_demux, "Prefer feature %u over title %u with interleaved extras",
+                    selected, p_sys->i_main_title);
+        for (unsigned i = 0; i < scan.count; i++) {
+            BLURAY_TITLE_INFO *info = scan.movies[i];
+            input_title_t *title = p_sys->pp_title[scan.indices[i]];
+            const char *label = NULL;
+            if (scan.indices[i] == selected)
+                label = _("Main feature");
+            else if (selected != p_sys->i_main_title && bdFeatureExtras(&scan, info) >= 3)
+                label = _("With extras");
+            if (label) {
+                char *name;
+                if (asprintf(&name, "%s · %05u.mpls", label, info->playlist) >= 0) {
+                    free(title->psz_name);
+                    title->psz_name = name;
+                }
+            }
+            if (scan.indices[i] == selected && !p_sys->p_out)
+                p_sys->opening_title = info;
+            else
+                bd_free_title_info(info);
+        }
+        p_sys->i_main_title = selected;
+    }
+
     if (p_sys->i_main_title < p_sys->i_title)
         p_sys->pp_title[p_sys->i_main_title]->i_flags |= INPUT_TITLE_MAIN;
 }
@@ -2724,6 +2827,7 @@ static void blurayRestartParser(demux_t *p_demux, bool b_flush, bool b_random_ac
      */
     demux_sys_t *p_sys = p_demux->p_sys;
 
+    discardOpeningTitle(p_sys);
     if(b_flush)
         es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_DISABLE_OUTPUT);
 
@@ -2967,7 +3071,8 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
 
     case DEMUX_GET_PTS_DELAY:
         *va_arg(args, vlc_tick_t *) =
-            VLC_TICK_FROM_MS(var_InheritInteger(p_demux, "disc-caching"));
+            VLC_TICK_FROM_MS(p_sys->hd_cache_ms ? p_sys->hd_cache_ms :
+                             var_InheritInteger(p_demux, "disc-caching"));
         break;
 
     case DEMUX_SET_PAUSE_STATE:
@@ -3456,7 +3561,19 @@ static void blurayUpdatePlaylist(demux_t *p_demux, unsigned i_playlist)
 {
     demux_sys_t *p_sys = p_demux->p_sys;
 
-    blurayRestartParser(p_demux, true, false);
+    /* bd_read queues the initial playlist before the first block is sent.
+     * The TS parser is still empty, and the title index already supplied
+     * the same clip and chapter data. Never carry it through a seek,
+     * another playlist, a parser reset or a subsequent read. */
+    BLURAY_TITLE_INFO *p_title_info = p_sys->opening_title;
+    if (p_title_info && p_title_info->playlist == i_playlist &&
+        p_sys->i_main_title == bd_get_current_title(p_sys->bluray)) {
+        p_sys->opening_title = NULL;
+        msg_Dbg(p_demux, "Blu-ray reusing initial parser and %05u.mpls index", i_playlist);
+    } else {
+        p_title_info = NULL;
+        blurayRestartParser(p_demux, true, false);
+    }
 
     /* The previous parser is gone. Do not restart its replacement a
      * second time just because the previous playlist was a slideshow. */
@@ -3480,14 +3597,17 @@ static void blurayUpdatePlaylist(demux_t *p_demux, unsigned i_playlist)
     p_sys->cur_seekpoint = 0;
     p_sys->updates |= INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
 
-    BLURAY_TITLE_INFO *p_title_info = bd_get_playlist_info(p_sys->bluray, i_playlist, 0);
+    const bool indexed = p_title_info != NULL;
+    if (!indexed)
+        p_title_info = bd_get_playlist_info(p_sys->bluray, i_playlist, 0);
     if (p_sys->cur_title != p_sys->direct_title)
         p_sys->direct_title = 0;
     if (p_title_info && p_sys->cur_title < p_sys->i_title) {
         msg_Dbg(p_demux, "Active title %u: %05u.mpls (%u chapters), %" PRId64 " ms since open",
                 p_sys->cur_title, i_playlist, p_title_info->chapter_count,
                 MS_FROM_VLC_TICK(vlc_tick_now() - p_sys->open_started));
-        blurayUpdateTitleInfo(p_sys->pp_title[p_sys->cur_title], p_title_info);
+        if (!indexed)
+            blurayUpdateTitleInfo(p_sys->pp_title[p_sys->cur_title], p_title_info);
         if (p_sys->b_menu)
             p_sys->updates |= INPUT_UPDATE_TITLE_LIST;
     }
@@ -3766,9 +3886,14 @@ static int blurayDemux(demux_t *p_demux)
     int nread;
 
     if (p_sys->b_menu == false) {
+        const vlc_tick_t start = p_sys->opening_title ? vlc_tick_now() : VLC_TICK_INVALID;
         nread = bd_read(p_sys->bluray, p_block->p_buffer, read_size);
+        if (start != VLC_TICK_INVALID)
+            msg_Dbg(p_demux, "Blu-ray first read: %d bytes in %" PRId64 " ms",
+                    nread, MS_FROM_VLC_TICK(vlc_tick_now() - start));
         while (bd_get_event(p_sys->bluray, &e))
             blurayHandleEvent(p_demux, &e, false);
+        discardOpeningTitle(p_sys);
     } else {
         nread = bd_read_ext(p_sys->bluray, p_block->p_buffer, read_size, &e);
         while (e.event != BD_EVENT_NONE) {

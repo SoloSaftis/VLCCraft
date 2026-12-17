@@ -853,7 +853,7 @@ static int DvdReadSetArea( demux_t *p_demux, int i_title, int i_chapter,
         /* TODO: re-add angles */
 
 
-        DvdReadESNew( p_demux, 0xe0, 0, 0 ); /* Video, FIXME ? */
+        DvdReadESNew( p_demux, 0xe0, 0, 0, NULL ); /* Video, FIXME ? */
         const video_attr_t *p_attr = &p_vts->vtsi_mat->vts_video_attr;
         int i_video_height = p_attr->video_format != 0 ? 576 : 480;
         int i_video_width;
@@ -926,10 +926,8 @@ static int DvdReadSetArea( demux_t *p_demux, int i_title, int i_chapter,
                         p_vts->vtsi_mat->vts_audio_attr[i - 1].audio_format );
                 }
 
-                DvdReadESNew( p_demux, i_id, p_sys->p_vts_file->vtsi_mat->
-                       vts_audio_attr[i - 1].lang_code,
-                       p_sys->p_vts_file->vtsi_mat->
-                       vts_audio_attr[i - 1].code_extension );
+                const audio_attr_t *attr = &p_vts->vtsi_mat->vts_audio_attr[i - 1];
+                DvdReadESNew( p_demux, i_id, attr->lang_code, attr->code_extension, attr );
             }
         }
 
@@ -977,7 +975,7 @@ static int DvdReadSetArea( demux_t *p_demux, int i_title, int i_chapter,
                 DvdReadESNew( p_demux, i_id, p_sys->p_vts_file->vtsi_mat->
                        vts_subp_attr[i - 1].lang_code,
                        p_sys->p_vts_file->vtsi_mat->
-                       vts_subp_attr[i - 1].code_extension );
+                       vts_subp_attr[i - 1].code_extension, NULL );
             }
         }
 
