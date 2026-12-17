@@ -448,7 +448,12 @@ vlc_module_begin ()
 #endif
 
     /* The integrated title bar can scroll long media names. */
+#ifdef _WIN32
+    // Keep a single owner of caption buttons across native fullscreen changes.
+    add_bool( "qt-titlebar", true,
+#else
     add_bool( "qt-titlebar", false,
+#endif
               QT_CLIENT_SIDE_DECORATION_TEXT, QT_CLIENT_SIDE_DECORATION_LONGTEXT )
 
     add_bool( "qt-menubar", false, QT_MENUBAR_TEXT, QT_MENUBAR_LONGTEXT )

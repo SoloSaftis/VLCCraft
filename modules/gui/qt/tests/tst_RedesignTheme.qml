@@ -70,7 +70,13 @@ TestCase {
                "Blue channel: expected " + color + ", got " + image.blue(x, y))
     }
     function checkFills(color) {
-        checkPixel(seek, 30, seek.height / 2, color)
+        // The slim rail uses the accent directly. Check the tinted fill on
+        // the expanded timeline too, past the cue and clear of the zoom buttons.
+        seek.timelineEnabled = false
+        checkPixel(seek, 30, seek.height / 2, accent)
+        checkPixel(seek.handle, seek.handle.width / 2, seek.handle.height / 2, accent)
+        seek.timelineEnabled = true
+        checkPixel(seek, 200, seek.height / 2, color)
         checkPixel(findChild(setting, "settingSlider").background, 12, 7, color)
         checkPixel(findChild(toggle, "settingSwitch").background, 4, 15, color)
         checkPixel(findChild(preferenceToggle, "preferenceToggleEditor").background, 4, 15, color)

@@ -13,6 +13,7 @@ TestCase {
         id: player
         anchors.fill: parent
         started: true; hasVideo: true
+        musicContent: Item {}
         videoContent: MouseArea {
             hoverEnabled: true
             enabled: testCase.consumeVideoHover
@@ -78,6 +79,31 @@ TestCase {
         compare(player.videoCursorVisible, true)
         tryCompare(player, "videoCursorVisible", false)
         verify(player.topVisible); verify(player.bottomVisible)
+    }
+    function test_trackResetDoesNotCreateMusicScene() {
+        const loader = findChild(player, "musicLoader")
+        verify(loader)
+        player.hasVideo = false
+        verify(!loader.active)
+        player.audioOnly = true
+        tryCompare(loader, "active", true)
+        player.audioOnly = false
+        tryCompare(loader, "active", false)
+        player.hasVideo = true
+    }
+    function test_videoMotionRevealsOnlyTheNearestEdge() {
+        consumeVideoHover = true
+        player.fullscreen = true
+        tryCompare(player, "bottomVisible", false)
+        tryCompare(player, "topVisible", false)
+        mouseMove(player.videoItem, 440, 1)
+        tryCompare(player, "topVisible", true)
+        verify(!player.bottomVisible)
+        mouseMove(player.videoItem, 440, player.videoItem.height - 2)
+        tryCompare(player, "bottomVisible", true)
+        verify(!player.topVisible)
+        mouseMove(player.videoItem, 440, 300)
+        tryCompare(player, "bottomVisible", false)
     }
     function test_windowedCursorAndFullscreenReentry() {
         consumeVideoHover = true

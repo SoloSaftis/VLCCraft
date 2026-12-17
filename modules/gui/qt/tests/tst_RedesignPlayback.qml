@@ -95,6 +95,48 @@ TestCase {
         verify(choice.visible)
         compare(choice.displayText, "Disabled")
     }
+    Component {
+        id: sceneFixture
+        RedesignMusicScene {
+            width: 400; height: 240
+            showDetails: false; bottomInset: 0; playing: true; reducedMotion: false
+            scaleFactor: 1; title: ""; artist: ""; accent: "cyan"
+            player: QtObject {
+                property int musicScene: 0
+                property bool showMusicInfo: false
+                property int samples: 0
+                property var audioTracks: ListModel {}
+                signal inputChanged()
+                function stopMusicAnalysis() {}
+                function musicLevels() {
+                    samples++
+                    const level = Qt.vector4d(.2, .4, .6, .8)
+                    return [level, .5, level, level, level, level, level,
+                            level, level, level, level, level, level, level, level]
+                }
+            }
+        }
+    }
+    function test_softwareMusicScenes() {
+        const scene = createTemporaryObject(sceneFixture, testCase)
+        verify(scene)
+        if (!scene.software) skip("Requires the software scene graph")
+        const raster = findChild(scene, "musicRaster")
+        verify(!raster.visible)
+        for (let mode = 1; mode <= 10; ++mode) {
+            const count = scene.player.samples
+            scene.player.musicScene = mode
+            tryCompare(raster, "visible", true)
+            tryVerify(() => scene.player.samples > count)
+            if (mode === 4) verify(findChild(scene, "leftMeter"))
+            else verify(raster.children.length > 1)
+        }
+        scene.player.musicScene = 0
+        tryCompare(raster, "visible", false)
+        const stopped = scene.player.samples
+        wait(100)
+        compare(scene.player.samples, stopped)
+    }
     function test_gpuScenesAndTrackInformation() {
         const panel = panelLoader.item
         panel.musicScenes = ["Album art", "Orbit", "Neon Horizon", "Silk", "VU meter",
