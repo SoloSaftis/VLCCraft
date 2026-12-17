@@ -488,6 +488,9 @@ FocusScope {
         playing: Player.playingState === Player.PLAYING_STATE_PLAYING
         started: Player.isStarted
         hasVideo: MainCtx.hasEmbededVideo
+        discMenu: Player.isInteractive || Player.isMenu ||
+                  (Player.hasMenu && Player.url.toString().toLowerCase().startsWith("bluray:") &&
+                   (!Player.length.valid() || Player.length.toSeconds() < 600))
         readonly property var rendererFields: Player.hasVideoOutput ? Player.hdrStatus.split("|") : []
         hdrStatus: rendererFields[0] || ""
         upscaleStatus: rendererFields[1] || ""

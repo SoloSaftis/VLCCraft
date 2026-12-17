@@ -35,6 +35,7 @@ TestCase {
         player.menuBarEntries = []; player.scaleFactor = 1; player.lightTheme = false
         player.libraryOpen = false; player.libraryExpanded = false
         player.addonPanels = []; player.panelOpen = ""; player.settingsPage = ""
+        player.discMenu = false; player.resumeAvailable = false; player.autoHideMode = 1
         player.fullscreen = false; player.controlsHideTimeout = 1800
         player.fullscreenControlsOpacity = 1
         player.maximized = false
@@ -256,7 +257,7 @@ TestCase {
         player.revealControls()
         tryCompare(player, "topVisible", true); tryCompare(player, "bottomVisible", true)
         const header = item("redesignHeader"), toolbar = item("redesignToolbar")
-        const alpha = Math.min(0.78, data.alpha)
+        const alpha = Math.min(Qt.platform.os === "linux" ? 0.58 : 0.78, data.alpha)
         fuzzyCompare(header.color.a, alpha, 0.0001)
         fuzzyCompare(toolbar.color.a, alpha, 0.0001)
         compare(header.opacity, 1); compare(toolbar.opacity, 1); compare(item("playButton").opacity, 1)
@@ -378,6 +379,30 @@ TestCase {
         mouseClick(item("subtitleButton"))
         player.layoutModel.cancel(); settledDefault()
         verify(item("subtitleButton").visible)
+    }
+    function test_discMenuIdleEdges() {
+        player.controlsHideTimeout = 60
+        player.fullscreen = true
+        player.discMenu = true
+        player.resumeAvailable = true
+        player.autoHideMode = 0
+        mouseMove(player, width / 2, height / 2)
+        tryCompare(player, "topVisible", false)
+        tryCompare(player, "bottomVisible", false)
+        mouseMove(player, width / 2, 2)
+        tryCompare(player, "topVisible", true)
+        verify(!player.bottomVisible)
+        tryCompare(player, "topVisible", false)
+        mouseMove(player, width / 2, height - 2)
+        tryCompare(player, "bottomVisible", true)
+        verify(!player.topVisible)
+        tryCompare(player, "bottomVisible", false)
+        player.customMenuOpen = true
+        wait(100)
+        verify(player.topVisible && player.bottomVisible)
+        player.customMenuOpen = false
+        player.discMenu = false
+        verify(player.topVisible && player.bottomVisible)
     }
     function test_editingKeepsFullscreenControlsVisible() {
         player.controlsHideTimeout = 30; player.fullscreen = true
