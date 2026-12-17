@@ -51,6 +51,7 @@ struct d3d11_local_swapchain
     d3d11_device_t         *d3d_dev = nullptr;
     bool                   match_display = true;
     bool                   composition = false;
+    bool                   cropped = false;
     vlc_tick_t             trim_after = VLC_TICK_INVALID;
 
     ComPtr<ID3D11RenderTargetView> swapchainTargetView[DXGI_MAX_RENDER_TARGET];
@@ -84,7 +85,7 @@ static bool UpdateSwapchain( d3d11_local_swapchain *display, const libvlc_video_
     }
 
     const bool exact = dsc.Width == cfg->width && dsc.Height == cfg->height;
-    if (exact && display->trim_after == VLC_TICK_INVALID && cfg->bitdepth <= bitsPerChannel)
+    if (exact && !display->cropped && cfg->bitdepth <= bitsPerChannel)
         return true;
 
     /* During a drag or repeated maximize/restore, present a smaller source
@@ -98,12 +99,20 @@ static bool UpdateSwapchain( d3d11_local_swapchain *display, const libvlc_video_
         if (SUCCEEDED(DXGI_GetSwapChain1(display->sys).As(&chain)) &&
             SUCCEEDED(chain->SetSourceSize(cfg->width, cfg->height)))
         {
-            display->trim_after = exact ? VLC_TICK_INVALID : vlc_tick_now() + VLC_TICK_FROM_SEC(2);
+            // A maximized window differs from fullscreen by the frame and
+            // title bar. Keep that small margin to avoid two reallocations
+            // per toggle, but still reset SetSourceSize on returning to full.
+            display->cropped = !exact;
+            const bool smallMargin = dsc.Width - cfg->width <= 64 &&
+                                     dsc.Height - cfg->height <= 64;
+            display->trim_after = smallMargin ? VLC_TICK_INVALID
+                                             : vlc_tick_now() + VLC_TICK_FROM_SEC(2);
             msg_Dbg(display->obj, "reusing composition buffers for %ux%u", cfg->width, cfg->height);
             return true;
         }
     }
     display->trim_after = VLC_TICK_INVALID;
+    display->cropped = false;
 
     for ( size_t i = 0; i < ARRAY_SIZE( display->swapchainTargetView ); i++ )
         display->swapchainTargetView[i].Reset();
@@ -142,8 +151,39 @@ static bool UpdateSwapchain( d3d11_local_swapchain *display, const libvlc_video_
         return false;
     }
 
-    if (!DXGI_UpdateSwapChain( display->sys, dxgiadapter.Get(), display->d3d_dev->d3ddevice,
-                               newPixelFormat, cfg, display->match_display ))
+    // Only reserve a frame-sized margin for a nearly fullscreen SDR
+    // composition surface on an attached output of this adapter.
+    auto allocation = *cfg;
+    if (display->composition && cfg->bitdepth <= 8 && cfg->width && cfg->height)
+    {
+        ComPtr<IDXGIOutput> output;
+        for (UINT i = 0; SUCCEEDED(dxgiadapter->EnumOutputs(i, output.ReleaseAndGetAddressOf())); ++i)
+        {
+            DXGI_OUTPUT_DESC info;
+            if (FAILED(output->GetDesc(&info)) || !info.AttachedToDesktop)
+                continue;
+            const RECT &r = info.DesktopCoordinates;
+            const UINT w = r.right - r.left, h = r.bottom - r.top;
+            if (w == cfg->width && h > cfg->height && h - cfg->height <= 64) {
+                allocation.height = h;
+                break;
+            }
+        }
+    }
+    auto update = [&](const libvlc_video_render_cfg_t *size) {
+        return DXGI_UpdateSwapChain(display->sys, dxgiadapter.Get(), display->d3d_dev->d3ddevice,
+                                    newPixelFormat, size, display->match_display);
+    };
+    if (allocation.height != cfg->height && update(&allocation))
+    {
+        ComPtr<IDXGISwapChain2> chain;
+        display->cropped = SUCCEEDED(DXGI_GetSwapChain1(display->sys).As(&chain)) &&
+                           SUCCEEDED(chain->SetSourceSize(cfg->width, cfg->height));
+        if (display->cropped)
+            msg_Dbg(display->obj, "reserved fullscreen buffers %ux%u for %ux%u",
+                    cfg->width, allocation.height, cfg->width, cfg->height);
+    }
+    if (!display->cropped && !update(cfg))
         return false;
 
     ComPtr<ID3D11Resource> pBackBuffer;

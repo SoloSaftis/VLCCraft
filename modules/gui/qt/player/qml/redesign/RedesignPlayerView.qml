@@ -48,7 +48,24 @@ FocusScope {
         const size = /^(\d+)×(\d+)$/.exec(videoQuality[0] || "")
         return size ? size[2] + (interlaced ? "i" : "p") : ""
     }
-    readonly property string qualityBadge: [resolution, hdrStatus].filter(Boolean).join("  ·  ")
+    property string upscaleStatus: ""
+    property string neuralSize: ""
+    property string upscaleEngine: ""
+    property string scaleState: ""
+    readonly property string displayPixels: Screen.width > 0 && Screen.height > 0
+        ? Math.round(Screen.width * Screen.devicePixelRatio) + "×" + Math.round(Screen.height * Screen.devicePixelRatio) : ""
+    readonly property string scaleMethod: scaleState === "starting" ? qsTr("Preparing upscaler")
+        : scaleState === "fallback" || scaleState === "standard" || upscaleStatus === "fallback"
+            ? qsTr("Standard scaling") : upscaleEngine || qsTr("AI")
+    readonly property bool enlarged: {
+        const sizes = /^(\d+)×(\d+) → (\d+)×(\d+)$/.exec(upscaleStatus)
+        return !!sizes && Number(sizes[4]) > Number(sizes[2])
+    }
+    readonly property string upscaleLabel: scaleState === "standard" && !enlarged ? ""
+        : upscaleStatus === "fallback" ? scaleMethod
+        : upscaleStatus ? scaleMethod + "  " + upscaleStatus : ""
+    readonly property string qualityBadge: [upscaleLabel && upscaleStatus.includes("→") ? "" : resolution,
+        upscaleLabel, hdrStatus].filter(Boolean).join("  ·  ")
     readonly property string videoDetails: videoQuality.filter(field =>
         !hdrStatus || !["HDR PQ", "HLG", "Dolby Vision"].includes(field)).join("  ·  ")
     property bool audioOnly: false
@@ -555,6 +572,10 @@ FocusScope {
                     Repeater {
                         model: [
                             {label: qsTr("Video"), detail: root.videoDetails},
+                            {label: qsTr("Scale"), detail: root.upscaleStatus === "fallback" ? "" : root.upscaleStatus},
+                            {label: qsTr("Mode"), detail: root.upscaleStatus ? root.scaleMethod : ""},
+                            {label: qsTr("GPU"), detail: root.neuralSize},
+                            {label: qsTr("Screen"), detail: root.hasVideo ? root.displayPixels : ""},
                             {label: qsTr("HDR"), detail: root.hdrStatus},
                             {label: qsTr("Audio"), detail: root.audioQuality.join("  ·  ")},
                             {label: qsTr("Output"), detail: root.audioQuality.length ? root.outputProfile : ""}
@@ -967,7 +988,7 @@ FocusScope {
             RedesignToolTip {
                 theme: root.theme
                 visible: !root.showQuality && (qualityToggle.hovered || qualityToggle.visualFocus)
-                text: qsTr("Toggle playback quality. HDR shows the source → renderer output. Display settings may affect the final picture.")
+                text: qsTr("Playback quality shows source → video area. GPU is the intermediate size and Screen is the monitor resolution.")
             }
         }
         Item {

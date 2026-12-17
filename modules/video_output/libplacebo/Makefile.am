@@ -15,7 +15,9 @@ noinst_LTLIBRARIES += libplacebo_utils.la
 
 libplacebo_plugin_la_SOURCES = $(LIBPLACEBO_COMMONSOURCES) \
 			  video_output/libplacebo/instance.c \
-			  video_output/libplacebo/display.c
+			  video_output/libplacebo/display.c \
+			  video_output/libplacebo/liveaction.h \
+			  video_output/liveaction_weights.h
 libplacebo_plugin_la_CFLAGS = $(AM_CFLAGS) $(LIBPLACEBO_CFLAGS)
 libplacebo_plugin_la_LIBADD = $(LIBPLACEBO_LIBS) libplacebo_utils.la
 

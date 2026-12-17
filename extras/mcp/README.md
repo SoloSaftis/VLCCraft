@@ -23,7 +23,7 @@ Use Node.js 22 or newer. For the portable Windows release extract the ZIP first.
 
 The bundled script finds vlccraft.exe one folder above it. For MSIX, use the installed package path if accessible to the client or use the portable copy. A source checkout needs `npm ci --ignore-scripts` in extras/mcp and an absolute `VLCCRAFT_EXE` pointing to a build with the updated rc plugin. Separate local roots with semicolons on Windows or colons on Linux. A Linux optical device can be set to /dev/sr0.
 
-Try asking the client to check `vlccraft_connection`, open a movie by absolute path, list its audio tracks and select the matching track. For discs use `vlccraft_bluray`, `vlccraft_titles`, `vlccraft_title` with a zero-based value, and `vlccraft_chapters`. Use `vlccraft_key` for disc-menu, nav-up, nav-down, nav-left, nav-right and nav-activate. Available disc information depends on the authored media and local runtime.
+Try asking the client to check `vlccraft_connection`, open a movie by absolute path, list its audio tracks and select the matching track. For discs, `vlccraft_bluray` opens menus by default. Pass `{"mode":"movie"}` to play the main title selected by libbluray without menus for this item. Use menus for episode selection or alternate cuts. For navigation use `vlccraft_titles`, `vlccraft_title` with a zero-based value, and `vlccraft_chapters`. Use `vlccraft_key` for disc-menu, nav-up, nav-down, nav-left, nav-right and nav-activate. Available disc information depends on the authored media and local runtime.
 
 ## Scope
 

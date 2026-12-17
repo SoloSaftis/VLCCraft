@@ -298,6 +298,20 @@ static void FillSwapChainDesc(dxgi_swapchain *display, UINT width, UINT height, 
 #endif // !_WIN32_WINNT_WIN10
 }
 
+static void EnableFrameLatency(dxgi_swapchain *display, UINT flags)
+{
+    display->flags = flags;
+    display->traceMode = var_InheritInteger(display->obj, "verbose") >= 4;
+    ComPtr<IDXGISwapChain2> chain;
+    if (SUCCEEDED(display->dxgiswapChain.As(&chain)) &&
+        SUCCEEDED(chain->SetMaximumFrameLatency(2)))
+    {
+        display->frameReady = chain->GetFrameLatencyWaitableObject();
+        if (display->frameReady)
+            msg_Dbg(display->obj, "using DXGI frame latency waitable object");
+    }
+}
+
 static void DXGI_CreateSwapchainHwnd(dxgi_swapchain *display,
                               IDXGIAdapter *dxgiadapter, IUnknown *pFactoryDevice,
                               UINT width, UINT height)
@@ -332,18 +346,7 @@ static void DXGI_CreateSwapchainHwnd(dxgi_swapchain *display,
             display->swapchainSurface.hwnd, &scd, NULL, NULL, &display->dxgiswapChain);
     }
     if (scd.Flags && SUCCEEDED(hr))
-    {
-        display->flags = scd.Flags;
-        display->traceMode = var_InheritInteger(display->obj, "verbose") >= 4;
-        ComPtr<IDXGISwapChain2> chain;
-        if (SUCCEEDED(display->dxgiswapChain.As(&chain)) &&
-            SUCCEEDED(chain->SetMaximumFrameLatency(2)))
-        {
-            display->frameReady = chain->GetFrameLatencyWaitableObject();
-            if (display->frameReady)
-                msg_Dbg(display->obj, "using DXGI frame latency waitable object");
-        }
-    }
+        EnableFrameLatency(display, scd.Flags);
 
     if (hr == DXGI_ERROR_INVALID_CALL && scd.Format == DXGI_FORMAT_R10G10B10A2_UNORM)
     {
@@ -382,8 +385,22 @@ static void DXGI_CreateSwapchainDComp(dxgi_swapchain *display,
         return;
     }
 
+    // Pace SDR composition before taking the decoder lock. Keep HDR on
+    // its existing path and retry without the flag on older runtimes.
+    if (scd.Format == DXGI_FORMAT_R8G8B8A8_UNORM ||
+        scd.Format == DXGI_FORMAT_B8G8R8A8_UNORM)
+        scd.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
     hr = dxgifactory->CreateSwapChainForComposition(pFactoryDevice,
                                                     &scd, NULL, &display->dxgiswapChain);
+    if (scd.Flags && FAILED(hr))
+    {
+        scd.Flags = 0;
+        hr = dxgifactory->CreateSwapChainForComposition(pFactoryDevice,
+                                                        &scd, NULL, &display->dxgiswapChain);
+    }
+    if (scd.Flags && SUCCEEDED(hr))
+        EnableFrameLatency(display, scd.Flags);
+
     if (hr == DXGI_ERROR_INVALID_CALL && scd.Format == DXGI_FORMAT_R10G10B10A2_UNORM)
     {
         msg_Warn(display->obj, "10 bits swapchain failed, try 8 bits");
@@ -602,13 +619,17 @@ bool DXGI_UpdateSwapChain( dxgi_swapchain *display, IDXGIAdapter *dxgiadapter,
     if ( !display->dxgiswapChain.Get() )
         return false;
 
-    /* TODO detect is the size is the same as the output and switch to fullscreen mode */
-    HRESULT hr;
-    hr = display->dxgiswapChain->ResizeBuffers(0, width, height,
-                                        DXGI_FORMAT_UNKNOWN, display->flags );
-    if ( FAILED( hr ) ) {
-        msg_Err( display->obj, "Failed to resize the backbuffer. (hr=0x%lX)", hr );
-        return false;
+    // Creation already allocates all buffers at the requested size.
+    DXGI_SWAP_CHAIN_DESC1 current;
+    if (FAILED(display->dxgiswapChain->GetDesc1(&current)) ||
+        current.Width != width || current.Height != height)
+    {
+        HRESULT hr = display->dxgiswapChain->ResizeBuffers(0, width, height,
+                                                            DXGI_FORMAT_UNKNOWN, display->flags);
+        if (FAILED(hr)) {
+            msg_Err(display->obj, "Failed to resize the backbuffer. (hr=0x%lX)", hr);
+            return false;
+        }
     }
 
     DXGI_SelectSwapchainColorspace(display, cfg, match_display);

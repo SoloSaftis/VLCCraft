@@ -83,10 +83,15 @@ command('key','Run a named player action, including disc-menu, nav-up/down/left/
         if (!writes && /^(record|snapshot|set-bookmark)/.test(a.action)) throw Error('File writes disabled by host');
         return ['key-'+a.action];
     });
-tool('bluray','Play the host-authorized optical drive with menus',{},(_,signal)=>{
-    const drive = env.VLCCRAFT_DISC || '';
+function blurayURL(drive, mode='menus') {
     if (!/^(?:[A-Za-z]:|\/dev\/sr\d+)$/.test(drive)) throw Error('Set VLCCRAFT_DISC to a drive such as E: or /dev/sr0');
-    return player.run(['add',drive.startsWith('/')?'bluray://'+drive:'bluray:///'+drive+'/'],signal);
+    const url = drive.startsWith('/') ? 'bluray://'+drive : 'bluray:///'+drive+'/';
+    return mode === 'movie' ? url+'?play=main' : url;
+}
+
+tool('bluray','Play the authorized Blu-ray with menus by default, or start the main movie directly',
+    {mode:z.enum(['menus','movie']).default('menus')},({mode},signal)=>{
+    return player.run(['add',blurayURL(env.VLCCRAFT_DISC || '',mode)],signal);
 });
 tool('sessions','Recent Windows playback counters across player instances. No media names. An old open row can mean paused, stalled or interrupted playback.',
     {limit:z.int().min(1).max(128).default(20)},a=>JSON.stringify(history(a.limit)),true);
@@ -116,4 +121,4 @@ if (require.main === module) {
     for (const sig of ['SIGTERM','SIGINT']) process.once(sig,()=>{player.close(); server.close(); process.stdin.pause();});
     server.connect(new StdioServerTransport()).catch(()=>{player.close();process.exitCode=1;});
 }
-module.exports = {commands};
+module.exports = {commands,blurayURL};

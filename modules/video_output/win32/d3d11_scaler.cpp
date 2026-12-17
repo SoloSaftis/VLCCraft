@@ -38,6 +38,8 @@ struct d3d11_scaler
     ComPtr<ID3D11VideoProcessorEnumerator>  enumerator;
     ComPtr<ID3D11VideoProcessor>            processor;
     ComPtr<ID3D11VideoProcessorOutputView>  outputView;
+    ComPtr<ID3D11Texture2D> nativeInput;
+    unsigned visibleWidth = 0, visibleHeight = 0;
     ID3D11ShaderResourceView                *SRVs[DXGI_MAX_SHADER_VIEW] = {};
 #ifdef HAVE_AMF_SCALER
     vlc_amf_context                 amf = {};
@@ -55,8 +57,8 @@ static const d3d_format_t *GetDirectRenderingFormat(vlc_object_t *vd, d3d11_devi
                             DXGI_CHROMA_GPU, supportFlags );
 }
 
-d3d11_scaler *D3D11_UpscalerCreate(vlc_object_t *vd, d3d11_device_t *d3d_dev, vlc_fourcc_t i_chroma,
-                                   bool super_res, const d3d_format_t **out_fmt)
+static d3d11_scaler *CreateScaler(vlc_object_t *vd, d3d11_device_t *d3d_dev, vlc_fourcc_t i_chroma,
+                                   bool super_res, const d3d_format_t **out_fmt, bool preserveNV12)
 {
     if ((*out_fmt)->formatTexture == DXGI_FORMAT_UNKNOWN)
     {
@@ -94,12 +96,12 @@ d3d11_scaler *D3D11_UpscalerCreate(vlc_object_t *vd, d3d11_device_t *d3d_dev, vl
             goto checked;
 
         processorDesc.InputFrameFormat = D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE;
-        processorDesc.InputFrameRate = { 1, 25 };
+        processorDesc.InputFrameRate = { 25, 1 };
         processorDesc.InputWidth   = 1280;
         processorDesc.InputHeight  = 720;
         processorDesc.OutputWidth  = 1920;
         processorDesc.OutputHeight = 1080;
-        processorDesc.OutputFrameRate = { 1, 25 };
+        processorDesc.OutputFrameRate = { 25, 1 };
         processorDesc.Usage = D3D11_VIDEO_USAGE_PLAYBACK_NORMAL;
         hr = d3dviddev->CreateVideoProcessorEnumerator(&processorDesc, &enumerator);
         if (unlikely(FAILED(hr)))
@@ -112,15 +114,15 @@ d3d11_scaler *D3D11_UpscalerCreate(vlc_object_t *vd, d3d11_device_t *d3d_dev, vl
                     0, &kNvidiaPPEInterfaceGUID, sizeof(available), &available);
 checked:
         d3d11_device_unlock(d3d_dev);
-        canProcess = available != 0;
+        canProcess = SUCCEEDED(hr) && available != 0;
     }
     else if (d3d_dev->adapterDesc.VendorId == GPU_MANUFACTURER_INTEL)
     {
-        canProcess = true; // detection doesn't work
+        canProcess = true; // Verify extensions against the actual processor below.
     }
     else if (d3d_dev->adapterDesc.VendorId == GPU_MANUFACTURER_MTGPU)
     {
-        canProcess = true; // detection doesn't work
+        canProcess = true; // Verify extensions against the actual processor below.
     }
 #ifdef HAVE_AMF_SCALER
     else if (d3d_dev->adapterDesc.VendorId == GPU_MANUFACTURER_AMD)
@@ -140,7 +142,7 @@ checked:
     }
 
     d3d11_scaler *scaleProc = nullptr;
-    const d3d_format_t *fmt = nullptr;
+    const d3d_format_t *fmt = preserveNV12 ? *out_fmt : nullptr;
     if (!canProcess)
     {
         msg_Err(vd, "Super Resolution filter not supported");
@@ -222,6 +224,12 @@ error:
     return nullptr;
 }
 
+d3d11_scaler *D3D11_UpscalerCreate(vlc_object_t *vd, d3d11_device_t *dev, vlc_fourcc_t chroma,
+                                   bool super_res, const d3d_format_t **out_fmt)
+{
+    return CreateScaler(vd, dev, chroma, super_res, out_fmt, false);
+}
+
 static void ReleaseSRVs(d3d11_scaler *scaleProc)
 {
     for (size_t i=0; i<ARRAY_SIZE(scaleProc->SRVs); i++)
@@ -258,7 +266,7 @@ int D3D11_UpscalerUpdate(vlc_object_t *vd, d3d11_scaler *scaleProc, d3d11_device
     quad_fmt->i_sar_num = 1;
     quad_fmt->i_sar_den = 1;
 
-    if (scaleProc->Width == out_width && scaleProc->Height == out_height &&
+    if (scaleProc->usable && scaleProc->Width == out_width && scaleProc->Height == out_height &&
         vout_display_PlaceEquals(&scaleProc->place, video_place))
         // do nothing
         return VLC_SUCCESS;
@@ -346,7 +354,8 @@ int D3D11_UpscalerUpdate(vlc_object_t *vd, d3d11_scaler *scaleProc, d3d11_device
             if (scaleProc->amfInput != nullptr)
             {
                 D3D11_TEXTURE2D_DESC stagingDesc;
-                auto packed = scaleProc->amfInput->GetPlane(amf::AMF_PLANE_PACKED);
+                auto packed = scaleProc->amfInput->GetPlaneAt(0);
+                if (!packed || !packed->GetNative()) goto done_super;
                 ID3D11Texture2D *amfStaging = reinterpret_cast<ID3D11Texture2D *>(packed->GetNative());
                 amfStaging->GetDesc(&stagingDesc);
                 if (stagingDesc.Width != texDesc.Width || stagingDesc.Height != texDesc.Height)
@@ -400,8 +409,11 @@ int D3D11_UpscalerUpdate(vlc_object_t *vd, d3d11_scaler *scaleProc, d3d11_device
         {
             AMF_RESULT res;
             res = scaleProc->amf_scaler->SetProperty(AMF_HQ_SCALER_OUTPUT_SIZE, ::AMFConstructSize(out_width, out_height));
+            if (res != AMF_OK) goto done_super;
             res = scaleProc->amf_scaler->SetProperty(AMF_HQ_SCALER_ENGINE_TYPE, amf::AMF_MEMORY_DX11);
+            if (res != AMF_OK) goto done_super;
             res = scaleProc->amf_scaler->SetProperty(AMF_HQ_SCALER_ALGORITHM, AMF_HQ_SCALER_ALGORITHM_VIDEOSR1_0);
+            if (res != AMF_OK) goto done_super;
             res = scaleProc->amf_scaler->SetProperty(AMF_HQ_SCALER_FROM_SRGB, 0);
             res = scaleProc->amf_scaler->SetProperty(AMF_HQ_SCALER_SHARPNESS, 0.5);
             res = scaleProc->amf_scaler->SetProperty(AMF_HQ_SCALER_FILL, 1);
@@ -421,7 +433,7 @@ int D3D11_UpscalerUpdate(vlc_object_t *vd, d3d11_scaler *scaleProc, d3d11_device
             if (res != AMF_OK)
             {
                 msg_Err(vd, "Failed to (re)initialize scaler (err=%d)", res);
-                return false;
+                goto done_super;
             }
             scaleProc->amf_initialized = true;
         }
@@ -445,6 +457,8 @@ int D3D11_UpscalerUpdate(vlc_object_t *vd, d3d11_scaler *scaleProc, d3d11_device
     dstRect.bottom = dstRect.top  + video_place->height;
 
     d3d11_device_lock(d3d_dev);
+    if (scaleProc->super_res)
+        scaleProc->d3dvidctx->VideoProcessorSetStreamAutoProcessingMode(scaleProc->processor.Get(), 0, FALSE);
     scaleProc->d3dvidctx->VideoProcessorSetStreamSourceRect(scaleProc->processor.Get(),
                                                             0, TRUE, &srcRect);
 
@@ -591,6 +605,7 @@ int D3D11_UpscalerUpdate(vlc_object_t *vd, d3d11_scaler *scaleProc, d3d11_device
     scaleProc->usable = true;
     return VLC_SUCCESS;
 done_super:
+    scaleProc->Width = scaleProc->Height = 0;
     ReleaseSRVs(scaleProc);
     scaleProc->processor.Reset();
     scaleProc->enumerator.Reset();
@@ -656,15 +671,16 @@ int D3D11_UpscalerScale(vlc_object_t *vd, d3d11_scaler *scaleProc, picture_sys_d
         AMF_RESULT res;
         amf::AMFSurface *submitSurface;
 
-        auto packedStaging = scaleProc->amfInput->GetPlane(amf::AMF_PLANE_PACKED);
+        auto packedStaging = scaleProc->amfInput->GetPlaneAt(0);
+        if (!packedStaging || !packedStaging->GetNative()) return VLC_EGENERIC;
         ID3D11Texture2D *amfStaging = reinterpret_cast<ID3D11Texture2D *>(packedStaging->GetNative());
 
         D3D11_TEXTURE2D_DESC stagingDesc, inputDesc;
         amfStaging->GetDesc(&stagingDesc);
         p_sys->texture[KNOWN_DXGI_INDEX]->GetDesc(&inputDesc);
-        assert(stagingDesc.Width <= inputDesc.Width);
-        assert(stagingDesc.Height <= inputDesc.Height);
-        assert(stagingDesc.Format == inputDesc.Format);
+        if (stagingDesc.Width > inputDesc.Width || stagingDesc.Height > inputDesc.Height ||
+            stagingDesc.Format != inputDesc.Format)
+            return VLC_EGENERIC;
 
         D3D11_BOX box = {};
         box.bottom = stagingDesc.Height,
@@ -685,8 +701,8 @@ int D3D11_UpscalerScale(vlc_object_t *vd, d3d11_scaler *scaleProc, picture_sys_d
         res = scaleProc->amf_scaler->SubmitInput(submitSurface);
         if (res == AMF_INPUT_FULL)
         {
-            msg_Dbg(vd, "scaler input full, skip this frame");
-            return VLC_SUCCESS;
+            msg_Dbg(vd, "AMF scaler input full");
+            return VLC_EGENERIC;
         }
         if (res != AMF_OK)
         {
@@ -696,25 +712,34 @@ int D3D11_UpscalerScale(vlc_object_t *vd, d3d11_scaler *scaleProc, picture_sys_d
 
         amf::AMFData *amfOutput = nullptr;
         res = scaleProc->amf_scaler->QueryOutput(&amfOutput);
-        if (res != AMF_OK)
+        if (res != AMF_OK || !amfOutput)
         {
+            if (amfOutput) amfOutput->Release();
             msg_Err(vd, "scaler gave no output (err=%d)", res);
             return VLC_EGENERIC;
         }
 
-        assert(amfOutput->GetMemoryType() == amf::AMF_MEMORY_DX11);
+        if (amfOutput->GetMemoryType() != amf::AMF_MEMORY_DX11 ||
+            amfOutput->GetDataType() != amf::AMF_DATA_SURFACE) {
+            amfOutput->Release();
+            return VLC_EGENERIC;
+        }
         amf::AMFSurface *amfOutputSurface = reinterpret_cast<amf::AMFSurface*>(amfOutput);
-        auto packed = amfOutputSurface->GetPlane(amf::AMF_PLANE_PACKED);
+        auto packed = amfOutputSurface->GetPlaneAt(0);
 
+        if (!packed || !packed->GetNative()) {
+            amfOutput->Release();
+            return VLC_EGENERIC;
+        }
         ID3D11Texture2D *out = reinterpret_cast<ID3D11Texture2D *>(packed->GetNative());
 
-#ifndef NDEBUG
         D3D11_TEXTURE2D_DESC outDesc;
         out->GetDesc(&outDesc);
-        assert(outDesc.Width == scaleProc->Width);
-        assert(outDesc.Height == scaleProc->Height);
-        assert(outDesc.Format == inputDesc.Format);
-#endif
+        if (outDesc.Width != scaleProc->Width || outDesc.Height != scaleProc->Height ||
+            outDesc.Format != inputDesc.Format || !(outDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)) {
+            amfOutput->Release();
+            return VLC_EGENERIC;
+        }
 
         ReleaseSRVs(scaleProc);
         ID3D11Texture2D *_upscaled[DXGI_MAX_SHADER_VIEW];
@@ -770,4 +795,100 @@ void D3D11_UpscalerGetSRV(const d3d11_scaler *scaleProc, ID3D11ShaderResourceVie
 {
     for (size_t i=0; i<DXGI_MAX_SHADER_VIEW; i++)
         SRV[i] = scaleProc->SRVs[i];
+}
+
+// Keep the same NV12 plane layout as the decoder. This lets the existing
+// color shader and subtitles run unmodified, including on a failed request.
+const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scaler **slot,
+                             const d3d_format_t *format, const video_format_t *src,
+                             ID3D11ShaderResourceView *input, ID3D11ShaderResourceView **result)
+{
+    const char *name;
+    switch (dev->adapterDesc.VendorId) {
+        case GPU_MANUFACTURER_INTEL: name = "Intel VSR"; break;
+        case GPU_MANUFACTURER_NVIDIA: name = "RTX VSR"; break;
+#ifdef HAVE_AMF_SCALER
+        case GPU_MANUFACTURER_AMD: name = "AMD VideoSR"; break;
+#endif
+        default: return nullptr;
+    }
+    if (!input || format->formatTexture != DXGI_FORMAT_NV12)
+        return nullptr;
+    D3D11_SHADER_RESOURCE_VIEW_DESC view;
+    input->GetDesc(&view);
+    if (view.ViewDimension != D3D11_SRV_DIMENSION_TEXTURE2D &&
+        (view.ViewDimension != D3D11_SRV_DIMENSION_TEXTURE2DARRAY || view.Texture2DArray.ArraySize != 1))
+        return nullptr;
+    ComPtr<ID3D11Resource> resource;
+    input->GetResource(&resource);
+    auto texture = static_cast<ID3D11Texture2D *>(resource.Get());
+    D3D11_TEXTURE2D_DESC desc;
+    texture->GetDesc(&desc);
+    // The decoder aligns MPEG-2 surfaces (e.g. 720 -> 736). Preserve
+    // normalized quad coordinates by doubling the allocation and cropping
+    // both rectangles to the visible picture.
+    if (desc.Format != DXGI_FORMAT_NV12 || desc.Width < src->i_visible_width ||
+        desc.Height < src->i_visible_height || desc.Width > 1344 || desc.Height > 1344 ||
+        desc.MipLevels != 1 || desc.SampleDesc.Count != 1)
+        return nullptr;
+    const UINT w = 2*desc.Width, h = 2*desc.Height;
+    if (*slot && ((*slot)->Width != w || (*slot)->Height != h ||
+                  (*slot)->visibleWidth != src->i_visible_width ||
+                  (*slot)->visibleHeight != src->i_visible_height)) {
+        D3D11_UpscalerDestroy(*slot);
+        *slot = nullptr;
+    }
+    if (!*slot) {
+        *slot = CreateScaler(obj, dev, src->i_chroma, true, &format, true);
+        if (!*slot) return nullptr;
+        vout_display_place_t place{};
+        (*slot)->visibleWidth = src->i_visible_width;
+        (*slot)->visibleHeight = src->i_visible_height;
+        place.width = 2 * src->i_visible_width;
+        place.height = 2 * src->i_visible_height;
+        msg_Dbg(obj, "%s input %ux%u on %ux%u NV12, flags %#x", name,
+                src->i_visible_width, src->i_visible_height, desc.Width, desc.Height, desc.BindFlags);
+        video_format_t quad{}, inputFmt = *src;
+        inputFmt.i_width = desc.Width;
+        inputFmt.i_height = desc.Height;
+#ifdef HAVE_AMF_SCALER
+        // AMF scales the complete surface, including decoder padding.
+        if ((*slot)->amf_scaler) {
+            inputFmt.i_visible_width = desc.Width;
+            inputFmt.i_visible_height = desc.Height;
+        }
+#endif
+        if (!inputFmt.i_frame_rate || !inputFmt.i_frame_rate_base) {
+            inputFmt.i_frame_rate = 30;
+            inputFmt.i_frame_rate_base = 1;
+        }
+        if (D3D11_UpscalerUpdate(obj, *slot, dev, &inputFmt, &quad, w, h, &place) != VLC_SUCCESS)
+            return nullptr;
+    }
+    picture_sys_d3d11_t picture{};
+    picture.texture[0] = texture;
+    if (view.ViewDimension == D3D11_SRV_DIMENSION_TEXTURE2DARRAY)
+        picture.slice_index = view.Texture2DArray.FirstArraySlice;
+    // Some deinterlacers supply SRV-only textures. VideoProcessor input
+    // requires compatible bind flags. Keep this copy entirely on the GPU.
+    if (!(desc.BindFlags & (D3D11_BIND_DECODER | D3D11_BIND_RENDER_TARGET |
+                            D3D11_BIND_VIDEO_ENCODER | D3D11_BIND_UNORDERED_ACCESS))) {
+        if (!(*slot)->nativeInput) {
+            desc.ArraySize = 1;
+            desc.BindFlags = D3D11_BIND_DECODER;
+            desc.Usage = D3D11_USAGE_DEFAULT;
+            desc.CPUAccessFlags = desc.MiscFlags = 0;
+            if (FAILED(dev->d3ddevice->CreateTexture2D(&desc, nullptr, &(*slot)->nativeInput)))
+                return nullptr;
+        }
+        dev->d3dcontext->CopySubresourceRegion((*slot)->nativeInput.Get(), 0, 0, 0, 0,
+                                               texture, picture.slice_index, nullptr);
+        picture.texture[0] = (*slot)->nativeInput.Get();
+        picture.slice_index = 0;
+    }
+    const int ret = D3D11_UpscalerScale(obj, *slot, &picture);
+    if (picture.processorInput) picture.processorInput->Release();
+    if (ret != VLC_SUCCESS) return nullptr;
+    D3D11_UpscalerGetSRV(*slot, result);
+    return result[0] && result[1] ? name : nullptr;
 }

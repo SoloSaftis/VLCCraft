@@ -79,6 +79,22 @@
  *****************************************************************************/
 static void GetFilenames  ( libvlc_int_t *, unsigned, const char *const [] );
 
+static int scaleKey(vlc_object_t *obj, const char *name, vlc_value_t old,
+                    vlc_value_t value, void *opaque)
+{
+    VLC_UNUSED(name); VLC_UNUSED(old); VLC_UNUSED(opaque);
+    if (value.i_int == KEY_NEURAL_SCALE_ON || value.i_int == KEY_NEURAL_SCALE_OFF ||
+        value.i_int == KEY_VIDEO_SCALE_NATIVE || value.i_int == KEY_VIDEO_SCALE_QUALITY)
+        var_SetInteger(obj, "vlccraft-video-scale", value.i_int == KEY_VIDEO_SCALE_QUALITY
+                       ? 3 : value.i_int == KEY_VIDEO_SCALE_NATIVE
+                       ? 2 : value.i_int == KEY_NEURAL_SCALE_ON);
+#ifdef _WIN32
+    if (value.i_int == KEY_DVD_FILM_ON || value.i_int == KEY_DVD_FILM_OFF)
+        var_SetBool(obj, "win32-dvd-film", value.i_int == KEY_DVD_FILM_ON);
+#endif
+    return VLC_SUCCESS;
+}
+
 /**
  * Allocate a blank libvlc instance, also setting the exit handler.
  * Vlc's threading system must have been initialized first
@@ -344,6 +360,13 @@ int libvlc_InternalInit( libvlc_int_t *p_libvlc, int i_argc,
 
     /* Callbacks between interfaces */
 
+    if (var_Create(p_libvlc, "vlccraft-video-scale", VLC_VAR_INTEGER) == VLC_SUCCESS) {
+#ifdef _WIN32
+        var_Create(p_libvlc, "win32-dvd-film", VLC_VAR_BOOL);
+#endif
+        var_AddCallback(p_libvlc, "key-pressed", scaleKey, NULL);
+    }
+
     /* Create a variable for showing the right click menu */
     var_Create(p_libvlc, "intf-popupmenu", VLC_VAR_BOOL);
 
@@ -377,6 +400,14 @@ void libvlc_InternalCleanup( libvlc_int_t *p_libvlc )
     /* Ask the interfaces to stop and destroy them */
     msg_Dbg( p_libvlc, "removing all interfaces" );
     intf_DestroyAll( p_libvlc );
+    if (var_Type(p_libvlc, "vlccraft-video-scale") == VLC_VAR_INTEGER) {
+        var_DelCallback(p_libvlc, "key-pressed", scaleKey, NULL);
+        var_Destroy(p_libvlc, "vlccraft-video-scale");
+#ifdef _WIN32
+        if (var_Type(p_libvlc, "win32-dvd-film") == VLC_VAR_BOOL)
+            var_Destroy(p_libvlc, "win32-dvd-film");
+#endif
+    }
 #ifdef _WIN32
     system_CleanDiscTray(p_libvlc);
 #endif

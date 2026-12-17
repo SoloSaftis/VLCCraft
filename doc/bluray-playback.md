@@ -1,5 +1,19 @@
 # Blu-ray playback handoff
 
+## Starting a movie
+
+On Windows, choose **Disc → Open Disc** for normal navigation. To skip the
+opening sequence and menus for one item, choose **Disc → Play Blu-ray Movie**
+for the drive. This asks libbluray to select the main title. Use the full
+menus for a particular episode, cut or language. The shortcut leaves the
+menu preference unchanged.
+
+MCP clients can call `vlccraft_bluray` with `{"mode":"movie"}` or omit the
+argument for normal navigation. On Linux compare `bluray:///dev/sr0?play=main`
+and `bluray:///dev/sr0` with the same disc. Confirm the playlist, chapters,
+language and duration. Check that the next normal open still displays menus.
+Measure first picture, menu response after OK, and feature playback separately.
+
 ## Linux verification
 
 Start with a clean checkout of the release tag or a fast-forward of master.
@@ -163,3 +177,9 @@ four quadrants on 3840×2160 video. Keyboard navigation alone does not
 exercise coordinate scaling. Check for a single embedded video window across
 transitions. On Windows use --qt-compositor=platform --no-qt-video-autoresize
 to keep playback embedded and disable sizing to each video track.
+
+## Low-resolution video on Linux and Windows
+
+See [GPU upscaling and AMD test steps](../extras/dvd-sr/README.md). Keep the
+disc navigation and HDR paths separate from low-resolution SDR enhancement.
+Check the renderer label and log the movie and menu intervals separately.

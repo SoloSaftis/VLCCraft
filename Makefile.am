@@ -9,7 +9,15 @@
 SUBDIRS = compat po share src modules lib doc bin test
 DIST_SUBDIRS = m4 $(SUBDIRS)
 
+dist_doc_DATA = extras/dvd-sr/LICENSE.LiveActionSR extras/dvd-sr/NOTICE.md
+
 EXTRA_DIST = \
+	extras/dvd-sr/README.md \
+	extras/dvd-sr/convert.py \
+	extras/dvd-sr/test_placebo.c \
+	extras/dvd-sr/test_matrix.ps1 \
+	extras/dvd-sr/test_shader.cpp \
+	extras/dvd-sr/test_shader.ps1 \
 	buildsystem/cargo-test.py \
 	buildsystem/check_qml_module.py \
 	buildsystem/extract-qt-ui.py \

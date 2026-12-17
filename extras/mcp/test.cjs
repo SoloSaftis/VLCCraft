@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {Client} = require('@modelcontextprotocol/sdk/client/index.js');
 const {StdioClientTransport} = require('@modelcontextprotocol/sdk/client/stdio.js');
-const {commands} = require('./server.cjs');
+const {commands,blurayURL} = require('./server.cjs');
 const {mediaURL,Player} = require('./player.cjs');
 
 test('native command and hotkey coverage',()=>{
@@ -21,6 +21,15 @@ test('native command and hotkey coverage',()=>{
     assert.deepEqual(commands,table);
     const actions = fs.readFileSync('../../src/misc/actions.c','utf8');
     assert.deepEqual(require('./actions.json'),Array.from(actions.matchAll(/^\s*\{ "([^"]+)", ACTIONID_/gm),m=>m[1]));
+});
+
+test('Blu-ray movie selection is per item and restricted to an optical drive path',()=>{
+    assert.equal(blurayURL('E:'), 'bluray:///E:/');
+    assert.equal(blurayURL('E:', 'movie'), 'bluray:///E:/?play=main');
+    assert.equal(blurayURL('E:', 'menus'), 'bluray:///E:/');
+    assert.equal(blurayURL('/dev/sr0','movie'), 'bluray:///dev/sr0?play=main');
+    for (const drive of ['', 'E:/?play=main', '/dev/sr0/../sda', 'E:\nquit', '//server/share'])
+        assert.throws(()=>blurayURL(drive,'movie'));
 });
 
 test('restrict paths, links and control characters',async t=>{
@@ -49,7 +58,7 @@ test('MCP stdio negotiation and denial paths',async t=>{
     t.after(()=>client.close());
     const call = (name,args={})=>client.callTool({name:'vlccraft_'+name,arguments:args});
     assert.equal((await client.listTools()).tools.length,commands.size+5);
-    for (const [name,args] of [['add',{file:'smb://example'}],['key',{action:'quit\nplay'}],
+    for (const [name,args] of [['bluray',{mode:'movie\nquit'}],['bluray',{drive:'D:'}],['add',{file:'smb://example'}],['key',{action:'quit\nplay'}],
         ['key',{action:'snapshot'}],['record',{}],['seek',{percent:true,value:101}],['volume',{value:3}]])
         assert.equal((await call(name,args)).isError,true);
     const run = async (name,args)=>{

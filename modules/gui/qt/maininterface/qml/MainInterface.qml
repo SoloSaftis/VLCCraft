@@ -359,35 +359,18 @@ Item {
             // If there is depth buffer, clipping is not necessary:
             clip: _extendedFrameVisible && !effect.hasDepthBuffer
 
-            source: {
-                // Keep one video surface across BD-J intros, menus and episodes.
-                // Replacing the view tears down the queue and video connections.
-                if (Player.url.toString().toLowerCase().startsWith("bluray:"))
-                    return "qrc:///qt/qml/VLC/Player/RedesignPlayer.qml"
-
-                switch (MainCtx.effectiveMainInterfaceMode) {
-                case MainCtx.MAININTERFACE_MODE_MINIMAL:
-                    return Player.isInteractive ? "qrc:///qt/qml/VLC/Player/MinimalView.qml"
-                                                : "qrc:///qt/qml/VLC/Player/RedesignPlayer.qml"
-                case  MainCtx.MAININTERFACE_MODE_PLAYER:
-                    return Player.isInteractive ? "qrc:///qt/qml/VLC/Player/PlayerView.qml"
-                                                : "qrc:///qt/qml/VLC/Player/RedesignPlayer.qml"
-                default:
-                    console.error("unexpected interface mode", MainCtx.effectiveMainInterfaceMode)
-                case MainCtx.MAININTERFACE_MODE_MAINDISPLAY:
-                    return "qrc:///qt/qml/VLC/Player/RedesignPlayer.qml"
-                }
-            }
+            // Keep the same video surface across disc menus and titles.
+            source: "qrc:///qt/qml/VLC/Player/RedesignPlayer.qml"
         }
 
         NavigationBox {
             id: discNav
             discKeys: true
-            Accessible.name: qsTr("Blu-ray navigation")
+            Accessible.name: qsTr("Disc navigation")
             // First play can precede the first interactive title and video.
-            readonly property bool inMenu: Player.hasMenu &&
-                Player.url.toString().toLowerCase().startsWith("bluray:") &&
-                (Player.isInteractive || !Player.length.valid() || Player.length.toSeconds() < 600)
+            readonly property bool inMenu: Player.isInteractive || Player.isMenu ||
+                (Player.hasMenu && Player.url.toString().toLowerCase().startsWith("bluray:") &&
+                 (!Player.length.valid() || Player.length.toSeconds() < 600))
             onInMenuChanged: show = inMenu
             Component.onCompleted: show = inMenu
             visible: inMenu && show
@@ -402,6 +385,24 @@ Item {
         Loader {
             asynchronous: true
             source: "qrc:///qt/qml/VLC/Menus/GlobalShortcuts.qml"
+            // Incremental Windows builds can still have the old Qt dialog provider.
+            // Replace only that shortcut when the native disc signal is missing.
+            onLoaded: {
+                if (Qt.platform.os !== "windows" || typeof DialogsProvider.openAdvancedDiscDialog === "function") return
+                for (const shortcut of item.data) {
+                    if (String(shortcut.sequence) === "Ctrl+D") {
+                        shortcut.enabled = false
+                        discShortcut.enabled = Qt.binding(() => MainCtx.useGlobalShortcuts)
+                        break
+                    }
+                }
+            }
+        }
+        Shortcut {
+            id: discShortcut
+            enabled: false
+            sequence: "Ctrl+D"
+            onActivated: if (viewLoader.item) viewLoader.item.showDiscDialog()
         }
 
         Loader {
