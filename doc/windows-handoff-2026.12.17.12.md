@@ -78,3 +78,18 @@ appear with language and format. Surround does not imply a known 5.1 or
 7.1 speaker layout. In Episodes check that the main feature is first,
 that alternate and bonus entries remain accessible, and that selecting a
 sorted row opens the original title index. The test disc has 37 titles.
+
+## Movie bonus labels
+
+Rebuild the Blu-ray plugin and Rust helper together. Both build systems
+track the movie index, offline names, Rust matcher and index license.
+Test direct and menu playback with short extras. Verify an offline launch
+with the network preference disabled and a second launch with online
+metadata enabled. Leave the user's preference unchanged after testing.
+A missing helper or an ambiguous edition must keep playlist details.
+
+The Linux helper matched 14 featurettes plus Play All in both variants of
+a saved 37-playlist scan. A network test using public Dune (1984) catalog
+timings returned both named extras. That test used no physical Dune disc.
+The updated live Episodes view still needs a fresh player launch.
+See [automatic names](bluray-playback.md#automatic-names-and-navigation).
