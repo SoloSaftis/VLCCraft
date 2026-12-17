@@ -891,7 +891,7 @@ static int DemuxBlock( demux_t *p_demux, const uint8_t *p, int len )
 
                 if( !tk->b_configured )
                 {
-                    DvdReadESNew( p_demux, i_id, 0, 0 );
+                    DvdReadESNew( p_demux, i_id, 0, 0, NULL );
                 }
                 if( tk->es &&
                     !ps_pkt_parse_pes( VLC_OBJECT(p_demux), p_pkt, tk->i_skip ) )
@@ -945,7 +945,8 @@ static int DemuxBlock( demux_t *p_demux, const uint8_t *p, int len )
 /*****************************************************************************
  * ESNew: register a new elementary stream
  *****************************************************************************/
-void DvdReadESNew( demux_t *p_demux, int i_id, int i_lang, int i_code_ext )
+void DvdReadESNew( demux_t *p_demux, int i_id, int i_lang, int i_code_ext,
+                   const audio_attr_t *audio_attr )
 {
     demux_sys_t *p_sys = p_demux->p_sys;
     ps_track_t  *tk = &p_sys->tk[ps_id_to_tk(i_id)];
@@ -975,26 +976,8 @@ void DvdReadESNew( demux_t *p_demux, int i_id, int i_lang, int i_code_ext )
     }
     else if( tk->fmt.i_cat == AUDIO_ES )
     {
-#if 0
-        int i_audio = -1;
-        /* find the audio number PLEASE find another way */
-        if( (i_id&0xbdf8) == 0xbd88 )       /* dts */
-        {
-            i_audio = i_id&0x07;
-        }
-        else if( (i_id&0xbdf0) == 0xbd80 )  /* a52 */
-        {
-            i_audio = i_id&0xf;
-        }
-        else if( (i_id&0xbdf0) == 0xbda0 )  /* lpcm */
-        {
-            i_audio = i_id&0x1f;
-        }
-        else if( ( i_id&0xe0 ) == 0xc0 )    /* mpga */
-        {
-            i_audio = i_id&0x1f;
-        }
-#endif
+        if( audio_attr )
+            dvdFillAudioFormat( &tk->fmt, audio_attr );
 
         if( psz_language[0] ) tk->fmt.psz_language = strdup( psz_language );
 

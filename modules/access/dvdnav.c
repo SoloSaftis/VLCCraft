@@ -189,6 +189,8 @@ typedef struct
     int           i_title;
     input_title_t **title;
     int           cur_title;
+    int           user_spu_title; /* 0 until a feature subtitle choice is made */
+    int           user_spu_id;    /* PS id, or -SPU_ES for Off */
     int           cur_seekpoint;
     unsigned      updates;
 
@@ -691,6 +693,33 @@ static int Control( demux_t *p_demux, int i_query, va_list args )
 
     switch( i_query )
     {
+        case DEMUX_SET_ES:
+        {
+            const int id = va_arg( args, int );
+            int32_t title, part;
+            if( (id != -(int)SPU_ES &&
+                 (id < PS_SPU_ID_OFFSET || id >= PS_SPU_ID_OFFSET + 32)) ||
+                dvdnav_current_title_info( p_sys->dvdnav, &title, &part )
+                    != DVDNAV_STATUS_OK || title <= 0 )
+                return VLC_EGENERIC;
+
+            p_sys->user_spu_title = title;
+            p_sys->user_spu_id = id;
+            if( id != -(int)SPU_ES )
+            {
+                /* A hidden default stream normally decodes forced cues only.
+                 * An explicit selection must include its regular dialogue. */
+                ps_track_t *tk = &p_sys->tk[ps_id_to_tk(id)];
+                if( tk->es && tk->fmt.subs.b_forced )
+                {
+                    tk->fmt.subs.b_forced = false;
+                    es_out_Control( p_sys->p_tf_out, ES_OUT_SET_ES_FMT,
+                                    tk->es, &tk->fmt );
+                }
+            }
+            return VLC_SUCCESS;
+        }
+
         case DEMUX_SET_POSITION:
         case DEMUX_GET_POSITION:
         case DEMUX_GET_LENGTH:
@@ -1836,6 +1865,7 @@ static void ESNew( demux_t *p_demux, int i_id )
     demux_sys_t *p_sys = p_demux->p_sys;
     ps_track_t  *tk = &p_sys->tk[ps_id_to_tk(i_id)];
     bool  b_select = false;
+    bool  b_suppress = false;
     uint16_t i_lang = 0xffff;
 
     if( tk->b_configured ) return;
@@ -1873,7 +1903,7 @@ static void ESNew( demux_t *p_demux, int i_id )
         {
             i_audio = i_id&0x1f;
         }
-        if( i_audio >= 0 )
+        if( i_audio >= 0 && i_audio < 8 )
         {
             i_lang = dvdnav_audio_stream_to_lang( p_sys->dvdnav, i_audio );
             if( dvdnav_get_active_audio_stream( p_sys->dvdnav ) == i_audio )
@@ -1886,7 +1916,11 @@ static void ESNew( demux_t *p_demux, int i_id )
             if( dvdnav_get_audio_attr( p_sys->dvdnav, i_audio, &audio_attr )
                 == DVDNAV_STATUS_OK )
             {
-                    if( audio_attr.code_extension < ARRAY_SIZE(dvd_audio_code_ext)
+                /* An inactive slot can return a zero-filled attribute
+                 * record. Only trust a confirmed one-to-one mapping. */
+                if( dvdnav_get_audio_logical_stream( p_sys->dvdnav, i_audio ) == i_audio )
+                    dvdFillAudioFormat( &tk->fmt, &audio_attr );
+                if( audio_attr.code_extension < ARRAY_SIZE(dvd_audio_code_ext)
                     && dvd_audio_code_ext[audio_attr.code_extension] )
                     tk->fmt.psz_description =
                         strdup( vlc_gettext( dvd_audio_code_ext[audio_attr.code_extension] ) );
@@ -1921,12 +1955,23 @@ static void ESNew( demux_t *p_demux, int i_id )
         /* We select only when we are not in the menu */
         int i_active_spu = dvdnav_get_active_spu_stream( p_sys->dvdnav );
         if( dvdnav_current_title_info( p_sys->dvdnav, &i_title, &i_part ) == DVDNAV_STATUS_OK &&
-            i_title > 0 && i_active_spu != -1 &&
-            (i_active_spu & 0x1f) == (i_id&0x1f) )
+            i_title > 0 )
         {
-            b_select = true;
-            if( i_active_spu & DVDNAV_SPU_HIDDEN )
-                tk->fmt.subs.b_forced = true;
+            if( p_sys->user_spu_title == i_title )
+            {
+                b_select = p_sys->user_spu_id == i_id;
+                b_suppress = !b_select;
+                if( b_select )
+                    tk->fmt.subs.b_forced = false;
+                else
+                    tk->fmt.i_priority = ES_PRIORITY_NOT_DEFAULTABLE;
+            }
+            else if( i_active_spu != -1 && (i_active_spu & 0x1f) == (i_id & 0x1f) )
+            {
+                b_select = true;
+                if( i_active_spu & DVDNAV_SPU_HIDDEN )
+                    tk->fmt.subs.b_forced = true;
+            }
         }
     }
 
@@ -1943,6 +1988,8 @@ static void ESNew( demux_t *p_demux, int i_id )
 
     tk->fmt.i_id = i_id;
     tk->es = es_out_Add( p_sys->p_tf_out, &tk->fmt );
+    if( b_suppress && tk->es )
+        es_out_Control( p_sys->p_tf_out, ES_OUT_SET_ES_STATE, tk->es, false );
     if( b_select && tk->es )
     {
         es_out_Control( p_sys->p_tf_out, ES_OUT_SET_ES, tk->es );
