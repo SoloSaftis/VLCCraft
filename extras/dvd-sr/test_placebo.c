@@ -15,8 +15,13 @@ int main(int argc, char **argv)
     pl_renderer rr = pl_renderer_create(log, gpu);
     const struct pl_hook *hook = LoadLiveAction(gpu,argc>1 && !strcmp(argv[1],"quality"));
     CHECK(hook && rr);
-    int W=35,H=21;
-    if (argc==4) {
+    // Pass an optional batch count for sustained tests after GPU clocks ramp.
+    int W=35,H=21,batches=3;
+    if (argc==5) {
+        batches=atoi(argv[4]);
+        CHECK(batches>0 && batches<=128);
+    }
+    if (argc==4 || argc==5) {
         W=atoi(argv[2]);
         H=atoi(argv[3]);
         CHECK(W>0 && H>0 && W<=1280 && H<=1280);
@@ -46,11 +51,11 @@ int main(int argc, char **argv)
         CHECK(pl_render_image(rr,&img,&out,&params));
         CHECK(pl_tex_download(gpu,pl_tex_transfer_params(.tex=out.planes[0].texture,.ptr=pixels[i])));
     }
-    if (argc==4) {
+    if (argc==4 || argc==5) {
         struct pl_render_params params=pl_render_default_params;
         params.hooks=&hook;
         params.num_hooks=1;
-        for (int batch=0; batch<3; batch++) {
+        for (int batch=0; batch<batches; batch++) {
             struct timespec a,b;
             clock_gettime(CLOCK_MONOTONIC,&a);
             for (int i=0;i<32;i++)
