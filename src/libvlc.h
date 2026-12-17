@@ -41,6 +41,9 @@ void system_Init      ( void );
 void system_Configure ( libvlc_int_t *, int, const char *const [] );
 #if defined(_WIN32) || defined(__OS2__)
 void system_End(void);
+#ifdef _WIN32
+void system_CleanDiscTray(libvlc_int_t *);
+#endif
 #endif
 void vlc_CPU_dump(vlc_object_t *);
 

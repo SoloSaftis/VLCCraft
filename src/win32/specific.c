@@ -35,6 +35,27 @@
 
 #include <winsock2.h>
 #include <versionhelpers.h>
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+# include "disc_tray.h"
+#endif
+
+void system_CleanDiscTray(libvlc_int_t *instance)
+{
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if (var_Type(instance, "win32-disc-tray") != VLC_VAR_ADDRESS)
+        return;
+    struct disc_tray *tray = var_GetAddress(instance, "win32-disc-tray");
+    if (tray)
+    {
+        var_DelCallback(instance, "key-pressed", trayKey, tray);
+        vlc_timer_destroy(tray->timer);
+        free(tray);
+    }
+    var_Destroy(instance, "win32-disc-tray");
+#else
+    VLC_UNUSED(instance);
+#endif
+}
 
 static int system_InitWSA(int hi, int lo)
 {
@@ -79,21 +100,15 @@ void system_Configure( libvlc_int_t *p_this, int i_argc, const char *const ppsz_
      * before Qt starts, leaving Direct3D video and any user override alone. */
     if (var_InheritBool(p_this, "single-instance-default"))
     {
+        trayInit(p_this);
         char *compositor = var_InheritString(p_this, "qt-compositor");
-        /* DirectComposition cannot query the containing HDR display. Prefer
-         * the native video window with GPU controls for both movies and music.
-         * Keep explicit compositor and Qt backend overrides intact. */
-        if (compositor && !strcmp(compositor, "auto") && !getenv("QT_QUICK_BACKEND")
-            && IsWindows8OrGreater()
-            && var_Create(p_this, "qt-compositor", VLC_VAR_STRING) == VLC_SUCCESS)
-        {
-            if (var_SetString(p_this, "qt-compositor", "win7") == VLC_SUCCESS)
-            {
-                free(compositor);
-                compositor = var_InheritString(p_this, "qt-compositor");
-            }
-        }
-        if (compositor && (!strcmp(compositor, "platform") || !strcmp(compositor, "win7")))
+        /* Leave auto selection to Qt. DirectComposition keeps video and
+         * controls in one window through maximize/restore. The compositor
+         * factory can still fall back when DirectComposition is unavailable. */
+        const bool automatic = compositor && !strcmp(compositor, "auto")
+                            && !getenv("QT_QUICK_BACKEND") && IsWindows8OrGreater();
+        if (compositor && (automatic || !strcmp(compositor, "platform") ||
+                           !strcmp(compositor, "win7")))
         {
             if (!strcmp(compositor, "platform") && !getenv("QT_QUICK_BACKEND") &&
                 _putenv_s("QT_QUICK_BACKEND", "software") != 0)

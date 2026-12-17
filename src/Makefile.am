@@ -510,6 +510,7 @@ libvlccore_la_SOURCES += \
 	win32/filesystem.c \
 	win32/netconf.c \
 	win32/proxy.h \
+	win32/disc_tray.h \
 	win32/playback_monitor.h \
 	win32/plugin.c \
 	win32/rand.c \

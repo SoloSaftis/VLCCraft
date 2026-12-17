@@ -643,7 +643,9 @@ FocusScope {
         }
         addonVisualizerActive: typeof AddonVisualizers !== "undefined" && AddonVisualizers.active
         menuBarEntries: [
-            {key: "media", text: qsTr("Media")}, {key: "playback", text: qsTr("Playback")},
+            {key: "media", text: qsTr("Media")},
+            ...(Qt.platform.os === "windows" ? [{key: "disc", text: qsTr("Disc")}] : []),
+            {key: "playback", text: qsTr("Playback")},
             {key: "audio", text: qsTr("Audio")}, {key: "video", text: qsTr("Video")},
             {key: "subtitle", text: qsTr("Subtitle")}, {key: "tools", text: qsTr("Tools")},
             {key: "view", text: qsTr("View")}, {key: "ai", text: qsTr("AI & MCP")}, {key: "help", text: qsTr("Help")},
@@ -890,9 +892,69 @@ FocusScope {
         }
     }
     // All top-row popups share native positioning and keyboard navigation.
+    function discActions() {
+        const actions = [{id: "open-disc", text: qsTr("Open Disc…")}]
+        const drives = []
+        for (const row of applicationProfiles.describe("dvd").choices || []) {
+            const path = String(row.value).toUpperCase()
+            if (!/^[A-Z]:[\\/]?$/.test(path) || drives.includes(path[0])) continue
+            const letter = path[0]
+            drives.push(letter)
+            actions.push({text: ""})
+            actions.push({id: "eject:" + letter, text: qsTr("Eject %1:").arg(letter)})
+            actions.push({id: "close-tray:" + letter, text: qsTr("Close tray %1:").arg(letter)})
+        }
+        // Windows can omit an open tray from the list of mounted volumes.
+        // Offer only Close for a remembered letter. The native handler
+        // rechecks the current device type before issuing any command.
+        const last = String(MainCtx.settingValue("disc/lastEjectedDrive", ""))
+        if (/^[A-Z]$/.test(last) && !drives.includes(last)) {
+            actions.push({text: ""})
+            actions.push({id: "close-tray:" + last, text: qsTr("Close tray %1:").arg(last)})
+        }
+        return actions
+    }
+
+    // KEY_MEDIA_EJECT / KEY_MEDIA_CLOSE_TRAY plus a drive index, never a path.
+    property int pendingEject: 0
+    function trayAction(id) {
+        const match = /^(eject|close-tray):([A-Z])$/.exec(id)
+        if (!match || pendingEject) return
+        const eject = match[1] === "eject"
+        if (eject) MainCtx.setSettingValue("disc/lastEjectedDrive", match[2])
+        const key = (eject ? 0x00700000 : 0x00710000) + match[2].charCodeAt(0) - 65
+        const url = Player.url.toString().toUpperCase()
+        const disc = /^(BLURAY|DVD|DVDSIMPLE|CDDA|VCD):/.test(url)
+        const drive = url.match(/^[A-Z]+:\/*([A-Z]):/)
+        const active = drive ? drive[1] === match[2] : disc
+        if (eject && active && Player.playingState !== Player.PLAYING_STATE_STOPPED) {
+            pendingEject = key
+            ejectTimeout.restart()
+            MainPlaylistController.stop()
+        } else {
+            MainCtx.sendVLCHotkey(key)
+        }
+    }
+    Timer {
+        id: ejectTimeout
+        interval: 15000
+        onTriggered: rootPlayer.pendingEject = 0
+    }
+    Connections {
+        target: Player
+        function onPlayingStateChanged() {
+            if (!rootPlayer.pendingEject || Player.playingState !== Player.PLAYING_STATE_STOPPED) return
+            ejectTimeout.stop()
+            const key = rootPlayer.pendingEject
+            rootPlayer.pendingEject = 0
+            MainCtx.sendVLCHotkey(key)
+        }
+    }
+
     property string openMenuKey: ""
     function openMenuBar(key, anchor) {
         if (!anchor) return
+        if (key === "disc") classicMenus.discRows = discActions()
         if (key === "ai") classicMenus.frameSnapshot = Player.playbackStatistics || {}
         openMenuKey = key
         classicMenus.anchorPoint = anchor.mapToItem(view, 0, anchor.height)
@@ -937,8 +999,10 @@ FocusScope {
             return backend.sources.length > 0
         }
         property point anchorPoint
+        property var discRows: []
         property var frameSnapshot: ({})
         customActions: {
+            if (rootPlayer.openMenuKey === "disc") return discRows
             if (rootPlayer.openMenuKey === "ai") {
                 const stats = frameSnapshot
                 const label = Player.isStarted
@@ -967,7 +1031,9 @@ FocusScope {
             return result
         }
         onCustomActionTriggered: id => {
-            if (id === "ai-setup")
+            if (id === "open-disc") DialogsProvider.openDiscDialog()
+            else if (id.startsWith("eject:") || id.startsWith("close-tray:")) rootPlayer.trayAction(id)
+            else if (id === "ai-setup")
                 Qt.openUrlExternally("https://github.com/SoloSaftis/VLCCraft/blob/master/extras/mcp/README.md")
             else if (id === "ai-stats") view.showStatistics = !view.showStatistics
             else if (id === "ai-quit") DialogsProvider.quit()
