@@ -2873,6 +2873,11 @@ static bool Control(input_thread_t *p_input, int i_type, input_control_param_t p
                         vlc_renderer_item_demux_filter( p_priv->p_renderer ) );
                 vlc_renderer_item_release( p_priv->p_renderer );
                 p_priv->p_renderer = NULL;
+                /* Returning to local playback bypasses InitSout(). Release the
+                 * cached output after detaching the renderer filter so its
+                 * sender, sockets and cast statistics cannot outlive the cast. */
+                if( p_item == NULL )
+                    input_resource_TerminateSout( priv->p_resource );
             }
             if( p_item != NULL )
             {
