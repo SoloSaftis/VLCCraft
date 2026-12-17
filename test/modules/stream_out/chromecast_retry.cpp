@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+#include "../../../modules/stream_out/chromecast/retry.hpp"
+
+int main()
+{
+    constexpr int none = TRANSCODING_NONE;
+    constexpr int video = TRANSCODING_VIDEO;
+    constexpr int audio = TRANSCODING_AUDIO;
+    constexpr int both = video | audio;
+    static_assert(castNextConversion(none, false, false) == none, "no media");
+    static_assert(castNextConversion(none, false, true) == audio, "audio-only");
+    static_assert(castNextConversion(audio, false, true) == audio, "no MP3 retry loop");
+    static_assert(castNextConversion(none, true, false) == video, "video-only");
+    static_assert(castNextConversion(video, true, false) == video, "no video retry loop");
+    static_assert(castNextConversion(none, true, true) == video, "video first");
+    static_assert(castNextConversion(video, true, true) == both, "keep video");
+    static_assert(castNextConversion(audio, true, true) == both, "keep MP3");
+    static_assert(castNextConversion(both, true, true) == both, "stop on exhaustion");
+
+    static_assert(castDiscVideo(true, 4113, 0, true, 4352), "Blu-ray PIDs");
+    static_assert(castDiscVideo(true, 0, 3840, true, 1), "UHD remux");
+    static_assert(!castDiscVideo(true, 0, 1920, true, 1), "ordinary HEVC");
+    static_assert(!castDiscVideo(true, 4113, 3840, false, 4352), "non-TrueHD");
+    static_assert(!castDiscVideo(false, 4113, 3840, true, 4352), "H.264");
+    static_assert(castStereoAudio(true, 4352, true, false), "disc audio first");
+    static_assert(castStereoAudio(true, 1, false, false), "audio receiver");
+    static_assert(!castStereoAudio(false, 4352, false, false), "other codecs");
+    static_assert(!castStereoAudio(true, 1, true, false), "ordinary TrueHD");
+
+    // Model the HTTP reader receiving one packet at a time. A partial tail
+    // must drain on EOF, and an old client must not hold up a new stream.
+    constexpr size_t target = cast_target(cast_chunk(true), true);
+    static_assert(target == 16384, "audio startup");
+    static_assert(cast_target(cast_chunk(true), false) == 4096, "audio refill");
+    static_assert(cast_target(cast_chunk(false), true) == 262144, "video startup");
+    static_assert(cast_target(cast_chunk(false), false) == 65536, "video refill");
+    static_assert(cast_wait(true, target - 1, target, false), "not enough");
+    static_assert(!cast_wait(true, target, target, false), "ready");
+    static_assert(!cast_wait(true, 1, target, true), "tail");
+    static_assert(!cast_wait(false, 0, target, false), "old client");
+}

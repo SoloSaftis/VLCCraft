@@ -42,9 +42,7 @@
 
 #include <cassert>
 
-#define TRANSCODING_NONE 0x0
-#define TRANSCODING_VIDEO 0x1
-#define TRANSCODING_AUDIO 0x2
+#include "retry.hpp"
 
 #if 0
 /* TODO: works only with internal spu and transcoding/blending for now */
@@ -61,6 +59,7 @@ struct sout_access_out_sys_t
     ~sout_access_out_sys_t();
 
     void clear();
+    void shutdown();
     void stop();
     void prepare(sout_stream_t *p_stream, const std::string &mime);
     int url_cb(httpd_client_t *cl, httpd_message_t *answer, const httpd_message_t *query);
@@ -86,6 +85,8 @@ private:
     size_t             m_copy_size;
     bool               m_eof;
     std::string        m_mime;
+    size_t             m_pace_bytes = 0;
+    size_t             m_chunk_bytes = 0;
 };
 
 typedef struct sout_stream_id_sys_t sout_stream_id_sys_t;
@@ -128,8 +129,6 @@ struct sout_stream_sys_t
     void stopSoutChain(sout_stream_t* p_stream);
     sout_stream_id_sys_t *GetSubId( sout_stream_t*, sout_stream_id_sys_t*, bool update = true );
     bool isFlushing( sout_stream_t* );
-    void setNextTranscodingState();
-    bool transcodingCanFallback() const;
 
     httpd_host_t      *httpd_host;
     sout_access_out_sys_t access_out_live;
@@ -154,6 +153,7 @@ struct sout_stream_sys_t
     bool                               out_force_reload;
     bool                               perf_warning_shown;
     int                                transcoding_state;
+    int                                next_conversion = TRANSCODING_NONE;
     int                                venc_opt_idx;
     std::vector<sout_stream_id_sys_t*> streams;
     std::vector<sout_stream_id_sys_t*> out_streams;
@@ -161,7 +161,7 @@ struct sout_stream_sys_t
     unsigned int                       spu_streams_count;
 
 private:
-    std::string GetAcodecOption( sout_stream_t *, vlc_fourcc_t *, const audio_format_t *, int );
+    std::string GetAcodecOption( sout_stream_t *, vlc_fourcc_t *, const audio_format_t *, int, bool );
     bool UpdateOutput( sout_stream_t * );
 };
 
@@ -207,8 +207,6 @@ static const char *const ppsz_sout_options[] = {
 #define PORT_TEXT N_("Chromecast port")
 #define PORT_LONGTEXT N_("The port used to talk to the Chromecast.")
 
-/* Fifo size after we tell the demux to pace */
-#define HTTPD_BUFFER_PACE INT64_C(2 * 1024 * 1024) /* 2 MB */
 /* Fifo size after we drop packets (should not happen) */
 #define HTTPD_BUFFER_MAX INT64_C(32 * 1024 * 1024) /* 32 MB */
 #define HTTPD_BUFFER_COPY_MAX INT64_C(10 * 1024 * 1024) /* 10 MB */
@@ -372,8 +370,19 @@ sout_access_out_sys_t::sout_access_out_sys_t(httpd_host_t *httpd_host,
 
 sout_access_out_sys_t::~sout_access_out_sys_t()
 {
-    httpd_UrlDelete(m_url);
+    shutdown();
     block_FifoRelease(m_fifo);
+}
+
+void sout_access_out_sys_t::shutdown()
+{
+    if (!m_url)
+        return;
+    // Wake a blocked reader before waiting for the HTTP host lock. A reader
+    // may still call setPacing(), so detach while the controller is alive.
+    clear();
+    httpd_UrlDelete(m_url);
+    m_url = nullptr;
 }
 
 void sout_access_out_sys_t::clearUnlocked()
@@ -385,6 +394,7 @@ void sout_access_out_sys_t::clearUnlocked()
         m_header = NULL;
     }
     m_eof = true;
+    m_client = nullptr;
     initCopy();
 }
 
@@ -438,7 +448,6 @@ void sout_access_out_sys_t::stop()
     vlc_fifo_Lock(m_fifo);
     clearUnlocked();
     m_intf->setPacing(false);
-    m_client = NULL;
     vlc_fifo_Unlock(m_fifo);
     vlc_fifo_Signal(m_fifo);
 }
@@ -451,8 +460,14 @@ void sout_access_out_sys_t::prepare(sout_stream_t *p_stream, const std::string &
     clearUnlocked();
     m_intf->setPacing(false);
     m_mime = mime;
+    const bool audio = mime.compare(0, 6, "audio/") == 0;
+    m_pace_bytes = cast_ahead(audio);
+    m_chunk_bytes = cast_chunk(audio);
+    msg_Dbg(p_stream, "Cast HTTP buffer: %zu B ahead, %zu B startup, %zu B chunks",
+            m_pace_bytes, 4 * m_chunk_bytes, m_chunk_bytes);
     m_eof = false;
     vlc_fifo_Unlock(m_fifo);
+    vlc_fifo_Signal(m_fifo);
 }
 
 void sout_access_out_sys_t::fifo_put_back(block_t *p_block)
@@ -479,13 +494,13 @@ int sout_access_out_sys_t::url_cb(httpd_client_t *cl, httpd_message_t *answer,
         m_client = cl;
     }
 
-    /* Send data per 512kB minimum */
-    size_t i_min_buffer = 524288;
-    while (m_client && vlc_fifo_GetBytes(m_fifo) < i_min_buffer && !m_eof)
+    // A small initial reserve, then smaller responses for continuous refill.
+    size_t i_min_buffer = cast_target(m_chunk_bytes, !answer->i_body_offset);
+    while (cast_wait(m_client == cl, vlc_fifo_GetBytes(m_fifo), i_min_buffer, m_eof))
         vlc_fifo_Wait(m_fifo);
 
     block_t *p_block = NULL;
-    if (m_client && vlc_fifo_GetBytes(m_fifo) > 0)
+    if (m_client == cl && vlc_fifo_GetBytes(m_fifo) > 0)
     {
         /* if less data is available, then we must be EOF */
         if (vlc_fifo_GetBytes(m_fifo) < i_min_buffer)
@@ -519,7 +534,7 @@ int sout_access_out_sys_t::url_cb(httpd_client_t *cl, httpd_message_t *answer,
         else
             p_block = p_first;
 
-        if (vlc_fifo_GetBytes(m_fifo) < HTTPD_BUFFER_PACE)
+        if (vlc_fifo_GetBytes(m_fifo) < m_pace_bytes)
             m_intf->setPacing(false);
     }
 
@@ -597,7 +612,7 @@ ssize_t sout_access_out_sys_t::write(sout_access_out_t *p_access, block_t *p_blo
     else
     {
         /* Drop buffer is the fifo is really full */
-        if (vlc_fifo_GetBytes(m_fifo) >= HTTPD_BUFFER_PACE)
+        if (vlc_fifo_GetBytes(m_fifo) >= m_pace_bytes)
         {
             /* XXX: Hackisk way to pace between the sout (controlled by the
              * decoder thread) and the demux filter (controlled by the input
@@ -803,9 +818,8 @@ bool sout_stream_sys_t::canDecodeVideo( const es_format_t *es ) const
     switch( es->i_codec )
     {
         case VLC_CODEC_HEVC:
-            if (original_chromecast) 
-                // Original Chromecasts do not support HEVC
-                return false;
+            // Original Chromecasts do not support HEVC.
+            return !original_chromecast;
         case VLC_CODEC_H264:
             return true;
         case VLC_CODEC_VP8:
@@ -893,6 +907,7 @@ bool sout_stream_sys_t::startSoutChain(sout_stream_t *p_stream,
         return false;
     }
 
+    bool has_audio = false;
     /* check the streams we can actually add */
     for (std::vector<sout_stream_id_sys_t*>::iterator it = out_streams.begin();
          it != out_streams.end(); )
@@ -910,6 +925,8 @@ bool sout_stream_sys_t::startSoutChain(sout_stream_t *p_stream,
         {
             if( p_sys_id->fmt.i_cat == VIDEO_ES )
                 has_video = true;
+            else if( p_sys_id->fmt.i_cat == AUDIO_ES )
+                has_audio = true;
             else if( p_sys_id->fmt.i_cat == SPU_ES )
                 spu_streams_count++;
             ++it;
@@ -923,29 +940,15 @@ bool sout_stream_sys_t::startSoutChain(sout_stream_t *p_stream,
         return false;
     }
 
-    /* Ask to retry if we are not transcoding everything (because we can trust
-     * what we encode) */
-    p_intf->setRetryOnFail(transcodingCanFallback());
+    next_conversion = castNextConversion(transcoding_state, has_video, has_audio);
+    p_intf->setRetryOnFail(next_conversion != transcoding_state);
 
     return true;
 }
 
-void sout_stream_sys_t::setNextTranscodingState()
-{
-    if (!(transcoding_state & TRANSCODING_VIDEO))
-        transcoding_state |= TRANSCODING_VIDEO;
-    else if (!(transcoding_state & TRANSCODING_AUDIO))
-        transcoding_state = TRANSCODING_AUDIO;
-}
-
-bool sout_stream_sys_t::transcodingCanFallback() const
-{
-    return transcoding_state != (TRANSCODING_VIDEO|TRANSCODING_AUDIO);
-}
-
 std::string
 sout_stream_sys_t::GetAcodecOption( sout_stream_t *p_stream, vlc_fourcc_t *p_codec_audio,
-                                    const audio_format_t *p_aud, int i_quality )
+                                    const audio_format_t *p_aud, int i_quality, bool stereo )
 {
     std::stringstream ssout;
 
@@ -953,7 +956,7 @@ sout_stream_sys_t::GetAcodecOption( sout_stream_t *p_stream, vlc_fourcc_t *p_cod
 
     /* If we were already transcoding: force mp3 because maybe the CC may
      * have failed because of vorbis. */
-    if( transcoding_state & TRANSCODING_AUDIO )
+    if( stereo || (transcoding_state & TRANSCODING_AUDIO) )
         b_audio_mp3 = true;
     else
     {
@@ -988,7 +991,11 @@ sout_stream_sys_t::GetAcodecOption( sout_stream_t *p_stream, vlc_fourcc_t *p_cod
     if( *p_codec_audio == VLC_CODEC_VORBIS )
         ssout << "aenc=vorbis{quality=4},";
     else if( *p_codec_audio == VLC_CODEC_MP3 )
+    {
         ssout << "ab=320,";
+        if( stereo || p_aud->i_channels > 2 )
+            ssout << "channels=2,";
+    }
     return ssout.str();
 }
 
@@ -1079,6 +1086,22 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
 
     out_force_reload = false;
 
+    const bool truehd = p_original_audio && p_original_audio->i_codec == VLC_CODEC_TRUEHD;
+    const int audio_pid = p_original_audio ? p_original_audio->i_id : -1;
+    const bool disc_video = p_original_video &&
+        castDiscVideo(p_original_video->i_codec == VLC_CODEC_HEVC,
+                      p_original_video->i_id, p_original_video->video.i_width,
+                      truehd, audio_pid);
+    const bool stereo = castStereoAudio(truehd, audio_pid, b_supports_video, disc_video);
+    if (disc_video)
+    {
+        // The audio and video ES can arrive in either order. Decide only
+        // after selecting both, so a video-only HEVC source can still remux.
+        msg_Dbg(p_stream, "Using H.264 and stereo MP3 for UHD HEVC with TrueHD");
+        canRemux = false;
+        i_codec_video = 0;
+    }
+
     std::stringstream ssout;
     int new_transcoding_state = TRANSCODING_NONE;
     if ( !canRemux )
@@ -1103,23 +1126,28 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
         const int i_quality = vlc_sout_renderer_ResolveConversionQuality(
             var_InheritInteger( p_stream, SOUT_CFG_PREFIX "conversion-quality" ) );
 
-        /* TODO: provide audio samplerate and channels */
+        /* Preserve the source sample rate. */
         ssout << "transcode{";
         if ( i_codec_audio == 0 && p_original_audio )
         {
             ssout << GetAcodecOption( p_stream, &i_codec_audio,
-                                      &p_original_audio->audio, i_quality );
-            new_transcoding_state |= TRANSCODING_AUDIO;
+                                      &p_original_audio->audio, i_quality, stereo );
+            // Multichannel Vorbis still has a stereo MP3 fallback.
+            if ( i_codec_audio == VLC_CODEC_MP3 )
+                new_transcoding_state |= TRANSCODING_AUDIO;
         }
         if ( i_codec_video == 0 && p_original_video )
         {
             try {
-                ssout << vlc_sout_renderer_GetVcodecOption( p_stream,
-                                        { VLC_CODEC_H264, VLC_CODEC_VP8 },
+                std::vector<vlc_fourcc_t> codecs { VLC_CODEC_H264 };
+                if (!disc_video)
+                    codecs.push_back(VLC_CODEC_VP8);
+                ssout << vlc_sout_renderer_GetVcodecOption( p_stream, codecs,
                                         &i_codec_video,
                                         &p_original_video->video, i_quality );
                 new_transcoding_state |= TRANSCODING_VIDEO;
             } catch(const std::exception& e) {
+                msg_Err(p_stream, "Cast video conversion failed: %s", e.what());
                 return false;
             }
         }
@@ -1133,9 +1161,15 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
                          ( i_codec_video == VLC_CODEC_VP8 ||
                            i_codec_video == VLC_CODEC_VP9 );
 
+    // Audio-only Cast receivers can consume an elementary MP3 stream.
+    // Avoid wrapping it in a Matroska container on this compatibility path.
+    const bool raw_mp3 = !b_supports_video && stereo && !p_original_video &&
+                         i_codec_audio == VLC_CODEC_MP3;
     if ( !p_original_video )
     {
-        if( is_webm )
+        if (raw_mp3)
+            mime = "audio/mpeg";
+        else if( is_webm )
             mime = "audio/webm";
         else
             mime = "audio/x-matroska";
@@ -1149,7 +1183,7 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
     }
 
     ssout << "chromecast-proxy:"
-          << "std{mux=" << ( is_webm ? DEFAULT_MUXER_WEBM : DEFAULT_MUXER )
+          << "std{mux=" << (raw_mp3 ? "raw" : is_webm ? DEFAULT_MUXER_WEBM : DEFAULT_MUXER)
           << ",access=chromecast-http}";
 
     if ( !startSoutChain( p_stream, new_streams, ssout.str(),
@@ -1276,12 +1310,13 @@ static void on_input_event_cb(void *data, enum cc_input_event event, union cc_in
             break;
         case CC_INPUT_EVENT_RETRY:
             p_sys->stopSoutChain( p_stream );
-            if( p_sys->transcodingCanFallback() )
+            if( p_sys->next_conversion != p_sys->transcoding_state )
             {
-                p_sys->setNextTranscodingState();
-                msg_Warn(p_stream, "Load failed detected. Switching to next "
-                         "configuration. Transcoding video%s",
-                         p_sys->transcoding_state & TRANSCODING_AUDIO ? "/audio" : "");
+                p_sys->transcoding_state = p_sys->next_conversion;
+                msg_Warn(p_stream, "Retrying Cast load with video conversion=%d, "
+                         "MP3 conversion=%d",
+                         !!(p_sys->transcoding_state & TRANSCODING_VIDEO),
+                         !!(p_sys->transcoding_state & TRANSCODING_AUDIO));
                 p_sys->out_force_reload = p_sys->es_changed = true;
             }
             break;
@@ -1407,6 +1442,7 @@ static void Close(sout_stream_t *p_stream)
     assert(p_sys->streams.empty() && p_sys->out_streams.empty());
 
     httpd_host_t *httpd_host = p_sys->httpd_host;
+    p_sys->access_out_live.shutdown();
     delete p_sys->p_intf;
     delete p_sys;
     /* Delete last since p_intf and p_sys depends on httpd_host */

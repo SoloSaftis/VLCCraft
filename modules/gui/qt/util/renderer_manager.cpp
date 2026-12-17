@@ -262,6 +262,15 @@ QVariant RendererManager::data(const QModelIndex &index, int role) const
     switch (role)
     {
     case Qt::DisplayRole:
+    {
+        const QString name = QString::fromUtf8(vlc_renderer_item_name(item));
+        const int flags = vlc_renderer_item_flags(item);
+        if (flags & VLC_RENDERER_CAN_VIDEO)
+            return tr("%1 (video)").arg(name);
+        if (flags & VLC_RENDERER_CAN_AUDIO)
+            return tr("%1 (audio only)").arg(name);
+        return name;
+    }
     case NAME:
         return QString(vlc_renderer_item_name(item));
     case TYPE:
