@@ -44,7 +44,7 @@ typedef struct
     VASurfaceID *       va_surface_ids;
     copy_cache_t        cache;
 
-    bool                derive_failed;
+    bool                use_image;
     bool                image_fallback_failed;
 } filter_sys_t;
 
@@ -63,22 +63,21 @@ static int CreateFallbackImage(filter_t *filter, picture_t *src_pic,
         return VLC_EGENERIC;
     }
 
-    int i;
-    for (i = 0; i < count; i++)
-        if (fmts[i].fourcc == VA_FOURCC_NV12
-         || fmts[i].fourcc == VA_FOURCC_I420
-         || fmts[i].fourcc == VA_FOURCC_P010)
-            break;
-
-    int ret;
-    if ((fmts[i].fourcc == VA_FOURCC_NV12 || fmts[i].fourcc == VA_FOURCC_I420
-      || fmts[i].fourcc == VA_FOURCC_P010)
-     && !vlc_vaapi_CreateImage(VLC_OBJECT(filter), va_dpy, &fmts[i],
-                               src_pic->format.i_width, src_pic->format.i_height,
-                               image_fallback))
-        ret = VLC_SUCCESS;
-    else
-        ret = VLC_EGENERIC;
+    /* The copy routines expect the surface's exact plane layout and
+     * sample width. Do not use the first 4:2:0 format a driver lists. */
+    unsigned rt_format;
+    int fourcc;
+    vlc_chroma_to_vaapi(src_pic->format.i_chroma, &rt_format, &fourcc);
+    int ret = VLC_EGENERIC;
+    for (int i = 0; i < count; ++i)
+    {
+        if (fmts[i].fourcc != (uint32_t) fourcc)
+            continue;
+        ret = vlc_vaapi_CreateImage(VLC_OBJECT(filter), va_dpy, &fmts[i],
+                                    src_pic->format.i_width, src_pic->format.i_height,
+                                    image_fallback);
+        break;
+    }
 
     free(fmts);
 
@@ -165,13 +164,13 @@ DownloadSurface(filter_t *filter, picture_t *src_pic)
     if (vaSyncSurface(va_dpy, surface))
         goto error;
 
-    if (filter_sys->derive_failed ||
+    if (filter_sys->use_image ||
         vlc_vaapi_DeriveImage(VLC_OBJECT(filter), va_dpy, surface, &src_img))
     {
         if (filter_sys->image_fallback_failed)
             goto error;
 
-        filter_sys->derive_failed = true;
+        filter_sys->use_image = true;
 
         VAImage image_fallback;
         if (CreateFallbackImage(filter, src_pic, va_dpy, &image_fallback))
@@ -289,14 +288,14 @@ UploadSurface(filter_t *filter, picture_t *src)
     vlc_vaapi_PicAttachContext(dest_pic);
     picture_CopyProperties(dest_pic, src);
 
-    if (p_sys->derive_failed ||
+    if (p_sys->use_image ||
         vlc_vaapi_DeriveImage(VLC_OBJECT(filter), va_dpy,
                               vlc_vaapi_PicGetSurface(dest_pic), &dest_img))
     {
         if (p_sys->image_fallback_failed)
             goto error;
 
-        p_sys->derive_failed = true;
+        p_sys->use_image = true;
 
         if (CreateFallbackImage(filter, dest_pic, va_dpy, &dest_img))
         {
@@ -307,19 +306,19 @@ UploadSurface(filter_t *filter, picture_t *src)
 
     if (vlc_vaapi_MapBuffer(VLC_OBJECT(filter), va_dpy,
                             dest_img.buf, &dest_buf))
-        goto error;
+        goto destroy_image;
 
     FillVAImageFromPicture(&dest_img, dest_buf, dest_pic,
                            src, &p_sys->cache);
 
     if (vlc_vaapi_UnmapBuffer(VLC_OBJECT(filter), va_dpy, dest_img.buf))
-        goto error;
+        goto destroy_image;
 
-    if (p_sys->derive_failed &&
+    if (p_sys->use_image &&
         vaPutImage(va_dpy, vlc_vaapi_PicGetSurface(dest_pic), dest_img.image_id,
                    0, 0, dest_pic->format.i_width, dest_pic->format.i_height,
                    0, 0, dest_pic->format.i_width, dest_pic->format.i_height))
-        goto error;
+        goto destroy_image;
 
     if (vlc_vaapi_DestroyImage(VLC_OBJECT(filter),
                                va_dpy, dest_img.image_id))
@@ -329,6 +328,8 @@ ret:
     picture_Release(src);
     return dest_pic;
 
+destroy_image:
+    vlc_vaapi_DestroyImage(VLC_OBJECT(filter), va_dpy, dest_img.image_id);
 error:
     picture_Release(dest_pic);
     dest_pic = NULL;
@@ -491,7 +492,7 @@ vlc_vaapi_OpenChroma(filter_t *filter)
     {
         return VLC_ENOMEM;
     }
-    filter_sys->derive_failed = false;
+    filter_sys->use_image = false;
     filter_sys->image_fallback_failed = false;
     if (is_upload)
     {
@@ -511,6 +512,16 @@ vlc_vaapi_OpenChroma(filter_t *filter)
         }
 
         filter_sys->dpy = dec_device->opaque;
+        /* On radeonsi, writing a derived NV12 image can leave the pooled
+         * surface showing stale data. Explicitly submit the filtered frame
+         * with vaPutImage. Decoding and normal VA downloads are unchanged. */
+        const char *vendor = vaQueryVendorString(filter_sys->dpy);
+        if (filter->fmt_out.video.i_chroma == VLC_CODEC_VAAPI_420 &&
+            vendor && strstr(vendor, "radeonsi"))
+        {
+            filter_sys->use_image = true;
+            msg_Dbg(filter, "Using explicit NV12 upload on radeonsi");
+        }
 
         filter_sys->dest_pics =
             vlc_vaapi_PoolNew(VLC_OBJECT(filter), filter->vctx_out, filter_sys->dpy,
