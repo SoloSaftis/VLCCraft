@@ -50,7 +50,7 @@ relocate)
             paths+=("$file")
         fi
     done < <(find "$root/lib" "$root/bin" "$root/libexec/vlc" -type f \
-        \( -name '*.so*' -o -name 'vlc-*' -o -name 'vlccraft*' \) -print0)
+        \( -name '*.so*' -o -name 'vlc-*' -perm /111 -o -name 'vlccraft*' \) -print0)
     if (( ${#paths[@]} )); then
         patchelf --set-rpath '' "${paths[@]}"
         patchelf --remove-rpath "${paths[@]}"
@@ -64,7 +64,7 @@ audit)
     report=$(mktemp)
     trap 'rm -f "$report"' EXIT
     find "$root/lib" "$root/bin/vlccraft" "$root/libexec/vlc" \
-        -type f \( -name '*.so*' -o -name 'vlc-*' -o -name vlccraft -o -name vlccraft-bluray-episodes \) \
+        -type f \( -name '*.so*' -o -name 'vlc-*' -perm /111 -o -name vlccraft -o -name vlccraft-bluray-episodes \) \
         -print0 | env -u LD_PRELOAD LD_LIBRARY_PATH="$root/lib:$root/lib/vlc" xargs -0 -n 32 ldd >"$report"
     if grep -B1 'not found' "$report"; then exit 1; fi
     echo "Verified $(find "$root/lib/vlc/plugins" -name '*.so' | wc -l) plugins"
