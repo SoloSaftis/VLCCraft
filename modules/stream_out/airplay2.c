@@ -20,6 +20,7 @@ struct sender {
     char port[6];
     int fd;
     pid_t pid;
+    bool ready;
 };
 
 static void Stop(struct sender *sys)
@@ -31,12 +32,14 @@ static void Stop(struct sender *sys)
     sys->fd = -1;
     // Let the sender drain its final packets. Never leave the player waiting
     // indefinitely for a receiver which disappeared during setup.
-    for (unsigned i = 0; i < 60; ++i) {
+    const unsigned grace = sys->ready ? 160 : 5;
+    sys->ready = false;
+    for (unsigned i = 0; i < grace + 10; ++i) {
         int status;
         pid_t rc = waitpid(sys->pid, &status, WNOHANG);
         if (rc == sys->pid || (rc < 0 && errno == ECHILD))
             return;
-        if (i == 50)
+        if (i == grace)
             kill(sys->pid, SIGTERM);
         vlc_tick_sleep(VLC_TICK_FROM_MS(20));
     }
@@ -57,11 +60,18 @@ static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
     char *helper = config_GetSysPath(VLC_PKG_LIB_DIR, "vlccraft-airplay2");
     const char *args[] = { helper, sys->host, sys->port, NULL };
     const int fds[] = { sockets[1], sockets[1], STDERR_FILENO, -1 };
-    struct timeval timeout = { .tv_sec = 4 };
-    bool ok = helper && !setsockopt(sockets[0], SOL_SOCKET, SO_SNDTIMEO,
+    const struct timeval timeout = { .tv_sec = 4 };
+    // Setup includes pairing, encrypted SETUP, an optional event connection
+    // and RECORD. Bound the whole handshake separately from PCM writes.
+    const struct timeval handshake = { .tv_sec = 8 };
+    // Bound buffered PCM so the final queued samples fit the shutdown grace.
+    const int capacity = 16384;
+    bool ok = helper && !setsockopt(sockets[0], SOL_SOCKET, SO_SNDBUF,
+                                    &capacity, sizeof(capacity)) &&
+              !setsockopt(sockets[0], SOL_SOCKET, SO_SNDTIMEO,
                                     &timeout, sizeof(timeout)) &&
               !setsockopt(sockets[0], SOL_SOCKET, SO_RCVTIMEO,
-                          &timeout, sizeof(timeout)) &&
+                          &handshake, sizeof(handshake)) &&
               !vlc_spawn(&sys->pid, helper, fds, args);
     free(helper);
     close(sockets[1]);
@@ -73,12 +83,28 @@ static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
     sys->fd = sockets[0];
     // Do not accept audio before the receiver has established a session.
     char ack[6];
-    if (recv(sys->fd, ack, sizeof(ack), MSG_WAITALL) != sizeof(ack) ||
-        memcmp(ack, "READY\n", sizeof(ack))) {
-        msg_Err(out, "AirPlay 2 receiver did not confirm the audio session");
+    ssize_t n = recv(sys->fd, ack, sizeof(ack), MSG_WAITALL);
+    if (n != sizeof(ack) || memcmp(ack, "READY\n", sizeof(ack))) {
+        if (n < 0 && errno == EAGAIN)
+            msg_Err(out, "AirPlay 2 setup timed out. Check receiver availability and network filtering.");
+        else if (n != sizeof(ack))
+            msg_Err(out, "AirPlay 2 sender exited before setup completed");
+        else if (!memcmp(ack, "CONN!\n", sizeof(ack)))
+            msg_Err(out, "AirPlay 2 control port unavailable. Check the selected receiver and network.");
+        else if (!memcmp(ack, "AUTH!\n", sizeof(ack)))
+            msg_Err(out, "AirPlay 2 authentication failed. PIN-only receivers are unsupported.");
+        else if (!memcmp(ack, "BIND!\n", sizeof(ack)))
+            msg_Err(out, "AirPlay 2 requires free local UDP ports 8011 and 8012");
+        else if (!memcmp(ack, "SETUP\n", sizeof(ack)))
+            msg_Err(out, "AirPlay 2 media setup failed. Check receiver and timing port availability.");
+        else if (!memcmp(ack, "AUDIO\n", sizeof(ack)))
+            msg_Err(out, "AirPlay 2 audio setup failed. Check UDP 8011 and 8012 from the selected receiver.");
+        else
+            msg_Err(out, "AirPlay 2 receiver did not confirm the audio session");
         Stop(sys);
         return NULL;
     }
+    sys->ready = true;
     msg_Dbg(out, "AirPlay 2 audio session ready");
     return sys;
 }
@@ -169,6 +195,7 @@ static int Open(vlc_object_t *obj)
         return VLC_ENOMEM;
     }
     sys->fd = -1;
+    sys->ready = false;
     snprintf(sys->host, sizeof(sys->host), "%s", ip);
     snprintf(sys->port, sizeof(sys->port), "%u", (unsigned)port);
     free(ip);

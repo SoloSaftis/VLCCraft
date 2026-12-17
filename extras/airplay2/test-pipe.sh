@@ -13,7 +13,7 @@ ln -s "$prefix/lib/vlc/plugins" "$work/plugins"
 cat > "$work/vlccraft-airplay2" <<'SINK'
 #!/bin/sh
 test "$1" = 127.0.0.1 && test "$2" = 7000 || exit 3
-if test -f "$VLC_LIB_PATH/reject"; then echo ERROR; exit 1; fi
+if test -f "$VLC_LIB_PATH/reject"; then cat "$VLC_LIB_PATH/reject"; exit 1; fi
 echo READY
 cat > "$VLC_LIB_PATH/result.pcm"
 SINK
@@ -33,9 +33,17 @@ assert abs(len(samples) - 3 * 44100) < 1024
 assert max(abs(l) for l, r in samples) > 100
 assert max(abs(l - r) for l, r in samples) <= 2
 PY
-touch "$work/reject"
 rm "$work/result.pcm"
-play_tone > "$work/failure.log" 2>&1 || test "$?" -eq 1
-grep -q 'receiver did not confirm' "$work/failure.log"
-test ! -f "$work/result.pcm"
+check_failure() {
+    echo "$1" > "$work/reject"
+    play_tone > "$work/failure.log" 2>&1 || test "$?" -eq 1
+    grep -q "$2" "$work/failure.log"
+    test ! -f "$work/result.pcm"
+}
+check_failure ERROR 'receiver did not confirm'
+check_failure 'CONN!' 'control port unavailable'
+check_failure 'AUTH!' 'authentication failed'
+check_failure 'BIND!' 'free local UDP ports'
+check_failure SETUP 'media setup failed'
+check_failure AUDIO 'audio setup failed'
 echo 'Stereo resampling and receiver rejection passed'
