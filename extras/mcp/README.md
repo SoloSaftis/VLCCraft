@@ -33,9 +33,11 @@ Try asking the client to check `vlccraft_connection`, open a movie by absolute p
 
 ## Troubleshooting
 
-Open **AI & MCP** in the top row for live frame counters, statistics and setup. Ask for `vlccraft_sessions` to get up to 128 recent Windows sessions or `vlccraft_watch` to compare counters over 1–15 seconds. These tools cover standalone Windows players from this build under the same user profile. MSIX isolation can limit visibility. Playback changes, timestamps, PID, state, errors, video frames, audio buffers and demux faults are numeric. The ring contains no media paths, titles, credentials or content. A stale open row may indicate interrupted playback, a stalled process or a still menu. It does not prove a crash. The session tools cannot measure desktop compositor drops.
+Open **AI & MCP** in the top row for live frame counters, statistics and setup. Ask for `vlccraft_sessions` to get up to 128 recent Windows sessions or `vlccraft_watch` to compare counters over 1–15 seconds. These tools cover standalone Windows players from this build under the same user profile. MSIX isolation can limit visibility. Playback changes, timestamps, PID, state, errors, video frames, audio buffers and demux faults are numeric. The ring contains no media paths, titles, credentials or content. If Windows confirms that the recorded PID is gone before a final update, sessions reports interrupted with closed set to true and retains lastState. This does not prove a crash. Inaccessible or reused PIDs can leave an open row. Quit waits up to 20 seconds for the dedicated player to exit. The session tools cannot measure desktop compositor drops.
 
 The rolling file is %LOCALAPPDATA%/VLCCraft-playback-v1.bin. To opt out set VLCCRAFT_NO_DIAGNOSTICS=1 before starting VLCCraft and its MCP host. To clear the history, close all players and remove that file. A history from an older build is unavailable. Linux can query the managed player with stats. Windows history tools report an unsupported-platform error there.
+
+Windows playback uses automatic passthrough by default. WASAPI checks the selected output for the exact encoded format, including TrueHD. Unsupported formats fall back to local decoding. The dedicated player ignores saved preferences.
 
 ## Build and verify
 

@@ -69,10 +69,47 @@ test('MCP stdio negotiation and denial paths',async t=>{
     await run('seek',{value:1});
     await run('pause');
     await run('vtrack');
+    let active;
     if (process.platform==='win32') {
         const pid = JSON.parse(await run('connection')).pid;
-        assert.ok(JSON.parse(await run('sessions')).some(s=>s.pid===pid && s.displayed>0));
+        active = JSON.parse(await run('sessions')).find(s=>s.pid===pid && !s.closed && s.displayed>0);
+        assert.ok(active);
     }
     await run('stop');
     await run('quit');
+    if (active) {
+        const final = JSON.parse(await run('sessions')).find(s=>s.session===active.session);
+        assert.equal(final.closed,true);
+        assert.equal(final.state,'stopped');
+    }
+});
+
+test('monitor distinguishes interrupted playback from paused or inaccessible processes',()=>{
+    const {reconcile} = require('./history.cjs');
+    const row = {pid:123,state:'stopping',closed:false,ageMs:999999};
+    const missing = (pid,signal)=>{
+        assert.equal(pid,row.pid);
+        assert.equal(signal,0);
+        throw Object.assign(Error(),{code:'ESRCH'});
+    };
+    assert.deepEqual(reconcile(row,missing),{...row,state:'interrupted',lastState:'stopping',closed:true});
+    assert.equal(reconcile(row,()=>{throw Object.assign(Error(),{code:'EPERM'})}),row);
+    const paused = {...row,state:'paused'};
+    assert.equal(reconcile(paused,()=>true),paused);
+    for (const skipped of [{...row,closed:true},{...row,pid:-1},{...row,pid:0}])
+        assert.equal(reconcile(skipped,missing),skipped);
+});
+
+test('quit waits for native shutdown and reports abnormal exits',async()=>{
+    const {EventEmitter} = require('node:events');
+    for (const code of [0,1]) {
+        const player = new Player(process.execPath);
+        const child = player.child = new EventEmitter();
+        let exited = false;
+        child.stdin = {end:()=>setImmediate(()=>{exited=true;child.emit('exit',code)})};
+        player.exchange = async ()=>'Accepted';
+        if (code) await assert.rejects(player.run(['quit']),/exit cleanly/);
+        else assert.equal(await player.run(['quit']),'Accepted');
+        assert.equal(exited,true);
+    }
 });

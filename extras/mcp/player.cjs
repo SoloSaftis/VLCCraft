@@ -103,9 +103,15 @@ class Player {
             await this.open();
             signal?.throwIfAborted();
             const answer = await this.exchange(words.join('\t'));
-            if (words[0] === 'quit') this.close();
+            if (words[0] === 'quit') await this.shutdown();
             return answer;
         } finally { this.busy = false; }
+    }
+
+    async shutdown() {
+        const code = await this.close();
+        if (code !== undefined && code !== 0)
+            throw Error('VLCCraft did not exit cleanly (exit ' + code + ')');
     }
 
     close() {
@@ -113,9 +119,19 @@ class Player {
         this.child = null;
         this.pending?.reject(Error('Player timeout or invalid response. Session closed.'));
         if (!child) return;
-        child.stdin.end();
-        const timer = setTimeout(() => child.kill(),10000);
-        child.once('exit', () => clearTimeout(timer));
+        // The RC reply acknowledges quit before the native input is destroyed.
+        // Keep the transport alive until diagnostics and disc cleanup finish.
+        return new Promise(resolve => {
+            const timer = setTimeout(() => {
+                child.kill();
+                resolve('timeout');
+            }, 20000);
+            child.once('exit', code => {
+                clearTimeout(timer);
+                resolve(code);
+            });
+            child.stdin.end();
+        });
     }
 }
 module.exports = {Player, mediaURL, local};

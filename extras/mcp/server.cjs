@@ -103,8 +103,8 @@ tool('watch','Measure progress and new faults across Windows playback sessions. 
                 closed:row.closed,newSession:!prev,updated:prev?.updatedMs!==row.updatedMs,delta};
         }));
     },true);
-tool('logout','Disconnect from the dedicated player and close it. Other instances stay open.',{},()=>{
-    player.close();
+tool('logout','Disconnect from the dedicated player and close it. Other instances stay open.',{},async ()=>{
+    await player.shutdown();
     return 'Disconnected';
 });
 tool('connection','Check this MCP server without starting playback',{},()=>JSON.stringify({
