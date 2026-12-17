@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls.Basic as Controls
 import VLC.MainInterface
 import VLC.Player
 import VLC.Playlist
@@ -890,23 +889,11 @@ FocusScope {
         case "about": DialogsProvider.aboutDialog(); break
         }
     }
-    // The text menus of the top row open VLC's classic menus (Media, Playback,
-    // Audio, Video, Subtitle, Tools, View, Help).
-    // The text menus of the top row: VLC's classic menus (Media, Playback,
-    // Audio, Video, Subtitle, Tools, View, Help) and "Interface", with the
-    // entries of this interface (profiles, customize, shortcuts).
+    // All top-row popups share native positioning and keyboard navigation.
     property string openMenuKey: ""
     function openMenuBar(key, anchor) {
         if (!anchor) return
-        if (key === "ai") {
-            classicMenus.openMenuOnHover = false
-            const pt = anchor.mapToItem(rootPlayer, 0, anchor.height)
-            aiMenu.x = Math.max(0, Math.min(pt.x, rootPlayer.width - aiMenu.width))
-            aiMenu.y = pt.y
-            aiMenu.open()
-            return
-        }
-        aiMenu.close()
+        if (key === "ai") classicMenus.frameSnapshot = Player.playbackStatistics || {}
         openMenuKey = key
         classicMenus.anchorPoint = anchor.mapToItem(view, 0, anchor.height)
         switch (key) {
@@ -919,35 +906,6 @@ FocusScope {
         case "view": classicMenus.popupViewMenu(anchor); break
         case "help": classicMenus.popupHelpMenu(anchor); break
         default: classicMenus.popupCustomMenu(anchor)
-        }
-    }
-    Controls.Menu {
-        id: aiMenu
-        objectName: "aiControlMenu"
-        width: Math.min(rootPlayer.width, 350)
-        readonly property var stats: visible ? Player.playbackStatistics : ({})
-        Controls.MenuItem {
-            enabled: false
-            text: qsTr("AI & MCP  ·  Local control")
-        }
-        Controls.MenuItem {
-            text: qsTr("Set up an AI client…")
-            onTriggered: Qt.openUrlExternally("https://github.com/SoloSaftis/VLCCraft/blob/master/extras/mcp/README.md")
-        }
-        Controls.MenuSeparator {}
-        Controls.MenuItem {
-            enabled: false
-            text: Player.isStarted ? qsTr("%1 displayed   ·   %2 late   ·   %3 lost")
-                .arg(aiMenu.stats.displayedPictures || 0).arg(aiMenu.stats.latePictures || 0)
-                .arg(aiMenu.stats.lostPictures || 0) : qsTr("No playback in this window")
-        }
-        Controls.MenuItem {
-            text: view.showStatistics ? qsTr("Hide playback statistics") : qsTr("Show playback statistics")
-            onTriggered: view.showStatistics = !view.showStatistics
-        }
-        Controls.MenuItem {
-            text: qsTr("End session and close this player")
-            onTriggered: DialogsProvider.quit()
         }
     }
     // The devices on the network that can play the stream (Chromecast, UPnP).
@@ -979,7 +937,21 @@ FocusScope {
             return backend.sources.length > 0
         }
         property point anchorPoint
+        property var frameSnapshot: ({})
         customActions: {
+            if (rootPlayer.openMenuKey === "ai") {
+                const stats = frameSnapshot
+                const label = Player.isStarted
+                    ? qsTr("Playback statistics (%1 displayed, %2 late, %3 lost)")
+                        .arg(stats.displayedPictures || 0).arg(stats.latePictures || 0).arg(stats.lostPictures || 0)
+                    : qsTr("Playback statistics")
+                return [
+                    {id: "ai-setup", text: qsTr("Set up an AI client…")},
+                    {id: "ai-stats", text: label, checked: view.showStatistics},
+                    {text: ""},
+                    {id: "ai-quit", text: qsTr("End session and close this player")}
+                ]
+            }
             const rows = profiles.length ? profiles : [{id: "", name: qsTr("Default Profile")}]
             const current = rows.find(profile => profile.id === selectedProfile)
             const profileRows = rows.map(profile => ({id: "profile:" + profile.id, text: profile.name, checked: profile.id === selectedProfile}))
@@ -995,7 +967,11 @@ FocusScope {
             return result
         }
         onCustomActionTriggered: id => {
-            if (id.startsWith("profile:")) {
+            if (id === "ai-setup")
+                Qt.openUrlExternally("https://github.com/SoloSaftis/VLCCraft/blob/master/extras/mcp/README.md")
+            else if (id === "ai-stats") view.showStatistics = !view.showStatistics
+            else if (id === "ai-quit") DialogsProvider.quit()
+            else if (id.startsWith("profile:")) {
                 const profileId = id.slice(8)
                 if (!applicationProfiles.selectPlayerPreset(profileId)) profileEditor.retrySelection(profileId)
             } else if (id === "profile-actions") {
