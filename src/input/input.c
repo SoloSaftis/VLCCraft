@@ -82,7 +82,7 @@ static void SessionRestore(input_thread_t *);
 static void QueuedControlRelease(input_control_t *);
 static void       ControlPause(input_thread_t *, vlc_tick_t, bool);
 
-static int  UpdateTitleSeekpointFromDemux( input_thread_t * );
+static int  UpdateTitleSeekpointFromDemux( input_thread_t *, bool * );
 static void UpdateGenericFromDemux( input_thread_t * );
 static void UpdateTitleListfromDemux( input_thread_t * );
 
@@ -575,8 +575,7 @@ static void MainLoopDemux( input_thread_t *p_input, bool *pb_changed )
 
         if( p_priv->master->b_title_demux )
         {
-            i_ret = UpdateTitleSeekpointFromDemux( p_input );
-            *pb_changed = true;
+            i_ret = UpdateTitleSeekpointFromDemux( p_input, pb_changed );
         }
 
         UpdateGenericFromDemux( p_input );
@@ -2902,18 +2901,22 @@ static int UpdateTitleSeekpoint( input_thread_t *p_input,
 /*****************************************************************************
  * Update*FromDemux:
  *****************************************************************************/
-static int UpdateTitleSeekpointFromDemux( input_thread_t *p_input )
+static int UpdateTitleSeekpointFromDemux( input_thread_t *p_input, bool *changed )
 {
     demux_t *p_demux = input_priv(p_input)->master->p_demux;
 
-    /* TODO event-like */
-    if( demux_TestAndClearFlags( p_demux, INPUT_UPDATE_TITLE ) )
+    /* Only actual title/chapter transitions need an immediate timing update.
+     * Reporting every demux block floods Qt during interactive disc menus. */
+    const bool title = demux_TestAndClearFlags( p_demux, INPUT_UPDATE_TITLE );
+    const bool chapter = demux_TestAndClearFlags( p_demux, INPUT_UPDATE_SEEKPOINT );
+    *changed = title || chapter;
+    if( title )
         input_SendEventTitle( p_input, &(struct vlc_input_event_title) {
             .action = VLC_INPUT_TITLE_SELECTED,
             .selected_idx = demux_GetTitle( p_demux ),
         });
 
-    if( demux_TestAndClearFlags( p_demux, INPUT_UPDATE_SEEKPOINT ) )
+    if( chapter )
         input_SendEventSeekpoint( p_input, demux_GetTitle( p_demux ),
                                   demux_GetSeekpoint( p_demux ) );
 

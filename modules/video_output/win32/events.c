@@ -390,7 +390,13 @@ struct event_thread_t *EventThreadCreate( vlc_object_t *obj, vlc_window_t *paren
 void EventThreadUpdateSize( struct event_thread_t *p_event )
 {
     RECT clientRect;
-    GetClientRect(p_event->hparent, &clientRect);
+    if (!GetClientRect(p_event->hparent, &clientRect) ||
+        RECTWidth(clientRect) <= 0 || RECTHeight(clientRect) <= 0)
+        return;
+
+    RECT current;
+    if (GetClientRect(p_event->hvideownd, &current) && EqualRect(&current, &clientRect))
+        return;
 
     SetWindowPos(p_event->hvideownd, 0, 0, 0,
                     RECTWidth(clientRect),

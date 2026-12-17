@@ -52,6 +52,14 @@ static int DemuxNoOp( demux_t *demux )
     return 0;
 }
 
+static int DemuxQuit( demux_t *demux )
+{
+    /* Opening a playlist item can still trigger metadata reads and track
+     * setup. Request shutdown only once the input reaches playback. */
+    libvlc_Quit( vlc_object_instance(demux) );
+    return 0;
+}
+
 static int DemuxHold( demux_t *demux )
 {
     (void) demux;
@@ -157,9 +165,8 @@ nop:
     if( !strcasecmp( psz_name, "quit" ) )
     {
         msg_Info( p_demux, "command `quit'" );
-        p_demux->pf_demux = DemuxNoOp;
+        p_demux->pf_demux = DemuxQuit;
         p_demux->pf_control = DemuxControl;
-        libvlc_Quit( vlc_object_instance(p_demux) );
         return VLC_SUCCESS;
     }
 

@@ -257,6 +257,7 @@ typedef struct
 {
     BLURAY              *bluray;
     bool                b_draining;
+    vlc_tick_t          drain_deadline;
 
     /* Titles */
     unsigned int        i_title;
@@ -2288,7 +2289,10 @@ static void blurayDrawArgbOverlay(demux_t *p_demux, const BD_ARGB_OVERLAY* const
     demux_sys_t *p_sys = p_demux->p_sys;
 
     bluray_overlay_t *ov = p_sys->bdj.p_overlays[eventov->plane];
-    if(!ov)
+    if (!ov || !eventov->argb || !eventov->w || !eventov->h ||
+        eventov->stride < eventov->w ||
+        eventov->x + eventov->w > ov->width ||
+        eventov->y + eventov->h > ov->height)
         return;
     vlc_mutex_lock(&ov->lock);
 
@@ -2305,7 +2309,7 @@ static void blurayDrawArgbOverlay(demux_t *p_demux, const BD_ARGB_OVERLAY* const
         video_format_Init(&fmt, 0);
         video_format_Setup(&fmt,
                            rgbchroma,
-                           eventov->stride, ov->height,
+                           ov->width, ov->height,
                            ov->width, ov->height, 1, 1);
         p_reg = subpicture_region_New(&fmt);
         if (unlikely(p_reg == NULL)) {
@@ -2329,10 +2333,11 @@ static void blurayDrawArgbOverlay(demux_t *p_demux, const BD_ARGB_OVERLAY* const
                            p_reg->p_picture->p[0].i_pitch * eventov->y +
                            eventov->x * 4;
 
-    /* always true as for now, see bd_bdj_osd_cb */
-    if(likely(eventov->stride == p_reg->p_picture->p[0].i_pitch / 4))
+    /* Only whole, tightly packed rows can be copied in one operation. */
+    if (eventov->w == eventov->stride && eventov->x == 0 &&
+        eventov->stride == p_reg->p_picture->p[0].i_pitch / 4)
     {
-        memcpy(dst0, src0, (eventov->stride * eventov->h - eventov->x)*4);
+        memcpy(dst0, src0, (size_t)eventov->stride * eventov->h * 4);
     }
     else
     {
@@ -2358,6 +2363,8 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
     if (!overlay || overlay->plane >= MAX_OVERLAY)
         return;
 
+    /* Serialize plane lifetime with draw and flush callbacks from Java. */
+    vlc_mutex_lock(&p_sys->bdj.lock);
     switch (overlay->cmd) {
     case BD_ARGB_OVERLAY_INIT:
         if (overlay->plane == 1)
@@ -2365,17 +2372,13 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
         msg_Dbg(p_demux, "BD-J graphics plane %d: %ux%u", overlay->plane,
                 overlay->w, overlay->h);
         p_sys->i_argb_flush_logged = 0;
-        vlc_mutex_lock(&p_sys->bdj.lock);
         blurayInitArgbOverlay(p_demux, overlay->plane, overlay->w, overlay->h);
-        vlc_mutex_unlock(&p_sys->bdj.lock);
         break;
     case BD_ARGB_OVERLAY_CLOSE:
         if (overlay->plane == 1)
             atomic_store(&p_sys->hd_java_plane, false);
-        vlc_mutex_lock(&p_sys->bdj.lock);
         blurayClearOverlay(p_demux, overlay->plane);
         blurayCloseOverlay(p_demux, overlay->plane);
-        vlc_mutex_unlock(&p_sys->bdj.lock);
         break;
     case BD_ARGB_OVERLAY_FLUSH:
         if (p_sys->i_argb_flush_logged < 3)
@@ -2392,6 +2395,7 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
         msg_Warn(p_demux, "Unknown BD ARGB overlay command: %u", overlay->cmd);
         break;
     }
+    vlc_mutex_unlock(&p_sys->bdj.lock);
 }
 
 static void bluraySendOverlayToVout(demux_t *p_demux, int plane, bluray_overlay_t *p_ov)
@@ -2399,7 +2403,6 @@ static void bluraySendOverlayToVout(demux_t *p_demux, int plane, bluray_overlay_
     demux_sys_t *p_sys = p_demux->p_sys;
 
     assert(p_ov != NULL);
-    assert(!p_ov->b_on_vout);
 
     if (p_ov->p_updater) {
         unref_subpicture_updater(p_ov->p_updater);
@@ -2418,6 +2421,11 @@ static void bluraySendOverlayToVout(demux_t *p_demux, int plane, bluray_overlay_
      * This must be done only once per subpicture, ie. only once between each
      * blurayInitOverlay & blurayCloseOverlay call.
      */
+    /* Publish before transfer. The vout can destroy the picture immediately. */
+    vlc_mutex_lock(&p_ov->lock);
+    p_ov->b_on_vout = true;
+    p_ov->status = Outdated;
+    vlc_mutex_unlock(&p_ov->lock);
     int ret = es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_CREATE_OVERLAY,
                              plane, p_pic);
     if (ret != VLC_SUCCESS)
@@ -2427,19 +2435,15 @@ static void bluraySendOverlayToVout(demux_t *p_demux, int plane, bluray_overlay_
         p_sys->b_overlay_refused = true;
         unref_subpicture_updater(p_ov->p_updater);
         p_ov->p_updater = NULL;
+        vlc_mutex_lock(&p_ov->lock);
         p_ov->b_on_vout = false;
+        p_ov->status = ToDisplay;
+        vlc_mutex_unlock(&p_ov->lock);
         subpicture_Delete(p_pic);
         return;
     }
-    p_ov->b_on_vout = true;
     p_sys->b_overlay_refused = false;
     msg_Dbg(p_demux, "menu graphics plane %d sent to the video output", plane);
-
-    /*
-     * Mark the picture as Outdated, as it contains no region for now.
-     * This will make the subpicture_updater_t call pf_update
-     */
-    p_ov->status = Outdated;
 }
 
 static bool blurayTitleIsRepeating(BLURAY_TITLE_INFO *title_info,
@@ -3575,6 +3579,9 @@ static void blurayHandleEvent(demux_t *p_demux, const BD_EVENT *e, bool b_delaye
             notifyDiscontinuityToParser(p_sys);
             blurayRestartParser(p_demux, false, false);
             p_sys->b_draining = true;
+            const int64_t cache = var_InheritInteger(p_demux, "disc-caching");
+            p_sys->drain_deadline = vlc_tick_now() +
+                VLC_TICK_FROM_MS(VLC_CLIP(cache, 1000, 9000) + 1000);
             p_sys->b_pl_playing = false;
         }
         break;
@@ -3606,9 +3613,9 @@ static void blurayHandleOverlays(demux_t *p_demux)
             ov->suspended = suspend;
             ov->status = ov->b_on_vout ? Outdated : ToDisplay;
         }
-        bool display = !suspend && ov->status == ToDisplay;
+        bool display = !suspend && !ov->b_on_vout && ov->status == ToDisplay;
         vlc_mutex_unlock(&ov->lock);
-        if (display && !ov->b_on_vout)
+        if (display)
         {
             /* NOTE: we might want to enable background video always when there's no video stream playing.
                Now, with some discs, there are perioids (even seconds) during which the video window
@@ -3635,8 +3642,13 @@ static int blurayDemux(demux_t *p_demux)
         bool b_empty = true;
         if (ret == VLC_SUCCESS)
             es_out_Control(p_sys->p_out, ES_OUT_IS_EMPTY, &b_empty);
-        if (b_empty)
+        /* Keep Java menus interactive during end-of-title drain. A stalled
+         * decoder must not prevent the next menu playlist from starting. */
+        blurayHandleOverlays(p_demux);
+        if (b_empty || (p_sys->b_menu && vlc_tick_now() >= p_sys->drain_deadline))
         {
+            if (!b_empty)
+                msg_Warn(p_demux, "Menu drain timed out, resetting PCR");
             es_out_Control(p_sys->p_out, ES_OUT_RESET_PCR);
             p_sys->b_draining = false;
         }

@@ -235,6 +235,14 @@ int libvlc_InternalInit( libvlc_int_t *p_libvlc, int i_argc,
         media_library = var_InheritBool(p_libvlc, "media-library-startup");
     if (media_library)
     {
+#ifdef _WIN32
+        /* Do not enumerate network shares on standalone startup. The Windows
+         * credential UI can otherwise block before the first local file.
+         * Explicit --ml-network-discovery and embedded callers keep control. */
+        if (var_InheritBool(p_libvlc, "media-library-default") &&
+            var_Type(p_libvlc, "ml-network-discovery") == 0)
+            var_Create(p_libvlc, "ml-network-discovery", VLC_VAR_BOOL);
+#endif
         priv->p_media_library = libvlc_MlCreate( p_libvlc );
         if ( priv->p_media_library == NULL )
             msg_Warn( p_libvlc, "Media library initialization failed" );

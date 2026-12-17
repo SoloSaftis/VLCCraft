@@ -1121,16 +1121,12 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
 
     if (sys->frameReady)
         return;
-    if (sys->log_level >= 4)
-    {
-        vlc_tick_t render_start = vlc_tick_now();
-        D3D11_WaitFence(sys->fence);
+    const vlc_tick_t render_start = sys->log_level >= 4 ? vlc_tick_now() : 0;
+    const int result = D3D11_WaitFence(sys->fence);
+    if (result == VLC_EGENERIC)
+        msg_Warn(vd, "GPU render fence failed or timed out, disabling fallback pacing");
+    else if (result == VLC_SUCCESS && sys->log_level >= 4)
         msg_Dbg(vd, "waited %" PRId64 " ms for the render fence", MS_FROM_VLC_TICK(vlc_tick_now() - render_start));
-    }
-    else
-    {
-        D3D11_WaitFence(sys->fence);
-    }
 }
 
 static void Prepare(vout_display_t *vd, picture_t *picture,

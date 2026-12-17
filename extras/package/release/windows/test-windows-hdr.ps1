@@ -8,7 +8,8 @@ param(
     [switch] $RequireAudio,
     [switch] $RequireIntelP010,
     [switch] $RequireGpuInterface,
-    [switch] $RequireNoDrops
+    [switch] $RequireNoDrops,
+    [switch] $RequireOnTime
 )
 
 $ErrorActionPreference = 'Stop'
@@ -68,8 +69,11 @@ if ($RequireIntelP010 -and (!$paced -or !$hardwareSurface -or $pacingFailed)) {
     throw 'Expected active Intel D3D11VA pacing and a P010 hardware surface.'
 }
 if ($RequireAudio -and !$audio) { throw 'No WASAPI audio stream started.' }
-if ($RequireNoDrops -and ($lateDrops -or $decoderDrops)) {
+if (($RequireNoDrops -or $RequireOnTime) -and ($lateDrops -or $decoderDrops)) {
     throw "Late picture drops: $lateDrops. Decoder drop messages: $decoderDrops."
+}
+if ($RequireOnTime -and $displayedLate) {
+    throw "Pictures displayed late: $displayedLate."
 }
 [pscustomobject]@{
     Display = $display
