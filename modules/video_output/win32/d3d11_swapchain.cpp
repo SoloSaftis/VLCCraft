@@ -154,6 +154,18 @@ bool D3D11_LocalSwapchainUpdateOutput( void *opaque, const libvlc_video_render_c
     return true;
 }
 
+bool D3D11_LocalSwapchainWaitFrame(void *opaque)
+{
+    auto *display = static_cast<d3d11_local_swapchain *>(opaque);
+    return DXGI_WaitFrame(display->sys);
+}
+
+void D3D11_LocalSwapchainSetRate(void *opaque, unsigned rate, unsigned base)
+{
+    auto *display = static_cast<d3d11_local_swapchain *>(opaque);
+    DXGI_SetVideoRate(display->sys, rate, base);
+}
+
 void D3D11_LocalSwapchainSwap( void *opaque )
 {
     d3d11_local_swapchain *display = static_cast<d3d11_local_swapchain *>(opaque);

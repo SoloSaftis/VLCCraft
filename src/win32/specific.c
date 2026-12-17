@@ -73,6 +73,27 @@ typedef struct
 void system_Configure( libvlc_int_t *p_this, int i_argc, const char *const ppsz_argv[] )
 {
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    /* The Windows platform compositor embeds video in a native child
+     * window and rejects Qt Quick's default RHI backend. Configure the UI
+     * before Qt starts, leaving Direct3D video and any user override alone. */
+    if (var_InheritBool(p_this, "single-instance-default"))
+    {
+        char *compositor = var_InheritString(p_this, "qt-compositor");
+        if (compositor && !strcmp(compositor, "platform"))
+        {
+            if (!getenv("QT_QUICK_BACKEND") &&
+                _putenv_s("QT_QUICK_BACKEND", "software") != 0)
+                msg_Warn(p_this, "Could not configure the Qt platform compositor");
+
+            /* Keep the layered controls and native video child in the same
+             * coordinates on scaled secondary monitors. */
+            if (!getenv("QT_ENABLE_HIGHDPI_SCALING") &&
+                _putenv_s("QT_ENABLE_HIGHDPI_SCALING", "0") != 0)
+                msg_Warn(p_this, "Could not align the Qt child windows");
+        }
+        free(compositor);
+    }
+
     if( vlc_instance_ShouldReuse(VLC_OBJECT(p_this)) )
     {
         HANDLE hmutex;

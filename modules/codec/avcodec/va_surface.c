@@ -138,7 +138,12 @@ vlc_va_surface_t *va_pool_Get(va_pool_t *va_pool)
     if (unlikely(va_pool->surface_count == 0))
         return NULL;
 
-    vlc_sem_wait(&va_pool->available_surfaces);
+    /* FFmpeg can hold every remaining surface in its reference frames
+     * while teardown waits for the worker requesting the next one. Let
+     * the caller report allocation failure instead of blocking cleanup. */
+    if (vlc_sem_timedwait(&va_pool->available_surfaces,
+                          vlc_tick_now() + VLC_TICK_FROM_SEC(1)) != 0)
+        return NULL;
     surface = GetSurface(va_pool);
     assert(surface != NULL);
     return surface;

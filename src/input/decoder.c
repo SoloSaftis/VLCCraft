@@ -2540,6 +2540,15 @@ void vlc_input_decoder_Delete( vlc_input_decoder_t *p_owner )
 
     vlc_fifo_Lock( p_owner->p_fifo );
     p_owner->aborting = true;
+    /* A hardware decoder may be waiting for a surface held by pictures
+     * queued for presentation. Release them before joining the decoder.
+     * The FIFO lock and aborting flag prevent new pictures being queued. */
+    if (p_owner->dec_fmt_in.i_cat == VIDEO_ES && !p_owner->p_sout)
+    {
+        if (p_owner->video.vout && p_owner->video.started)
+            vout_FlushAll(p_owner->video.vout);
+        decoder_prevframe_Flush(&p_owner->video.pf);
+    }
     p_owner->b_waiting = false;
     vlc_fifo_Signal( p_owner->p_fifo );
 
