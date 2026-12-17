@@ -68,6 +68,38 @@ QString audioChannelsName(const es_format_t& format)
     return QStringLiteral("%1.%2").arg(main).arg(lfe);
 }
 
+QStringList subtitleDetails(const es_format_t& format)
+{
+    QStringList fields;
+    bool bitmap = false;
+    switch (format.i_codec) {
+    case VLC_CODEC_BD_PG: fields << QStringLiteral("Blu-ray PGS"); bitmap = true; break;
+    case VLC_CODEC_BD_TEXT: fields << QStringLiteral("Blu-ray TextST"); break;
+    case VLC_CODEC_SPU: fields << QStringLiteral("DVD / VobSub"); bitmap = true; break;
+    case VLC_CODEC_DVBS: fields << QStringLiteral("DVB"); bitmap = true; break;
+    case VLC_CODEC_XSUB: fields << QStringLiteral("XSUB"); bitmap = true; break;
+    case VLC_CODEC_SSA: fields << QStringLiteral("ASS / SSA"); break;
+    case VLC_CODEC_WEBVTT: fields << QStringLiteral("WebVTT"); break;
+    case VLC_CODEC_TX3G: fields << QStringLiteral("Timed Text"); break;
+    case VLC_CODEC_TTML:
+    case VLC_CODEC_TTML_TS: fields << QStringLiteral("TTML"); break;
+    case VLC_CODEC_CEA608: fields << qtr("Closed captions") << QStringLiteral("CEA-608"); break;
+    case VLC_CODEC_CEA708: fields << qtr("Closed captions") << QStringLiteral("CEA-708"); break;
+    case VLC_CODEC_SUBT:
+    case VLC_CODEC_TEXT: fields << qtr("Text"); break;
+    default: {
+        const char *desc = vlc_fourcc_GetDescription(SPU_ES, format.i_codec);
+        if (desc && *desc) fields << qfu(desc);
+        break;
+    }
+    }
+    if (bitmap) fields << qtr("Bitmap");
+    else if (format.subs.psz_encoding && *format.subs.psz_encoding)
+        fields << qfu(format.subs.psz_encoding);
+    if (format.subs.b_forced) fields << qtr("Forced");
+    return fields;
+}
+
 QString videoCodecName(const es_format_t& format)
 {
     switch (format.i_codec) {
@@ -161,14 +193,19 @@ QVariant TrackListModel::data(const QModelIndex &index, int role) const
     int row = index.row();
     if (!index.isValid() || row < 0 || row >= m_data.size())
         return QVariant{};
-    if (role == QualityRole)
-        return m_data[row].m_quality;
+    if (role == QualityRole) {
+        auto fields = m_data[row].m_quality;
+        if (!m_data[row].m_languageCode.isEmpty())
+            fields.prepend(m_data[row].m_languageCode);
+        return fields;
+    }
     if (role == LabelRole)
         return trackLabel(row);
     if (role == Qt::DisplayRole) {
         const auto& track = m_data[row];
-        if (track.m_quality.isEmpty()) return track.m_title;
+        if (track.m_quality.isEmpty() && track.m_languageCode.isEmpty()) return track.m_title;
         QStringList parts{trackLabel(row)};
+        if (!track.m_languageCode.isEmpty()) parts << track.m_languageCode;
         for (const auto& field : track.m_quality)
             if (!parts.first().contains(field, Qt::CaseInsensitive)) parts << field;
         return parts.join(QStringLiteral("  ·  "));
@@ -193,6 +230,34 @@ QVariant TrackListModel::data(const QModelIndex &index, int role) const
     return QVariant{};
 }
 
+// Menu highlights on DVDs are decoded as subpictures. They must remain
+// selected even when subtitles have been turned off for the feature.
+static bool discMenu(vlc_player_t *player)
+{
+    const auto *title = vlc_player_GetSelectedTitle(player);
+    return title && (title->flags & VLC_PLAYER_TITLE_MENU);
+}
+
+void TrackListModel::disableAll()
+{
+    if (m_data.isEmpty())
+        return;
+
+    emit manualSelectionRequested();
+    vlc_player_locker lock{ m_player };
+    const auto cat = vlc_es_id_GetCat(m_data.front().m_id.get());
+    if (cat == SPU_ES)
+    {
+        if (discMenu(m_player))
+            return;
+        // One operation also handles simultaneous and external subtitles.
+        vlc_es_id_t *none[] = { nullptr };
+        vlc_player_SelectEsIdList(m_player, SPU_ES, none);
+    }
+    else
+        vlc_player_UnselectTrackCategory(m_player, cat);
+}
+
 bool TrackListModel::setData(const QModelIndex &index, const QVariant &value, int role)
 {
     int row = index.row();
@@ -203,26 +268,56 @@ bool TrackListModel::setData(const QModelIndex &index, const QVariant &value, in
     if (!value.canConvert<bool>())
         return false;
     bool select = value.toBool();
+    vlc_es_id_t *es_id = m_data[row].m_id.get();
+    const auto cat = vlc_es_id_GetCat(es_id);
     emit manualSelectionRequested();
     vlc_player_locker lock{ m_player };
 
+    const auto *track = vlc_player_GetTrack(m_player, es_id);
+    if (!track || (cat == SPU_ES && discMenu(m_player)))
+        return false;
+
     if (select)
     {
-        vlc_es_id_t *es_id = m_data[row].m_id.get();
         // Picking an alternate video quality should replace the active stream
         // in this window. Simultaneous selection is for multiple subtitles.
         const auto policy = m_multiSelect ? VLC_PLAYER_SELECT_SIMULTANEOUS
                                           : VLC_PLAYER_SELECT_EXCLUSIVE;
         // A new decoder needs the preceding keyframe. On long GOP files the
         // next one may be minutes away, or absent entirely.
-        const bool resync = !m_data[row].m_selected && vlc_es_id_GetCat(es_id) == VIDEO_ES
+        // DVD subpictures are multiplexed with video. Packets for the next
+        // disc-cache interval were discarded while this stream was off.
+        // Refill from the current position instead of waiting for the cache.
+        bool network;
+        auto *media = vlc_player_GetCurrentMedia(m_player);
+        // A local DVD can seek to refill subtitle packets. Seeking a
+        // remote stream here resets its receiver and interrupts the movie.
+        const bool discSubtitle = cat == SPU_ES && !vlc_player_GetRenderer(m_player)
+            && track->fmt.i_codec == VLC_CODEC_SPU
+            && !vlc_es_id_GetSourceUri(es_id) && media
+            && input_item_GetType(media, &network) == ITEM_TYPE_DISC;
+        const bool resync = !track->selected && (cat == VIDEO_ES || discSubtitle)
             && vlc_player_CanSeek(m_player);
         const auto time = resync ? vlc_player_GetTime(m_player) : VLC_TICK_INVALID;
         if (vlc_player_SelectEsId(m_player, es_id, policy) && time != VLC_TICK_INVALID)
             vlc_player_SetTime(m_player, time);
     }
+    else if (cat == SPU_ES && track->selected)
+    {
+        vlc_es_id_t *remaining[] = { nullptr, nullptr };
+        for (size_t i = 0; i < vlc_player_GetTrackCount(m_player, cat); ++i)
+        {
+            const auto *other = vlc_player_GetTrackAt(m_player, cat, i);
+            if (other->selected && other->es_id != es_id)
+            {
+                remaining[0] = other->es_id;
+                break;
+            }
+        }
+        vlc_player_SelectEsIdList(m_player, cat, remaining);
+    }
     else
-        vlc_player_UnselectEsId(m_player, m_data[row].m_id.get());
+        vlc_player_UnselectEsId(m_player, es_id);
     return true;
 }
 
@@ -448,6 +543,12 @@ void TrackListModel::Data::update(const vlc_player_track *track_info)
     m_selected = track_info->selected;
     const auto& fmt = track_info->fmt;
     m_quality.clear();
+    m_languageCode.clear();
+    if ((fmt.i_cat == AUDIO_ES || fmt.i_cat == SPU_ES) && fmt.psz_language) {
+        const auto *lang = vlc_find_iso639(fmt.psz_language, true);
+        if (lang && *lang->psz_iso639_2T && strcmp(lang->psz_iso639_2T, "und"))
+            m_languageCode = QString::fromLatin1(lang->psz_iso639_2T).toUpper();
+    }
     if (fmt.i_cat == VIDEO_ES) {
         const auto& v = fmt.video;
         const unsigned w = v.i_visible_width ? v.i_visible_width : v.i_width;
@@ -485,10 +586,13 @@ void TrackListModel::Data::update(const vlc_player_track *track_info)
             if (m_sourceBits) m_quality << QStringLiteral("%1-bit").arg(m_sourceBits);
         }
         if (a.i_rate) m_quality << QStringLiteral("%1 kHz").arg(a.i_rate / 1000., 0, 'g', 6);
+    } else if (fmt.i_cat == SPU_ES) {
+        m_quality = subtitleDetails(fmt);
     } else return;
     m_quality.removeAll(QString());
-    if (m_sourceBitrate)
-        m_quality << QStringLiteral("%1 kb/s").arg(qRound(m_sourceBitrate / 1000.));
+    const unsigned bitrate = m_sourceBitrate ? m_sourceBitrate : fmt.i_bitrate;
+    if (bitrate >= 1000 && fmt.i_cat != SPU_ES)
+        m_quality << QStringLiteral("%1 kb/s").arg(qRound(bitrate / 1000.));
 }
 
 

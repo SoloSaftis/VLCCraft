@@ -1433,6 +1433,31 @@ static int Init( input_thread_t * p_input )
     if( master == NULL )
         goto error;
     char *master_uri = input_item_GetURI(priv->p_item);
+    /* Cast receivers cannot operate the disc's interactive menus. Rewrite
+     * only the playback copy, preserving explicit title selections. */
+    if (master_uri && priv->p_renderer &&
+        (vlc_renderer_item_flags(priv->p_renderer) & VLC_RENDERER_CAN_VIDEO) &&
+        !strcmp(vlc_renderer_item_type(priv->p_renderer), "chromecast") &&
+        !strpbrk(master_uri, "?#@"))
+    {
+        char *feature = NULL;
+        if (!strncasecmp(master_uri, "dvd://", 6) ||
+            !strncasecmp(master_uri, "dvdnav://", 9))
+        {
+            if (asprintf(&feature, "dvdsimple%s", strchr(master_uri, ':')) < 0)
+                feature = NULL;
+        }
+        else if (!strncasecmp(master_uri, "bluray://", 9))
+        {
+            if (asprintf(&feature, "%s?play=main", master_uri) < 0)
+                feature = NULL;
+        }
+        if (feature)
+        {
+            free(master_uri);
+            master_uri = feature;
+        }
+    }
     int ret = master_uri != NULL ? InputSourceInit(master, p_input, master_uri, NULL, false) : VLC_ENOMEM;
     free(master_uri);
     if( ret != VLC_SUCCESS )
@@ -2054,6 +2079,22 @@ void input_SetEsCatIds(input_thread_t *input, enum es_format_category_e cat,
     input_ControlPush(input, INPUT_CONTROL_SET_ES_CAT_IDS, &param);
 }
 
+/* Track IDs alone do not identify a category across demuxers. Keep the
+ * category available to the outer filter for the synchronous selection
+ * hint, including auto-assigned DVD IDs and empty subtitle lists. */
+static void ControlDemuxTracks(demux_t *demux, enum es_format_category_e cat,
+                               size_t count, const int *ids)
+{
+    const bool overlay = cat == SPU_ES &&
+        var_Create(demux, "input-selecting-subtitle", VLC_VAR_VOID) == VLC_SUCCESS;
+    if (count == 1)
+        demux_Control(demux, DEMUX_SET_ES, ids[0]);
+    else
+        demux_Control(demux, DEMUX_SET_ES_LIST, count, ids);
+    if (overlay)
+        var_Destroy(demux, "input-selecting-subtitle");
+}
+
 static void ControlSetEsList(input_thread_t *input,
                              enum es_format_category_e cat,
                              vlc_es_id_t **ids)
@@ -2063,13 +2104,25 @@ static void ControlSetEsList(input_thread_t *input,
     if (es_out_SetEsList(priv->p_es_out_display, cat, ids) != VLC_SUCCESS)
         return;
 
-    if (ids[0] != NULL && ids[1] == NULL)
+    if (ids[0] == NULL)
+    {
+        /* An empty list has no source ID. Notify navigable discs explicitly
+         * so a title/stream rebuild does not undo the user's Subtitle Off. */
+        int type;
+        demux_t *demux = priv->master->p_demux;
+        if (cat == SPU_ES && demux_Control(demux, DEMUX_GET_TYPE, &type) == VLC_SUCCESS
+            && type == ITEM_TYPE_DISC)
+            ControlDemuxTracks(demux, cat, 1, &(int){-(int)SPU_ES});
+        return;
+    }
+
+    if (ids[1] == NULL)
     {
         /* Update the only demux touched by this change */
         const input_source_t *source = vlc_es_id_GetSource(ids[0]);
         assert(source);
-        demux_Control(source->p_demux, DEMUX_SET_ES,
-                      vlc_es_id_GetInputId(ids[0]));
+        ControlDemuxTracks(source->p_demux, cat, 1,
+                           &(int){vlc_es_id_GetInputId(ids[0])});
         return;
     }
 
@@ -2098,11 +2151,7 @@ static void ControlSetEsList(input_thread_t *input,
         /* Update all demuxers */
         if (set_es_idx > 0)
         {
-            if (set_es_idx == 1)
-                demux_Control(source->p_demux, DEMUX_SET_ES, array[0]);
-            else
-                demux_Control(source->p_demux, DEMUX_SET_ES_LIST, set_es_idx,
-                              array);
+            ControlDemuxTracks(source->p_demux, cat, set_es_idx, array);
         }
     }
     free(array);
@@ -2508,8 +2557,8 @@ static bool Control(input_thread_t *p_input, int i_type, input_control_param_t p
             {
                 const input_source_t *source = vlc_es_id_GetSource( param.id );
                 assert( source );
-                demux_Control( source->p_demux, DEMUX_SET_ES,
-                               vlc_es_id_GetInputId( param.id ) );
+                ControlDemuxTracks(source->p_demux, vlc_es_id_GetCat(param.id),
+                                   1, &(int){vlc_es_id_GetInputId(param.id)});
             }
             break;
         case INPUT_CONTROL_SET_ES_LIST:

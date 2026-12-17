@@ -839,10 +839,7 @@ FocusScope {
         subtitleTracks: Player.subtitleTracks
         audioDevices: Player.audioDevices
         onSelectionRequested: (model, index, selected) => model.setData(model.index(index, 0), selected, Qt.CheckStateRole)
-        onDisableRequested: model => {
-            for (let i = 0; i < model.count; ++i)
-                model.setData(model.index(i, 0), false, Qt.CheckStateRole)
-        }
+        onDisableRequested: model => model.disableAll()
         canAddTracks: Player.isStarted
         onAddTracksRequested: page => rootPlayer.openTrackDialog(page)
         onEditTracksRequested: page => rootPlayer.openTrackDialog(page)

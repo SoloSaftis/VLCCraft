@@ -5,6 +5,7 @@
 #include "../../../lib/libvlc_internal.h"
 #include <vlc_plugin.h>
 #include <vlc_configuration.h>
+#include <vlc_modules.h>
 #include "../../../modules/stream_out/renderer_common.hpp"
 #include "renderer_quality_profiles.h"
 
@@ -12,6 +13,12 @@ const char vlc_module_name[] = MODULE_STRING;
 
 static const char *backend;
 static unsigned opened, closed, added, removed;
+static bool probe_uhd;
+static bool canvas = true;
+static bool TestModuleExists(const char *name)
+{
+    return !strcmp(name, "canvas") ? canvas : !strcmp(name, backend);
+}
 static char stream_id;
 
 static sout_stream_t *TestChainNew(vlc_object_t *parent, const char *chain,
@@ -29,7 +36,8 @@ static sout_stream_t *TestChainNew(vlc_object_t *parent, const char *chain,
 static void *TestIdAdd(sout_stream_t *, const es_format_t *format, const char *)
 {
     assert(format->i_codec == VLC_CODEC_I420);
-    assert(format->video.i_width == 1920 && format->video.i_height == 1080);
+    assert(format->video.i_width == (probe_uhd ? 3840u : 1920u));
+    assert(format->video.i_height == (probe_uhd ? 2160u : 1080u));
     assert(format->video.i_frame_rate == 30 && format->video.i_frame_rate_base == 1);
     added++;
     return &stream_id;
@@ -53,15 +61,20 @@ static void TestChainDelete(sout_stream_t *stream, sout_stream_t *end)
 #define sout_StreamIdAdd TestIdAdd
 #define sout_StreamIdDel TestIdDel
 #define sout_StreamChainDelete TestChainDelete
+#define module_exists TestModuleExists
 #include "../../../modules/stream_out/renderer_common.cpp"
+#undef module_exists
+#undef NDEBUG
+#include <cassert>
 
 static std::string Profile(sout_stream_t *stream, const video_format_t &video,
                            int quality)
 {
+    probe_uhd = quality == CONVERSION_QUALITY_UHD;
     vlc_fourcc_t codec = 0;
     auto result = vlc_sout_renderer_GetVcodecOption(stream, {VLC_CODEC_H264},
                                                   &codec, &video, quality);
-    assert(codec == VLC_CODEC_H264);
+    assert(codec == (probe_uhd ? VLC_CODEC_HEVC : VLC_CODEC_H264));
     assert(opened == closed && added == removed && added == opened);
     return result;
 }
@@ -91,8 +104,8 @@ static void Configuration(libvlc_instance_t *instance)
     assert(config_GetInt(name) == -1);
     int64_t *values = nullptr;
     char **labels = nullptr;
-    assert(config_GetIntChoices(name, &values, &labels) == 5);
-    for (int i = 0; i < 5; i++) {
+    assert(config_GetIntChoices(name, &values, &labels) == 6);
+    for (int i = 0; i < 6; i++) {
         assert(values[i] == i - 1);
         config_PutInt(name, values[i]);
         const int quality = var_InheritInteger(instance->p_libvlc_int, name);
@@ -104,7 +117,7 @@ static void Configuration(libvlc_instance_t *instance)
     free(values);
     free(labels);
     config_PutInt(name, -1);
-    printf("Cast quality configuration: %s default=-1 values=-1,0,1,2,3\n", name);
+    printf("Cast quality configuration: %s default=-1 values=-1,0,1,2,3,4\n", name);
 }
 
 int main(void)
@@ -146,10 +159,29 @@ int main(void)
         for (const auto &video : videos)
             assert(Profile(stream, video, -1) == Profile(stream, video, CONVERSION_QUALITY_DEFAULT));
     }
+    backend = "x265";
+    video_format_t dvd = {};
+    video_format_Setup(&dvd, VLC_CODEC_I420, 720, 576, 720, 576, 64, 45);
+    dvd.i_frame_rate = 25;
+    dvd.i_frame_rate_base = 1;
+    const std::string uhd = "vcodec=hevc,venc=x265{live-uhd},"
+                            "vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},";
+    assert(Profile(stream, dvd, CONVERSION_QUALITY_UHD) == uhd);
+    assert(Profile(stream, videos[1], CONVERSION_QUALITY_UHD) == uhd);
+    assert(Profile(stream, videos[2], CONVERSION_QUALITY_UHD) == uhd + "fps=24,");
+    for (bool missing_filter : {true, false}) {
+        canvas = !missing_filter;
+        backend = missing_filter ? "x265" : "qsv";
+        try {
+            Profile(stream, dvd, CONVERSION_QUALITY_UHD);
+            assert(!"4K must require both canvas and x265");
+        } catch (const std::domain_error &) {}
+    }
+    video_format_Clean(&dvd);
     for (auto &video : videos)
         video_format_Clean(&video);
     vlc_object_delete(stream);
     libvlc_release(instance);
-    puts("Cast quality: 32 manual profiles unchanged; 8 Automatic profiles use the platform default; no encoder opened");
+    puts("Cast quality: 32 manual profiles unchanged; 8 Automatic profiles use the platform default; 4K requires canvas and x265; no encoder opened");
     return 0;
 }

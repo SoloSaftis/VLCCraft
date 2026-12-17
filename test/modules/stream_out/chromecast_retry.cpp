@@ -17,6 +17,10 @@ int main()
     static_assert(castNextConversion(audio, true, true) == both, "keep MP3");
     static_assert(castNextConversion(both, true, true) == both, "stop on exhaustion");
 
+    constexpr int fallback = castNextConversion(both | TRANSCODING_UHD, true, true);
+    static_assert(fallback == (both | TRANSCODING_UHD_FAILED), "fall back to HD");
+    static_assert(castNextConversion(fallback, true, true) == fallback, "no UHD retry loop");
+
     static_assert(castDiscVideo(true, 4113, 0, true, 4352), "Blu-ray PIDs");
     static_assert(castDiscVideo(true, 0, 3840, true, 1), "UHD remux");
     static_assert(!castDiscVideo(true, 0, 1920, true, 1), "ordinary HEVC");

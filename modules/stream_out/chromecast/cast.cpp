@@ -44,11 +44,6 @@
 
 #include "retry.hpp"
 
-#if 0
-/* TODO: works only with internal spu and transcoding/blending for now */
-#define CC_ENABLE_SPU
-#endif
-
 namespace {
 
 static constexpr vlc_tick_t CHROMECAST_HANDOFF_ATTACH_TIMEOUT = VLC_TICK_FROM_SEC(5);
@@ -720,6 +715,21 @@ static void *Add(sout_stream_t *p_stream, const es_format_t *p_fmt, const char *
         p_sys_id->flushed = false;
 
         p_sys->streams.push_back( p_sys_id );
+        // Subtitles are blended before encoding. A change to the overlay
+        // does not require a new HTTP stream or receiver session.
+        if (p_fmt->i_cat == SPU_ES && p_sys->p_out && p_sys->has_video &&
+            !p_sys->spu_streams_count && !p_sys->cc_flushing &&
+            (p_sys->transcoding_state & TRANSCODING_VIDEO))
+        {
+            p_sys_id->p_sub_id = reinterpret_cast<sout_stream_id_sys_t *>(
+                sout_StreamIdAdd(p_sys->p_out, p_fmt, es_id));
+            if (p_sys_id->p_sub_id)
+            {
+                p_sys->out_streams.push_back(p_sys_id);
+                ++p_sys->spu_streams_count;
+                return p_sys_id;
+            }
+        }
         p_sys->es_changed = true;
     }
     return p_sys_id;
@@ -746,8 +756,11 @@ static void DelInternal(sout_stream_t *p_stream, void *_id, bool reset_config)
                     if (*out_it == id)
                     {
                         p_sys->out_streams.erase(out_it);
-                        p_sys->es_changed = reset_config;
-                        p_sys->out_force_reload = reset_config;
+                        if (p_sys_id->fmt.i_cat != SPU_ES)
+                        {
+                            p_sys->es_changed = reset_config;
+                            p_sys->out_force_reload = reset_config;
+                        }
                         if( p_sys_id->fmt.i_cat == VIDEO_ES )
                             p_sys->has_video = false;
                         else if( p_sys_id->fmt.i_cat == SPU_ES )
@@ -766,9 +779,12 @@ static void DelInternal(sout_stream_t *p_stream, void *_id, bool reset_config)
         it++;
     }
 
-    if ( p_sys->out_streams.empty() )
+    // A disc may expose many unselected subtitles after the last A/V
+    // stream is gone. Tear down the output once, without waiting per track.
+    if ( p_sys->out_streams.empty() && (p_sys->p_out || p_sys->cc_has_input) )
     {
-        if (p_sys->access_out_live.waitForClient(CHROMECAST_HANDOFF_ATTACH_TIMEOUT))
+        if (p_sys->cc_has_input && p_sys->p_intf->needsStartupHandoff() &&
+            p_sys->access_out_live.waitForClient(CHROMECAST_HANDOFF_ATTACH_TIMEOUT))
         {
             p_sys->access_out_live.waitForClient(CHROMECAST_HANDOFF_ATTACH_TIMEOUT, true);
             p_sys->p_intf->preservePlaybackOnTeardown();
@@ -776,6 +792,7 @@ static void DelInternal(sout_stream_t *p_stream, void *_id, bool reset_config)
         p_sys->stopSoutChain(p_stream);
         p_sys->p_intf->requestPlayerStop();
         p_sys->access_out_live.clear();
+        p_sys->cc_has_input = false;
         p_sys->transcoding_state = TRANSCODING_NONE;
     }
 }
@@ -1012,7 +1029,6 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
     vlc_fourcc_t i_codec_video = 0, i_codec_audio = 0;
     const es_format_t *p_original_audio = NULL;
     const es_format_t *p_original_video = NULL;
-    const es_format_t *p_original_spu = NULL;
     bool b_out_streams_changed = false;
     std::vector<sout_stream_id_sys_t*> new_streams;
 
@@ -1041,22 +1057,11 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
                              p_es->i_id, (const char*)&p_es->i_codec );
                     canRemux = false;
                 }
-                else if (i_codec_video == 0 && !p_original_spu)
+                else if (i_codec_video == 0)
                     i_codec_video = p_es->i_codec;
                 p_original_video = p_es;
                 new_streams.push_back(*it);
             }
-#ifdef CC_ENABLE_SPU
-            else if (p_es->i_cat == SPU_ES && p_original_spu == NULL)
-            {
-                msg_Dbg( p_stream, "forcing video transcode because of subtitle '%4.4s'",
-                         (const char*)&p_es->i_codec );
-                canRemux = false;
-                i_codec_video = 0;
-                p_original_spu = p_es;
-                new_streams.push_back(*it);
-            }
-#endif
             else
                 continue;
         }
@@ -1074,6 +1079,23 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
             b_out_streams_changed = true;
     }
 
+    // A subtitle may arrive before either A/V track. Never create a
+    // subtitle-only renderer output. Blend one selected track at a time.
+    if (p_original_video)
+    {
+        for (auto *sub : streams)
+        {
+            if (sub->fmt.i_cat != SPU_ES)
+                continue;
+            canRemux = false;
+            i_codec_video = 0;
+            new_streams.push_back(sub);
+            if (!sub->p_sub_id)
+                b_out_streams_changed = true;
+            break;
+        }
+    }
+
     if (new_streams.empty())
     {
         p_intf->requestPlayerStop();
@@ -1086,13 +1108,34 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
 
     out_force_reload = false;
 
+    int i_quality = vlc_sout_renderer_ResolveConversionQuality(
+        var_InheritInteger(p_stream, SOUT_CFG_PREFIX "conversion-quality"));
+    if (i_quality == CONVERSION_QUALITY_UHD && (!p_original_video || (transcoding_state & TRANSCODING_UHD_FAILED)))
+        i_quality = CONVERSION_QUALITY_DEFAULT;
+    // Explicit 4K applies even when the receiver can remux the source.
+    const bool uhd = i_quality == CONVERSION_QUALITY_UHD;
+    if (uhd)
+    {
+        canRemux = false;
+        i_codec_video = 0;
+    }
+
     const bool truehd = p_original_audio && p_original_audio->i_codec == VLC_CODEC_TRUEHD;
     const int audio_pid = p_original_audio ? p_original_audio->i_id : -1;
     const bool disc_video = p_original_video &&
         castDiscVideo(p_original_video->i_codec == VLC_CODEC_HEVC,
                       p_original_video->i_id, p_original_video->video.i_width,
                       truehd, audio_pid);
-    const bool stereo = castStereoAudio(truehd, audio_pid, b_supports_video, disc_video);
+    // DVD MPEG-2 already requires video conversion. Avoid relying on
+    // Dolby passthrough on receivers with limited Cast codec support.
+    const bool dvd_video = p_original_video && p_original_video->i_codec == VLC_CODEC_MPGV
+                        && p_original_audio && p_original_audio->i_codec == VLC_CODEC_A52;
+    if (dvd_video || (uhd && p_original_audio))
+    {
+        canRemux = false;
+        i_codec_audio = 0;
+    }
+    const bool stereo = uhd || dvd_video || castStereoAudio(truehd, audio_pid, b_supports_video, disc_video);
     if (disc_video)
     {
         // The audio and video ES can arrive in either order. Decide only
@@ -1103,7 +1146,8 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
     }
 
     std::stringstream ssout;
-    int new_transcoding_state = TRANSCODING_NONE;
+    int new_transcoding_state = uhd ? TRANSCODING_UHD :
+                                (transcoding_state & TRANSCODING_UHD_FAILED);
     if ( !canRemux )
     {
         if ( !perf_warning_shown && i_codec_video == 0 && p_original_video
@@ -1123,9 +1167,6 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
                 config_PutInt(RENDERER_CFG_PREFIX "show-perf-warning", 0 );
         }
 
-        const int i_quality = vlc_sout_renderer_ResolveConversionQuality(
-            var_InheritInteger( p_stream, SOUT_CFG_PREFIX "conversion-quality" ) );
-
         /* Preserve the source sample rate. */
         ssout << "transcode{";
         if ( i_codec_audio == 0 && p_original_audio )
@@ -1139,19 +1180,21 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
         if ( i_codec_video == 0 && p_original_video )
         {
             try {
-                std::vector<vlc_fourcc_t> codecs { VLC_CODEC_H264 };
-                if (!disc_video)
+                std::vector<vlc_fourcc_t> codecs { uhd ? VLC_CODEC_HEVC : VLC_CODEC_H264 };
+                if (!disc_video && !uhd)
                     codecs.push_back(VLC_CODEC_VP8);
                 ssout << vlc_sout_renderer_GetVcodecOption( p_stream, codecs,
                                         &i_codec_video,
                                         &p_original_video->video, i_quality );
+                if (uhd && p_original_video->i_codec == VLC_CODEC_MPGV)
+                    ssout << "deinterlace,deinterlace-module=deinterlace{mode=yadif},";
                 new_transcoding_state |= TRANSCODING_VIDEO;
             } catch(const std::exception& e) {
                 msg_Err(p_stream, "Cast video conversion failed: %s", e.what());
                 return false;
             }
         }
-        if ( p_original_spu )
+        if (new_transcoding_state & TRANSCODING_VIDEO)
             ssout << "soverlay,";
         ssout << "}:";
     }
@@ -1163,7 +1206,7 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
 
     // Audio-only Cast receivers can consume an elementary MP3 stream.
     // Avoid wrapping it in a Matroska container on this compatibility path.
-    const bool raw_mp3 = !b_supports_video && stereo && !p_original_video &&
+    const bool raw_mp3 = !b_supports_video && !p_original_video &&
                          i_codec_audio == VLC_CODEC_MP3;
     if ( !p_original_video )
     {

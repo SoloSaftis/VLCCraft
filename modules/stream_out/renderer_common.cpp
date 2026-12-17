@@ -30,8 +30,12 @@
 #include <cassert>
 #include <map>
 #include <sstream>
+#include <stdexcept>
 
 #include "renderer_common.hpp"
+#include <vlc_modules.h>
+#include <vlc_codec.h>
+#include <vlc_configuration.h>
 
 std::string
 GetVencOption( sout_stream_t *p_stream, vlc_fourcc_t *p_codec_video,
@@ -89,6 +93,15 @@ GetVencOption( sout_stream_t *p_stream, std::vector<vlc_fourcc_t> codecs,
             break;
         for (const auto& venc_opt : opt->second)
         {
+            // StreamIdAdd defers encoder initialization until the first frame.
+            // A registered QSV plugin alone cannot establish hardware support.
+#ifdef __linux__
+            if (venc_opt.get_opt == GetVencQSVH264Option &&
+                (module_exists("x264") || !module_exists("qsv")))
+                continue;
+#endif
+            if (venc_opt.get_opt == GetVencX264Option && !module_exists("x264"))
+                continue;
             std::stringstream ssout, ssvenc;
             char fourcc[5];
             ssvenc << "vcodec=";
@@ -143,6 +156,44 @@ GetVencOption( sout_stream_t *p_stream, std::vector<vlc_fourcc_t> codecs,
     throw std::domain_error("No configured encoder found");
 }
 
+// StreamIdAdd does not open the actual hardware encoder. Probe the
+// requested output size before committing the receiver to a video stream.
+static bool CanEncodeUhdVaapi(sout_stream_t *stream)
+{
+#ifdef __linux__
+    if (!module_exists("avcodec"))
+        return false;
+    encoder_t *enc = sout_EncoderCreate(stream, sizeof(encoder_t));
+    if (!enc)
+        return false;
+    es_format_Init(&enc->fmt_in, VIDEO_ES, VLC_CODEC_NV12);
+    video_format_Setup(&enc->fmt_in.video, VLC_CODEC_NV12, 3840, 2160,
+                       3840, 2160, 1, 1);
+    enc->fmt_in.video.i_frame_rate = 25;
+    enc->fmt_in.video.i_frame_rate_base = 1;
+    es_format_Init(&enc->fmt_out, VIDEO_ES, VLC_CODEC_HEVC);
+    enc->fmt_out.video = enc->fmt_in.video;
+    enc->fmt_out.i_bitrate = 18000000;
+    char *name = nullptr;
+    config_chain_t *cfg = nullptr;
+    free(config_ChainCreate(&name, &cfg, "avcodec{codec=hevc_vaapi,keyint=50,bframes=0}"));
+    enc->p_cfg = cfg;
+    bool available = false;
+    if (name && cfg)
+    {
+        enc->p_module = module_need(enc, "video encoder", name, true);
+        available = enc->p_module && enc->fmt_in.i_codec == VLC_CODEC_NV12;
+    }
+    vlc_encoder_Destroy(enc);
+    config_ChainDestroy(cfg);
+    free(name);
+    return available;
+#else
+    (void) stream;
+    return false;
+#endif
+}
+
 std::string
 vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
         std::vector<vlc_fourcc_t> codecs,
@@ -153,10 +204,28 @@ vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
     static const char video_maxres_hd[] = "maxwidth=1920,maxheight=1080";
     static const char video_maxres_720p[] = "maxwidth=1280,maxheight=720";
 
-    ssout << GetVencOption( p_stream, codecs, out_codec, p_vid, i_quality );
+    if (i_quality == CONVERSION_QUALITY_UHD)
+    {
+        if (!module_exists("canvas"))
+            throw std::domain_error("4K casting requires the canvas video filter");
+        *out_codec = VLC_CODEC_HEVC;
+        if (CanEncodeUhdVaapi(p_stream))
+            ssout << "vcodec=hevc,venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=18000000,";
+        else if (module_exists("x265"))
+            ssout << "vcodec=hevc,venc=x265{live-uhd},";
+        else
+            throw std::domain_error("4K casting requires an HEVC encoder");
+    }
+    else
+        ssout << GetVencOption( p_stream, codecs, out_codec, p_vid, i_quality );
 
     switch ( i_quality )
     {
+        case CONVERSION_QUALITY_UHD:
+            // Width and height alone retain the source pixel aspect ratio.
+            // Canvas fits decoded anamorphic DVDs into a square-pixel UHD frame.
+            ssout << "vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},";
+            break;
         case CONVERSION_QUALITY_HIGH:
         case CONVERSION_QUALITY_MEDIUM:
             ssout << ( ( p_vid->i_width > 1920 ) ? "width=1920," : "" ) << video_maxres_hd << ',';
@@ -166,7 +235,9 @@ vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
     }
 
     if( p_vid->i_frame_rate == 0 || p_vid->i_frame_rate_base == 0
-     || ( p_vid->i_frame_rate / p_vid->i_frame_rate_base ) > 30 )
+     || ( i_quality == CONVERSION_QUALITY_UHD
+          ? p_vid->i_frame_rate > 30ULL * p_vid->i_frame_rate_base
+          : p_vid->i_frame_rate / p_vid->i_frame_rate_base > 30 ) )
     {
         /* Even force 24fps if the frame rate is unknown */
         msg_Warn( p_stream, "lowering frame rate to 24fps" );

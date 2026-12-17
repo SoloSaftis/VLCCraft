@@ -7,7 +7,20 @@ C.Popup {
     id: root
     property Component videoBackdropContent
     // The device list is read once upstream; re-read it so hotplugged outputs show up.
-    onAboutToShow: if (root.audioDevices) root.audioDevices.refresh()
+    onAboutToShow: {
+        if (root.audioDevices) root.audioDevices.refresh()
+        scroll.contentItem.contentY = 0
+    }
+    onPageChanged: if (visible) scroll.contentItem.contentY = 0
+
+    function reveal(choice) {
+        const view = scroll.contentItem
+        const top = choice.mapToItem(trackChoices, 0, 0).y
+        if (top < view.contentY)
+            view.contentY = top
+        else if (top + choice.height > view.contentY + view.height)
+            view.contentY = Math.min(top, top + choice.height - view.height)
+    }
     // Cheap: copies the list PipeWire already keeps; refresh() is a no-op when unchanged.
     property int deviceRefreshInterval: 2000
     Timer {
@@ -49,7 +62,7 @@ C.Popup {
     signal disableRequested(var model)
     signal addTracksRequested(string page)
     signal editTracksRequested(string page)
-    width: Math.max(0, Math.min(placementArea.width - theme.dp(40), theme.dp(400)))
+    width: Math.max(0, Math.min(placementArea.width - theme.dp(40), theme.dp(520)))
     height: Math.max(0, Math.min(bottomLimit - theme.dp(80), theme.dp(524),
         theme.compactMenus ? trackChoices.implicitHeight + theme.dp(82) : Infinity))
     padding: 0
@@ -161,6 +174,7 @@ C.Popup {
                     Layout.fillWidth: true
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                     menuMode: true; dense: root.dense
+                    onRevealRequested: choice => root.reveal(choice)
                     heading: count > 1 && root.page === "video" ? qsTr("Embedded · Highest resolution first")
                         : count > 1 && root.page === "audio" ? qsTr("Embedded · Best match first")
                         : qsTr("Embedded Tracks")
@@ -179,6 +193,7 @@ C.Popup {
                     visible: root.page === "subtitles" || count > 0
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                     menuMode: true; dense: root.dense
+                    onRevealRequested: choice => root.reveal(choice)
                     heading: qsTr("External Tracks"); trackModel: root.currentTracks
                     hdrStatus: root.page === "video" ? root.hdrStatus : ""
                     trackGroup: 1; showEmptyMessage: false
@@ -199,6 +214,7 @@ C.Popup {
                     visible: root.page === "audio"
                     scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                     menuMode: true; dense: root.dense
+                    onRevealRequested: choice => root.reveal(choice)
                     heading: qsTr("Output Device"); trackModel: root.audioDevices
                     refreshable: true
                     onRefreshRequested: if (root.audioDevices) root.audioDevices.refresh()

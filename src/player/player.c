@@ -1597,6 +1597,35 @@ vlc_player_SetRenderer(vlc_player_t *player, vlc_renderer_item_t *renderer)
         vlc_renderer_item_release(player->renderer);
     player->renderer = renderer ? vlc_renderer_item_hold(renderer) : NULL;
 
+    /* A renderer can also be selected after opening the disc. Leave a
+     * playing title alone. From the menu prefer the authored main title,
+     * then the longest non-interactive title (DVD). */
+    if (renderer && (vlc_renderer_item_flags(renderer) & VLC_RENDERER_CAN_VIDEO) &&
+        !strcmp(vlc_renderer_item_type(renderer), "chromecast"))
+    {
+        const struct vlc_player_title *current = vlc_player_GetSelectedTitle(player);
+        if (current && (current->flags & VLC_PLAYER_TITLE_MENU))
+        {
+            vlc_player_title_list *titles = vlc_player_GetTitleList(player);
+            const struct vlc_player_title *best = NULL;
+            for (size_t i = 0; i < vlc_player_title_list_GetCount(titles); ++i)
+            {
+                const struct vlc_player_title *title = vlc_player_title_list_GetAt(titles, i);
+                if (title->flags & (VLC_PLAYER_TITLE_MENU | VLC_PLAYER_TITLE_INTERACTIVE))
+                    continue;
+                if (title->flags & VLC_PLAYER_TITLE_MAIN)
+                {
+                    best = title;
+                    break;
+                }
+                if (title->length > 0 && (!best || title->length > best->length))
+                    best = title;
+            }
+            if (best)
+                vlc_player_SelectTitle(player, best);
+        }
+    }
+
     vlc_player_foreach_inputs(input)
     {
         vlc_value_t val = {

@@ -180,8 +180,8 @@ QtObject {
             { title: qsTranslate("Settings", "Recording"), rows: [ ["input-record-path", qsTr("Save recordings to")], ["input-record-native", qsTr("Record without re-encoding when possible"), {hideHelp: true}] ] },
             { title: qsTr("Casting"), rows: [ ["qt-discover-cast-devices", qsTr("Discover cast devices"), {hideHelp: true}],
                 ["sout-chromecast-conversion-quality", qsTr("Cast quality"), {choiceLabels: {
-                    "-1": qsTr("Automatic"), 0: qsTr("High"), 1: qsTr("Medium"), 2: qsTr("Low"), 3: qsTr("Low CPU use")},
-                    help: qsTr("Automatic uses the default quality for this device. High can use more network data. Low CPU use can make conversion faster.")}] ] },
+                    "-1": qsTr("Automatic"), 0: qsTr("High"), 1: qsTr("Medium"), 2: qsTr("Low"), 3: qsTr("Low CPU use"), 4: qsTr("4K UHD (2160p)")},
+                    help: qsTr("Automatic uses the default quality for this device. 4K UHD scales video before casting and requires a compatible receiver, a fast PC and a stable network. Use Medium if playback stalls.")}] ] },
             { title: qsTr("Streaming"), rows: [ ["sout-display", qsTr("Play locally while streaming"), {hideHelp: true}], ["sout-audio", qsTr("Include audio"), {hideHelp: true}],
                 ["sout-video", qsTr("Include video"), {hideHelp: true}], ["sout-spu", qsTr("Include subtitles"), {hideHelp: true}],
                 ["sout-x264-preset", qsTr("Encoding preset"), {emptyChoiceValue: "medium", choiceLabels: {

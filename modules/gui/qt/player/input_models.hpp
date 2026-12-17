@@ -88,6 +88,7 @@ public:
 
 public slots:
     void setMultiSelect(bool multiSelect);
+    void disableAll();
 
 signals:
     void countChanged();
@@ -114,6 +115,7 @@ private:
         std::array<quint64, 5> m_rank{};
         QString m_encoded;
         QString m_language;
+        QString m_languageCode;
         bool m_autoSelectable = false;
         void rankForOutput(unsigned channels, const QStringList& encoded);
         unsigned m_sourceBits = 0;

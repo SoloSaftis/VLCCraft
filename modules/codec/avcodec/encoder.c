@@ -43,6 +43,7 @@
 #include <vlc_cpu.h>
 
 #include <libavcodec/avcodec.h>
+#include <libavutil/hwcontext.h>
 #include <libavutil/channel_layout.h>
 
 #include "avcodec.h"
@@ -278,6 +279,73 @@ static void add_av_option_float( encoder_t *p_enc, AVDictionary** pp_dict, const
         msg_Warn( p_enc, "Failed to set encoder option %s", psz_name );
 }
 
+/* hevc_vaapi accepts surfaces only. Keep VLC's filter chain in ordinary
+ * NV12 and let libavcodec own the upload pool and its device reference. */
+static int InitVaapiUpload( AVCodecContext *ctx )
+{
+    if( (ctx->width | ctx->height) & 1 )
+        return AVERROR(EINVAL);
+
+    AVBufferRef *device = NULL;
+    int ret = av_hwdevice_ctx_create( &device, AV_HWDEVICE_TYPE_VAAPI,
+                                      NULL, NULL, 0 );
+    if( ret < 0 )
+        return ret;
+    ctx->hw_frames_ctx = av_hwframe_ctx_alloc( device );
+    av_buffer_unref( &device );
+    if( !ctx->hw_frames_ctx )
+        return AVERROR(ENOMEM);
+
+    AVHWFramesContext *pool = (void *)ctx->hw_frames_ctx->data;
+    pool->format = ctx->pix_fmt = AV_PIX_FMT_VAAPI;
+    pool->sw_format = AV_PIX_FMT_NV12;
+    pool->width = ctx->width;
+    pool->height = ctx->height;
+    /* The transcode capability probe does not supply a frame rate. */
+    ctx->framerate = ctx->time_base.den <= 0 ||
+                     (ctx->time_base.den == CLOCK_FREQ && ctx->time_base.num == 1) ?
+                     (AVRational){ 25, 1 } : av_inv_q( ctx->time_base );
+    ctx->time_base = AV_TIME_BASE_Q;
+    return av_hwframe_ctx_init( ctx->hw_frames_ctx );
+}
+
+static int UploadVaapiFrame( AVCodecContext *ctx, AVFrame *dst, picture_t *pic )
+{
+    const video_format_t *fmt = &pic->format;
+    if( fmt->i_chroma != VLC_CODEC_NV12 || pic->i_planes != 2 ||
+        ((fmt->i_x_offset | fmt->i_y_offset) & 1) ||
+        fmt->i_visible_width != (unsigned)ctx->width ||
+        fmt->i_visible_height != (unsigned)ctx->height )
+        return AVERROR(EINVAL);
+
+    AVFrame *src = av_frame_alloc();
+    if( !src )
+        return AVERROR(ENOMEM);
+    src->format = AV_PIX_FMT_NV12;
+    src->width = ctx->width;
+    src->height = ctx->height;
+    for( unsigned i = 0; i < 2; ++i )
+    {
+        const plane_t *plane = &pic->p[i];
+        if( !plane->p_pixels || plane->i_pitch < ctx->width ||
+            plane->i_lines < (ctx->height >> i) ||
+            fmt->i_x_offset > (unsigned)(plane->i_pitch - ctx->width) ||
+            (fmt->i_y_offset >> i) > (unsigned)(plane->i_lines - (ctx->height >> i)) )
+        {
+            av_frame_free( &src );
+            return AVERROR(EINVAL);
+        }
+        src->linesize[i] = plane->i_pitch;
+        src->data[i] = plane->p_pixels + fmt->i_x_offset
+                     + (size_t)(fmt->i_y_offset >> i) * plane->i_pitch;
+    }
+    int ret = av_hwframe_get_buffer( ctx->hw_frames_ctx, dst, 0 );
+    if( ret >= 0 )
+        ret = av_hwframe_transfer_data( dst, src, 0 );
+    av_frame_free( &src );
+    return ret;
+}
+
 /*****************************************************************************
  * InitVideoEnc: probe the encoder
  *****************************************************************************/
@@ -362,6 +430,7 @@ int InitVideoEnc( vlc_object_t *p_this )
             return VLC_EGENERIC;
         }
     }
+    const bool vaapi_upload = psz_encoder && !strcmp( psz_encoder, "hevc_vaapi" );
     free( psz_encoder );
     if( !p_codec )
         p_codec = avcodec_find_encoder( i_codec_id );
@@ -569,7 +638,21 @@ int InitVideoEnc( vlc_object_t *p_this )
         pix_fmts = p_codec->pix_fmts;
 #endif
 
-        if( pix_fmts )
+        if( vaapi_upload )
+        {
+            int err = InitVaapiUpload( p_context );
+            if( err < 0 )
+            {
+                msg_Err( p_enc, "cannot initialize HEVC VAAPI upload: %s", av_err2str(err) );
+                av_dict_free( &options );
+                avcodec_free_context( &p_context );
+                free( p_sys );
+                return VLC_EGENERIC;
+            }
+            p_enc->fmt_in.i_codec = p_enc->fmt_in.video.i_chroma = VLC_CODEC_NV12;
+            msg_Dbg( p_enc, "HEVC VAAPI NV12 upload %dx%d", p_context->width, p_context->height );
+        }
+        else if( pix_fmts )
         {
             static const enum AVPixelFormat vlc_pix_fmts[] = {
                 AV_PIX_FMT_YUV420P,
@@ -678,13 +761,15 @@ int InitVideoEnc( vlc_object_t *p_this )
         {
             p_context->qmin = p_sys->i_qmin;
             p_context->mb_lmin = p_sys->i_qmin * FF_QP2LAMBDA;
-            add_av_option_int( p_enc, &options, "lmin", p_context->mb_lmin);
+            if( !vaapi_upload )
+                add_av_option_int( p_enc, &options, "lmin", p_context->mb_lmin);
         }
         if( p_sys->i_qmax > 0 )
         {
             p_context->qmax = p_sys->i_qmax;
             p_context->mb_lmax = p_sys->i_qmax * FF_QP2LAMBDA;
-            add_av_option_int( p_enc, &options, "lmax", p_context->mb_lmax);
+            if( !vaapi_upload )
+                add_av_option_int( p_enc, &options, "lmax", p_context->mb_lmax);
         }
         p_context->max_qdiff = 3;
 
@@ -697,7 +782,8 @@ int InitVideoEnc( vlc_object_t *p_this )
         }
         else
         {
-            av_dict_set(&options, "qsquish", "1.0", 0);
+            if( !vaapi_upload )
+                av_dict_set(&options, "qsquish", "1.0", 0);
             /* Default to 1/2 second buffer for given bitrate unless defined otherwise*/
             if( !p_sys->i_rc_buffer_size )
             {
@@ -711,7 +797,8 @@ int InitVideoEnc( vlc_object_t *p_this )
             /* This is from ffmpeg's ffmpeg.c : */
             p_context->rc_initial_buffer_occupancy
                 = p_sys->i_rc_buffer_size * 3/4;
-            add_av_option_float( p_enc, &options, "rc_buffer_aggressivity", p_sys->f_rc_buffer_aggressivity );
+            if( !vaapi_upload )
+                add_av_option_float( p_enc, &options, "rc_buffer_aggressivity", p_sys->f_rc_buffer_aggressivity );
         }
     }
     else if( p_enc->fmt_in.i_cat == AUDIO_ES )
@@ -1208,9 +1295,10 @@ static block_t *encode_avframe( encoder_t *p_enc, encoder_sys_t *p_sys, AVFrame 
         return NULL;
     }
     ret = avcodec_receive_packet( p_sys->p_context, av_pkt );
-    if( ret != 0 && ret != AVERROR(EAGAIN) )
+    if( ret != 0 )
     {
-        msg_Warn( p_enc, "cannot encode one frame" );
+        if( ret != AVERROR(EAGAIN) && ret != AVERROR_EOF )
+            msg_Warn( p_enc, "cannot encode one frame: %s", av_err2str(ret) );
         av_packet_free( &av_pkt );
         return NULL;
     }
@@ -1237,10 +1325,27 @@ static block_t *EncodeVideo( encoder_t *p_enc, picture_t *p_pict )
         frame = p_sys->frame;
         av_frame_unref( frame );
 
-        for( i_plane = 0; i_plane < p_pict->i_planes; i_plane++ )
+        if( p_sys->p_context->hw_frames_ctx )
         {
-            p_sys->frame->data[i_plane] = p_pict->p[i_plane].p_pixels;
-            p_sys->frame->linesize[i_plane] = p_pict->p[i_plane].i_pitch;
+            int err = UploadVaapiFrame( p_sys->p_context, frame, p_pict );
+            if( err < 0 )
+            {
+                const video_format_t *f = &p_pict->format;
+                msg_Err( p_enc, "HEVC VAAPI upload failed: %s (%.4s %ux%u visible %ux%u offset %u,%u, %d planes, target %dx%d)",
+                         av_err2str(err), (const char *)&f->i_chroma,
+                         f->i_width, f->i_height, f->i_visible_width, f->i_visible_height,
+                         f->i_x_offset, f->i_y_offset, p_pict->i_planes,
+                         p_sys->p_context->width, p_sys->p_context->height );
+                return NULL;
+            }
+        }
+        else
+        {
+            for( i_plane = 0; i_plane < p_pict->i_planes; i_plane++ )
+            {
+                frame->data[i_plane] = p_pict->p[i_plane].p_pixels;
+                frame->linesize[i_plane] = p_pict->p[i_plane].i_pitch;
+            }
         }
 
         /* Let libavcodec select the frame type */
@@ -1273,6 +1378,20 @@ static block_t *EncodeVideo( encoder_t *p_enc, picture_t *p_pict )
                                      p_sys->p_context->time_base );
         else
             frame->pts = AV_NOPTS_VALUE;
+
+        /* Deinterlacing may repeat the first timestamp. Keep the actual
+         * input clock, advancing repeated timestamps by one frame. */
+        if( p_sys->p_context->hw_frames_ctx )
+        {
+            AVCodecContext *ctx = p_sys->p_context;
+            int64_t duration = av_rescale_q( 1, av_inv_q(ctx->framerate), ctx->time_base );
+            if( frame->pts == AV_NOPTS_VALUE ||
+                (p_sys->i_last_pts != VLC_TICK_INVALID && FROM_AV_TS(frame->pts) <= p_sys->i_last_pts) )
+                frame->pts = p_sys->i_last_pts == VLC_TICK_INVALID ? 0 :
+                             TO_AV_TS(p_sys->i_last_pts) + duration;
+            p_sys->i_last_pts = FROM_AV_TS(frame->pts);
+            return encode_avframe( p_enc, p_sys, frame );
+        }
 
         if ( p_sys->b_hurry_up && frame->pts != AV_NOPTS_VALUE )
             check_hurry_up( p_sys, frame, p_enc );
