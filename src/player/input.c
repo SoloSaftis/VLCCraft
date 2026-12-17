@@ -25,6 +25,7 @@
 #include <vlc_common.h>
 #include <vlc_memstream.h>
 #include <vlc_dialog.h>
+#include <vlc_vout_osd.h>
 #include "player.h"
 #include <vlc_rand.h>
 #ifdef _WIN32
@@ -921,7 +922,6 @@ vlc_player_input_NavigationFallback(struct vlc_player_input *input, int nav_type
 
     /* Handle Up/Down/Left/Right if the demux can't navigate */
     vlc_viewpoint_t vp = { 0 };
-    bool viewpoint_updated = true;
     float yaw = 0.f, pitch = 0.f, roll = 0.f;
 
     int vol_direction = 0;
@@ -946,9 +946,29 @@ vlc_player_input_NavigationFallback(struct vlc_player_input *input, int nav_type
             break;
         case INPUT_CONTROL_NAV_ACTIVATE:
         case INPUT_CONTROL_NAV_POPUP:
-        case INPUT_CONTROL_NAV_MENU:
-            viewpoint_updated = false;
             return;
+        case INPUT_CONTROL_NAV_MENU:
+        {
+            bool network;
+            if (input_item_GetType(input_GetItem(input->thread), &network) != ITEM_TYPE_DISC)
+                return;
+
+            /* Center this hint clear of the title bar and disc keypad.
+             * vout_OSDText checks the user's OSD preference. */
+            size_t count;
+            vout_thread_t **outputs = vlc_player_vout_HoldAll(player, &count);
+            for (size_t i = 0; i < count; ++i)
+            {
+                vout_thread_t *out = outputs[i];
+                vlc_tick_t duration = VLC_TICK_FROM_MS(var_InheritInteger(out, "osd-duration"));
+                vout_FlushSubpictureChannel(out, VOUT_SPU_CHANNEL_OSD);
+                vout_OSDText(out, VOUT_SPU_CHANNEL_OSD, 0, duration,
+                             _("Disc navigation unavailable here.\nTry the menu arrows."));
+                vout_Release(out);
+            }
+            free(outputs);
+            return;
+        }
         default:
             vlc_assert_unreachable();
     }
@@ -965,7 +985,7 @@ vlc_player_input_NavigationFallback(struct vlc_player_input *input, int nav_type
     }
     free(vouts);
 
-    if (viewpoint_ch && viewpoint_updated)
+    if (viewpoint_ch)
     {
         vlc_viewpoint_from_euler(&vp, yaw, pitch, roll);
         vlc_player_input_UpdateViewpoint(input, &vp, VLC_PLAYER_WHENCE_RELATIVE);
