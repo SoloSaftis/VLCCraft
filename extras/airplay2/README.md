@@ -39,8 +39,7 @@ After restarting VLCCraft, open the renderer menu. Look for **AirPlay 2**
 and the **audio only** label. Discovery requires Avahi, the stream plugin,
 the executable and an advertised audio capability. The sender starts only
 when an audio track is routed to that output. Select Local to return.
-Use Google Cast with a video-capable target for movies. AirPlay audio is
-experimental and requires a receiver that accepts transient authentication.
+AirPlay 2 audio-only mode requires a receiver that accepts transient authentication.
 
 ## Session diagnostics
 
@@ -60,9 +59,9 @@ on the Samsung S90D. The Onkyo TX-RZ70 accepted the initial setup but
 its advertised event listener did not connect and RECORD timed out.
 Use the Onkyo Google Cast audio entry on that network.
 
-## Experimental video and audio
+## Video and audio
 
-On Linux select **AirPlay mirroring · Video + audio** in the renderer
+On Linux select **AirPlay 2 Video + Audio** in the renderer
 menu. This entry requires both advertised screen and audio capabilities
 and the optional sender. The separate AirPlay 2 audio entry can also
 appear on receivers without video. Sharing uses only the selected media.
@@ -88,9 +87,31 @@ no firewall rules. The S90D test worked with only 8011 and 8012 permitted
 inbound from that receiver.
 
 The player pipes selected video and stereo audio as H.264/AAC MPEG-TS.
-Doubletake encodes the media for a 1080p AirPlay mirroring canvas. HDR,
-subtitles, 4K and local AI upscaling are outside this path. The owner
-confirmed synchronized Blu-ray playback on Samsung using the equivalent
-[video.sh](video.sh) pipeline with a paired, patched sender. The integrated
-renderer passed [test-video.sh](test-video.sh) with a local sink. A fresh
-interactive test through the picker remains necessary.
+Doubletake encodes a 1080p H.264 stream by default. For music without a
+video track select **AirPlay 2 Audio Only**. Both modes convert decoded
+tracks, so a compatible source container is unnecessary. Decoders, working
+tracks and a compatible receiver are still required. HDR passthrough and
+disc subtitles are outside the video path.
+
+### 4K HEVC with LiveActionSR
+
+Build the optional video helper with a C compiler and libplacebo development
+headers. The build generates both shader files from the player weights.
+On a Vulkan system with FFmpeg and its libplacebo filter, start a separate
+player with a known HEVC-capable receiver using
+
+```sh
+VLCCRAFT_AIRPLAY_SR=quality VLCCRAFT_AIRPLAY_FPS=24 vlccraft --no-one-instance
+```
+
+Select the receiver and **AirPlay 2 Video + Audio**. Choose `balanced` for
+lower GPU cost or leave the mode unset for 1080p. Supported target frame
+rates are 24, 25 and 30. Set 25 for PAL DVDs. This setting applies to every
+video receiver selected in that process. Keep it off for incompatible TVs.
+The extra raw frames stay on the PC. Only encoded media goes over the LAN.
+
+The player reads sender statistics on a local datagram socket. Throughput
+counts encoded video payload bytes written per second, excluding audio and
+transport overhead. The encoder target adapts to network conditions.
+The audio label identifies the negotiated output codec. These are sender
+measurements and do not confirm what the display or speakers reproduce.

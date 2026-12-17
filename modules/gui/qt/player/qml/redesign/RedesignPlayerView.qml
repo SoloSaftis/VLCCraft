@@ -41,6 +41,39 @@ FocusScope {
     property bool fitMedia: false
     property bool interlaced: false
     property bool showQuality: false
+    // Casting may remove the local video output. Preserve the local overlay
+    // preference independently of the automatic panel for each cast.
+    property var castController: null
+    readonly property bool castSession: started && !!castController && (castController.rendererManager.useRenderer || !!castMetrics.protocol)
+    property var castMetrics: ({})
+    property bool castDismissed: false
+    readonly property bool castActive: castSession && Object.keys(castMetrics).length > 0
+    readonly property bool qualityAvailable: castSession ? castActive : hasVideo
+    readonly property bool qualityVisible: castSession ? castActive && !castDismissed : showQuality
+    function toggleQuality() {
+        if (castSession) castDismissed = !castDismissed
+        else showQuality = !showQuality
+    }
+    onCastSessionChanged: if (!castSession) castDismissed = false
+    readonly property bool pollCast: started && !!castController
+    onPollCastChanged: {
+        if (!pollCast) {
+            castMetrics = ({})
+            castDismissed = false
+        }
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        triggeredOnStart: true
+        running: root.pollCast
+        onTriggered: {
+            const next = root.castController.castStats()
+            if (next.protocol !== root.castMetrics.protocol || next.device !== root.castMetrics.device)
+                root.castDismissed = false
+            root.castMetrics = next
+        }
+    }
     property var videoQuality: []
     property var audioQuality: []
     property string outputProfile: ""
@@ -64,7 +97,8 @@ FocusScope {
     readonly property string upscaleLabel: scaleState === "standard" && !enlarged ? ""
         : upscaleStatus === "fallback" ? scaleMethod
         : upscaleStatus ? scaleMethod + "  " + upscaleStatus : ""
-    readonly property string qualityBadge: [upscaleLabel && upscaleStatus.includes("→") ? "" : resolution,
+    readonly property string qualityBadge: castSession ? (castMetrics.protocol || qsTr("Cast"))
+        : [upscaleLabel && upscaleStatus.includes("→") ? "" : resolution,
         upscaleLabel, hdrStatus].filter(Boolean).join("  ·  ")
     readonly property string videoDetails: videoQuality.filter(field =>
         !hdrStatus || !["HDR PQ", "HLG", "Dolby Vision"].includes(field)).join("  ·  ")
@@ -545,8 +579,8 @@ FocusScope {
             readonly property var audioTracks: root.trackPopup ? root.trackPopup.audioTracks : null
             onVisibleChanged: if (!visible) expanded = false
             objectName: "playbackQualityOverlay"
-            visible: root.showQuality && root.started && root.hasVideo && !root.libraryExpanded
-                     && !root.minimalView && !root.presentationOnly && root.buffering >= 1
+            visible: root.qualityVisible && root.started && root.qualityAvailable && !root.libraryExpanded
+                     && !root.minimalView && !root.presentationOnly && (root.castActive || root.buffering >= 1)
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: theme.dp(14)
@@ -570,14 +604,14 @@ FocusScope {
                         Layout.fillWidth: true
                         Text {
                             Layout.fillWidth: true
-                            text: qsTr("Playback quality")
+                            text: root.castActive ? qsTr("Cast statistics") : qsTr("Playback quality")
                             color: "white"
                             font.pixelSize: theme.dp(16)
                             font.weight: Font.DemiBold
                         }
                         C.AbstractButton {
                             objectName: "closeQuality"
-                            text: qsTr("Close playback quality")
+                            text: root.castActive ? qsTr("Close cast statistics") : qsTr("Close playback quality")
                             implicitWidth: theme.dp(24)
                             implicitHeight: theme.dp(24)
                             contentItem: Text {
@@ -587,11 +621,20 @@ FocusScope {
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                             }
-                            onClicked: root.showQuality = false
+                            onClicked: root.toggleQuality()
                         }
                     }
                     Repeater {
-                        model: [
+                        model: root.castActive ? [
+                            {label: qsTr("Device"), key: "device"},
+                            {label: qsTr("Protocol"), key: "protocol"},
+                            {label: qsTr("Source"), key: "source"},
+                            {label: qsTr("Video"), key: "video"},
+                            {label: qsTr("Scale"), key: "scale"},
+                            {label: qsTr("Audio"), key: "audio"},
+                            {label: qsTr("Throughput"), key: "speed"},
+                            {label: qsTr("Encoder target"), key: "bitrate"}
+                        ] : [
                             {label: qsTr("Video"), detail: root.videoDetails},
                             {label: qsTr("Scale"), detail: root.upscaleStatus === "fallback" ? "" : root.upscaleStatus},
                             {label: qsTr("Mode"), detail: root.upscaleStatus ? root.scaleMethod : ""},
@@ -604,9 +647,10 @@ FocusScope {
                         RowLayout {
                             required property var modelData
                             Layout.fillWidth: true
-                            visible: modelData.detail.length > 0
+                            visible: qualityDetail.text.length > 0
                             Text {
-                                Layout.preferredWidth: theme.dp(54)
+                                Layout.preferredWidth: theme.dp(root.castActive ? 96 : 54)
+                                wrapMode: Text.Wrap
                                 Layout.alignment: Qt.AlignTop
                                 text: modelData.label
                                 color: "#ffad59"
@@ -614,8 +658,10 @@ FocusScope {
                                 font.weight: Font.DemiBold
                             }
                             Text {
+                                id: qualityDetail
+                                objectName: modelData.key ? "castMetric_" + modelData.key : ""
                                 Layout.fillWidth: true
-                                text: modelData.detail
+                                text: modelData.key ? root.castMetrics[modelData.key] || "" : modelData.detail
                                 textFormat: Text.PlainText
                                 color: "#f3f3f5"
                                 font.pixelSize: theme.dp(13)
@@ -625,8 +671,8 @@ FocusScope {
                     }
                     C.AbstractButton {
                         objectName: "availableFormats"
-                        visible: (qualityPanel.videoTracks && qualityPanel.videoTracks.count > 1)
-                                 || (qualityPanel.audioTracks && qualityPanel.audioTracks.count > 1) || false
+                        visible: !root.castActive && ((qualityPanel.videoTracks && qualityPanel.videoTracks.count > 1)
+                                 || (qualityPanel.audioTracks && qualityPanel.audioTracks.count > 1) || false)
                         Layout.fillWidth: true
                         implicitHeight: theme.dp(26)
                         text: qualityPanel.expanded ? qsTr("Hide available tracks") : qsTr("Compare available tracks")
@@ -640,7 +686,7 @@ FocusScope {
                         onClicked: qualityPanel.expanded = !qualityPanel.expanded
                     }
                     Repeater {
-                        model: qualityPanel.expanded ? [qualityPanel.videoTracks, qualityPanel.audioTracks] : []
+                        model: !root.castActive && qualityPanel.expanded ? [qualityPanel.videoTracks, qualityPanel.audioTracks] : []
                         ColumnLayout {
                             id: group
                             required property int index
@@ -679,6 +725,7 @@ FocusScope {
             scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
             statistics: root.statistics
             visible: root.showStatistics && root.started && !root.minimalView
+                && (!qualityPanel.visible || x + width + theme.dp(8) <= qualityPanel.x)
         }
         Rectangle {
             id: resumePrompt
@@ -983,7 +1030,7 @@ FocusScope {
             width: hdrLabel.implicitWidth + theme.dp(16)
             height: theme.dp(20)
             radius: theme.dp(5)
-            visible: root.started && root.hasVideo && root.qualityBadge.length > 0
+            visible: root.started && root.qualityAvailable && root.qualityBadge.length > 0
                 && !root.libraryExpanded && !chromeLayout.editing && !chrome.applying
                 && x >= theme.dp(6) + (chrome.custom ? chrome.headerOccupiedUntil :
                     titleControl.visible ? titleControl.x + titleControl.width : headerLeft.x + headerLeft.width)
@@ -1003,14 +1050,14 @@ FocusScope {
                 objectName: "qualityToggle"
                 anchors.fill: parent
                 hoverEnabled: true
-                text: qsTr("Playback quality")
-                checked: root.showQuality
-                onClicked: root.showQuality = !root.showQuality
+                text: root.castActive ? qsTr("Cast statistics") : qsTr("Playback quality")
+                checked: root.qualityVisible
+                onClicked: root.toggleQuality()
             }
             RedesignToolTip {
                 theme: root.theme
-                visible: !root.showQuality && (qualityToggle.hovered || qualityToggle.visualFocus)
-                text: qsTr("Playback quality shows source → video area. GPU is the intermediate size and Screen is the monitor resolution.")
+                visible: !root.qualityVisible && (qualityToggle.hovered || qualityToggle.visualFocus)
+                text: root.castActive ? qsTr("Show cast statistics") : qsTr("Playback quality shows source → video area. GPU is the intermediate size and Screen is the monitor resolution.")
             }
         }
         Item {

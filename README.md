@@ -5,7 +5,7 @@ A media player built on VLC 4, with a redesigned interface.
 <a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Works with Google Cast" height="42"></a>
 [![Works with Apple AirPlay](doc/badges/airplay.svg)](#wireless-playback)
 
-*Unofficial integrations. AirPlay video is experimental.*
+*Unofficial integrations.*
 
 ![VLCCraft with Open media centered over the mountain sunset](doc/screenshots/idle.png)
 
@@ -339,11 +339,11 @@ scaling, active enhancement and fallback.
 
 ### Wireless playback
 
-On Linux, Google Cast sends video and audio. Choose **AirPlay 2** for audio or [**AirPlay mirroring**](extras/airplay2/README.md#experimental-video-and-audio) for experimental video and audio with the optional Doubletake sender. The picker lists each supported protocol separately. Google and Apple have not certified or endorsed these integrations. Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
+On Linux, choose a receiver in **Cast**, then select **Google Cast** or [**AirPlay 2**](extras/airplay2/README.md#video-and-audio). Each receiver lists the video and audio options it advertises. The upper-right panel shows the outgoing format, measured throughput and encoder target when available. Close it with × and reopen it with the quality control.
 
-In the renderer menu, choose a video-capable Cast device for movies or
-an audio-only output for music. Linux also has an optional experimental
-[AirPlay 2 audio sender](extras/airplay2/README.md). See the
+Google and Apple have not certified or endorsed these integrations. Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
+
+See the
 [disc streaming notes](doc/bluray-playback.md#remote-playback-from-linux)
 for conversion and compatibility limits.
 

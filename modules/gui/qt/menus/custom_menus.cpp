@@ -74,17 +74,10 @@ RendererMenu::RendererMenu( QMenu* parent, qt_intf_t* intf, PlayerController* pl
                 action->setChecked(!m_renderManager->useRenderer());
     });
 
-    QAction* separator = addSeparator();
-
-    ListMenuHelper* helper = new ListMenuHelper(this, m_renderManager, separator, this);
-    connect(helper, &ListMenuHelper::select, this, [this](int row, bool checked){
-        m_renderManager->setData(m_renderManager->index(row), checked, Qt::CheckStateRole);
-    });
-
-    QActionGroup* actionGroup = helper->getActionGroup();
-    actionGroup->setExclusionPolicy(QActionGroup::ExclusionPolicy::Exclusive);
-    //the <Local> node is part of the group
-    actionGroup->addAction(action);
+    m_deviceEnd = addSeparator();
+    group = new QActionGroup(this);
+    group->setExclusionPolicy(QActionGroup::ExclusionPolicy::Exclusive);
+    group->addAction(action);
 
     QWidget *statusWidget = new QWidget();
     statusWidget->setLayout( new QVBoxLayout );
@@ -114,9 +107,71 @@ RendererMenu::RendererMenu( QMenu* parent, qt_intf_t* intf, PlayerController* pl
 
     connect( this, &RendererMenu::aboutToShow, m_renderManager, &RendererManager::StartScan );
     connect( m_renderManager, &RendererManager::discoveryEnabledChanged, this, &RendererMenu::updateStatus );
-    connect( helper, &ListMenuHelper::countChanged, this, &RendererMenu::updateStatus );
+    connect( m_renderManager, &RendererManager::castDevicesChanged, this, &RendererMenu::updateDevices );
     connect( m_renderManager, &RendererManager::statusChanged, this, &RendererMenu::updateStatus );
-    connect( m_renderManager, &RendererManager::scanRemainChanged, this, &RendererMenu::updateStatus );
+    updateDevices();
+}
+
+void RendererMenu::updateDevices()
+{
+    // Discovery keeps running while a submenu is open. Reuse both the
+    // submenu and each surviving action; a row number can change mid-click.
+    QHash<QString, QMenu*> previous;
+    for (auto *action : actions())
+        if (auto *menu = action->menu())
+            previous.insert(action->data().toString(), menu);
+
+    auto *before = m_deviceEnd;
+    const auto devices = m_renderManager->castDevices();
+    for (auto it = devices.crbegin(); it != devices.crend(); ++it) {
+        const auto device = it->toMap();
+        const auto id = device.value("id").toString();
+        auto *menu = previous.take(id);
+        if (!menu) {
+            menu = new QMenu(this);
+            menu->menuAction()->setData(id);
+            menu->menuAction()->setCheckable(true);
+            insertMenu(before, menu);
+        }
+        before = menu->menuAction();
+        menu->setTitle(device.value("name").toString().replace("&", "&&"));
+        QHash<QString, QAction*> oldRoutes;
+        for (auto *action : menu->actions())
+            oldRoutes.insert(action->data().toString(), action);
+        bool selected = false;
+        QAction *next = nullptr;
+        const auto routes = device.value("routes").toList();
+        for (auto route = routes.crbegin(); route != routes.crend(); ++route) {
+            const auto choice = route->toMap();
+            const auto key = choice.value("key").toString();
+            auto *action = oldRoutes.take(key);
+            if (!action) {
+                action = new QAction(menu);
+                action->setData(key);
+                action->setCheckable(true);
+                group->addAction(action);
+                menu->insertAction(next, action);
+                connect(action, &QAction::triggered, this, [this, key]() {
+                    m_renderManager->selectCastRoute(key);
+                });
+            }
+            next = action;
+            action->setText(choice.value("label").toString().replace("&", "&&"));
+            action->setChecked(choice.value("selected").toBool());
+            selected |= action->isChecked();
+        }
+        menu->menuAction()->setChecked(selected);
+        for (auto *action : oldRoutes) {
+            menu->removeAction(action);
+            group->removeAction(action);
+            action->deleteLater();
+        }
+    }
+    for (auto *menu : previous) {
+        menu->close();
+        removeAction(menu->menuAction());
+        menu->deleteLater();
+    }
     updateStatus();
 }
 
@@ -136,10 +191,10 @@ void RendererMenu::updateStatus()
     {
     case RendererManager::RendererStatus::RUNNING:
     {
-        int scanRemain = m_renderManager->getScanRemain();
-        m_statusLabel->setText(qtr("Searching for devices… (%1 s)").arg(scanRemain));
-        m_statusProgressBar->setVisible( true );
-        m_statusAction->setVisible( true );
+        const bool searching = m_renderManager->castDevices().isEmpty();
+        m_statusLabel->setText(qtr("Searching for devices…"));
+        m_statusProgressBar->setVisible(searching);
+        m_statusAction->setVisible(searching);
         break;
     }
     case RendererManager::RendererStatus::FAILED:

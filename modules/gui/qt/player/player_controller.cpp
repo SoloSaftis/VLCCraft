@@ -1634,6 +1634,29 @@ QVariantList PlayerController::musicLevels()
     return analysis->sample(musicScene() == 6);
 }
 
+QVariantMap PlayerController::castStats() const
+{
+    const auto value = vlc::wrap_cptr(var_GetString(vlc_object_instance(d_ptr->p_intf),
+                                                    "vlccraft-cast-stats"));
+    if (!value || !*value)
+        return {};
+    auto fields = QString::fromUtf8(value.get()).split('\n');
+    if (fields.size() < 8)
+        return {};
+    if (fields.size() > 8 && vlc_tick_now() - fields[8].toLongLong() > VLC_TICK_FROM_SEC(4))
+        fields[4].clear();
+    if (fields[6].isEmpty()) {
+        vlc_player_locker lock{getPlayer()};
+        const auto *track = vlc_player_GetSelectedTrack(getPlayer(), VIDEO_ES);
+        if (track && track->fmt.video.i_visible_width)
+            fields[6] = QStringLiteral("%1×%2").arg(track->fmt.video.i_visible_width)
+                                               .arg(track->fmt.video.i_visible_height);
+    }
+    return {{"protocol", fields[0]}, {"video", fields[1]}, {"audio", fields[2]},
+            {"scale", fields[3]}, {"speed", fields[4]}, {"bitrate", fields[5]},
+            {"source", fields[6]}, {"device", fields[7]}};
+}
+
 QString PlayerController::musicQuality() const
 {
     vlc_player_locker lock{getPlayer()};

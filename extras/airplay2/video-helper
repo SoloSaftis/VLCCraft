@@ -1,13 +1,37 @@
-#!/bin/sh
+#!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Input is always the selected movie. Never fall back to screen capture.
 set -eu
 umask 077
 test "$#" -eq 2
-base=$(dirname "$0")
+base=$(cd "$(dirname "$0")" && pwd)
 export VLCCRAFT_AIRPLAY_DIALOG=1
+export VLCCRAFT_CAST_STATS=1
+unset VLCCRAFT_SR_MODE
 export VLCCRAFT_AIRPLAY_TIMING=${VLCCRAFT_AIRPLAY_TIMING:-NTP}
 unset DOUBLETAKE_CODE
+# Only request 4K on a known HEVC receiver with a suitable Vulkan GPU.
+# Keep descriptor 3 available for the sender's nonblocking statistics.
+case ${VLCCRAFT_AIRPLAY_SR:-off} in
+    quality|balanced)
+        export VLCCRAFT_SR_MODE=$VLCCRAFT_AIRPLAY_SR
+        fps=${VLCCRAFT_AIRPLAY_FPS:-24}
+        case "$fps" in 24|25|30) ;; *) exit 2 ;; esac
+        cd "$base"
+        test -r "$VLCCRAFT_SR_MODE.hook"
+        command -v ffmpeg >/dev/null
+        exec 4<&0
+        exec ./vlccraft-doubletake -target "$1" -port "$2" \
+            -video-source - -video-codec hevc -s "3840x2160@$fps" \
+            -port-range "${DOUBLETAKE_PORT_RANGE:-8011-8013}" < <(
+                exec ffmpeg -nostdin -hide_banner -loglevel warning \
+                    -init_hw_device vulkan=vk:0 -filter_hw_device vk -i pipe:0 \
+                    -map 0:v:0 -map '0:a:0?' \
+                    -vf "bwdif=mode=send_frame:deint=interlaced,format=yuv420p,hwupload,libplacebo=w=3840:h=2160:normalize_sar=1:format=yuv420p:custom_shader_path=$VLCCRAFT_SR_MODE.hook,hwdownload,format=yuv420p,setsar=1" \
+                    -c:v rawvideo -pix_fmt yuv420p -c:a pcm_s16le -f matroska pipe:1 <&4 3<&- 4<&-
+            ) 4<&-
+        ;;
+esac
 exec "$base/vlccraft-doubletake" -target "$1" -port "$2" \
     -video-source - -video-codec h264 -s 1920x1080@30 \
     -port-range "${DOUBLETAKE_PORT_RANGE:-8011-8013}"

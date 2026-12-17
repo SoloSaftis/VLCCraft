@@ -488,6 +488,7 @@ FocusScope {
         playing: Player.playingState === Player.PLAYING_STATE_PLAYING
         started: Player.isStarted
         hasVideo: MainCtx.hasEmbededVideo
+        castController: Qt.platform.os === "linux" ? Player : null
         discMenu: Player.isInteractive || Player.isMenu ||
                   (Player.hasMenu && Player.url.toString().toLowerCase().startsWith("bluray:") &&
                    (!Player.length.valid() || Player.length.toSeconds() < 600))
@@ -831,10 +832,10 @@ FocusScope {
         bottomLimit: view.height - view.controlsHeight
         scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
         videoTracks: Player.videoTracks
-        qualityAvailable: view.hasVideo
-        qualityVisible: view.showQuality
+        qualityAvailable: view.qualityAvailable
+        qualityVisible: view.qualityVisible
         hdrStatus: view.hdrStatus
-        onQualityRequested: view.showQuality = !view.showQuality
+        onQualityRequested: view.toggleQuality()
         audioTracks: Player.audioTracks
         subtitleTracks: Player.subtitleTracks
         audioDevices: Player.audioDevices

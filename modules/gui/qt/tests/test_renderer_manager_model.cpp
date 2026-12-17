@@ -110,13 +110,13 @@ private slots:
         const int av = VLC_RENDERER_CAN_AUDIO | VLC_RENDERER_CAN_VIDEO;
         struct Device { const char *type, *name; int flags; const char *expected; };
         const Device devices[] = {
-            {"chromecast", "Room", av, "Room — Google Cast · Video + audio"},
-            {"chromecast", "Speaker", VLC_RENDERER_CAN_AUDIO, "Speaker — Google Cast · Audio only"},
-            {"chromecast", "Display", VLC_RENDERER_CAN_VIDEO, "Display — Google Cast · Video only"},
-            {"chromecast", "Unknown", 0, "Unknown — Google Cast · Capabilities unknown"},
-            {"airplay2", "AirPlay 2 • Room", av, "Room — AirPlay 2 · Audio only"},
-            {"airplay-video", "AirPlay Video • Room", av, "Room — AirPlay mirroring · Video + audio (experimental)"},
-            {"airplay2", "A & B", VLC_RENDERER_CAN_AUDIO, "A & B — AirPlay 2 · Audio only"},
+            {"chromecast", "Room", av, "Room — Google Cast Video + Audio"},
+            {"chromecast", "Speaker", VLC_RENDERER_CAN_AUDIO, "Speaker — Google Cast Audio Only"},
+            {"chromecast", "Display", VLC_RENDERER_CAN_VIDEO, "Display — Google Cast Video Only"},
+            {"chromecast", "Unknown", 0, "Unknown — Google Cast Capabilities unknown"},
+            {"airplay2", "AirPlay 2 • Room", av, "Room — AirPlay 2 Audio Only"},
+            {"airplay-video", "AirPlay Video • Room", av, "Room — AirPlay 2 Video + Audio"},
+            {"airplay2", "A & B", VLC_RENDERER_CAN_AUDIO, "A & B — AirPlay 2 Audio Only"},
         };
         QCOMPARE(m_model->roleNames().value(Qt::AccessibleTextRole), QByteArrayLiteral("displayLabel"));
         for (const auto& device : devices) {
@@ -132,6 +132,57 @@ private slots:
             QCOMPARE(idx.data(Qt::AccessibleTextRole).toString(), expected);
             QCOMPARE(idx.data().toString(), QString(expected).replace("&", "&&"));
         }
+    }
+
+    void testStableReceiverGroups() {
+        m_model->StartScan();
+        const int av = VLC_RENDERER_CAN_AUDIO | VLC_RENDERER_CAN_VIDEO;
+        const auto add = [this](const char *type, const char *name, const char *url, int flags) {
+            RendererItemPtr item(vlc_renderer_item_new(type, name, url, nullptr, nullptr, nullptr, flags));
+            vlc_rd_add_item(rd(), item.get());
+            return item;
+        };
+        add("airplay2", "AirPlay 2 • Example TX-RZ12 AABBCC (Example TX-RZ12 AV Receiver)",
+            "airplay2://192.0.2.2:7000", VLC_RENDERER_CAN_AUDIO);
+        add("airplay-video", "AirPlay Video • Screen 65_ X123 OLED", "airplayvideo://192.0.2.3:7000", av);
+        add("chromecast", "Home TV (Google TV Streamer)", "chromecast://192.0.2.1:8009", av);
+        add("chromecast", "Screen 65_ X123 OLED", "chromecast://192.0.2.3:8009", av);
+        add("chromecast", "Example TX-R12 (Example TX-RZ12)", "chromecast://192.0.2.2:8009", VLC_RENDERER_CAN_AUDIO);
+        add("airplay2", "AirPlay 2 • Screen 65_ X123 OLED", "airplay2://192.0.2.3:7000", VLC_RENDERER_CAN_AUDIO);
+        add("chromecast", "Home TV", "chromecast://192.0.2.1:8009", av);
+        add("chromecast", "Screen 65_ X123 OLED", "chromecast://[2001:db8::3]:8009", av);
+        add("airplay2", "AirPlay 2 • Screen 65_ X123 OLED", "airplay2://[::ffff:192.0.2.3]:7000", VLC_RENDERER_CAN_AUDIO);
+        QVERIFY(m_model->castDevices().isEmpty());
+        QTRY_COMPARE(m_model->castDevices().size(), 3);
+        const auto devices = m_model->castDevices();
+        QCOMPARE(devices.size(), 3);
+        QCOMPARE(devices.at(0).toMap().value("name").toString(), QStringLiteral("Example TX-RZ12"));
+        QCOMPARE(devices.at(1).toMap().value("name").toString(), QStringLiteral("Home TV"));
+        QCOMPARE(devices.at(2).toMap().value("name").toString(), QStringLiteral("Screen X123"));
+        QCOMPARE(devices.at(1).toMap().value("routes").toList().size(), 1);
+        const auto routes = devices.at(2).toMap().value("routes").toList();
+        QCOMPARE(routes.size(), 3);
+        QCOMPARE(routes.at(0).toMap().value("label").toString(), QStringLiteral("Google Cast Video + Audio"));
+        QCOMPARE(routes.at(1).toMap().value("label").toString(), QStringLiteral("AirPlay 2 Video + Audio"));
+        QCOMPARE(routes.at(2).toMap().value("label").toString(), QStringLiteral("AirPlay 2 Audio Only"));
+        QVERIFY(routes.at(0).toMap().value("key").toString().contains("ip=192.0.2.3,"));
+        m_model->StopScan();
+        m_model->StartScan();
+        QCOMPARE(m_model->castDevices().size(), 3); // Cached devices are immediately available.
+        add("chromecast", "Home TV", "chromecast://192.0.2.4:8009", av);
+        QCOMPARE(m_model->castDevices().size(), 4);
+    }
+
+    void testReannouncementCancelsRemoval() {
+        m_model->StartScan();
+        auto first = pushDummyRDItem(1);
+        vlc_rd_remove_item(rd(), first.get());
+        QCOMPARE(m_model->rowCount(), 1);
+        auto second = pushDummyRDItem(1);
+        QTest::qWait(1400);
+        QCOMPARE(m_model->rowCount(), 1);
+        vlc_rd_remove_item(rd(), second.get());
+        QTRY_COMPARE(m_model->rowCount(), 0);
     }
 
     void testDiscoverySwitchStopsAndBlocksScans() {
@@ -282,7 +333,7 @@ private slots:
         }
         QCOMPARE(m_model->rowCount(), 7);
         vlc_rd_remove_item(rd(), item.get());
-        QCOMPARE(m_model->rowCount(), 6);
+        QTRY_COMPARE(m_model->rowCount(), 6);
         m_model->StopScan();
         QCOMPARE(m_model->rowCount(), 6);
 

@@ -38,7 +38,31 @@
 +++ b/internal/airplay/mirror.go
 @@ -16,0 +17 @@
 +	"os"
-@@ -654,0 +656,3 @@
+@@ -20,0 +22 @@
++	"syscall"
+@@ -654,0 +657,3 @@
 +	if os.Getenv("VLCCRAFT_AIRPLAY_TIMING") == "NTP" {
 +		c.ntpFallback = true
 +	}
+@@ -1743,0 +1749,2 @@
++	reportStats := os.Getenv("VLCCRAFT_CAST_STATS") == "1"
++	sampleStart, sampleBytes, sampleFrames := time.Now(), 0, 0
+@@ -1807,0 +1815,18 @@
++				if reportStats {
++					sampleBytes += len(payload)
++					sampleFrames++
++					if elapsed := time.Since(sampleStart); elapsed >= time.Second {
++						format := capture.Format()
++						audio := 0
++						if s.audioStream != nil {
++							audio = int(s.AudioCodec())
++						}
++						// Report successful video payload writes. Never block media on the UI.
++						line := fmt.Sprintf("%d %d %t %d %d %d %d %s", format.Width, format.Height,
++							codec == VideoCodecHEVC, audio, format.BitrateKbps,
++							int(float64(sampleBytes)*8/elapsed.Seconds()/1000),
++							int(float64(sampleFrames)*10/elapsed.Seconds()+0.5), os.Getenv("VLCCRAFT_SR_MODE"))
++						_ = syscall.Sendto(3, []byte(line), syscall.MSG_DONTWAIT, nil)
++						sampleStart, sampleBytes, sampleFrames = time.Now(), 0, 0
++					}
++				}

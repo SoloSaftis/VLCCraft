@@ -39,6 +39,27 @@ constexpr bool castStereoAudio(bool truehd, int audio_pid, bool video_receiver,
                       (audio_pid >= 0x1100 && audio_pid < 0x1200));
 }
 
+// Unknown profiles can still use the existing retry path. Do not send
+// known High 10, 4:2:2 or 4:4:4 AVC to an 8-bit Cast decoder.
+constexpr bool castAvcCompatible(int profile, unsigned width, unsigned height)
+{
+    return (profile <= 0 || profile == 66 || profile == 77 || profile == 100)
+           && width <= 1920 && height <= 1088;
+}
+
+// MPEG audio (mpga) is only MP3 when the packetizer reports layer III.
+constexpr bool castMp3Compatible(bool mp3, bool mpga, int layer)
+{
+    return mp3 || (mpga && layer == 3);
+}
+
+// The 320 kb/s fallback encoder needs MPEG-1 rates. In particular, do not
+// ask it to encode 96/192 kHz lossless sources or 8/16 kHz voice clips.
+constexpr unsigned castMp3Rate(unsigned rate)
+{
+    return rate == 44100 ? 44100 : 48000;
+}
+
 // Separate the producer's high-water mark from HTTP response granularity.
 // A 512 KiB minimum stalled 128 kb/s audio for about 33 seconds.
 static constexpr size_t cast_chunk(bool audio) { return audio ? 4096 : 65536; }

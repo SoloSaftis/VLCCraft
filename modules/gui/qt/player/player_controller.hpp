@@ -424,6 +424,7 @@ public slots:
     void setMusicScene(int scene);
     bool showMusicInfo() const;
     void setShowMusicInfo(bool enabled);
+    Q_INVOKABLE QVariantMap castStats() const;
     Q_INVOKABLE QString musicQuality() const;
     Q_INVOKABLE QVariantList musicLevels();
     Q_INVOKABLE void stopMusicAnalysis();

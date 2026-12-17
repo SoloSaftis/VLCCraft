@@ -101,17 +101,29 @@ bonus entries with identical names and displayed runtimes and keeps their
 original title indices in a versions menu. Test the active selection and
 both regional variants. Different subtitle sets can share the same video.
 
-The Linux AirPlay mirroring test delivered synchronized 1080p video and
+The Linux AirPlay 2 Video + Audio test delivered synchronized 1080p video and
 audio from the standard Blu-ray to the Samsung S90D. The TV advertised
 PTP but returned no clock ID. Choosing NTP on the first attempt worked.
 The separate sender used hardware H.264 encoding. The native audio-only
-sender remains a separate choice. See [setup](../extras/airplay2/README.md#experimental-video-and-audio).
+sender remains a separate choice. See [setup](../extras/airplay2/README.md#video-and-audio).
 
 The integrated Linux picker lists the protocol and media types for each
 receiver. A live discovery check found Cast video and audio on Google TV
 and Samsung, Cast audio on Onkyo, AirPlay audio on Samsung and Onkyo,
-and AirPlay mirroring on Samsung. An isolated renderer test produced
+and AirPlay 2 Video + Audio on Samsung. An isolated renderer test produced
 H.264 and AAC. The interactive PIN dialog and selection from the new menu
 still require a live test. Never copy pairing files into a build.
 Windows needs a native dialog and a dedicated helper build before enabling
 this option. Keep the Linux media-only input requirement on Windows.
+
+### Receiver picker and stream diagnostics
+
+Linux groups routes by device and waits for discovery to settle on a cold
+scan. Verify the native menu and video settings with repeated advertisements
+and device removal. Preserve the exact **AirPlay 2 Video + Audio** label.
+The upper-right quality panel polls Player.castStats() during playback on
+Linux. Google Cast samples HTTP response bytes. AirPlay reports successful
+encoded video writes and negotiated audio over a private Unix socket.
+Windows needs its own helper IPC before enabling this panel for AirPlay.
+Keep 1080p as the default. The optional Linux 4K path uses Vulkan,
+LiveActionSR and HEVC. See the [benchmark notes](playback-benchmarks.md).

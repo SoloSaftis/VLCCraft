@@ -20,11 +20,40 @@
 struct sender {
     char host[INET6_ADDRSTRLEN];
     char port[6];
-    int fd;
+    int fd, stats;
     pid_t pid;
     bool ready;
     bool failed;
 };
+
+#define CAST_STATS "vlccraft-cast-stats"
+
+/* The media pipe runs before the final encoder. Only the sender knows
+ * its negotiated format and the bytes actually written to the receiver. */
+static void VideoStats(sout_access_out_t *access, struct sender *sys)
+{
+    char packet[160], codec[6], mode[16] = "";
+    ssize_t n = recv(sys->stats, packet, sizeof(packet)-1, MSG_DONTWAIT);
+    if (n <= 0)
+        return;
+    packet[n] = 0;
+    unsigned w, h, audio, target, speed, fps;
+    if (sscanf(packet, "%u %u %5s %u %u %u %u %15s", &w, &h, codec, &audio,
+               &target, &speed, &fps, mode) < 7 || !w || !h)
+        return;
+    const char *scale = !strcmp(mode, "quality") ? "LiveActionSR Quality" :
+                        !strcmp(mode, "balanced") ? "LiveActionSR Balanced" : "";
+    char text[512], rate[40] = "";
+    if (target)
+        snprintf(rate, sizeof rate, "%u.%02u Mbps", target/1000, target%1000/10);
+    snprintf(text, sizeof text,
+             "AirPlay 2\n%u×%u · %s · %u.%u fps\n%s\n%s\n%u.%02u Mbps (video)\n%s\n\n%s\n%" PRId64,
+             w, h, !strcmp(codec, "true") ? "HEVC" : "H.264", fps/10, fps%10,
+             audio == 2 ? "ALAC · 44.1 kHz · Stereo" :
+             audio == 8 ? "AAC-ELD · 44.1 kHz · Stereo" : "",
+             scale, speed/1000, speed%1000/10, rate, sys->host, vlc_tick_now());
+    var_SetString(vlc_object_instance(access), CAST_STATS, text);
+}
 
 static void Stop(struct sender *sys)
 {
@@ -107,6 +136,10 @@ static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
         Stop(sys);
         return NULL;
     }
+    char stats[160];
+    snprintf(stats, sizeof stats, "AirPlay 2\n\nPCM · 16-bit · 44.1 kHz · Stereo\n\n\n\n\n%s", sys->host);
+    var_Create(vlc_object_instance(out), CAST_STATS, VLC_VAR_STRING);
+    var_SetString(vlc_object_instance(out), CAST_STATS, stats);
     sys->ready = true;
     msg_Dbg(out, "AirPlay 2 audio session ready");
     return sys;
@@ -114,7 +147,7 @@ static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
 
 static void DelPCM(sout_stream_t *out, void *id)
 {
-    (void)out;
+    var_Destroy(vlc_object_instance(out), CAST_STATS);
     Stop(id);
 }
 
@@ -226,14 +259,24 @@ static int StartVideo(sout_access_out_t *access, struct sender *sys)
         return VLC_EGENERIC;
     }
     const char *args[] = { helper, sys->host, sys->port, NULL };
-    const int fds[] = { pair[1], STDERR_FILENO, STDERR_FILENO, -1 };
+    int status[2] = {-1, -1};
+    if (vlc_socketpair(AF_UNIX, SOCK_DGRAM, 0, status, false)) {
+        close(pair[0]);
+        close(pair[1]);
+        free(helper);
+        return VLC_EGENERIC;
+    }
+    const int fds[] = { pair[1], STDERR_FILENO, STDERR_FILENO, status[1], -1 };
     bool ok = !vlc_spawn(&sys->pid, helper, fds, args);
     free(helper);
     close(pair[1]);
+    close(status[1]);
     if (!ok) {
+        close(status[0]);
         close(pair[0]);
         return VLC_EGENERIC;
     }
+    sys->stats = status[0];
     sys->fd = pair[0];
     msg_Dbg(access, "Started AirPlay media sender");
     return VLC_SUCCESS;
@@ -245,6 +288,7 @@ static ssize_t WriteVideo(sout_access_out_t *access, block_t *block)
     ssize_t total = 0;
     if (sys->failed || (sys->fd < 0 && StartVideo(access, sys)))
         goto fail;
+    VideoStats(access, sys);
     while (block) {
         size_t offset = 0;
         while (offset < block->i_buffer) {
@@ -274,6 +318,7 @@ fail:
     if (!sys->failed)
         msg_Err(access, "AirPlay video sender unavailable or disconnected");
     sys->failed = true; /* Do not prompt again for this output. */
+    var_SetString(vlc_object_instance(access), CAST_STATS, "");
     Stop(sys);
     return -1;
 }
@@ -281,6 +326,9 @@ fail:
 static void CloseVideoAccess(vlc_object_t *obj)
 {
     struct sender *sys = ((sout_access_out_t *)obj)->p_sys;
+    var_Destroy(vlc_object_instance(obj), CAST_STATS);
+    if (sys->stats >= 0)
+        close(sys->stats);
     Stop(sys);
 }
 
@@ -298,6 +346,8 @@ static int OpenVideoAccess(vlc_object_t *obj)
     if (!sys)
         return VLC_ENOMEM;
     sys->fd = -1;
+    sys->stats = -1;
+    var_Create(vlc_object_instance(obj), CAST_STATS, VLC_VAR_STRING);
     strcpy(sys->host, host);
     snprintf(sys->port, sizeof(sys->port), "%u", port);
     access->p_sys = sys;
@@ -348,7 +398,7 @@ static int OpenVideo(vlc_object_t *obj)
 }
 
 vlc_module_begin()
-    set_description(N_("AirPlay 2 audio (experimental)"))
+    set_description(N_("AirPlay 2"))
     set_capability("sout output", 0)
     set_subcategory(SUBCAT_SOUT_STREAM)
     add_shortcut("airplay2")
