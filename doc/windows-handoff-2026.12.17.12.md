@@ -93,3 +93,14 @@ a saved 37-playlist scan. A network test using public Dune (1984) catalog
 timings returned both named extras. That test used no physical Dune disc.
 The updated live Episodes view still needs a fresh player launch.
 See [automatic names](bluray-playback.md#automatic-names-and-navigation).
+
+## Bonus variants and AirPlay pilot
+
+The owner confirmed the live playlist names. Episodes now groups named
+bonus entries with identical names and displayed runtimes and keeps their
+original title indices in a versions menu. Test the active selection and
+both regional variants. Different subtitle sets can share the same video.
+
+The Linux-only Doubletake pilot is separate from renderer discovery.
+H.264 video and AAC reached a local test pipe. Keep the native renderer
+audio-only until the receiver and lifecycle tests are complete.

@@ -2,6 +2,9 @@
 
 A media player built on VLC 4, with a redesigned interface.
 
+[![Google Cast · Unofficial](doc/badges/google-cast.svg)](#wireless-playback)
+[![AirPlay 2 · Unofficial](doc/badges/airplay.svg)](#wireless-playback)
+
 ![VLCCraft with Open media centered over the mountain sunset](doc/screenshots/idle.png)
 
 [Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
@@ -331,6 +334,10 @@ A video can still fill the screen with AI disabled. Use **AI & MCP →
 Video size → Original size (1:1)** for native sizing or **Fit inside
 window** to restore fitting. The playback badge distinguishes standard
 scaling, active enhancement and fallback.
+
+### Wireless playback
+
+On Linux, Google Cast sends video and audio. The built-in AirPlay 2 output sends audio. An [experimental AirPlay video and audio script](extras/airplay2/README.md#experimental-video-and-audio) uses Doubletake and needs receiver testing. Google and Apple have not certified or endorsed these integrations. Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
 
 In the renderer menu, choose a video-capable Cast device for movies or
 an audio-only output for music. Linux also has an optional experimental
