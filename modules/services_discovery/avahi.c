@@ -50,6 +50,7 @@
 #include <avahi-client/publish.h>
 #include <avahi-client/lookup.h>
 #include <avahi-common/thread-watch.h>
+#include <avahi-common/timeval.h>
 #include <avahi-common/malloc.h>
 #include <avahi-common/error.h>
 #include <avahi-common/domain.h>
@@ -96,6 +97,7 @@ typedef struct
     vlc_dictionary_t    services_name_to_input_item;
     vlc_object_t        *parent;
     bool                renderer;
+    struct renderer_source *sources;
 #ifdef HAVE_AIRPLAY2_DISCOVERY
     bool                airplay_audio;
     bool                airplay_video;
@@ -217,12 +219,11 @@ static bool airplay_supports(AvahiStringList *txt, bool mirror)
 }
 #endif
 
-static void add_renderer( const char *psz_protocol, const char *psz_name,
-                          const char *service_key,
+static vlc_renderer_item_t *create_renderer( const char *psz_protocol, const char *psz_name,
                           const char *psz_addr, uint16_t i_port,
-                          AvahiStringList *txt, discovery_sys_t *p_sys )
+                          AvahiStringList *txt )
 {
-    vlc_renderer_discovery_t *p_rd = ( vlc_renderer_discovery_t* )(p_sys->parent);
+    vlc_renderer_item_t *item = NULL;
     char *friendly_name = NULL;
     char *icon_uri = NULL;
     char *uri = NULL;
@@ -234,7 +235,7 @@ static void add_renderer( const char *psz_protocol, const char *psz_name,
     if( !strcmp( "chromecast", psz_protocol ) ) {
         renderer_flags = cast_flags(txt);
         if (!i_port || !renderer_flags)
-            return;
+            return NULL;
 
         /* Friendly name */
         friendly_name = get_string_list_value( txt, "fn" );
@@ -266,22 +267,22 @@ static void add_renderer( const char *psz_protocol, const char *psz_name,
         struct in_addr address;
         if (!i_port || !airplay_supports(txt, mirror) ||
             (mirror && inet_pton(AF_INET, psz_addr, &address) != 1))
-            return;
+            return NULL;
         if (asprintf(&friendly_name, "%s • %s",
                      mirror ? "AirPlay Video" : "AirPlay 2", psz_name) < 0)
-            return;
+            return NULL;
         if (asprintf(&uri, "%s://%s:%u", mirror ? "airplayvideo" : "airplay2",
                      psz_addr, i_port) < 0)
         {
             free(friendly_name);
-            return;
+            return NULL;
         }
         model = get_string_list_value(txt, "model");
         renderer_flags = VLC_RENDERER_CAN_AUDIO | (mirror ? VLC_RENDERER_CAN_VIDEO : 0);
     }
 #endif
     else
-        return;
+        return NULL;
 
     if (!friendly_name || !*friendly_name) {
         free(friendly_name);
@@ -305,58 +306,171 @@ static void add_renderer( const char *psz_protocol, const char *psz_name,
         if (*c < 0x20 || *c == 0x7f || strchr(",{}:=\\\"'", *c))
             *c = '_';
 
-    vlc_renderer_item_t *p_renderer_item =
-        vlc_renderer_item_new( psz_protocol, friendly_name, uri, extra_uri,
-                               demux, icon_uri, renderer_flags );
-    if( p_renderer_item == NULL )
-        goto error;
-
-    vlc_dictionary_insert( &p_sys->services_name_to_input_item,
-        service_key, p_renderer_item);
-    vlc_rd_add_item( p_rd, p_renderer_item );
+    item = vlc_renderer_item_new(psz_protocol, friendly_name, uri, extra_uri,
+                                 demux, icon_uri, renderer_flags);
 
 error:
     free( friendly_name );
     free( icon_uri );
     free( uri );
     free( model );
+    return item;
 }
 
-#ifdef HAVE_AIRPLAY2_DISCOVERY
-// A joined DNS service name cannot start with an empty label.
-#define MIRROR_KEY_PREFIX ".video."
-#endif
+// Avahi reports NEW and REMOVE per (service, interface, transport). The
+// player sees a single renderer per device and output profile instead.
+struct renderer_source {
+    struct renderer_source *next;
+    discovery_sys_t *sys;
+    AvahiIfIndex interface;
+    AvahiProtocol transport;
+    AvahiServiceResolver *resolver;
+    AvahiTimeout *delay;
+    char *identity;
+    vlc_renderer_item_t *items[2]; // Cast or audio, and optional AirPlay mirror
+    char service[];
+};
 
-static void resolve_renderers(discovery_sys_t *sys, const char *protocol,
-                              const char *name, const char *key, const char *addr,
-                              uint16_t port, AvahiStringList *txt)
+static struct renderer_source **find_source(discovery_sys_t *sys, AvahiIfIndex interface,
+                                             AvahiProtocol transport, const char *service)
 {
-#ifdef HAVE_AIRPLAY2_DISCOVERY
-    // A prior IPv6 audio answer must not hide a later IPv4 mirror.
-    if (!strcmp(protocol, "airplay2")) {
-        if (sys->airplay_video) {
-            char video_key[AVAHI_DOMAIN_NAME_MAX + sizeof(MIRROR_KEY_PREFIX)];
-            snprintf(video_key, sizeof(video_key), MIRROR_KEY_PREFIX "%s", key);
-            if (!vlc_dictionary_has_key(&sys->services_name_to_input_item, video_key))
-                add_renderer("airplay-video", name, video_key, addr, port, txt, sys);
+    struct renderer_source **link = &sys->sources;
+    while (*link && ((*link)->interface != interface || (*link)->transport != transport ||
+                     !avahi_domain_equal((*link)->service, service)))
+        link = &(*link)->next;
+    return link;
+}
+
+static struct renderer_source *new_source(discovery_sys_t *sys, AvahiIfIndex interface,
+                                           AvahiProtocol transport, const char *service)
+{
+    if (*find_source(sys, interface, transport, service))
+        return NULL;
+    struct renderer_source *source = calloc(1, sizeof(*source) + strlen(service) + 1);
+    if (source) {
+        source->sys = sys;
+        source->interface = interface;
+        source->transport = transport;
+        strcpy(source->service, service);
+        source->next = sys->sources;
+        sys->sources = source;
+    }
+    return source;
+}
+
+// Receiver IDs are protocol-local. Never merge based on the friendly name
+// or model: two receivers can have identical display labels.
+static char *receiver_identity(const char *protocol, const char *service, AvahiStringList *txt)
+{
+    bool cast = !strcmp(protocol, "chromecast");
+    char *id = get_string_list_value(txt, cast ? "id" : "deviceid");
+    char digits[33];
+    unsigned n = 0;
+    for (const char *p = id; p && *p; ++p) {
+        if (*p == ':' || *p == '-')
+            continue;
+        if (n == 32 || !strchr("0123456789abcdefABCDEF", *p)) {
+            n = 0;
+            break;
         }
+        digits[n++] = *p >= 'A' && *p <= 'F' ? *p + 'a' - 'A' : *p;
+    }
+    free(id);
+    digits[n] = 0;
+    char *key;
+    if (n == (cast ? 32u : 12u) && strspn(digits, "0") != n) {
+        if (asprintf(&key, "%s:%s", protocol, digits) < 0)
+            return NULL;
+    } else if (asprintf(&key, "service:%s", service) < 0)
+        return NULL;
+    return key;
+}
+
+static void publish_renderers(AvahiTimeout *timeout, void *opaque)
+{
+    struct renderer_source *source = opaque;
+    discovery_sys_t *sys = source->sys;
+    if (timeout) {
+        avahi_threaded_poll_get(sys->poll)->timeout_free(timeout);
+        source->delay = NULL;
+    }
+    for (unsigned i = 0; i < ARRAY_SIZE(source->items); ++i) {
+        vlc_renderer_item_t *item = source->items[i];
+        if (!item)
+            continue;
+        char key[AVAHI_DOMAIN_NAME_MAX + 32];
+        snprintf(key, sizeof(key), "%u:%s", i, source->identity);
+        if (!vlc_dictionary_has_key(&sys->services_name_to_input_item, key)) {
+            vlc_dictionary_insert(&sys->services_name_to_input_item, key, vlc_renderer_item_hold(item));
+            vlc_rd_add_item((vlc_renderer_discovery_t *)sys->parent, item);
+        }
+    }
+}
+
+static void resolve_renderers(struct renderer_source *source, const char *protocol,
+                              const char *name, const char *addr, uint16_t port,
+                              AvahiStringList *txt)
+{
+    discovery_sys_t *sys = source->sys;
+    source->identity = receiver_identity(protocol, source->service, txt);
+    if (!source->identity)
+        return;
+#ifdef HAVE_AIRPLAY2_DISCOVERY
+    if (!strcmp(protocol, "airplay2")) {
+        if (sys->airplay_video)
+            source->items[1] = create_renderer("airplay-video", name, addr, port, txt);
         if (!sys->airplay_audio)
-            return;
+            protocol = NULL;
     }
 #endif
-    if (!vlc_dictionary_has_key(&sys->services_name_to_input_item, key))
-        add_renderer(protocol, name, key, addr, port, txt, sys);
+    if (protocol)
+        source->items[0] = create_renderer(protocol, name, addr, port, txt);
+
+    // Prefer the same IPv4 endpoint as the Cast backend when both families
+    // answer. Never block the poll thread or drop IPv6-only receivers.
+    if (addr[0] == '[' && source->items[0]) {
+        const AvahiPoll *poll = avahi_threaded_poll_get(sys->poll);
+        struct timeval at;
+        source->delay = poll->timeout_new(poll, avahi_elapse_time(&at, 300, 0),
+                                          publish_renderers, source);
+        if (source->delay)
+            return;
+    }
+    publish_renderers(NULL, source);
 }
 
-static void remove_renderer(discovery_sys_t *sys, const char *key)
+static void discard_source(struct renderer_source **link, bool notify)
 {
-    vlc_renderer_item_t *item = vlc_dictionary_value_for_key(
-        &sys->services_name_to_input_item, key);
-    if (!item)
-        return;
-    vlc_rd_remove_item((vlc_renderer_discovery_t *)sys->parent, item);
-    vlc_renderer_item_release(item);
-    vlc_dictionary_remove_value_for_key(&sys->services_name_to_input_item, key, NULL, NULL);
+    struct renderer_source *source = *link;
+    discovery_sys_t *sys = source->sys;
+    *link = source->next;
+    if (source->resolver)
+        avahi_service_resolver_free(source->resolver);
+    if (source->delay)
+        avahi_threaded_poll_get(sys->poll)->timeout_free(source->delay);
+
+    for (unsigned i = 0; i < ARRAY_SIZE(source->items); ++i) {
+        if (!source->items[i])
+            continue;
+        vlc_renderer_item_release(source->items[i]);
+        if (!notify)
+            continue;
+        struct renderer_source *other = sys->sources;
+        while (other && !(other->items[i] && !strcmp(other->identity, source->identity)))
+            other = other->next;
+        if (other)
+            continue;
+        char key[AVAHI_DOMAIN_NAME_MAX + 32];
+        snprintf(key, sizeof(key), "%u:%s", i, source->identity);
+        vlc_renderer_item_t *item = vlc_dictionary_value_for_key(&sys->services_name_to_input_item, key);
+        if (item) {
+            vlc_rd_remove_item((vlc_renderer_discovery_t *)sys->parent, item);
+            vlc_renderer_item_release(item);
+            vlc_dictionary_remove_value_for_key(&sys->services_name_to_input_item, key, NULL, NULL);
+        }
+    }
+    free(source->identity);
+    free(source);
 }
 
 /*****************************************************************************
@@ -396,6 +510,17 @@ static void resolve_callback(
     discovery_sys_t *p_sys = userdata;
 
     VLC_UNUSED(interface); VLC_UNUSED(host_name); VLC_UNUSED(protocol);
+    struct renderer_source *source = NULL;
+    if (p_sys->renderer) {
+        source = p_sys->sources;
+        while (source && source->resolver != r)
+            source = source->next;
+        if (!source) {
+            avahi_service_resolver_free(r);
+            return;
+        }
+        source->resolver = NULL;
+    }
     VLC_UNUSED(flags);
 
     if( event == AVAHI_RESOLVER_FAILURE )
@@ -448,10 +573,8 @@ static void resolve_callback(
 
         if( is_renderer )
         {
-            char key[AVAHI_DOMAIN_NAME_MAX];
-            if (txt && avahi_service_name_join(key, sizeof(key), name, type, domain) == 0)
-                resolve_renderers(p_sys, psz_protocol, name, key,
-                                  psz_addr ? psz_addr : a, port, txt);
+            if (txt && source)
+                resolve_renderers(source, psz_protocol, name, psz_addr ? psz_addr : a, port, txt);
             free( psz_addr );
             avahi_service_resolver_free( r );
             return;
@@ -532,11 +655,24 @@ static void browse_callback(
     discovery_sys_t *p_sys = userdata;
     if( event == AVAHI_BROWSER_NEW )
     {
-        if( avahi_service_resolver_new( p_sys->client, interface, protocol,
-                                        name, type, domain, AVAHI_PROTO_UNSPEC,
-                                        0,
-                                        resolve_callback, userdata ) == NULL )
+        struct renderer_source *source = NULL;
+        if (p_sys->renderer) {
+            char key[AVAHI_DOMAIN_NAME_MAX];
+            if (avahi_service_name_join(key, sizeof(key), name, type, domain) != 0)
+                return;
+            source = new_source(p_sys, interface, protocol, key);
+            if (!source)
+                return;
+        }
+        AvahiServiceResolver *resolver = avahi_service_resolver_new(
+            p_sys->client, interface, protocol, name, type, domain, AVAHI_PROTO_UNSPEC,
+            0, resolve_callback, userdata);
+        if (source)
+            source->resolver = resolver;
+        if (!resolver)
         {
+            if (source)
+                discard_source(&p_sys->sources, false);
             msg_Err( p_sys->parent, "failed to resolve service '%s': %s", name,
                      avahi_strerror( avahi_client_errno( p_sys->client ) ) );
         }
@@ -549,14 +685,9 @@ static void browse_callback(
         {
             if (avahi_service_name_join(key, sizeof(key), name, type, domain) != 0)
                 return;
-#ifdef HAVE_AIRPLAY2_DISCOVERY
-            if (p_sys->airplay_video && !strcmp(type, "_airplay._tcp")) {
-                char video_key[AVAHI_DOMAIN_NAME_MAX + sizeof(MIRROR_KEY_PREFIX)];
-                snprintf(video_key, sizeof(video_key), MIRROR_KEY_PREFIX "%s", key);
-                remove_renderer(p_sys, video_key);
-            }
-#endif
-            remove_renderer(p_sys, key);
+            struct renderer_source **link = find_source(p_sys, interface, protocol, key);
+            if (*link)
+                discard_source(link, true);
             return;
         }
         input_item_t *p_item = vlc_dictionary_value_for_key(
@@ -697,6 +828,8 @@ static int OpenRD( vlc_object_t *p_this )
 static void CloseCommon( discovery_sys_t *p_sys )
 {
     avahi_threaded_poll_stop( p_sys->poll );
+    while (p_sys->sources)
+        discard_source(&p_sys->sources, false);
 
     avahi_client_free( p_sys->client );
     avahi_threaded_poll_free( p_sys->poll );

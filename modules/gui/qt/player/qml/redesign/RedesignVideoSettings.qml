@@ -309,33 +309,30 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true; Layout.minimumHeight: theme.dp(68)
         Text { Layout.fillWidth: true; text: qsTr("Cast to device"); color: theme.playerLabel; font.pixelSize: theme.dp(14) }
-        Instantiator {
-            id: renderers
-            model: root.rendererModel
-            delegate: QtObject { required property string displayLabel; required property bool selected }
-        }
         RedesignComboBox {
             objectName: "videoRendererChoice"
             labelTextFormat: Text.PlainText
             wrapChoices: true
             Layout.preferredWidth: Math.min(theme.dp(220), root.width * .62); Layout.minimumWidth: 0; implicitHeight: theme.dp(48)
             scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+            textRole: "label"
             model: {
-                const rows = [qsTr("This computer")]
-                for (let i = 0; i < renderers.count; ++i) rows.push(renderers.objectAt(i).displayLabel)
+                const rows = [{label: qsTr("This computer")}]
+                if (root.rendererModel)
+                    for (const device of root.rendererModel.castDevices)
+                        for (const route of device.routes)
+                            rows.push({label: device.name + " — " + route.label,
+                                       key: route.key, selected: route.selected})
                 return rows
             }
-            currentIndex: {
-                if (!root.rendererModel || !root.rendererModel.useRenderer) return 0
-                for (let i = 0; i < renderers.count; ++i) if (renderers.objectAt(i).selected) return i + 1
-                return -1
-            }
+            currentIndex: root.rendererModel && root.rendererModel.useRenderer
+                ? model.findIndex(row => row.selected) : 0
             Accessible.name: qsTr("Cast to device")
             onAboutToOpen: if (root.rendererModel) root.rendererModel.StartScan()
             onActivated: index => {
                 if (!root.rendererModel) return
                 if (index === 0) root.rendererModel.disableRenderer()
-                else root.rendererModel.setData(root.rendererModel.index(index - 1, 0), true, Qt.CheckStateRole)
+                else if (model[index]) root.rendererModel.selectCastRoute(model[index].key)
             }
         }
     }

@@ -48,8 +48,180 @@ namespace {
 
 static constexpr vlc_tick_t CHROMECAST_HANDOFF_ATTACH_TIMEOUT = VLC_TICK_FROM_SEC(5);
 
+#define SOUT_CFG_PREFIX "sout-chromecast-"
+
+// Instance snapshot for the local status panel. The proxy sees the formats
+// actually accepted by the muxer, including fallback encoders. No media URL,
+// source path or receiver IP is needed.
+class CastStats
+{
+    static constexpr const char *variable = "vlccraft-cast-stats";
+    vlc_object_t *instance = nullptr;
+    vlc_mutex_t lock;
+    char *device = nullptr;
+    char video[128]{}, audio[128]{}, scale[80]{}, source[260]{};
+    char speed[48]{}, bitrate[48]{}, sampled[32]{};
+    unsigned width = 0, height = 0;
+    int conversion = 0;
+    bool hasVideo = false;
+    uint64_t bytes = 0;
+    vlc_tick_t start = VLC_TICK_INVALID;
+
+    static const char *codec(const es_format_t &fmt)
+    {
+        switch (fmt.i_codec) {
+            case VLC_CODEC_MPGV:
+            case VLC_CODEC_MP2V: return "MPEG-2";
+            case VLC_CODEC_VC1: return "VC-1";
+            case VLC_CODEC_H264: return "H.264";
+            case VLC_CODEC_HEVC: return "HEVC";
+            case VLC_CODEC_VP8: return "VP8";
+            case VLC_CODEC_VP9: return "VP9";
+            case VLC_CODEC_AV1: return "AV1";
+            case VLC_CODEC_MP4A: return "AAC";
+            case VLC_CODEC_A52: return "AC-3";
+            case VLC_CODEC_EAC3: return "E-AC-3";
+            case VLC_CODEC_TRUEHD: return "TrueHD";
+            case VLC_CODEC_DTS: return "DTS";
+            case VLC_CODEC_DTSHD: return "DTS-HD";
+            case VLC_CODEC_OPUS: return "Opus";
+            case VLC_CODEC_VORBIS: return "Vorbis";
+            case VLC_CODEC_MP3: return "MP3";
+            case VLC_CODEC_FLAC: return "FLAC";
+            default: return vlc_fourcc_GetDescription(fmt.i_cat, fmt.i_codec);
+        }
+    }
+
+    static void describe(char (&dest)[128], const es_format_t *fmt)
+    {
+        dest[0] = 0;
+        if (!fmt)
+            return;
+        char details[64]{}, rate[32]{};
+        if (fmt->i_cat == VIDEO_ES) {
+            const auto &v = fmt->video;
+            if (v.i_visible_width && v.i_visible_height)
+                snprintf(details, sizeof(details), " %u×%u", v.i_visible_width, v.i_visible_height);
+            if (v.i_frame_rate && v.i_frame_rate_base)
+                snprintf(rate, sizeof(rate), " %.5g fps", double(v.i_frame_rate) / v.i_frame_rate_base);
+        } else {
+            const auto &a = fmt->audio;
+            if (a.i_channels)
+                snprintf(details, sizeof(details), " %u ch", unsigned(a.i_channels));
+            if (a.i_rate)
+                snprintf(rate, sizeof(rate), " %.5g kHz", a.i_rate / 1000.);
+        }
+        const char *name = codec(*fmt);
+        snprintf(dest, sizeof(dest), "%s%s%s", name ? name : "", details, rate);
+        for (char *p = dest; *p; ++p)
+            if (*p == '\n' || *p == '\r')
+                *p = ' ';
+    }
+
+    void publish()
+    {
+        if (!instance)
+            return;
+        char *value;
+        if (asprintf(&value, "Google Cast\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s",
+                     video, audio, scale, speed, bitrate, source, device ? device : "", sampled) < 0)
+            return;
+        var_SetString(instance, variable, value);
+        free(value);
+    }
+
+public:
+    CastStats() { vlc_mutex_init(&lock); }
+
+    void open(sout_stream_t *out)
+    {
+        auto *root = VLC_OBJECT(vlc_object_instance(out));
+        if (var_Create(root, variable, VLC_VAR_STRING) != VLC_SUCCESS)
+            return;
+        instance = root;
+        device = var_GetString(out, SOUT_CFG_PREFIX "device-name");
+        for (char *p = device; p && *p; ++p)
+            if (*p == '\n' || *p == '\r')
+                *p = ' ';
+        publish();
+    }
+
+    ~CastStats()
+    {
+        if (instance) {
+            var_SetString(instance, variable, "");
+            var_Destroy(instance, variable);
+        }
+        free(device);
+    }
+
+    void begin(const es_format_t *v, const es_format_t *a, int state)
+    {
+        vlc_mutex_locker guard(&lock);
+        conversion = state;
+        hasVideo = v != nullptr;
+        width = v ? v->video.i_visible_width : 0;
+        height = v ? v->video.i_visible_height : 0;
+        char vs[128], as[128];
+        describe(vs, v);
+        describe(as, a);
+        snprintf(source, sizeof(source), "%s%s%s", vs, *vs && *as ? " + " : "", as);
+        video[0] = audio[0] = scale[0] = speed[0] = bitrate[0] = sampled[0] = 0;
+        bytes = 0;
+        start = VLC_TICK_INVALID;
+        publish();
+    }
+
+    void output(const es_format_t &fmt)
+    {
+        if (fmt.i_cat != VIDEO_ES && fmt.i_cat != AUDIO_ES)
+            return;
+        vlc_mutex_locker guard(&lock);
+        if (fmt.i_cat == VIDEO_ES) {
+            describe(video, &fmt);
+            const auto &v = fmt.video;
+            scale[0] = 0;
+            if (width && height && v.i_visible_width && v.i_visible_height)
+                snprintf(scale, sizeof(scale), "%u×%u → %u×%u", width, height,
+                         v.i_visible_width, v.i_visible_height);
+        } else
+            describe(audio, &fmt);
+
+        if ((fmt.i_cat == VIDEO_ES) == hasVideo) {
+            bitrate[0] = 0;
+            if (fmt.i_bitrate && (conversion & (hasVideo ? TRANSCODING_VIDEO : TRANSCODING_AUDIO)))
+                snprintf(bitrate, sizeof(bitrate), fmt.i_bitrate >= 1000000 ? "%.4g Mbps" : "%.4g kbps",
+                         fmt.i_bitrate / (fmt.i_bitrate >= 1000000 ? 1e6 : 1e3));
+        }
+        publish();
+    }
+
+    // HTTP payload supplied to the client, including container overhead and
+    // retries. This is neither network capacity nor decoder playback speed.
+    void served(size_t size)
+    {
+        vlc_mutex_locker guard(&lock);
+        const vlc_tick_t now = vlc_tick_now();
+        const vlc_tick_t elapsed = now - start;
+        if (start == VLC_TICK_INVALID || elapsed > VLC_TICK_FROM_SEC(4)) {
+            start = now;
+            bytes = 0;
+            return;
+        }
+        bytes += size;
+        if (elapsed < VLC_TICK_FROM_SEC(2))
+            return;
+        snprintf(speed, sizeof(speed), "%.2f Mbps", bytes * 8. * CLOCK_FREQ / elapsed / 1e6);
+        snprintf(sampled, sizeof(sampled), "%" PRId64, now);
+        start = now;
+        bytes = 0;
+        publish();
+    }
+};
+
 struct sout_access_out_sys_t
 {
+    CastStats stats;
     sout_access_out_sys_t(httpd_host_t *httpd_host, intf_sys_t * const intf);
     ~sout_access_out_sys_t();
 
@@ -170,7 +342,6 @@ struct sout_stream_id_sys_t
 
 } // namespace
 
-#define SOUT_CFG_PREFIX "sout-chromecast-"
 
 static const char DEFAULT_MUXER[] = "avformat{mux=matroska,options={live=1},reset-ts}";
 static const char DEFAULT_MUXER_WEBM[] = "avformat{mux=webm,options={live=1},reset-ts}";
@@ -248,6 +419,7 @@ static void *ProxyAdd(sout_stream_t *p_stream, const es_format_t *p_fmt, const c
     {
         if (p_fmt->i_cat == VIDEO_ES)
             p_sys->video_proxy_id = id;
+        p_sys->access_out_live.stats.output(*p_fmt);
         p_sys->out_streams_added++;
     }
     return id;
@@ -572,6 +744,8 @@ int sout_access_out_sys_t::url_cb(httpd_client_t *cl, httpd_message_t *answer,
         httpd_MsgAdd(answer, "Connection", "close");
 
     vlc_fifo_Unlock(m_fifo);
+    if (answer->i_body)
+        stats.served(answer->i_body);
     return VLC_SUCCESS;
 }
 
@@ -836,14 +1010,17 @@ bool sout_stream_sys_t::canDecodeVideo( const es_format_t *es ) const
     {
         case VLC_CODEC_HEVC:
             // Original Chromecasts do not support HEVC.
-            return !original_chromecast;
+            return !original_chromecast && es->i_profile <= 2
+                && es->video.i_width <= 3840 && es->video.i_height <= 2160;
         case VLC_CODEC_H264:
-            return true;
+            return castAvcCompatible(es->i_profile, es->video.i_width, es->video.i_height);
         case VLC_CODEC_VP8:
             if (es_format_HasVpxAlpha(es)) // contains alpha extradata
                 return false;
             return true;
         case VLC_CODEC_VP9:
+            if (original_chromecast || es->i_profile == 1 || es->i_profile == 3)
+                return false;
             if (es_format_HasVpxAlpha(es)) // contains alpha extradata
                 return false;
             return true;
@@ -856,7 +1033,9 @@ bool sout_stream_sys_t::canDecodeAudio( sout_stream_t *p_stream,
                                         vlc_fourcc_t i_codec,
                                         const audio_format_t* p_fmt ) const
 {
-    if( transcoding_state & TRANSCODING_AUDIO )
+    if( (transcoding_state & TRANSCODING_AUDIO) || p_fmt->i_rate > 48000 )
+        return false;
+    if (!b_supports_video && i_codec != VLC_CODEC_MP3)
         return false;
     switch( i_codec )
     {
@@ -867,13 +1046,10 @@ bool sout_stream_sys_t::canDecodeAudio( sout_stream_t *p_stream,
         case VLC_FOURCC('l', 'a', 'a', 'c'):
         case VLC_FOURCC('s', 'a', 'a', 'c'):
         case VLC_CODEC_MP4A:
-            return p_fmt->i_channels <= 2;
         case VLC_CODEC_VORBIS:
         case VLC_CODEC_OPUS:
         case VLC_CODEC_MP3:
-        case VLC_CODEC_MP2:
-        case VLC_CODEC_MPGA:
-            return true;
+            return p_fmt->i_channels <= 2;
         default:
             return false;
     }
@@ -914,6 +1090,14 @@ bool sout_stream_sys_t::startSoutChain(sout_stream_t *p_stream,
     spu_streams_count = 0;
     transcoding_state = new_transcoding_state;
 
+    const es_format_t *sourceVideo = nullptr, *sourceAudio = nullptr;
+    for (const auto *stream : new_streams) {
+        if (stream->fmt.i_cat == VIDEO_ES)
+            sourceVideo = &stream->fmt;
+        else if (stream->fmt.i_cat == AUDIO_ES)
+            sourceAudio = &stream->fmt;
+    }
+    access_out_live.stats.begin(sourceVideo, sourceAudio, new_transcoding_state);
     access_out_live.prepare( p_stream, mime );
 
     p_out = sout_StreamChainNew(VLC_OBJECT(p_stream), sout.c_str(), NULL);
@@ -1009,7 +1193,7 @@ sout_stream_sys_t::GetAcodecOption( sout_stream_t *p_stream, vlc_fourcc_t *p_cod
         ssout << "aenc=vorbis{quality=4},";
     else if( *p_codec_audio == VLC_CODEC_MP3 )
     {
-        ssout << "ab=320,";
+        ssout << "ab=320,samplerate=" << castMp3Rate(p_aud->i_rate) << ',';
         if( stereo || p_aud->i_channels > 2 )
             ssout << "channels=2,";
     }
@@ -1037,13 +1221,15 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
         const es_format_t *p_es = &(*it)->fmt;
         if (p_es->i_cat == AUDIO_ES && p_original_audio == NULL)
         {
-            if ( !canDecodeAudio( p_stream, p_es->i_codec, &p_es->audio ) )
+            const auto codec = castMp3Compatible(p_es->i_codec == VLC_CODEC_MP3,
+                p_es->i_codec == VLC_CODEC_MPGA, p_es->i_profile) ? VLC_CODEC_MP3 : p_es->i_codec;
+            if ( !canDecodeAudio( p_stream, codec, &p_es->audio ) )
             {
                 msg_Dbg( p_stream, "can't remux audio track %d codec %4.4s", p_es->i_id, (const char*)&p_es->i_codec );
                 canRemux = false;
             }
             else if (i_codec_audio == 0)
-                i_codec_audio = p_es->i_codec;
+                i_codec_audio = codec;
             p_original_audio = p_es;
             new_streams.push_back(*it);
         }
@@ -1135,7 +1321,9 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
         canRemux = false;
         i_codec_audio = 0;
     }
-    const bool stereo = uhd || dvd_video || castStereoAudio(truehd, audio_pid, b_supports_video, disc_video);
+    const bool stereo = !p_original_video || uhd || dvd_video ||
+                        (p_original_audio && p_original_audio->audio.i_rate > 48000) ||
+                        castStereoAudio(truehd, audio_pid, b_supports_video, disc_video);
     if (disc_video)
     {
         // The audio and video ES can arrive in either order. Decide only
@@ -1167,7 +1355,6 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
                 config_PutInt(RENDERER_CFG_PREFIX "show-perf-warning", 0 );
         }
 
-        /* Preserve the source sample rate. */
         ssout << "transcode{";
         if ( i_codec_audio == 0 && p_original_audio )
         {
@@ -1201,13 +1388,12 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
 
     const bool is_webm = ( i_codec_audio == VLC_CODEC_VORBIS ||
                            i_codec_audio == VLC_CODEC_OPUS ) &&
-                         ( i_codec_video == VLC_CODEC_VP8 ||
+                         ( !p_original_video || i_codec_video == VLC_CODEC_VP8 ||
                            i_codec_video == VLC_CODEC_VP9 );
 
     // Audio-only Cast receivers can consume an elementary MP3 stream.
     // Avoid wrapping it in a Matroska container on this compatibility path.
-    const bool raw_mp3 = !b_supports_video && !p_original_video &&
-                         i_codec_audio == VLC_CODEC_MP3;
+    const bool raw_mp3 = !p_original_video && i_codec_audio == VLC_CODEC_MP3;
     if ( !p_original_video )
     {
         if (raw_mp3)
@@ -1452,6 +1638,8 @@ static int Open(vlc_object_t *p_this)
     var_SetAddress(parent, SOUT_CFG_PREFIX "sys", p_sys );
 
     var_Create(p_stream, SOUT_CFG_PREFIX "access-out-sys", VLC_VAR_ADDRESS);
+
+    p_sys->access_out_live.stats.open(p_stream);
 
     // Set the sout callbacks.
     p_stream->ops = &ops;

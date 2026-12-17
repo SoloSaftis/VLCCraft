@@ -31,6 +31,17 @@ int main()
     static_assert(!castStereoAudio(false, 4352, false, false), "other codecs");
     static_assert(!castStereoAudio(true, 1, true, false), "ordinary TrueHD");
 
+    static_assert(castAvcCompatible(100, 1920, 1088), "padded HD AVC");
+    static_assert(!castAvcCompatible(110, 1920, 1080), "High 10 AVC");
+    static_assert(!castAvcCompatible(100, 3840, 2160), "UHD AVC");
+    static_assert(castMp3Compatible(true, false, -1), "explicit MP3");
+    static_assert(castMp3Compatible(false, true, 3), "mpga layer III");
+    static_assert(!castMp3Compatible(false, true, 2), "mpga layer II");
+    static_assert(!castMp3Compatible(false, false, 3), "unrelated profile");
+    static_assert(castMp3Rate(44100) == 44100, "preserve CD audio rate");
+    static_assert(castMp3Rate(192000) == 48000, "resample high-resolution music");
+    static_assert(castMp3Rate(8000) == 48000, "resample voice clips");
+
     // Model the HTTP reader receiving one packet at a time. A partial tail
     // must drain on EOF, and an old client must not hold up a new stream.
     constexpr size_t target = cast_target(cast_chunk(true), true);

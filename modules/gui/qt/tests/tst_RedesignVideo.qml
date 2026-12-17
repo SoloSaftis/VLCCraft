@@ -122,12 +122,16 @@ TestCase {
         for (const name of ["Essential", "Crop", "Colors", "Geometry", "Overlay", "Advanced"])
             compare(item("video" + name + "Section").width, 360, name)
     }
-    ListModel {
+    QtObject {
         id: devices
         property bool useRenderer: true
-        ListElement { displayLabel: "Room — AirPlay 2 · Audio only"; selected: false }
-        ListElement { displayLabel: "Room — AirPlay mirroring · Video + audio (experimental)"; selected: true }
-        ListElement { displayLabel: "Room — Google Cast · Video + audio"; selected: false }
+        property string chosen
+        function selectCastRoute(key) { chosen = key }
+        readonly property var castDevices: [{name: "Room", routes: [
+            {label: "Google Cast Video + Audio", key: "cast", selected: false},
+            {label: "AirPlay 2 Video + Audio", key: "video", selected: true},
+            {label: "AirPlay 2 Audio Only", key: "audio", selected: false}
+        ]}]
     }
     function test_castPickerShowsTheProtocolAndCapabilities() {
         const picker = item("videoRendererChoice")
@@ -137,12 +141,14 @@ TestCase {
         video.rendererModel = devices
         tryCompare(picker, "count", 4)
         tryCompare(picker, "currentIndex", 2)
-        compare(picker.textAt(1), devices.get(0).displayLabel)
-        compare(picker.textAt(2), devices.get(1).displayLabel)
-        compare(picker.textAt(3), devices.get(2).displayLabel)
+        compare(picker.textAt(1), "Room — Google Cast Video + Audio")
+        compare(picker.textAt(2), "Room — AirPlay 2 Video + Audio")
+        compare(picker.textAt(3), "Room — AirPlay 2 Audio Only")
         compare(picker.labelTextFormat, Text.PlainText)
         const view = picker.popup.contentItem
         tryVerify(() => view.itemAtIndex(2) && view.itemAtIndex(2).height > picker.choiceHeight)
+        picker.activated(3)
+        compare(devices.chosen, "audio")
         picker.popup.close()
         video.rendererModel = undefined
     }

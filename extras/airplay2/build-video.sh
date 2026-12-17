@@ -20,6 +20,16 @@ cp "$base/dialog_test.go" cmd/doubletake/vlccraft_dialog_test.go
 go test -tags fdk_aac ./cmd/doubletake -run '^TestVLCCraft'
 make doubletake VERSION=v0.7.0-vlccraft
 dest="$prefix/lib/vlc"
+if pkg-config --exists libplacebo && command -v cc >/dev/null; then
+    headers="$base/../../modules/video_output"
+    test -d "$base/weights" && headers="$base/weights"
+    cc -O2 -I"$headers" $(pkg-config --cflags libplacebo) "$base/export-shader.c" -o export-shader
+    for mode in balanced quality; do
+        ./export-shader "$mode" > "$mode.hook"
+        install -m644 "$mode.hook" "$dest/$mode.hook.new"
+        mv -f "$dest/$mode.hook.new" "$dest/$mode.hook"
+    done
+fi
 install -m755 bin/doubletake "$dest/vlccraft-doubletake.new"
 mv -f "$dest/vlccraft-doubletake.new" "$dest/vlccraft-doubletake"
 install -m755 "$base/video-helper" "$dest/vlccraft-airplay-video.new"

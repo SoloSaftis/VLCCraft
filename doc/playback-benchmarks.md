@@ -237,3 +237,28 @@ exclude Doubletake re-encoding, receiver latency and network delivery.
 The live 1080p-to-1080p AirPlay session used no AI scaling. Test a DVD
 or 720p SDR clip next, checking lip sync and drops for several minutes
 before enabling any automatic remote enhancement.
+
+## 2026-12-17 · Samsung S90D AirPlay 2
+
+Standard Blu-ray, Inception, 1920×1080 progressive BT.709 at 23.98 fps.
+Use the [4K helper settings](../extras/airplay2/README.md#4k-hevc-with-liveactionsr)
+and select the main feature with menus disabled. Test the same scene twice
+with 24 fps output and the two LiveActionSR settings. Keep the drive exclusive.
+
+| Mode | Sender output | Viewer report |
+| --- | --- | --- |
+| Balanced | 3840×2160 HEVC, 24 fps target | Smooth, synced |
+| Quality | 3840×2160 HEVC, 24 fps target | Sharper, still smooth |
+
+The test used x265 software encoding. During Quality playback the video
+target varied from 5.93 to 12 Mbps in the initial sample. These numbers
+describe rate control, not LAN speed. The intermediate AAC and PCM audio
+formats do not determine the negotiated AirPlay codec. The two shader
+exports matched the original test shaders byte for byte. Both packaged
+helper modes were checked locally on 150 frames for square-pixel 3840×2160
+and stereo PCM before the final encoder. Physical DVD verification is pending.
+
+The Quality run processed 9,545 frames in 401 seconds (0.996× playback
+speed including startup). A wired network disconnect ended the session
+after 6 min 39 s of media. The sender reported an unreachable network
+during an audio write. Seamless recovery after link loss remains unverified.

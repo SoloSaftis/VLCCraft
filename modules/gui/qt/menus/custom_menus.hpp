@@ -136,12 +136,14 @@ public:
 
 private slots:
     void updateStatus();
+    void updateDevices();
 
 protected:
     QProgressBar* m_statusProgressBar;
     QLabel* m_statusLabel;
 
     QAction *m_statusAction;
+    QAction *m_deviceEnd;
     QActionGroup *group;
     qt_intf_t *p_intf;
     RendererManager* m_renderManager = nullptr;

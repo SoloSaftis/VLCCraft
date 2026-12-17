@@ -88,6 +88,54 @@ TestCase {
         player.mediaTitle = "Short title"
         tryVerify(() => !banner.scrolling)
     }
+    QtObject {
+        id: sender
+        property QtObject rendererManager: QtObject { property bool useRenderer: false }
+        property var sample: ({})
+        function castStats() { return sample }
+    }
+    function test_castStatsWithoutLocalVideo() {
+        const panel = item("playbackQualityOverlay")
+        try {
+            player.hasVideo = false
+            player.castController = sender
+            sender.sample = {protocol: "Google Cast", device: "<b>Room</b>", source: "720×576",
+                             video: "HEVC", audio: "AAC", scale: "3840×2160",
+                             speed: "12 Mb/s", bitrate: "16 Mb/s"}
+            verify(!panel.visible)
+            sender.rendererManager.useRenderer = true
+            tryVerify(() => panel.visible)
+            verify(panel.x + panel.width <= player.width && panel.x > player.width / 2)
+            compare(item("castMetric_device").text, "<b>Room</b>")
+            compare(item("castMetric_device").textFormat, Text.PlainText)
+            compare(item("castMetric_speed").text, "12 Mb/s")
+            compare(item("castMetric_bitrate").text, "16 Mb/s")
+            mouseClick(item("closeQuality"))
+            tryVerify(() => !panel.visible)
+            sender.sample = Object.assign({}, sender.sample, {speed: "14 Mb/s"})
+            tryCompare(item("castMetric_speed"), "text", "14 Mb/s", 2200)
+            verify(!panel.visible)
+            mouseClick(item("qualityToggle"))
+            tryVerify(() => panel.visible)
+            player.showStatistics = true
+            testCase.width = 480
+            tryVerify(() => !item("playbackStatisticsOverlay").visible)
+            sender.sample = {protocol: "AirPlay 2", device: "Speaker", audio: "ALAC"}
+            tryCompare(item("castMetric_audio"), "text", "ALAC", 2200)
+            verify(!item("castMetric_video").visible)
+            sender.sample = ({})
+            sender.rendererManager.useRenderer = false
+            tryVerify(() => !panel.visible)
+            verify(!player.showQuality)
+            verify(item("playbackStatisticsOverlay").visible)
+        } finally {
+            player.castController = null
+            sender.rendererManager.useRenderer = false
+            player.showStatistics = false
+            player.hasVideo = true
+            testCase.width = 1920
+        }
+    }
     function test_qualityOverlay() {
         player.videoQuality = ["3840×2160", "HEVC", "HDR PQ", "23.976 fps"]
         player.audioQuality = ["Dolby Digital", "5.1", "48 kHz", "640 kb/s"]

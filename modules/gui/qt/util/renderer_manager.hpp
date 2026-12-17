@@ -46,6 +46,7 @@ public:
     };
 
     ///remaining time before scan timeout
+    Q_PROPERTY(QVariantList castDevices READ castDevices NOTIFY castDevicesChanged FINAL)
     Q_PROPERTY(int scanRemain READ getScanRemain NOTIFY scanRemainChanged FINAL)
     Q_PROPERTY(RendererStatus status READ getStatus NOTIFY statusChanged FINAL)
     Q_PROPERTY(bool useRenderer READ useRenderer NOTIFY useRendererChanged FINAL)
@@ -55,6 +56,8 @@ public:
     RendererManager( qt_intf_t* intf, vlc_player_t* player );
     virtual ~RendererManager();
 
+    QVariantList castDevices() const;
+    Q_INVOKABLE void selectCastRoute(const QString& key);
     Q_INVOKABLE void disableRenderer();
 
 public slots:
@@ -76,6 +79,7 @@ public:
     bool discoveryEnabled() const;
     void setDiscoveryEnabled(bool enabled);
 signals:
+    void castDevicesChanged();
     void statusChanged();
     void scanRemainChanged();
     void useRendererChanged();

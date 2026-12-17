@@ -8,7 +8,7 @@
 
 // Six packed RGBA feature maps followed by one subpixel reconstruction.
 // Keep one constant buffer per convolution and reuse the same hook across frames.
-static const struct pl_hook *LoadLiveAction(pl_gpu gpu, bool quality)
+static char *BuildLiveActionShader(bool quality, size_t *length)
 {
     static const float balanced[7][580*4] = {
 #include "../liveaction_weights.h"
@@ -18,8 +18,6 @@ static const struct pl_hook *LoadLiveAction(pl_gpu gpu, bool quality)
     };
     const int groups = quality ? 8 : 4;
     const int stride = 1 + groups*36;
-    if (!gpu->glsl.compute || gpu->limits.max_ubo_size < groups*stride*4*sizeof(float))
-        return NULL;
     const size_t capacity = 2*(quality ? sizeof(full) : sizeof(balanced)) + 32768;
     char *text = malloc(capacity);
     if (!text) return NULL;
@@ -105,6 +103,20 @@ static const struct pl_hook *LoadLiveAction(pl_gpu gpu, bool quality)
         APPEND("#undef W\n");
     }
 #undef APPEND
+    *length = used;
+    return text;
+}
+
+static inline const struct pl_hook *LoadLiveAction(pl_gpu gpu, bool quality)
+{
+    const int groups = quality ? 8 : 4;
+    const int stride = 1 + groups*36;
+    if (!gpu->glsl.compute || gpu->limits.max_ubo_size < groups*stride*4*sizeof(float))
+        return NULL;
+    size_t used;
+    char *text = BuildLiveActionShader(quality, &used);
+    if (!text)
+        return NULL;
     const struct pl_hook *hook = pl_mpv_user_shader_parse(gpu, text, used);
     free(text);
     return hook;
