@@ -256,9 +256,27 @@ describe rate control, not LAN speed. The intermediate AAC and PCM audio
 formats do not determine the negotiated AirPlay codec. The two shader
 exports matched the original test shaders byte for byte. Both packaged
 helper modes were checked locally on 150 frames for square-pixel 3840×2160
-and stereo PCM before the final encoder. Physical DVD verification is pending.
+and stereo PCM before the final encoder.
 
 The Quality run processed 9,545 frames in 401 seconds (0.996× playback
 speed including startup). A wired network disconnect ended the session
 after 6 min 39 s of media. The sender reported an unreachable network
 during an audio write. Seamless recovery after link loss remains unverified.
+
+### DVD playback through the installed picker
+
+The Inception DVD main title supplied 720×576 MPEG-2 at 25 fps with a
+64:45 pixel aspect ratio (16:9 display) and 48 kHz AC-3 surround audio.
+Selecting **Samsung S90D → AirPlay 2 Video + Audio** started LiveActionSR
+Quality with square-pixel 3840×2160 HEVC Main at 25 fps, an initial video
+target of 12 Mbps and stereo downmix. The viewer confirmed good picture
+and sound. No Google Cast comparison was recorded during this run.
+
+### UHD Blu-ray sender check
+
+Gladiator II, playlist 00801 with 18 chapters, opened in 14.6 seconds
+to title selection. Local video was 3840×2160 HDR10 at 24000/1001 fps.
+For this run the isolated video helper requested HEVC at 3840×2160 and
+24 fps directly, without the LiveActionSR filter. The encoder target
+varied between 9 and 12 Mbps during the first minute. The intermediate
+H.264 stream was 8-bit. This test does not establish HDR passthrough.
