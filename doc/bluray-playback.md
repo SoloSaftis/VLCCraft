@@ -142,8 +142,8 @@ Keep raw logs private since they can include local paths and media information.
 ## Multi-episode discs
 
 With menus enabled, open **Play Queue → Episodes**. In menu mode VLCCraft
-lists two to 32 relevant playlists of at least ten minutes, in playlist ID
-order. This can include extras or alternate cuts. “On disc” is an ordinal,
+lists up to 128 relevant playlists of at least one minute. If more qualify,
+menu mode retries with a ten-minute minimum. This can include extras or alternate cuts. “On disc” is an ordinal,
 not a season episode number. The picker shows MPLS IDs, chapter counts and
 running times. Standard playlist marks provide timestamps, so the Chapters
 tab uses chapter numbers and start times. Text drawn into a Java menu does
@@ -155,15 +155,33 @@ leaves the authored menu unavailable, Disc Menu can restore the previous top-men
 
 ### Automatic names and navigation
 
-When online metadata is enabled, the Blu-ray demuxer starts the optional
-vlccraft-bluray-episodes helper once for multiple unresolved long playlists.
-It reads a bounded set of local BD-J menu archives as data. It never executes
+Both direct and menu playback check reviewed local names first. The
+optional vlccraft-bluray-episodes helper can process 2–128 playlists in
+the background. The bundled movie_extras.tsv matches a normalized disc
+name, main playlist and duration, and extra playlist and duration. The
+initial offline catalog covers the verified Inception featurettes and
+their Play All collection. Additional releases can use the same format.
+
+With **Fetch titles and artwork** set to **From the file and the internet**,
+unrecognized movies can use [TheDiscDb](https://github.com/TheDiscDb/data).
+An indexed title and optional year select up to six candidate disc files.
+GitHub receives requests for those catalog paths, which reveal the candidate
+movie and release. Matching playlist numbers and durations stay local.
+The matcher requires at least three shared playlists including a long title,
+allows one second of rounding, and rejects incompatible timings and
+conflicting editions. Only named Extra entries qualify. Unmatched playlists
+keep their existing descriptions. Use the helper's `--index-license` option
+to see the MIT license for the bundled path index.
+
+For a TV season with online metadata enabled, the helper considers only
+playlists of at least ten minutes. It reads a bounded set of local BD-J
+menu archives as data. It never executes
 their classes. TVmaze receives the series query and show ID. Cinemeta receives
 the IMDb ID. If VLCCRAFT_TMDB_TOKEN is configured, TMDB also receives the ID
 and season. Disc paths, menu bytes and local filenames stay on the computer.
 Disable online metadata to keep only reviewed names and playlist details.
 
-The helper requires a recognizable series and season label. It checks the
+TV lookup requires a recognizable series and season label. It checks the
 season catalogs against paired Play Episode actions and episode headings.
 Without those menu markers it requires two agreeing sources and a distinct
 runtime sequence. It leaves ambiguous matches, alternate cuts and unsupported

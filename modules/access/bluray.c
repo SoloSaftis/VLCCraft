@@ -276,7 +276,7 @@ typedef struct
     unsigned            direct_title;
     struct episode_lookup *lookup;
     unsigned            playlist_count;
-    uint32_t            playlists[32]; /* direct entries after Top Menu */
+    uint32_t            playlists[128]; /* direct entries after Top Menu */
     atomic_bool         uhd_video;
     atomic_bool         hd_java_plane;
     unsigned            cur_seekpoint;
@@ -505,7 +505,7 @@ struct episode_lookup {
     vlc_thread_t thread;
     atomic_bool ready;
     int cancel, output;
-    char labels[32 * 256 + 1];
+    char labels[128 * 256 + 1];
 };
 
 static int episodePipe(int fd[2])
@@ -565,8 +565,7 @@ static const char *episodePlaylistId(const char *name)
 static void episodeStart(demux_t *demux)
 {
     demux_sys_t *sys = demux->p_sys;
-    if (!var_InheritBool(demux, "metadata-network-access"))
-        return;
+    const bool online = var_InheritBool(demux, "metadata-network-access");
     const char *name = sys->p_meta ? sys->p_meta->di_name : NULL;
     if (EMPTY_STR(name))
         name = bd_get_disc_info(sys->bluray)->udf_volume_id;
@@ -577,7 +576,7 @@ static void episodeStart(demux_t *demux)
     if (root && (strlen(root) > 2048 || strchr(root, '"') ||
                  !strncmp(root, "\\\\", 2) || !strncmp(root, "//", 2)))
         return;
-    char dir[2100], title[260], entries[32][32];
+    char dir[2100], title[260], entries[128][32];
 #ifdef _WIN32
     /* Windows vlc_spawn joins argv verbatim, including spaces. */
     snprintf(dir, sizeof(dir), "\"%s/BDMV/JAR\"", root ? root : ".");
@@ -588,7 +587,7 @@ static void episodeStart(demux_t *demux)
     snprintf(title, sizeof(title), "%s", name);
     const char *exe = "vlccraft-bluray-episodes";
 #endif
-    const char *argv[4 + ARRAY_SIZE(entries) + 1] = { exe, "--player", title, dir };
+    const char *argv[4 + ARRAY_SIZE(entries) + 1] = { exe, online ? "--player" : "--player-offline", title, dir };
     unsigned count = 0;
     bool missing = false;
     unsigned first = sys->b_menu ? 1 : 0;
@@ -596,7 +595,7 @@ static void episodeStart(demux_t *demux)
     for (unsigned i = first; i < end; ++i) {
         input_title_t *t = sys->pp_title[i];
         const char *id = episodePlaylistId(t->psz_name);
-        if (t->i_length < VLC_TICK_FROM_SEC(600) || !id)
+        if (t->i_length < VLC_TICK_FROM_SEC(60) || !id)
             continue;
         if (count >= ARRAY_SIZE(entries))
             return;
@@ -636,7 +635,7 @@ static void episodeStart(demux_t *demux)
     }
     free(path);
     sys->lookup = job;
-    msg_Dbg(demux, "Started background episode lookup for %u playlists", count);
+    msg_Dbg(demux, "Started background title lookup for %u playlists", count);
     return;
 fail:
     msg_Dbg(demux, "Episode helper unavailable, keeping local labels");
@@ -675,7 +674,7 @@ static void episodePoll(demux_t *demux)
     }
     if (applied)
         sys->updates |= INPUT_UPDATE_TITLE_LIST | INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
-    msg_Dbg(demux, "Applied %u automatic episode names", applied);
+    msg_Dbg(demux, "Applied %u automatic playlist names", applied);
     episodeStop(sys);
 }
 
@@ -2635,7 +2634,10 @@ static void blurayUpdateTitleInfo(input_title_t *t, BLURAY_TITLE_INFO *title_inf
  * mappings with an exact disc name, playlist number and running time. */
 static void blurayEpisodeNames(demux_sys_t *sys)
 {
-    if (!sys->p_meta || EMPTY_STR(sys->p_meta->di_name) || !sys->playlist_count)
+    const char *disc = sys->p_meta ? sys->p_meta->di_name : NULL;
+    if (EMPTY_STR(disc))
+        disc = bd_get_disc_info(sys->bluray)->udf_volume_id;
+    if (EMPTY_STR(disc))
         return;
 
     char *dir = config_GetUserDir(VLC_USERDATA_DIR), *path;
@@ -2661,11 +2663,15 @@ static void blurayEpisodeNames(demux_sys_t *sys)
         char *name = strrchr(line, '\t');
         if (!name || !*++name || strlen(name) > 256 || !IsUTF8(name))
             continue;
-        for (unsigned i = 0; i < sys->playlist_count; ++i) {
-            input_title_t *t = sys->pp_title[i + 1];
+        unsigned end = sys->b_menu ? 1 + sys->playlist_count : sys->i_title;
+        for (unsigned i = sys->b_menu ? 1 : 0; i < end; ++i) {
+            input_title_t *t = sys->pp_title[i];
+            const char *id = episodePlaylistId(t->psz_name);
+            if (!id)
+                continue;
             char key[1024];
-            int n = snprintf(key, sizeof(key), "%s\t%05u.mpls\t%" PRId64 "\t",
-                             sys->p_meta->di_name, sys->playlists[i],
+            int n = snprintf(key, sizeof(key), "%s\t%.5s.mpls\t%" PRId64 "\t",
+                             disc, id,
                              (int64_t)SEC_FROM_VLC_TICK(t->i_length));
             if (n != name - line || memcmp(key, line, n) || !t->psz_name ||
                 strstr(t->psz_name, " | "))
@@ -2682,12 +2688,15 @@ static void blurayEpisodeNames(demux_sys_t *sys)
 }
 
 /* One BD-J title can play many episodes. Keep authored navigation
- * available and expose long, distinct playlists as additional choices. */
+ * available and expose distinct playlists including short extras as additional choices. */
 static void blurayAddPlaylists(demux_t *demux)
 {
     demux_sys_t *sys = demux->p_sys;
     const vlc_tick_t start = vlc_tick_now();
-    uint32_t count = bd_get_titles(sys->bluray, TITLES_RELEVANT, 600);
+    uint32_t count = bd_get_titles(sys->bluray, TITLES_RELEVANT, 60);
+    /* Preserve long-title navigation on discs with many short clips. */
+    if (count > ARRAY_SIZE(sys->playlists))
+        count = bd_get_titles(sys->bluray, TITLES_RELEVANT, 600);
     msg_Dbg(demux, "Blu-ray playlist scan: %u candidates in %" PRId64 " ms (limit %zu)",
             count, MS_FROM_VLC_TICK(vlc_tick_now() - start), ARRAY_SIZE(sys->playlists));
     if (count < 2 || count > ARRAY_SIZE(sys->playlists))
@@ -2857,6 +2866,7 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
                 bd_free_title_info(info);
         }
         p_sys->i_main_title = selected;
+        blurayEpisodeNames(p_sys);
     }
 
     if (p_sys->i_main_title < p_sys->i_title)

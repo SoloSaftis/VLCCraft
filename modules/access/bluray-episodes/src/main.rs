@@ -11,6 +11,8 @@ use std::{
     time::Duration,
 };
 
+mod movie_db;
+
 type Catalog = BTreeMap<u32, (String, u32)>;
 type List = Vec<(u32, u32)>;
 
@@ -330,24 +332,72 @@ fn mapping(
     Some(best.1.clone())
 }
 
+fn reviewed_extras(label: &str, lists: &[(u32, u32)]) -> BTreeMap<u32, String> {
+    let mut names = BTreeMap::new();
+    let key = normalized(label);
+    for row in include_str!("movie_extras.tsv")
+        .lines()
+        .filter(|r| !r.starts_with('#'))
+    {
+        let fields: Vec<_> = row.split('\t').collect();
+        let [movie, feature, runtime, playlist, seconds, title] = fields.as_slice() else {
+            continue;
+        };
+        if *movie != key {
+            continue;
+        }
+        let (Ok(feature), Ok(runtime), Ok(id), Ok(seconds)) = (
+            feature.parse(),
+            runtime.parse(),
+            playlist.parse(),
+            seconds.parse(),
+        ) else {
+            continue;
+        };
+        if lists.contains(&(feature, runtime)) && lists.contains(&(id, seconds)) {
+            names.insert(id, title.to_string());
+        }
+    }
+    names
+}
+
 fn resolve() -> Option<()> {
     let mut args = env::args().skip(1).peekable();
-    if args.peek().is_some_and(|v| v == "--player") {
+    let offline = args.peek().is_some_and(|v| v == "--player-offline");
+    if offline || args.peek().is_some_and(|v| v == "--player") {
         args.next();
     }
-    let (title, season, disc) = series(&args.next()?)?;
+    let label = args.next()?;
     let dir = args.next()?;
     let mut lists = List::new();
     for arg in args {
         let (id, len) = arg.split_once('=')?;
         let id = id.parse().ok()?;
         let len = len.parse().ok()?;
-        if id > 99999 || !(600..=21600).contains(&len) || lists.len() >= 32 {
+        if id > 99999
+            || !(60..=43200).contains(&len)
+            || lists.len() >= 128
+            || lists.iter().any(|(n, _)| *n == id)
+        {
             return None;
         }
         lists.push((id, len));
     }
     if lists.len() < 2 {
+        return None;
+    }
+    let Some((title, season, disc)) = series(&label) else {
+        let mut names = reviewed_extras(&label, &lists);
+        if names.is_empty() && !offline {
+            names = movie_db::lookup(&label, &lists);
+        }
+        for (id, name) in names {
+            println!("{id:05}\t{name}");
+        }
+        return Some(());
+    };
+    lists.retain(|(_, len)| *len >= 600);
+    if offline || !(2..=32).contains(&lists.len()) {
         return None;
     }
     let nums = menu(Path::new(&dir)).ok()?;
@@ -365,8 +415,15 @@ fn resolve() -> Option<()> {
 }
 
 fn main() {
+    if env::args().nth(1).as_deref() == Some("--index-license") {
+        print!("{}", include_str!("TheDiscDb.LICENSE"));
+        return;
+    }
     // A closed control pipe means the player has stopped or changed discs.
-    if env::args().nth(1).as_deref() == Some("--player") {
+    if matches!(
+        env::args().nth(1).as_deref(),
+        Some("--player" | "--player-offline")
+    ) {
         thread::spawn(|| {
             let _ = io::stdin().read(&mut [0]);
             std::process::exit(2)
@@ -383,6 +440,16 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reviewed_names_require_disc_feature_and_extra() {
+        let rows = [(100, 8887), (201, 203), (301, 203), (202, 999)];
+        let names = super::reviewed_extras("INCEPTION", &rows);
+        assert_eq!(names.len(), 2);
+        assert_eq!(names[&201], names[&301]);
+        assert!(super::reviewed_extras("Other", &rows).is_empty());
+        assert!(super::reviewed_extras("Inception", &rows[1..]).is_empty());
+    }
+
     use super::*;
 
     fn episode_book() -> Catalog {

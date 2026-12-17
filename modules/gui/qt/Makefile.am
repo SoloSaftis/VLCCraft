@@ -419,7 +419,12 @@ EXTRA_DIST += addons/addon_test_driver.cpp addons/addon_test_driver.hpp
 EXTRA_DIST += addons/worker/Cargo.toml addons/worker/Cargo.lock addons/worker/src/main.rs \
 	tests/fixtures/addon-worker-fixture.py
 EXTRA_DIST += ../../access/bluray-episodes/Cargo.toml ../../access/bluray-episodes/Cargo.lock \
-	../../access/bluray-episodes/src/main.rs
+	../../access/bluray-episodes/src/main.rs \
+	../../access/bluray-episodes/src/movie_db.rs \
+	../../access/bluray-episodes/src/movie_index.tsv \
+	../../access/bluray-episodes/src/movie_extras.tsv \
+	../../access/bluray-episodes/src/TheDiscDb.LICENSE \
+	../../access/bluray-episodes/src/generate_movie_index.py
 bin_SCRIPTS =
 if BUILD_ADDON_RUNTIME
 if !HAVE_DARWIN
@@ -429,7 +434,7 @@ else
 pkglibexec_SCRIPTS = vlccraft-bluray-episodes$(EXEEXT)
 endif
 CLEANFILES += vlccraft-bluray-episodes$(EXEEXT)
-vlccraft-bluray-episodes$(EXEEXT): $(srcdir)/../../access/bluray-episodes/Cargo.toml $(srcdir)/../../access/bluray-episodes/Cargo.lock $(srcdir)/../../access/bluray-episodes/src/main.rs $(srcdir)/scripts/build-addon-worker.py
+vlccraft-bluray-episodes$(EXEEXT): $(srcdir)/../../access/bluray-episodes/Cargo.toml $(srcdir)/../../access/bluray-episodes/Cargo.lock $(srcdir)/../../access/bluray-episodes/src/main.rs $(srcdir)/../../access/bluray-episodes/src/movie_db.rs $(srcdir)/../../access/bluray-episodes/src/movie_index.tsv $(srcdir)/../../access/bluray-episodes/src/movie_extras.tsv $(srcdir)/../../access/bluray-episodes/src/TheDiscDb.LICENSE $(srcdir)/scripts/build-addon-worker.py
 	$(AM_V_GEN)$(PYTHON3) $(srcdir)/scripts/build-addon-worker.py \
 		--binary vlccraft-bluray-episodes --cargo "$(ADDON_CARGO)" \
 		--manifest "$(abs_srcdir)/../../access/bluray-episodes/Cargo.toml" \
