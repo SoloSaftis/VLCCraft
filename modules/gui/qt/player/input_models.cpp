@@ -37,9 +37,20 @@ QString audioCodecName(const es_format_t& format)
     case VLC_CODEC_EAC3: return QStringLiteral("Dolby Digital Plus");
     case VLC_CODEC_TRUEHD: return QStringLiteral("Dolby TrueHD");
     case VLC_CODEC_MLP: return QStringLiteral("MLP");
-    case VLC_CODEC_DTS:
+    case VLC_CODEC_DTS: {
+        // The DTS-HD profile covers both variants. Only the playlist or an
+        // explicit source description can distinguish them here.
+        const auto description = qfu(format.psz_description).trimmed();
+        for (const auto& variant : {QStringLiteral("DTS-HD Master Audio"), QStringLiteral("DTS-HD High Resolution")})
+            if (description.startsWith(variant, Qt::CaseInsensitive))
+                return variant;
+        const auto ma = QStringLiteral("DTS-HD MA");
+        if (description.startsWith(ma, Qt::CaseInsensitive)
+            && (description.size() == ma.size() || !description.at(ma.size()).isLetterOrNumber()))
+            return QStringLiteral("DTS-HD Master Audio");
         return format.i_profile == TrackDtsHd ? QStringLiteral("DTS-HD")
              : format.i_profile == TrackDtsExpress ? QStringLiteral("DTS Express") : QStringLiteral("DTS");
+    }
     case VLC_CODEC_BD_LPCM: case VLC_CODEC_DVD_LPCM: return QStringLiteral("PCM");
     case VLC_CODEC_MP4A: return QStringLiteral("AAC");
     case VLC_CODEC_ALAC: return QStringLiteral("ALAC");
@@ -54,18 +65,33 @@ QString audioCodecName(const es_format_t& format)
     return description && *description ? qfu(description) : QString();
 }
 
-// "Mono", "Stereo", "5.1", "7.1"; empty while the channels are not known.
 QString audioChannelsName(const es_format_t& format)
 {
-    const int channels = format.audio.i_channels;
-    if (channels <= 0) return {};
-    const bool known = format.audio.i_physical_channels != 0;
-    const int lfe = known ? ((format.audio.i_physical_channels & AOUT_CHAN_LFE) ? 1 : 0)
-                          : (channels == 6 || channels == 8) ? 1 : 0;
-    const int main = channels - lfe;
-    if (!lfe && main == 1) return qtr("Mono");
-    if (!lfe && main == 2) return qtr("Stereo");
-    return QStringLiteral("%1.%2").arg(main).arg(lfe);
+    const auto& audio = format.audio;
+    const unsigned mapped = aout_FormatNbChannels(&audio);
+    const unsigned channels = audio.i_channels ? audio.i_channels : mapped;
+    if (!channels) {
+        const auto description = qfu(format.psz_description).trimmed();
+        if (description.endsWith(QStringLiteral(", surround"), Qt::CaseInsensitive)
+            || description.compare(QStringLiteral("surround"), Qt::CaseInsensitive) == 0)
+            return qtr("Surround");
+        return {};
+    }
+    const bool lfe = mapped == channels && (audio.i_physical_channels & AOUT_CHAN_LFE);
+    if (!lfe && channels == 1) return qtr("Mono");
+    if (!lfe && channels == 2) return qtr("Stereo");
+    // Six channels do not distinguish 5.1 from 6.0 without a speaker map.
+    if (mapped != channels) return qtr("%1 channels").arg(channels);
+    return QStringLiteral("%1.%2").arg(channels - unsigned(lfe)).arg(int(lfe));
+}
+
+QString discSubtitleCodec(const es_format_t& format)
+{
+    switch (format.i_codec) {
+    case VLC_CODEC_BD_PG: return QStringLiteral("Blu-ray PGS");
+    case VLC_CODEC_SPU: return QStringLiteral("DVD / VobSub");
+    default: return {};
+    }
 }
 
 QStringList subtitleDetails(const es_format_t& format)
@@ -73,9 +99,9 @@ QStringList subtitleDetails(const es_format_t& format)
     QStringList fields;
     bool bitmap = false;
     switch (format.i_codec) {
-    case VLC_CODEC_BD_PG: fields << QStringLiteral("Blu-ray PGS"); bitmap = true; break;
+    case VLC_CODEC_BD_PG:
+    case VLC_CODEC_SPU: fields << discSubtitleCodec(format); bitmap = true; break;
     case VLC_CODEC_BD_TEXT: fields << QStringLiteral("Blu-ray TextST"); break;
-    case VLC_CODEC_SPU: fields << QStringLiteral("DVD / VobSub"); bitmap = true; break;
     case VLC_CODEC_DVBS: fields << QStringLiteral("DVB"); bitmap = true; break;
     case VLC_CODEC_XSUB: fields << QStringLiteral("XSUB"); bitmap = true; break;
     case VLC_CODEC_SSA: fields << QStringLiteral("ASS / SSA"); break;
@@ -148,7 +174,10 @@ QString conciseTrackLabel(const vlc_player_track* track)
         else detail = codec;
         // A name the file's author gave the track ("Commentary") stays.
         if (!description.isEmpty() && !languageOnly && detail != description
-            && !description.startsWith(codec, Qt::CaseInsensitive))
+            && !description.startsWith(codec, Qt::CaseInsensitive)
+            && description.compare(channels, Qt::CaseInsensitive) != 0
+            && !(codec == QStringLiteral("DTS-HD Master Audio")
+                 && description.startsWith(QStringLiteral("DTS-HD MA"), Qt::CaseInsensitive)))
             detail = description + QStringLiteral(", ") + detail;
         if (name.isEmpty()) return detail.isEmpty() ? title : detail;
         if (detail.isEmpty()) return name;
@@ -162,7 +191,17 @@ QString conciseTrackLabel(const vlc_player_track* track)
     else if (description.startsWith(name + ' ', Qt::CaseInsensitive)
         || description.startsWith(qfu(language->psz_eng_name) + ' ', Qt::CaseInsensitive)) label = description;
     else label = name + QStringLiteral(" — ") + description;
-    if (format.i_cat == SPU_ES && format.subs.b_forced
+    const auto codec = discSubtitleCodec(format);
+    if (!codec.isEmpty()) {
+        const auto alias = format.i_codec == VLC_CODEC_BD_PG ? QStringLiteral("PGS") : QStringLiteral("VobSub");
+        if (label.contains(codec, Qt::CaseInsensitive))
+            label.replace(codec, codec, Qt::CaseInsensitive);
+        else if (label.contains(alias, Qt::CaseInsensitive))
+            label.replace(alias, codec, Qt::CaseInsensitive);
+        else
+            label += QStringLiteral(" — ") + codec;
+    }
+    if (format.subs.b_forced
         && !label.contains(qtr("Forced"), Qt::CaseInsensitive)
         && !label.contains(QStringLiteral("forced"), Qt::CaseInsensitive))
         label += QStringLiteral(" (%1)").arg(qtr("Forced"));

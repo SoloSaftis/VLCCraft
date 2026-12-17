@@ -68,3 +68,13 @@ leave the current session playing without an implicit seek. Allow queued
 video to drain before checking the next subtitle cue. The owner confirmed
 two languages and Disable without interruption on Blu-ray. Repeat on a
 physical DVD before closing the DVD regression.
+
+The owner confirmed that the automatically chosen version played the film.
+The transport stream also exposed two Japanese PGS tracks and a Japanese
+Dolby Digital track omitted by the active playlist. The updated demuxer
+uses matching clip IDs and PIDs from regional variants for missing entries.
+All 29 film clips matched in the captured scan. Check that these tracks
+appear with language and format. Surround does not imply a known 5.1 or
+7.1 speaker layout. In Episodes check that the main feature is first,
+that alternate and bonus entries remain accessible, and that selecting a
+sorted row opens the original title index. The test disc has 37 titles.

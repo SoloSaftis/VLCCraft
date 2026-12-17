@@ -19,25 +19,41 @@ Item {
     property int tab: 0
     property bool floating: false
     property var episodes: []
-    readonly property var tabs: episodes.length > 1
+    readonly property var tabs: episodes.length > 0
         ? [qsTr("Queue"), qsTr("Bookmarks"), qsTr("Chapters"), qsTr("Episodes")]
         : [qsTr("Queue"), qsTr("Bookmarks"), qsTr("Chapters")]
 
     function refreshEpisodes() {
         const titles = Player.titles
         const rows = []
-        // Disc playlists precede the authored menu titles. Keep original
-        // model indices because the top menu can occupy row zero.
-        for (let i = 0; i < Math.min(titles.count, 33); ++i) {
+        // Direct play can include many short titles, with the main feature
+        // in the middle. Menu mode can interleave non-playlist entries.
+        const labels = [qsTr("Main feature"), qsTr("Alternate edition"),
+                        qsTr("With extras"), qsTr("Bonus feature")]
+        for (let i = 0; i < titles.count; ++i) {
             const idx = titles.index(i, 0)
             const name = titles.data(idx, Qt.DisplayRole)
-            if (/^[0-9]{5}\.mpls\b/.test(name))
-                rows.push({ index: i, title: name, current: !!titles.data(idx, Qt.CheckStateRole) })
-            else if (i > 0)
-                break
+            const match = /^(?:(.+?) · )?([0-9]{5}\.mpls\b.*)$/i.exec(name)
+            if (!match) continue
+
+            // Keep the original model index and display text for selection.
+            // Disc metadata can append " | Episode name" before the duration.
+            const prefix = match[1] || ""
+            const playlist = match[2]
+            const separator = playlist.indexOf(" | ")
+            const duration = playlist.lastIndexOf(" [")
+            const episode = separator < 0 ? "" : playlist.slice(separator + 3,
+                duration > separator ? duration : undefined)
+            const details = separator < 0 ? playlist : playlist.slice(0, separator)
+                + (duration > separator ? playlist.slice(duration) : "")
+            const rank = labels.indexOf(prefix)
+            rows.push({ index: i, title: name, current: !!titles.data(idx, Qt.CheckStateRole),
+                        label: prefix && episode ? prefix + " · " + episode : prefix || episode,
+                        details: details, rank: rank >= 0 ? rank : prefix ? labels.length : labels.length + 1 })
         }
+        rows.sort((a, b) => a.rank - b.rank || a.index - b.index)
         episodes = rows
-        if (tab === 3 && rows.length < 2) tab = 0
+        if (tab === 3 && !rows.length) tab = 0
     }
 
     function selectEpisode(row) {
@@ -84,7 +100,7 @@ Item {
                         { action: "0", label: qsTr("Queue"), icon: "queue" },
                         { action: "1", label: qsTr("Bookmarks"), icon: "bookmarks", enabled: MainCtx.mediaLibraryAvailable },
                         { action: "2", label: qsTr("Chapters"), icon: "chapters" },
-                        ...(root.episodes.length > 1 ? [{ action: "3", label: qsTr("Episodes"), icon: "episodes" }] : []),
+                        ...(root.episodes.length > 0 ? [{ action: "3", label: qsTr("Episodes"), icon: "episodes" }] : []),
                         { action: "save", label: qsTr("Save queue to file"), enabled: !!queueBody.item && queueBody.item.itemCount > 0 },
                         { action: "clear", label: qsTr("Clear queue"), enabled: !!queueBody.item && queueBody.item.itemCount > 0 },
                         { action: "close", label: qsTr("Close queue") }
@@ -159,12 +175,8 @@ Item {
                 required property int index
                 objectName: "discEpisode_" + index
                 width: episodeList.width
-                readonly property int separator: modelData.title.indexOf(" | ")
-                readonly property int duration: modelData.title.lastIndexOf(" [")
-                readonly property string label: separator < 0 ? qsTr("On disc %1").arg(index + 1)
-                    : modelData.title.slice(separator + 3, duration > separator ? duration : undefined)
-                readonly property string details: separator < 0 ? modelData.title
-                    : modelData.title.slice(0, separator) + (duration > separator ? modelData.title.slice(duration) : "")
+                readonly property string label: modelData.label || qsTr("On disc %1").arg(index + 1)
+                readonly property string details: modelData.details
                 height: Math.max(theme.dp(64), episodeText.implicitHeight + theme.dp(18))
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 selected: modelData.current

@@ -112,3 +112,66 @@ static inline unsigned bdFeatureChoice(const struct bd_feature_scan *scan,
     }
     return chosen;
 }
+
+/* A transport stream can contain tracks listed only in another regional
+ * playlist. Match on the physical clip and PID, never on the row number.
+ * Keep copies because the library frees each playlist after the scan. */
+struct bd_track_hints {
+    struct bd_track_hint {
+        char clip[6];
+        BLURAY_STREAM_INFO stream;
+        bool audio, conflict;
+    } slots[2048];
+};
+
+static inline struct bd_track_hint *bdTrackSlot(struct bd_track_hints *hints,
+        const char *clip, int pid, bool audio)
+{
+    if (!clip[0] || pid < 0 || pid > 8191)
+        return NULL;
+    unsigned hash = pid;
+    for (unsigned i = 0; i < 5; ++i)
+        hash = hash * 33u + (unsigned char)clip[i];
+    for (unsigned i = 0; i < 16; ++i) {
+        struct bd_track_hint *slot = &hints->slots[(hash + i) % 2048];
+        if (!slot->clip[0] || (slot->audio == audio && slot->stream.pid == pid &&
+                                !memcmp(slot->clip, clip, 5)))
+            return slot;
+    }
+    return NULL;
+}
+
+static inline void bdTrackRemember(struct bd_track_hints *hints,
+                                   const BLURAY_TITLE_INFO *title)
+{
+    for (unsigned i = 0; i < title->clip_count; ++i) {
+        const BLURAY_CLIP_INFO *c = &title->clips[i];
+        for (unsigned group = 0; group < 2; ++group) {
+            const bool audio = group == 0;
+            const BLURAY_STREAM_INFO *streams = audio ? c->audio_streams : c->pg_streams;
+            unsigned count = audio ? c->audio_stream_count : c->pg_stream_count;
+            for (unsigned j = 0; j < count; ++j) {
+                const BLURAY_STREAM_INFO *s = &streams[j];
+                if (!s->lang[0] || !memcmp(s->lang, "und", 3))
+                    continue;
+                struct bd_track_hint *slot = bdTrackSlot(hints, c->clip_id, s->pid, audio);
+                if (!slot)
+                    continue;
+                if (!slot->clip[0]) {
+                    memcpy(slot->clip, c->clip_id, 5);
+                    slot->stream = *s;
+                    slot->audio = audio;
+                } else if (memcmp(slot->stream.lang, s->lang, 3) ||
+                           slot->stream.coding_type != s->coding_type)
+                    slot->conflict = true;
+            }
+        }
+    }
+}
+
+static inline BLURAY_STREAM_INFO *bdTrackLookup(struct bd_track_hints *hints,
+        const char *clip, int pid, bool audio)
+{
+    struct bd_track_hint *slot = bdTrackSlot(hints, clip, pid, audio);
+    return slot && slot->clip[0] && !slot->conflict ? &slot->stream : NULL;
+}

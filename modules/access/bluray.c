@@ -287,6 +287,7 @@ typedef struct
 
     vlc_mutex_t             pl_info_lock;
     BLURAY_TITLE_INFO      *p_pl_info;
+    struct bd_track_hints  track_hints;
     BLURAY_TITLE_INFO      *opening_title; /* direct play, until first read */
     const BLURAY_CLIP_INFO *p_clip_info;
     enum
@@ -1514,6 +1515,10 @@ static void blurayFillStreamInfo(demux_sys_t *p_sys, es_format_t *p_fmt)
     vlc_mutex_lock(&p_sys->pl_info_lock);
 
     BLURAY_STREAM_INFO *p_stream = blurayGetStreamInfoByPIDUnlocked(p_sys, p_fmt->i_id);
+    if (!p_stream && p_sys->p_clip_info &&
+        (!p_fmt->psz_language || !*p_fmt->psz_language || !strcasecmp(p_fmt->psz_language, "und")))
+        p_stream = bdTrackLookup(&p_sys->track_hints, p_sys->p_clip_info->clip_id,
+                                 p_fmt->i_id, p_fmt->i_cat == AUDIO_ES);
     if(p_stream)
     {
         /* Do not erase an existing TS language with an empty or
@@ -2787,10 +2792,31 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
     }
 
     if (!p_sys->b_menu) {
+        for (unsigned i = 0; i < scan.count; ++i)
+            bdTrackRemember(&p_sys->track_hints, scan.movies[i]);
         unsigned selected = bdFeatureChoice(&scan, p_sys->i_main_title);
         if (selected != p_sys->i_main_title)
             msg_Dbg(p_demux, "Prefer feature %u over title %u with interleaved extras",
                     selected, p_sys->i_main_title);
+        const BLURAY_TITLE_INFO *feature = NULL;
+        for (unsigned i = 0; i < scan.count; ++i)
+            if (scan.indices[i] == selected)
+                feature = scan.movies[i];
+
+        /* Only group the shorter titles when the scan distinguished
+         * interleaved extras from the film, not for episodic discs. */
+        if (feature && selected != p_sys->i_main_title)
+            for (unsigned i = 0; i < p_sys->i_title; ++i) {
+                input_title_t *title = p_sys->pp_title[i];
+                if (!title->psz_name || title->i_length <= 0 ||
+                    title->i_length >= FROM_SCALE_NZ(feature->duration / 2))
+                    continue;
+                char *name;
+                if (asprintf(&name, "%s · %s", _("Bonus feature"), title->psz_name) >= 0) {
+                    free(title->psz_name);
+                    title->psz_name = name;
+                }
+            }
         for (unsigned i = 0; i < scan.count; i++) {
             BLURAY_TITLE_INFO *info = scan.movies[i];
             input_title_t *title = p_sys->pp_title[scan.indices[i]];
@@ -2799,6 +2825,9 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
                 label = _("Main feature");
             else if (selected != p_sys->i_main_title && bdFeatureExtras(&scan, info) >= 3)
                 label = _("With extras");
+            else if (feature && info->duration == feature->duration &&
+                     bdFeatureOverlap(info, feature) == feature->duration)
+                label = _("Alternate edition");
             if (label) {
                 char *name;
                 if (asprintf(&name, "%s · %05u.mpls", label, info->playlist) >= 0) {
@@ -2806,6 +2835,9 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
                     title->psz_name = name;
                 }
             }
+        }
+        for (unsigned i = 0; i < scan.count; ++i) {
+            BLURAY_TITLE_INFO *info = scan.movies[i];
             if (scan.indices[i] == selected && !p_sys->p_out)
                 p_sys->opening_title = info;
             else

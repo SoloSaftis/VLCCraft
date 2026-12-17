@@ -48,5 +48,22 @@ int main(void)
         assert(bdFeatureRemember(&scan, &shorter, scan.count + 20));
     assert(!bdFeatureRemember(&scan, &shorter, 50));
     assert(bdFeatureChoice(&scan, 8) == 8);
+    /* Regional variants share physical stream IDs, but other clips
+     * can reuse those IDs for different languages. */
+    struct bd_track_hints hints = {0};
+    BLURAY_STREAM_INFO pg = { .pid = 4608, .lang = "jpn" };
+    BLURAY_STREAM_INFO audio = { .pid = 4355, .lang = "jpn" };
+    localized[0].pg_stream_count = 1;
+    localized[0].pg_streams = &pg;
+    localized[0].audio_stream_count = 1;
+    localized[0].audio_streams = &audio;
+    bdTrackRemember(&hints, &richer);
+    assert(!bdTrackLookup(&hints, "00002", 4608, false));
+    assert(!bdTrackLookup(&hints, "00001", 4608, true));
+    assert(!memcmp(bdTrackLookup(&hints, "00001", 4608, false)->lang, "jpn", 3));
+    assert(!memcmp(bdTrackLookup(&hints, "00001", 4355, true)->lang, "jpn", 3));
+    memcpy(pg.lang, "eng", 3);
+    bdTrackRemember(&hints, &richer);
+    assert(!bdTrackLookup(&hints, "00001", 4608, false));
     return 0;
 }

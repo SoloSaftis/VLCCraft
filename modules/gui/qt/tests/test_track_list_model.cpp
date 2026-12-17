@@ -21,6 +21,14 @@ const char* vlc_es_id_GetSourceUri(vlc_es_id_t* id) { return trackId(id).uri.isE
 enum es_format_category_e vlc_es_id_GetCat(vlc_es_id_t*) { return SPU_ES; }
 void vlc_player_Lock(vlc_player_t*) {}
 void vlc_player_Unlock(vlc_player_t*) {}
+const vlc_player_track* vlc_player_GetTrack(vlc_player_t*, vlc_es_id_t* id) {
+    static vlc_player_track value{};
+    value.es_id = id;
+    return &value;
+}
+vlc_player_title_list* vlc_player_GetTitleList(vlc_player_t*) { return nullptr; }
+input_item_t* vlc_player_GetCurrentMedia(vlc_player_t*) { return nullptr; }
+vlc_renderer_item_t* vlc_player_GetRenderer(vlc_player_t*) { return nullptr; }
 unsigned vlc_player_SelectEsId(vlc_player_t*, vlc_es_id_t* id, enum vlc_player_select_policy) { selected = id; return 1; }
 void vlc_player_UnselectEsId(vlc_player_t*, vlc_es_id_t* id) { if (selected == id) selected = nullptr; }
 }
@@ -51,6 +59,7 @@ private slots:
         surround.es_id = reinterpret_cast<vlc_es_id_t*>(&c);
         surround.fmt.i_codec = VLC_CODEC_A52;
         surround.fmt.audio.i_channels = 6;
+        surround.fmt.audio.i_physical_channels = AOUT_CHANS_5_1;
         surround.fmt.i_bitrate = 640000;
         model.updateTracks(VLC_PLAYER_LIST_ADDED, &stereo);
         QPersistentModelIndex original(model.index(0));
@@ -325,7 +334,54 @@ private slots:
         value.fmt.psz_description=description.isEmpty()?nullptr:description.data();value.fmt.subs.b_forced=forced;
         model.updateTracks(VLC_PLAYER_LIST_ADDED,&value);
         QCOMPARE(model.data(model.index(0),TrackListModel::LabelRole).toString(),expected);
-        QCOMPARE(model.data(model.index(0),Qt::DisplayRole).toString(),QString("Track 1 - [English]"));
+        const auto code = language == "eng" || language == "en" ? QStringLiteral("ENG")
+                        : language == "jpn" ? QStringLiteral("JPN")
+                        : language == "deu" ? QStringLiteral("DEU") : QString();
+        const auto display = code.isEmpty() ? QStringLiteral("Track 1 - [English]")
+                                            : expected + QStringLiteral("  ·  ") + code;
+        QCOMPARE(model.data(model.index(0),Qt::DisplayRole).toString(),display);
+    }
+    void discSubtitleFormats() {
+        TestTrackId id{};
+        TrackListModel model(nullptr);
+        auto value = track(id, "Track 3");
+        value.fmt.i_codec = VLC_CODEC_BD_PG;
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &value);
+        const auto index = model.index(0);
+        QCOMPARE(index.data(TrackListModel::LabelRole).toString(), QStringLiteral("Track 3 — Blu-ray PGS"));
+        QVERIFY(index.data().toString().contains("Bitmap"));
+        value.fmt.psz_language = const_cast<char*>("eng");
+        value.fmt.psz_description = const_cast<char*>("PGS");
+        value.fmt.subs.b_forced = true;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &value);
+        QCOMPARE(index.data().toString(), QStringLiteral("English — Blu-ray PGS (Forced)  ·  ENG  ·  Bitmap"));
+        value.fmt.i_codec = VLC_CODEC_SPU;
+        value.fmt.psz_description = nullptr;
+        value.fmt.subs.b_forced = false;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &value);
+        QCOMPARE(index.data().toString(), QStringLiteral("English — DVD / VobSub  ·  ENG  ·  Bitmap"));
+    }
+    void discAudioLayout() {
+        TestTrackId id{};
+        TrackListModel model(nullptr);
+        auto value = track(id, "Track 1");
+        value.fmt.i_cat = AUDIO_ES;
+        value.fmt.i_codec = VLC_CODEC_DTS;
+        value.fmt.psz_language = const_cast<char*>("eng");
+        value.fmt.psz_description = const_cast<char*>("DTS-HD Master Audio, surround");
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &value);
+        const auto index = model.index(0);
+        QCOMPARE(index.data().toString(), QStringLiteral("English — DTS-HD Master Audio Surround  ·  ENG"));
+        value.fmt.audio.i_channels = 6;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &value);
+        QCOMPARE(index.data(TrackListModel::LabelRole).toString(), QStringLiteral("English — DTS-HD Master Audio 6 channels"));
+        value.fmt.audio.i_physical_channels = AOUT_CHANS_5_1;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &value);
+        QCOMPARE(index.data().toString(), QStringLiteral("English — DTS-HD Master Audio 5.1  ·  ENG"));
+        value.fmt.psz_description = nullptr;
+        value.fmt.i_profile = 1;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &value);
+        QCOMPARE(index.data(TrackListModel::LabelRole).toString(), QStringLiteral("English — DTS-HD 5.1"));
     }
     void duplicateLabelsStayDistinctAfterUpdates() {
         TestTrackId one{},two{};TrackListModel model(nullptr);
