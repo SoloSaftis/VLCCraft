@@ -42,3 +42,27 @@ On Linux with Vulkan and libplacebo development files, run from the repository r
 The optional size arguments time three batches of 32 renders after setup, with a GPU finish at each batch boundary. This measures throughput on a synthetic edge pattern. The precision test compares 2,940 luma values against the double-precision network, including non-aligned workgroups. Use real playback to assess frame deadlines.
 
 For the AMD desktop, verify the Vulkan adapter is Radeon. Launch with `--vout=libplacebo -vvv`, select upscaling and compare identical scenes on and off. Check the LiveActionSR badge, seek, fullscreen, window resizing, disc menus and a low-resolution stream. Compare steady-state frame losses, audio losses and GPU load separately from title transitions. Check HDR passthrough with enhancement enabled and confirm that an explicit user shader takes priority. Software Vulkan only verifies the shader.
+
+### Linux playback timing
+
+Build this optional probe against the same libraries as the player. Use a private
+directory for logs. Set LD_PRELOAD only for the benchmark command.
+
+    cc -O2 -fPIC -shared extras/dvd-sr/linux_timing.c -Wl,--no-as-needed -lavcodec -lva -lplacebo -ldl -o timing.so
+    LD_PRELOAD="$PWD/timing.so" vlccraft --no-one-instance --vout=pl -vv "$MEDIA" 2>player.log
+    python3 extras/dvd-sr/analyze_timing.py player.log
+    python3 -m unittest discover -s extras/dvd-sr -p test_analyze_timing.py
+
+For phase durations and counters append a JSONL file of single-session MCP
+history samples to the analyzer command. The timing log records monotonic
+microseconds and elapsed wall time per call. Codec calls include buffering,
+EAGAIN and waits. Uploads include overlay planes. Renderer calls submit
+asynchronous work. These durations cannot be added to obtain GPU time per
+frame. Compare runs with the same instrumentation and check uninstrumented
+playback separately because logging itself can affect pacing.
+
+On a Linux build with libva and libplacebo 7, set VLCCRAFT_VA_DMABUF=1
+for one player launch to test direct VA surface import. Look for
+`VA-API DMA-BUF import active` and check for later fallback. If a driver
+rejects export or a layout is unsupported after negotiation, the renderer
+tries VAImage upload. Leave the variable unset to use normal conversion.
