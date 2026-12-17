@@ -41,17 +41,87 @@ class LiveActionSR
         vlc_thread_t thread;
         std::atomic<bool> done{false};
         bool running = false, success = false;
+        bool queueRequested = false, queueReady = false;
         static void *start(void *opaque) {
             auto &j = *static_cast<MatrixJob *>(opaque);
             j.success = j.matrix.init(j.device.Get(), j.desc.Format, j.w, j.h,
-                                       j.desc.Width, j.desc.Height, qualityWeights);
+                                       j.desc.Width, j.desc.Height, qualityWeights, j.queueRequested);
+#ifdef VLC_CODEC_D3D11_OPAQUE
+            if (j.success && j.queueRequested)
+                j.queueReady = j.matrix.enableQueue(j.device.Get(), j.desc);
+#endif
             j.done.store(true, std::memory_order_release);
             return nullptr;
         }
-        ~MatrixJob() { if (running) vlc_join(thread, nullptr); }
+#ifdef VLC_CODEC_D3D11_OPAQUE
+        // One producer and one worker. A slot is reused only after the
+        // render thread has consumed its completion and submitted the draw.
+        std::atomic<bool> stopping{false};
+        vlc_sem_t work;
+        vlc_thread_t worker;
+        bool launched = false, attempted = false;
+        struct Entry {
+            vlc_sem_t ready;
+            picture_t *pic = nullptr;
+            ID3D11ShaderResourceView *result = nullptr;
+        } entries[QualityMatrix::depth];
+        unsigned head = 0, count = 0, warm = 0;
+
+        static void *compute(void *opaque) {
+            auto &j = *static_cast<MatrixJob *>(opaque);
+            for (unsigned i = 0; ; i = (i + 1) % QualityMatrix::depth) {
+                vlc_sem_wait(&j.work);
+                auto &entry = j.entries[i];
+                if (!entry.pic) break;
+                entry.result = j.stopping.load() ? nullptr : j.matrix.process(i);
+                vlc_sem_post(&entry.ready);
+            }
+            return nullptr;
+        }
+
+        bool begin() {
+            attempted = true;
+            vlc_sem_init(&work, 0);
+            for (auto &e : entries) vlc_sem_init(&e.ready, 0);
+            launched = vlc_clone(&worker, compute, this) == 0;
+            if (launched) warm = QualityMatrix::depth;
+            return launched;
+        }
+
+        ID3D11ShaderResourceView *finish(picture_t *pic) {
+            while (count) {
+                auto &entry = entries[head];
+                vlc_sem_wait(&entry.ready);
+                bool match = entry.pic == pic;
+                picture_Release(entry.pic);
+                entry.pic = nullptr;
+                head = (head + 1) % QualityMatrix::depth;
+                --count;
+                if (match && entry.result) return entry.result;
+                // On failure drain remaining work before synchronous reuse.
+            }
+            return nullptr;
+        }
+#endif
+        ~MatrixJob() {
+            if (running) vlc_join(thread, nullptr);
+#ifdef VLC_CODEC_D3D11_OPAQUE
+            if (launched) {
+                stopping.store(true);
+                finish(nullptr);
+                vlc_sem_post(&work);
+                vlc_join(worker, nullptr);
+            }
+#endif
+        }
     };
     std::unique_ptr<MatrixJob> job;
     bool matrixUnavailable = false;
+    bool preparing = false;
+    // The first HD kernels compete with window creation, the compositor
+    // and initial control animation. Compile concurrently, then activate
+    // once per output, without sleeping or delaying the playback clock.
+    const vlc_tick_t hdReady = vlc_tick_now() + VLC_TICK_FROM_MS(6000);
 #endif
 
     // Only one bounded CPU compilation per display. The worker never
@@ -201,11 +271,47 @@ public:
             vlc_join(worker, nullptr);
     }
 
+#if defined(VLCCRAFT_MATRIX_SR) && defined(VLC_CODEC_D3D11_OPAQUE)
+    // Called after drawing the current frame. Only the render thread touches
+    // the immediate context. The worker uses synchronized OpenCL interop on
+    // private input/output textures, with a fixed limit on outstanding frames.
+    void prefetch(vout_display_t *vd, d3d11_device_t *dev, picture_t *pic) {
+        if (!job || !job->launched || job->count == QualityMatrix::depth || failed)
+            return;
+        auto *next = static_cast<picture_t *>(var_GetAddress(vd, "vlccraft-d3d11-next"));
+        if (!next || !next->context || next->p_sys || next->b_force ||
+            next->date <= pic->date || next->date - pic->date > VLC_TICK_FROM_MS(180) ||
+            next->format.i_chroma != VLC_CODEC_D3D11_OPAQUE ||
+            next->format.i_visible_width != job->w || next->format.i_visible_height != job->h ||
+            next->format.i_x_offset || next->format.i_y_offset ||
+            picture_GetVideoContext(next) != picture_GetVideoContext(pic))
+            return;
+        auto *source = ActiveD3D11PictureSys(next);
+        auto *texture = source->texture[KNOWN_DXGI_INDEX];
+        if (!texture) return;
+        D3D11_TEXTURE2D_DESC desc;
+        texture->GetDesc(&desc);
+        if (desc.Format != DXGI_FORMAT_NV12 || desc.MipLevels != 1 ||
+            desc.SampleDesc.Count != 1 || source->slice_index >= desc.ArraySize ||
+            desc.Width != job->desc.Width || desc.Height != job->desc.Height)
+            return;
+        unsigned slot = (job->head + job->count) % QualityMatrix::depth;
+        job->matrix.copyInput(dev->d3dcontext, texture, source->slice_index, slot);
+
+        job->entries[slot].pic = picture_Hold(next);
+        ++job->count;
+        vlc_sem_post(&job->work);
+    }
+#endif
+
     bool fallback() const { return failed; }
     bool starting() const
     {
 #ifdef VLCCRAFT_MATRIX_SR
-        if (job && job->running) return true;
+        if (preparing || (job && job->running)) return true;
+#ifdef VLC_CODEC_D3D11_OPAQUE
+        if (job && job->count && !failed) return true;
+#endif
 #endif
         return compiling;
     }
@@ -213,8 +319,12 @@ public:
     void disable(vout_display_t *vd)
     {
 #ifdef VLCCRAFT_MATRIX_SR
+#ifdef VLC_CODEC_D3D11_OPAQUE
+        if (job && job->queueRequested)
+            var_SetInteger(vd, "vlccraft-d3d11-depth", 0);
+#endif
         job.reset();
-        matrixUnavailable = false;
+        matrixUnavailable = preparing = false;
 #endif
         previousPts = VLC_TICK_INVALID;
         skipped = 0;
@@ -232,8 +342,18 @@ public:
     }
 
     ID3D11ShaderResourceView *run(vout_display_t *vd, d3d11_device_t *dev,
-                                 ID3D11ShaderResourceView *input, const video_format_t &fmt)
+                                 ID3D11ShaderResourceView *input, const video_format_t &fmt,
+                                 picture_t *current = nullptr)
     {
+#ifdef VLCCRAFT_MATRIX_SR
+        preparing = false;
+#endif
+#if defined(VLCCRAFT_MATRIX_SR) && defined(VLC_CODEC_D3D11_OPAQUE)
+        if (failed && job) {
+            var_SetInteger(vd, "vlccraft-d3d11-depth", 0);
+            job.reset();
+        }
+#endif
         if (failed || !input || dev->feature_level < D3D_FEATURE_LEVEL_11_0)
             return nullptr;
         D3D11_SHADER_RESOURCE_VIEW_DESC view;
@@ -263,6 +383,13 @@ public:
                 if (job && (job->w != w || job->h != h || job->desc.Width != desc.Width ||
                             job->desc.Height != desc.Height || job->desc.Format != desc.Format))
                     job.reset();
+                // Avoid allocating the shared surface pool during the first
+                // swap-chain resize. This is part of the existing HD warmup.
+                if (vd && !job && w * h >= 1280u * 720u &&
+                    vlc_tick_now() < hdReady - VLC_TICK_FROM_MS(4000)) {
+                    preparing = true;
+                    return nullptr;
+                }
                 if (!job) {
                     job.reset(new (std::nothrow) MatrixJob);
                     if (job) {
@@ -270,17 +397,37 @@ public:
                         job->desc = desc;
                         job->w = w;
                         job->h = h;
+#ifdef VLC_CODEC_D3D11_OPAQUE
+                        if (current && desc.Format == DXGI_FORMAT_NV12 && fmt.i_frame_rate_base &&
+                            fmt.i_frame_rate > 50ULL * fmt.i_frame_rate_base)
+                            job->queueRequested = !var_SetInteger(vd, "vlccraft-d3d11-depth", QualityMatrix::depth);
+#endif
                         job->running = vlc_clone(&job->thread, MatrixJob::start, job.get()) == 0;
                         if (job->running) return nullptr;
                     }
                 } else if (job->running) {
                     if (!job->done.load(std::memory_order_acquire)) return nullptr;
+                    if (vd && job->success && w * h >= 1280u * 720u && vlc_tick_now() < hdReady)
+                        return nullptr;
                     vlc_join(job->thread, nullptr);
                     job->running = false;
                     if (job->success)
                         msg_Dbg(vd, "LiveActionSR Quality Intel XMX active %ux%u", w, h);
                 }
                 if (job && job->success) {
+#ifdef VLC_CODEC_D3D11_OPAQUE
+                    if (current && job->queueReady && !job->attempted &&
+                        var_GetAddress(vd, "vlccraft-d3d11-next") && job->begin())
+                        msg_Dbg(vd, "Quality lookahead enabled");
+                    if (job->warm) {
+                        --job->warm;
+                        prefetch(vd, dev, current);
+                        if (job->count) return nullptr;
+                        job->warm = 0;
+                    }
+                    if (auto *result = job->finish(current))
+                        return result;
+#endif
                     auto *result = job->matrix.render(dev->d3dcontext,
                         static_cast<ID3D11Texture2D *>(resource.Get()),
                         array ? view.Texture2DArray.FirstArraySlice : 0);

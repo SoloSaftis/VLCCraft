@@ -39,8 +39,8 @@ public static class LiveActionComparison {
     }
 }
 "@
-    foreach ($layout in 'nv12','720p') {
-        $pixels = if ($layout -eq 'nv12') { 720*576 } else { 1280*720 }
+    foreach ($layout in 'tail','nv12','720p') {
+        $pixels = switch ($layout) { 'tail' { 720*82 } 'nv12' { 720*576 } '720p' { 1280*720 } }
         $luma = [byte[]]::new($pixels)
         [Random]::new(42).NextBytes($luma)
         [IO.File]::WriteAllBytes("$temp/input.y",$luma)

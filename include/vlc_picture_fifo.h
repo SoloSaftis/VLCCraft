@@ -37,6 +37,12 @@
  */
 typedef struct picture_fifo_t picture_fifo_t;
 
+#if defined(_WIN32) && defined(LIBVLC_INTERNAL_)
+/* Internal only. The caller holds the FIFO lock and releases the returned
+ * reference after the synchronous display preparation callback. */
+picture_t *picture_fifo_HoldAt(picture_fifo_t *, unsigned index);
+#endif
+
 /**
  * It creates an empty picture_fifo_t.
  */
