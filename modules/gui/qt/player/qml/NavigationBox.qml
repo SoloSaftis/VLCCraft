@@ -52,8 +52,17 @@ T.Control {
     property bool discKeys: false
     readonly property Item focusItem: Window.window ? Window.window.activeFocusItem : null
     readonly property bool acceptDiscKeys: visible && discFocus
+    // A clicked pad button can own focus without its parent control
+    // being the active focus item. Keep disc shortcuts in the pad.
+    readonly property bool padFocus: {
+        for (let item = focusItem; item; item = item.parent) {
+            if (item === navigationBox)
+                return true
+        }
+        return false
+    }
     readonly property bool discFocus: discKeys &&
-        (focusItem instanceof VideoSurface || activeFocus ||
+        (focusItem instanceof VideoSurface || padFocus ||
          (!MainCtx.playqueuePanel.visible && !(focusItem instanceof T.Control) &&
           !(focusItem instanceof TextInput) && !(focusItem instanceof TextEdit)))
 
@@ -125,6 +134,7 @@ T.Control {
 
         Widgets.ActionButtonOverlay {
             id: backButton
+            focusPolicy: Qt.TabFocus
             visible: navigationBox.discKeys && Player.hasMenu
             color: theme.fg.secondary
             Layout.alignment: Qt.AlignLeft | Qt.AlignTop
@@ -133,7 +143,7 @@ T.Control {
             iconTxt: VLCIcons.back
             iconSize: VLCStyle.icon_normal
 
-            Accessible.name: qsTr("Back to disc menu (Backspace)")
+            Accessible.name: qsTr("Back in disc menu (Backspace)")
             AccessibleCompat.id: "navBackButton"
 
             onClicked: Player.sectionMenu()

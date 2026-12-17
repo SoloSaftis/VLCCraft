@@ -29,11 +29,24 @@ Neither action runs automatically on exit.
 deinterlacing. It outputs one frame per input frame instead of one per
 field. It does not perform inverse telecine. During playback, Backspace
 requests the disc menu even when the directional pad is hidden. Disc
-authoring can block this request. Backspace and the on-screen Back arrow
-both request Top Menu. Neither tracks the Java application's submenu history.
-To move up one level, highlight the disc's own Back or Return item and
-press Enter. When libbluray reports `UO menu call masked`, VLCCraft tries
-the popup command. The authored menu can ignore that command too.
+authoring can block this request.
+
+### Back in Blu-ray menus
+
+Backspace and the on-screen arrow share the disc-menu action. If the disc
+blocks Top Menu while already inside its Java top menu, VLCCraft looks at
+the transparency of the active graphics plane. On the tested horizontal
+menu with hanging panels, Up closes a short Episodes or Features panel.
+Left closes a scrolling language list or only the right-hand commentary
+panel. One press sends one directional key. No video content or disc
+identifier is needed. This fallback also applies to other controls that
+request the same menu action.
+
+There is no generic parent key in libbluray. Other layouts retain the
+popup fallback when the panel shape is unknown. For discs that ignore it,
+select the authored Return item if present. The fallback stays disabled
+during feature playback. The C regression test is
+`test_modules_demux_bluray_menu` in the autotools test directory.
 
 Run `node --test modules/gui/qt/tests/test_linux_disc.mjs` to exercise the
 menu against simulated drives. This test never operates a physical drive.

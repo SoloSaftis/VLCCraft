@@ -91,3 +91,15 @@ test("rejects stale and malformed actions, leaves other drives playing", () => {
     app.linuxDiscAction("linux-eject:" + token)
     assert.deepEqual(calls.at(-1), [token, true])
 })
+
+test("disc keys follow focus inside the pad without claiming unrelated controls", () => {
+    const pad = readFileSync(new URL("../player/qml/NavigationBox.qml", import.meta.url), "utf8")
+    const navigationBox = {parent: null}
+    const button = {parent: {parent: navigationBox}}
+    const body = pad.match(/readonly property bool padFocus: \{([\s\S]*?)\n    \}/)[1]
+    const owns = focusItem => runInNewContext('(() => {' + body + '})()', {focusItem, navigationBox})
+    assert.equal(owns(navigationBox), true)
+    assert.equal(owns(button), true)
+    assert.equal(owns({parent: null}), false)
+    assert.equal(owns(null), false)
+})
