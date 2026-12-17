@@ -69,7 +69,7 @@ Keep raw logs private since they can include local paths and media information.
 
 ## Multi-episode discs
 
-With menus enabled, open **Play Queue → Episodes**. On BD-J discs VLCCraft
+With menus enabled, open **Play Queue → Episodes**. In menu mode VLCCraft
 lists two to 32 relevant playlists of at least ten minutes, in playlist ID
 order. This can include extras or alternate cuts. “On disc” is an ordinal,
 not a season episode number. The picker shows MPLS IDs, chapter counts and
@@ -80,6 +80,35 @@ not provide a reliable mapping from names to playlist IDs.
 The redesigned player remains loaded during Blu-ray title changes. The
 draggable direction pad appears for interactive titles. If a direct playlist
 leaves the authored menu unavailable, Disc Menu can restore the previous top-menu playlist and its live overlay.
+
+### Automatic names and navigation
+
+When online metadata is enabled, the Blu-ray demuxer starts the optional
+vlccraft-bluray-episodes helper once for multiple unresolved long playlists.
+It reads a bounded set of local BD-J menu archives as data. It never executes
+their classes. TVmaze receives the series query and show ID. Cinemeta receives
+the IMDb ID. If VLCCRAFT_TMDB_TOKEN is configured, TMDB also receives the ID
+and season. Disc paths, menu bytes and local filenames stay on the computer.
+Disable online metadata to keep only reviewed names and playlist details.
+
+The helper requires a recognizable series and season label. It checks the
+season catalogs against paired Play Episode actions and episode headings.
+Without those menu markers it requires two agreeing sources and a distinct
+runtime sequence. It leaves ambiguous matches, alternate cuts and unsupported
+discs with playlist details. This is a per-playback lookup. It does not write
+to the reviewed file. A connection failure or missing helper cannot block
+disc startup. Changing discs or stopping closes the cancellation pipe.
+
+Build the Qt add-on runtime with stable Rust. On Linux install the executable
+under the package libexec directory alongside vlc-qt-check. For a development
+build point VLC_LIBEXEC_PATH at a trusted directory containing the helper and
+the other libexec binaries. On Windows the helper sits beside vlccraft.exe.
+
+The direction pad is visible during interactive Blu-ray menus and short
+intro titles. Arrow keys navigate. Return and keypad Enter both select OK.
+The shortcuts are scoped to the visible pad. Verify that queue, dialog and
+text field controls retain normal keyboard behavior and that directional
+keys return to normal playback actions once the pad hides.
 
 ### Reviewed names
 
@@ -96,7 +125,7 @@ Match the disc metadata title exactly. Use the five-digit playlist filename
 and runtime in whole seconds, rounded down. The first match wins. Keep the
 label to 256 UTF-8 bytes and each line below 1024 bytes. The reader checks
 up to 4096 lines. Review the order against the authored menu or a trusted
-episode listing before saving. Playback performs no automatic network lookup.
+episode listing before saving. Reviewed matches take precedence over automatic results.
 
 The optional Python 3.9+ helper previews rows on standard output. Supply the
 episode order from your disc menu. Use the actual catalog IDs for the show.

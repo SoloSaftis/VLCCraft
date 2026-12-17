@@ -1,0 +1,492 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+//! One bounded lookup per disc. stdout is a private pipe to the demuxer.
+use regex::Regex;
+use serde_json::Value;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    env, fs,
+    io::{self, Read},
+    path::Path,
+    thread,
+    time::Duration,
+};
+
+type Catalog = BTreeMap<u32, (String, u32)>;
+type List = Vec<(u32, u32)>;
+
+fn series(label: &str) -> Option<(String, u32, u32)> {
+    if label.len() > 256 || label.contains(['/', '\\', ':']) || label.chars().any(char::is_control)
+    {
+        return None;
+    }
+    let clean = label.replace(['_', '.', '-'], " ");
+    let re=Regex::new(r"(?i)^(.+?)\s+(?:season|series|sesong|staffel|saison|temporada|s)\s*([0-9]{1,3})(?:\s*(?:disc|disk|bd|plate|d)\s*([0-9]{1,3}))?(?:\s+(?:uhd|blu ray|4k))*\s*$").ok()?;
+    let m = re.captures(clean.trim())?;
+    let title = m[1].split_whitespace().collect::<Vec<_>>().join(" ");
+    let season = m[2].parse().ok()?;
+    let disc = m.get(3).map_or(Some(0), |n| n.as_str().parse().ok())?;
+    (season > 0 && !title.is_empty()).then_some((title, season, disc))
+}
+
+fn number(word: &str) -> Option<u32> {
+    let words="one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty";
+    words
+        .split_whitespace()
+        .position(|w| w.eq_ignore_ascii_case(word))
+        .map(|n| n as u32 + 1)
+        .or_else(|| word.parse().ok())
+        .filter(|n| (1..=999).contains(n))
+}
+
+// Check both the heading and the play action. Constant pool order is unrelated
+// to episode order. Never load classes, extract files or execute disc code.
+fn actions(bytes: &[u8]) -> Option<Vec<u32>> {
+    if !bytes.starts_with(&[0xca, 0xfe, 0xba, 0xbe]) {
+        return None;
+    }
+    let (mut play, mut headings) = (BTreeSet::new(), BTreeSet::new());
+    for (i, h) in bytes.windows(3).enumerate() {
+        if h[0] != 1 || h[1] != 0 || !(9..=40).contains(&h[2]) {
+            continue;
+        }
+        let Some(s) = bytes
+            .get(i + 3..i + 3 + h[2] as usize)
+            .and_then(|b| std::str::from_utf8(b).ok())
+        else {
+            continue;
+        };
+        if let Some(n) = s.strip_prefix("Play Episode ").and_then(number) {
+            play.insert(n);
+        }
+        if let Some(n) = s
+            .strip_prefix("Episode ")
+            .and_then(|s| s.strip_suffix(':'))
+            .and_then(number)
+        {
+            headings.insert(n);
+        }
+    }
+    (play.len() >= 2 && play == headings).then(|| play.into_iter().collect())
+}
+
+fn menu(dir: &Path) -> Result<Option<Vec<u32>>, ()> {
+    if !dir.is_absolute() || dir.is_symlink() {
+        return Ok(None);
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Ok(None);
+    };
+    let mut jars = entries
+        .take(512)
+        .flatten()
+        .filter(|e| {
+            let name = e.file_name();
+            let s = name.to_string_lossy();
+            s.len() == 9
+                && s.ends_with(".jar")
+                && s.bytes().take(5).all(|c| c.is_ascii_digit())
+                && e.file_type().is_ok_and(|t| t.is_file())
+        })
+        .collect::<Vec<_>>();
+    jars.sort_by_key(|e| (e.file_name() != "00001.jar", e.file_name()));
+    let mut answer = None;
+    let mut budget = 8 * 1024 * 1024;
+    for jar in jars.into_iter().take(8) {
+        let Ok(file) = fs::File::open(jar.path()) else {
+            continue;
+        };
+        if file.metadata().map_or(true, |m| m.len() > 2097152) {
+            continue;
+        }
+        let mut raw = Vec::new();
+        if file.take(2097153).read_to_end(&mut raw).is_err() || raw.len() > 2097152 {
+            continue;
+        }
+        let Ok(mut zip) = zip::ZipArchive::new(io::Cursor::new(raw)) else {
+            continue;
+        };
+        for i in 0..zip.len().min(2048) {
+            let Ok(entry) = zip.by_index(i) else { continue };
+            if !entry.name().ends_with(".class") || entry.size() > 524288 {
+                continue;
+            }
+            if budget == 0 {
+                return Err(());
+            }
+            let mut data = Vec::new();
+            let ok = entry
+                .take(budget.min(524289))
+                .read_to_end(&mut data)
+                .is_ok();
+            budget -= data.len() as u64;
+            if !ok || data.len() > 524288 {
+                continue;
+            }
+            if let Some(nums) = actions(&data) {
+                if answer.as_ref().is_some_and(|old| old != &nums) {
+                    return Err(());
+                }
+                answer = Some(nums);
+            }
+        }
+    }
+    Ok(answer)
+}
+
+fn normalized(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+fn get(url: &str, token: Option<&str>) -> Option<Value> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(5)))
+        .max_redirects(0)
+        .build()
+        .into();
+    let mut req = agent.get(url).header("User-Agent", "VLCCraft/1.0");
+    if let Some(key) = token {
+        req = req.header("Authorization", &format!("Bearer {key}"))
+    }
+    let mut response = req.call().ok()?;
+    if response.status() != 200 {
+        return None;
+    }
+    let bytes = response
+        .body_mut()
+        .with_config()
+        .limit(4 * 1024 * 1024)
+        .read_to_vec()
+        .ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+fn catalog(rows: &Value, season: u32, keys: (&str, &str)) -> Option<Catalog> {
+    let mut out = Catalog::new();
+    for r in rows.as_array()? {
+        if r[keys.0].as_u64() != Some(season.into()) {
+            continue;
+        }
+        let Some(n @ 1..=999) = r[keys.1].as_u64() else {
+            continue;
+        };
+        let name = r["name"].as_str()?.trim();
+        if name.is_empty() || name.len() > 220 || name.chars().any(char::is_control) {
+            return None;
+        }
+        let minutes = r["runtime"].as_u64().unwrap_or_default().min(999) as u32;
+        if out.insert(n as u32, (name.into(), minutes * 60)).is_some() {
+            return None;
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+fn sources(title: &str, season: u32) -> Option<Vec<Catalog>> {
+    let key = normalized(title);
+    if key.is_empty() {
+        return None;
+    }
+    let query = title
+        .bytes()
+        .map(|b| format!("%{b:02X}"))
+        .collect::<String>();
+    let hits = get(
+        &format!("https://api.tvmaze.com/search/shows?q={query}"),
+        None,
+    )?;
+    let mut shows = hits
+        .as_array()?
+        .iter()
+        .map(|r| &r["show"])
+        .filter(|s| s["name"].as_str().is_some_and(|s| normalized(s) == key));
+    let show = shows.next()?;
+    if shows.next().is_some() {
+        return None;
+    }
+    let id = show["id"].as_u64()?;
+    let imdb = show["externals"]["imdb"].as_str().filter(|s| {
+        s.starts_with("tt")
+            && (9..=14).contains(&s.len())
+            && s[2..].bytes().all(|b| b.is_ascii_digit())
+    });
+    let mut catalogs = Vec::new();
+    if let Some(c) = get(&format!("https://api.tvmaze.com/shows/{id}/episodes"), None)
+        .and_then(|v| catalog(&v, season, ("season", "number")))
+    {
+        catalogs.push(c)
+    }
+    if let Some(imdb) = imdb {
+        if let Some(v) = get(
+            &format!("https://v3-cinemeta.strem.io/meta/series/{imdb}.json"),
+            None,
+        ) {
+            let meta = &v["meta"];
+            if meta["id"] == imdb && meta["name"].as_str().is_some_and(|n| normalized(n) == key) {
+                if let Some(c) = catalog(&meta["videos"], season, ("season", "episode")) {
+                    catalogs.push(c)
+                }
+            }
+        }
+        if let Ok(token) = env::var("VLCCRAFT_TMDB_TOKEN") {
+            if let Some(v) = get(
+                &format!("https://api.themoviedb.org/3/find/{imdb}?external_source=imdb_id"),
+                Some(&token),
+            ) {
+                if let Some([show]) = v["tv_results"].as_array().map(Vec::as_slice) {
+                    let id = show["id"].as_u64()?;
+                    if let Some(c) = get(
+                        &format!("https://api.themoviedb.org/3/tv/{id}/season/{season}"),
+                        Some(&token),
+                    )
+                    .and_then(|v| {
+                        catalog(&v["episodes"], season, ("season_number", "episode_number"))
+                    }) {
+                        catalogs.push(c)
+                    }
+                }
+            }
+        }
+    }
+    Some(catalogs)
+}
+
+fn mapping(
+    mut lists: List,
+    menu: Option<Vec<u32>>,
+    disc: u32,
+    books: &[Catalog],
+) -> Option<Vec<(u32, u32, String)>> {
+    let base = books.first()?;
+    lists.sort_unstable();
+    if let Some(nums) = &menu {
+        if nums.len() != lists.len() {
+            lists.retain(|(id, _)| (800..900).contains(id));
+            if lists.len() != nums.len() {
+                return None;
+            }
+        }
+        if nums.windows(2).any(|w| w[1] != w[0] + 1) {
+            return None;
+        }
+    }
+    if lists.len() < 2 || lists.windows(2).any(|w| w[1].0 != w[0].0 + 1) {
+        return None;
+    }
+    let mut candidates = Vec::new();
+    for &start in base.keys() {
+        if let Some(nums) = &menu {
+            if nums.first() != Some(&start) {
+                continue;
+            }
+        } else if (disc == 1 && start != 1) || (disc > 1 && start == 1) {
+            continue;
+        }
+        let mut rows = Vec::new();
+        let mut score = 0;
+        let mut timings = 0;
+        for (i, &(id, seconds)) in lists.iter().enumerate() {
+            let n = start + i as u32;
+            let Some((title, _)) = base.get(&n) else {
+                break;
+            };
+            let mut runtime = 0;
+            let mut agree = 0;
+            for book in books {
+                if let Some((other, t)) = book.get(&n) {
+                    if normalized(other) != normalized(title) {
+                        agree = 0;
+                        break;
+                    }
+                    agree += 1;
+                    // Uniform scheduled time slots are not disc runtimes.
+                    if *t > 0 && book.values().any(|(_, s)| s != t && *s > 0) {
+                        runtime = *t
+                    }
+                }
+            }
+            if agree == 0 || (menu.is_none() && agree < 2) {
+                break;
+            }
+            if runtime > 0 {
+                let diff = runtime.abs_diff(seconds);
+                if diff > 120 {
+                    break;
+                }
+                score += diff;
+                timings += 1;
+            }
+            rows.push((id, n, title.clone()));
+        }
+        if rows.len() == lists.len() && (menu.is_some() || timings == lists.len()) {
+            candidates.push((score, rows));
+        }
+    }
+    candidates.sort_by_key(|r| r.0);
+    let best = candidates.first()?;
+    if candidates.get(1).is_some_and(|other| other.0 < best.0 + 90) {
+        return None;
+    }
+    Some(best.1.clone())
+}
+
+fn resolve() -> Option<()> {
+    let mut args = env::args().skip(1).peekable();
+    if args.peek().is_some_and(|v| v == "--player") {
+        args.next();
+    }
+    let (title, season, disc) = series(&args.next()?)?;
+    let dir = args.next()?;
+    let mut lists = List::new();
+    for arg in args {
+        let (id, len) = arg.split_once('=')?;
+        let id = id.parse().ok()?;
+        let len = len.parse().ok()?;
+        if id > 99999 || !(600..=21600).contains(&len) || lists.len() >= 32 {
+            return None;
+        }
+        lists.push((id, len));
+    }
+    if lists.len() < 2 {
+        return None;
+    }
+    let nums = menu(Path::new(&dir)).ok()?;
+    let books = sources(&title, season)?;
+    eprintln!(
+        "Matched {} season catalogs, menu episode count {}",
+        books.len(),
+        nums.as_ref().map_or(0, Vec::len)
+    );
+    let rows = mapping(lists, nums, disc, &books)?;
+    for (id, n, label) in rows {
+        println!("{id:05}\tS{season:02}E{n:02} · {label}");
+    }
+    Some(())
+}
+
+fn main() {
+    // A closed control pipe means the player has stopped or changed discs.
+    if env::args().nth(1).as_deref() == Some("--player") {
+        thread::spawn(|| {
+            let _ = io::stdin().read(&mut [0]);
+            std::process::exit(2)
+        });
+    }
+    thread::spawn(|| {
+        thread::sleep(Duration::from_secs(18));
+        std::process::exit(3)
+    });
+    if resolve().is_none() {
+        std::process::exit(1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn episode_book() -> Catalog {
+        [
+            (1, ("First".into(), 1800)),
+            (2, ("Second".into(), 2100)),
+            (3, ("Third".into(), 2520)),
+            (4, ("Fourth".into(), 2640)),
+        ]
+        .into()
+    }
+
+    #[test]
+    fn parse_disc_labels_without_paths() {
+        for title in [
+            "Example S02D03",
+            "Example_Season_2_Disc_3",
+            "Example Sesong 2 Plate 3",
+        ] {
+            assert_eq!(series(title), Some(("Example".into(), 2, 3)));
+        }
+        for title in ["Movie", "Disc 1", "Example S0D1", "E:/Private/Example S1D2"] {
+            assert!(series(title).is_none());
+        }
+    }
+
+    #[test]
+    fn menu_requires_matching_headings() {
+        let mut data = vec![0xca, 0xfe, 0xba, 0xbe];
+        for word in [
+            "Play Episode Four",
+            "Episode Three:",
+            "Play Episode Three",
+            "Episode Four:",
+        ] {
+            data.extend_from_slice(&[1, 0, word.len() as u8]);
+            data.extend_from_slice(word.as_bytes());
+        }
+        assert_eq!(actions(&data), Some(vec![3, 4]));
+        data.pop();
+        assert_eq!(actions(&data), None);
+    }
+
+    #[test]
+    fn handles_bonuses_and_unordered_playlists() {
+        let rows = mapping(
+            vec![(801, 2641), (199, 3400), (800, 2520)],
+            Some(vec![3, 4]),
+            2,
+            &[episode_book()],
+        )
+        .unwrap();
+        assert_eq!(
+            rows,
+            vec![(800, 3, "Third".to_owned()), (801, 4, "Fourth".to_owned())]
+        );
+    }
+
+    #[test]
+    fn match_disc_two_using_independent_catalogs() {
+        let lists = vec![(100, 2521), (101, 2642)];
+        assert!(mapping(lists.clone(), None, 2, &[episode_book()]).is_none());
+        assert_eq!(
+            mapping(lists, None, 2, &[episode_book(), episode_book()]).unwrap()[0].1,
+            3
+        );
+    }
+
+    #[test]
+    fn conflicting_names_and_ambiguous_sequences_stay_unlabelled() {
+        let mut book = episode_book();
+        book.get_mut(&4).unwrap().0 = "Different".into();
+        assert!(mapping(
+            vec![(800, 2520), (801, 2640)],
+            Some(vec![3, 4]),
+            2,
+            &[episode_book(), book]
+        )
+        .is_none());
+        let mut uniform = episode_book();
+        for (_, t) in uniform.values_mut() {
+            *t = 3600;
+        }
+        assert!(mapping(
+            vec![(1, 3600), (2, 3600)],
+            None,
+            2,
+            &[uniform.clone(), uniform]
+        )
+        .is_none());
+        assert!(mapping(
+            vec![(800, 1800), (801, 2520)],
+            Some(vec![1, 3]),
+            1,
+            &[episode_book()]
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn reject_duplicate_or_untrusted_labels() {
+        let rows = serde_json::json!([{"season":1,"number":1,"name":"bad\nrow"}]);
+        assert!(catalog(&rows, 1, ("season", "number")).is_none());
+        let rows = serde_json::json!([{"season":1,"number":1,"name":"A"},{"season":1,"number":1,"name":"B"}]);
+        assert!(catalog(&rows, 1, ("season", "number")).is_none());
+    }
+}

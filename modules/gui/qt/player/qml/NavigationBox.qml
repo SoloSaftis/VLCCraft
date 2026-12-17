@@ -47,6 +47,47 @@ T.Control {
 
     property bool show: false
 
+    // Intercept unmodified keys before the video surface sends ordinary
+    // playback hotkeys. Leave text, dialogs and other controls alone.
+    property bool discKeys: false
+    readonly property Item focusItem: Window.window ? Window.window.activeFocusItem : null
+    readonly property bool acceptDiscKeys: discKeys && visible &&
+        (focusItem instanceof VideoSurface || activeFocus ||
+         (!MainCtx.playqueuePanel.visible && !(focusItem instanceof T.Control) &&
+          !(focusItem instanceof TextInput) && !(focusItem instanceof TextEdit)))
+
+    Shortcut {
+        id: discUp
+        enabled: navigationBox.acceptDiscKeys
+        sequence: "Up"
+        onActivated: upButton.clicked()
+    }
+    Shortcut {
+        id: discDown
+        enabled: navigationBox.acceptDiscKeys
+        sequence: "Down"
+        onActivated: downButton.clicked()
+    }
+    Shortcut {
+        id: discLeft
+        enabled: navigationBox.acceptDiscKeys
+        sequence: "Left"
+        onActivated: leftButton.clicked()
+    }
+    Shortcut {
+        id: discRight
+        enabled: navigationBox.acceptDiscKeys
+        sequence: "Right"
+        onActivated: rightButton.clicked()
+    }
+    Shortcut {
+        id: discEnter
+        enabled: navigationBox.acceptDiscKeys
+        sequences: ["Return", "Enter"]
+        autoRepeat: false
+        onActivated: selectButton.clicked()
+    }
+
     Drag.active: mouseArea.drag.active
 
     function toggleVisibility() {
