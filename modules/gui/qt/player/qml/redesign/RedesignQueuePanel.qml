@@ -26,6 +26,7 @@ Item {
     function refreshEpisodes() {
         const titles = Player.titles
         const rows = []
+        const bonuses = new Map()
         // Direct play can include many short titles, with the main feature
         // in the middle. Menu mode can interleave non-playlist entries.
         const labels = [qsTr("Main feature"), qsTr("Alternate edition"),
@@ -41,17 +42,30 @@ Item {
             const prefix = match[1] || ""
             const playlist = match[2]
             const separator = playlist.indexOf(" | ")
-            const duration = playlist.lastIndexOf(" [")
+            const duration = playlist.search(/ \[\d+:\d{2}(?::\d{2})?\]$/)
             const episode = separator < 0 ? "" : playlist.slice(separator + 3,
                 duration > separator ? duration : undefined)
             const details = separator < 0 ? playlist : playlist.slice(0, separator)
                 + (duration > separator ? playlist.slice(duration) : "")
             const rank = labels.indexOf(prefix)
-            rows.push({ index: i, title: name, current: !!titles.data(idx, Qt.CheckStateRole),
-                        label: prefix && episode ? prefix + " · " + episode : prefix || episode,
-                        details: details, rank: rank >= 0 ? rank : prefix ? labels.length : labels.length + 1 })
+            const row = { index: i, title: name, current: !!titles.data(idx, Qt.CheckStateRole),
+                          label: prefix && episode ? prefix + " · " + episode : prefix || episode,
+                          details: details, rank: rank >= 0 ? rank : prefix ? labels.length : labels.length + 1 }
+            // Localized extras can share a name and runtime but use different
+            // subtitle playlists. Keep every playable candidate and its index.
+            const key = prefix === labels[3] && episode.trim() && duration > separator
+                ? JSON.stringify([prefix, episode, playlist.slice(duration)]) : ""
+            const group = key && bonuses.get(key)
+            if (group) {
+                group.variants.push(row)
+                if (row.current) Object.assign(group, row)
+            } else {
+                const entry = Object.assign({ order: i, variants: [row] }, row)
+                if (key) bonuses.set(key, entry)
+                rows.push(entry)
+            }
         }
-        rows.sort((a, b) => a.rank - b.rank || a.index - b.index)
+        rows.sort((a, b) => a.rank - b.rank || a.order - b.order)
         episodes = rows
         if (tab === 3 && !rows.length) tab = 0
     }
@@ -160,6 +174,21 @@ Item {
                 item.videoBackdropContent = Qt.binding(() => root.videoBackdropContent)
             }
         }
+        RedesignActionMenu {
+            id: versions
+            objectName: "discEpisodeVersions"
+            scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+            videoBackdropContent: root.videoBackdropContent
+            function showFrom(anchor, group) {
+                entries = group.variants.map(row => ({ action: String(row.index), label: row.details, row: row }))
+                checkedAction = group.current ? String(group.index) : ""
+                toggleFrom(anchor)
+            }
+            onActionRequested: action => {
+                const entry = entries.find(item => item.action === action)
+                if (entry) root.selectEpisode(entry.row)
+            }
+        }
         ListView {
             id: episodeList
             objectName: "discEpisodeList"
@@ -181,7 +210,22 @@ Item {
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 selected: modelData.current
                 text: label + " " + details
+                tooltipTextFormat: Text.PlainText
+                rightPadding: versionButton.visible ? versionButton.width + theme.dp(12) : 0
                 onClicked: root.selectEpisode(modelData)
+                RedesignButton {
+                    id: versionButton
+                    objectName: "discVersions_" + episodeRow.index
+                    visible: episodeRow.modelData.variants.length > 1
+                    anchors.right: parent.right; anchors.rightMargin: theme.dp(6)
+                    anchors.verticalCenter: parent.verticalCenter
+                    scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+                    caption: qsTr("%1 versions").arg(episodeRow.modelData.variants.length)
+                    text: qsTr("Choose a version of %1").arg(episodeRow.label)
+                    tooltipTextFormat: Text.PlainText
+                    filled: true
+                    onClicked: versions.showFrom(this, episodeRow.modelData)
+                }
                 contentItem: Column {
                     id: episodeText
                     spacing: theme.dp(3)

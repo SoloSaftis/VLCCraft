@@ -64,3 +64,46 @@ test("single localized feature remains available and stale selection is rejected
     assert.equal(panel.tab, 0)
     assert.equal(panel.episodes.length, 0)
 })
+
+test("named bonus variants keep a stable position and select the playing playlist", () => {
+    const names = [
+        "Bonus feature · 00201.mpls (2 chapters) | Inside the studio [04:15]",
+        "Bonus feature · 00202.mpls | Interviews [05:30]",
+        "Main feature · 00103.mpls [2:28:21]",
+        "Bonus feature · 00301.mpls | Inside the studio [04:15]",
+        "Bonus feature · 00401.mpls | Inside the studio [04:15]"
+    ]
+    const panel = fixture(names, 3)
+    assert.deepEqual(Array.from(panel.episodes, row => row.index), [2, 3, 1])
+    const group = panel.episodes[1]
+    assert.equal(group.current, true)
+    assert.equal(group.details, "00301.mpls [04:15]")
+    assert.deepEqual(Array.from(group.variants, row => row.index), [0, 3, 4])
+    assert.deepEqual(Array.from(group.variants, row => row.current), [false, true, false])
+    panel.selectEpisode(group)
+    panel.selectEpisode(group.variants[0])
+    names[4] = "Top Menu"
+    panel.selectEpisode(group.variants[2])
+    assert.deepEqual(panel.selected, [[3, true, "checked"], [0, true, "checked"]])
+    const inactive = fixture(names).episodes[1]
+    assert.equal(inactive.current, false)
+    assert.equal(inactive.index, 0)
+})
+
+test("only named bonuses with the same prefix, title and displayed runtime group", () => {
+    const names = []
+    for (const prefix of ["Main feature · ", "Alternate edition · ", "With extras · ", ""]) {
+        for (const id of ["00201", "00301"])
+            names.push(prefix + id + ".mpls | Film [1:14:00]")
+    }
+    for (const suffix of [" [1:14:00]", " | Film", " | Film [HD]", " |   [1:14:00]"]) {
+        for (const id of ["00201", "00301"])
+            names.push("Bonus feature · " + id + ".mpls" + suffix)
+    }
+    names.push("Bonus feature · 00201.mpls | Film [1:14:00]",
+               "Bonus feature · 00301.mpls | Film [1:14:01]",
+               "Bonus feature · 00401.mpls | Film [HD] [1:14:00]")
+    const panel = fixture(names)
+    assert.equal(panel.episodes.length, names.length)
+    assert.ok(panel.episodes.every(row => row.variants.length === 1))
+})
