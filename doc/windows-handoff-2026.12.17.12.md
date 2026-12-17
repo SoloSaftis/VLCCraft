@@ -1,0 +1,70 @@
+# Windows handoff from Linux development after 2026.12.17.11
+
+This is a working handoff. No Windows build or new release is implied.
+Keep the [previous Windows FIFO safeguards](linux-handoff-2026.12.17.11.md)
+when merging. Fetch origin, check local changes and compare both branches
+before updating. Keep the Windows D3D11 and Intel path intact.
+
+## Shared code to verify on Windows
+
+* Build the core, Qt, dvdnav, Cast, avcodec and x265 modules together.
+  Preserve the numeric Cast quality settings from −1 through 3. The new
+  value 4 selects 2160p HEVC. Include canvas, deinterlace, x265, x264
+  and an MP3 encoder in the installer. Linux probes HEVC VA-API. Check
+  live x265 CPU usage and receiver feedback separately on Windows.
+* Check DVD right-click subtitle switching and Off while playing and paused.
+  Navigate back to the menu and verify highlights. The Linux two-track
+  fixture switched in about 1.25 seconds with caching enabled.
+* Test a disc with a video renderer already selected and again with a
+  renderer selected from the disc menu. Check multi-title selection,
+  playing position, stop, return to local and drive release. Interactive
+  menus stay local. Confirm sound and visible motion on the receiver.
+* Run the renderer quality and Cast retry tests, Qt preferences and player
+  chrome tests, then the [conversion benchmark](playback-benchmarks.md#disc-conversion-for-cast-linux-2026-12-17).
+  Use a different output path for each run. Verify real-time delivery,
+  correct aspect ratio, frame timestamps and audio sync. Test SDR before
+  HDR. No HDR preservation or tone mapping claim has been established.
+* Linux shader changes and the separately licensed AMD runtime are covered
+  in the [AMD notes](linux-amd-2026-12-17.md). Keep the optional runtime
+  out of public packages. Test Windows performance separately.
+
+## Receiver checks
+
+Samsung S90D and Google TV Streamer played a moving Cast test with audio.
+The S90D also played an H.264 DVD with stereo audio and a generated 4K
+HEVC clip. A 4K H.264 load failed on the same TV. Onkyo TX-RZ70 Cast audio
+and Samsung encrypted AirPlay PCM were audible. Onkyo AirPlay setup still
+times out on the advertised event channel. AirPlay is audio only.
+
+The owner subsequently confirmed smooth 4K HEVC with synchronized stereo
+audio on both a PAL DVD and a standard Blu-ray. On the same Blu-ray,
+AirPlay 2 delivered clear stereo sound to the S90D. The VC-1 decoder
+provided 1920×1080 visible pixels inside 1920×1090 coded storage. Keep the
+Cast canvas `tight` option when porting. Scaling padding to 3840×2180
+caused the VA-API encoder upload to fail. Never treat a receiver's PLAYING
+event alone as evidence of picture and sound.
+
+For command-line renderer tests pass `--no-sout-all` to match the selected
+tracks in a GUI session. The initial DVD command-line test selected eight
+subpicture streams. Disabling them and switching tracks triggered a seek,
+and the old Cast session's STOP reply prematurely ended the test player.
+Check the replacement session, subtitle overlays and stop behavior when
+testing the new code.
+
+## Direct feature and language menus
+
+Rebuild the shared Blu-ray, DVD and Qt plugins together. On one 37-title
+disc the library chose a 3 h 10 min version with 13 standalone extras
+interleaved. Automatic selection now opened the 2 h 28 min film with 16
+chapters and additional subtitle languages. The Linux run took 20.048 s
+to activate the title, including 17.012 s opening the library. A further
+1.031 s filled 3.059 s of media. Compare cold and warm starts separately.
+See [selection rules and test](bluray-playback.md#recognizing-an-edition-with-interleaved-extras).
+
+Check language names, ISO codes, PGS or DVD bitmap labels, forced flags,
+audio channel layout and sample rates where stream metadata supplies them.
+Test both native and redesigned menus. During Cast, subtitle changes should
+leave the current session playing without an implicit seek. Allow queued
+video to drain before checking the next subtitle cue. The owner confirmed
+two languages and Disable without interruption on Blu-ray. Repeat on a
+physical DVD before closing the DVD regression.

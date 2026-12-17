@@ -250,6 +250,26 @@ capabilities on [AirPlay 2 audio](../extras/airplay2/README.md) and Google
 Cast. Use local playback for interactive disc menus. Casting converts or
 remuxes selected media tracks and does not mirror the desktop or Java menus.
 
+With a video Cast renderer selected, opening a plain DVD or Blu-ray URI
+requests direct playback. Selecting the renderer while on a recognized
+menu requests the main title, falling back to the longest non-interactive
+title. Explicit titles and movies already in progress retain their selection.
+Check the chosen title on episodic discs.
+
+Choose **4K UHD (2160p)** to fit the source into a square-pixel UHD frame.
+The PC deinterlaces MPEG-2 and scales with the canvas filter. This path
+does not run LiveActionSR or AMD VideoSR. On Linux it probes HEVC VA-API
+at 3840×2160 and otherwise uses live x265 when available. Stereo MP3
+replaces the original soundtrack. If the receiver rejects the load, the
+next attempt uses the default conversion profile. The Samsung S90D tested
+here rejected 2160p H.264 with error 104 but played a 2160p HEVC clip.
+
+Allow inbound TCP 8010 from the intended Cast receiver on the trusted
+network interface. AirPlay audio also needs incoming UDP 8011 and 8012
+from the intended audio receiver. Address-based rules follow the assigned
+IP address, so review them after DHCP changes. No router port forwarding
+is necessary.
+
 The Cast compatibility path recognizes HEVC with TrueHD by UHD width or
 Blu-ray transport IDs. It requests H.264 and stereo MP3, with the video
 resolution chosen by the configured conversion profile. Audio-only TrueHD
@@ -292,3 +312,41 @@ from warm starts. Direct playlist labels are sorted from the original
 title metadata without rereading each playlist. This removes redundant
 work on multi-playlist discs. It does not avoid the initial title scan
 or guarantee a shorter startup on a particular drive.
+
+### Linux direct playback pre-roll
+
+The Linux launcher sets `--bluray-hd-caching=3000` for direct HD titles
+when no explicit cache option is present. The access module applies this
+value only for a recognized 720p, 1080i or 1080p opening playlist. The
+module default of zero inherits normal disc caching. Local menus, UHD,
+DVDs and unidentified titles retain their existing buffer. To use a longer
+buffer on a slow drive, pass `--disc-caching=10000` on the command line.
+See the [timing breakdown](playback-benchmarks.md#standard-blu-ray-startup-on-linux).
+
+For Cast, select one subtitle track at a time in VLCCraft. The PC blends
+the chosen track into the encoded picture. Already buffered frames keep
+their old captions, and the next cue may be delayed until dialogue.
+Switching the audio or video stream can start a new receiver session.
+
+### Recognizing an edition with interleaved extras
+
+Direct playback starts with libbluray's recommendation. A longer playlist
+can mix the entire film with behind-the-scenes clips. VLCCraft looks for
+at least three distinct inserts also listed as separate short titles.
+An alternative must have the same chapter count, run for 60–90% of the
+longer title, contain none of those inserts and share at least 75% of its
+running time in the same clip order. The longest qualifying cut wins.
+Equal durations favor more audio and subtitle tracks in the opening clip.
+This uses the existing title scan and leaves all titles accessible.
+
+This heuristic cannot identify every edition or commentary track. If the
+scan finds more than twelve movie candidates, it keeps the original
+selection. Disc menus still follow the authored navigation.
+
+Run the synthetic regression from the repository root with libbluray
+development headers installed. No drive or movie files are required.
+
+```sh
+cc -std=c11 test/modules/access/bluray_feature.c -o /tmp/vlccraft-feature-test
+/tmp/vlccraft-feature-test
+```

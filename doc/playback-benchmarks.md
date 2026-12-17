@@ -154,3 +154,64 @@ A changing playback counter can accompany a frozen picture. For a music MP4
 with intentionally static H.264 artwork, compare the center color and
 variance with software decode instead of requiring motion. Retest after
 changing VA-API uploads or the filter chain.
+
+## Disc conversion for Cast, Linux, 2026-12-17
+
+Test the encoder separately from network delivery. Generate 20 seconds of
+moving PAL video with anamorphic pixels, then convert to a temporary file.
+The intent is 500 input frames at 25 fps. Run from an empty directory.
+
+~~~sh
+ffmpeg -f lavfi -i testsrc2=size=720x576:rate=50:duration=20 \
+  -vf 'interlace=scan=tff,setsar=64/45' -flags +ilme+ildct -top 1 \
+  -c:v mpeg2video -b:v 6M -f mpegts wide.ts
+time vlccraft --no-one-instance -I dummy --no-media-library --no-hw-dec \
+  --no-audio --play-and-exit --sout '#transcode{vcodec=hevc,venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=18000000,vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},deinterlace,deinterlace-module=deinterlace{mode=yadif}}:std{access=file,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=wide.mkv}' wide.ts
+ffprobe -v error -count_packets -select_streams v:0 -show_streams wide.mkv
+ffprobe -v error -select_streams v:0 -show_entries packet=pts_time,dts_time -of csv wide.mkv
+~~~
+
+For software encoding replace the encoder and bitrate fields with
+`venc=x265{live-uhd}`. Keep YADIF and the canvas. Verify square pixels,
+16:9 display aspect, 3840×2160 progressive video, advancing timestamps and
+visible motion. Check 4:3 separately for pillarboxing. Use a fresh output
+name for every run. Divide the packet count by elapsed seconds.
+
+On the RX 9070 XT, two HEVC VA-API runs sustained 92.0 and 89.6 fps at
+about one CPU core. Both yielded 499 packets after deinterlacing, spaced
+40 ms apart. Software x265 took 7.694 seconds for 499 packets and repeated
+the first 40 ms timestamp. The H.264 ultrafast comparison reached 116.9
+fps in the median of three runs, but the S90D rejected 4K H.264 in this
+Cast session. Encoder throughput alone cannot establish TV compatibility.
+Confirm moving picture and audible sound on the receiver, then stop and
+check the optical drive is free before swapping discs.
+
+## Standard Blu-ray startup on Linux
+
+Use the same disc and drive and leave the TV on the same receiver.
+Run one player at a time. Enable verbose logs and compare direct feature
+playback separately from BD-J menus. Never include user input time or
+authored stills in the direct feature measurement. Record these points
+from the libbluray messages and the first stream buffering completion.
+
+| Stage | Direct 4K Cast repeat, ms |
+|---|---:|
+| Library open | 16,628 |
+| Title index including 1,678 ms main-title scan | 2,627 |
+| Navigation and parser initialization | 343 |
+| Total open | 19,600 |
+| First read of 61,440 bytes | 129 |
+| First active title from open | 19,730 |
+| Buffer 3,059 ms of media | 893 |
+
+This VC-1 disc exposed 37 candidates and 16 chapters on the selected
+playlist. The repeat reused the initial TS parser and playlist entry.
+The previous direct run reached the same title in 19,476 ms. This pair
+does not show a measurable reduction in total open time. The library open
+dominates. The earlier 38-second menu-path result is a different workload.
+
+Compare `--disc-caching=3000` with `--disc-caching=10000` using the same
+source. The first three-second run took 812 ms to prefill versus 3,065 ms
+for the ten-second run. The latter failed later on a padded VC-1 frame.
+The owner confirmed synchronized playback with three seconds. Test longer
+stretches and chapter transitions before changing UHD or local DVD caching.
