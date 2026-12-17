@@ -57,6 +57,9 @@ typedef struct vlc_placebo_t
 #endif
 
     const struct vlc_placebo_operations *ops;
+#if defined(__linux__) && PL_API_VER >= 387
+    uint64_t cache_signature;
+#endif
 } vlc_placebo_t;
 
 vlc_placebo_t *vlc_placebo_Create(const vout_display_cfg_t *, const char*) VLC_USED;

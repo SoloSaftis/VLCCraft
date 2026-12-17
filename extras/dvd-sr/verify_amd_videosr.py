@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Hardware test. Run with python3 verify_amd_videosr.py /path/to/libvlccraft_videosr.so."""
 from ctypes import CDLL, c_int, c_void_p, c_ubyte
+import statistics
 import sys
+import time
+import zlib
 import unittest
 
 if __name__ != "__main__":
@@ -9,6 +12,9 @@ if __name__ != "__main__":
 if len(sys.argv) < 2:
     raise SystemExit(__doc__)
 lib = CDLL(sys.argv.pop(1))
+benchmark = "--benchmark" in sys.argv
+if benchmark:
+    sys.argv.remove("--benchmark")
 lib.vsr_create.argtypes = [c_int, c_int]
 lib.vsr_create.restype = c_void_p
 lib.vsr_scale.argtypes = [c_void_p, c_void_p, c_int, c_void_p, c_int]
@@ -25,6 +31,67 @@ class VideoSR(unittest.TestCase):
             self.assertFalse(lib.vsr_create(*dims))
         self.assertNotEqual(lib.vsr_scale(None, None, 0, None, 0), 0)
         lib.vsr_destroy(None)
+
+    def test_moving_edges(self):
+        """Alternate edge positions, polarity and flat fields on one handle."""
+        w, h = 1280, 720
+        handle = lib.vsr_create(w, h)
+        self.assertTrue(handle)
+        try:
+            output = (c_ubyte * (4*w*h))()
+            patterns = [(48, 192, 320), (128, 128, 640), (192, 48, 960),
+                        (48, 192, 640), (192, 48, 320), (48, 192, 960)]
+            # Slow and fast pans. Compare every frame against the same
+            # location approached from the opposite direction.
+            patterns.extend((48, 192, 640 + dx) for dx in (1, 2, 3, 4, 12, 20, 28, 36))
+            signatures = {}
+            overshoot = 0
+            for key in patterns + list(reversed(patterns)):
+                lo, hi, edge = key
+                src = (bytes([lo])*edge + bytes([hi])*(w-edge))*h
+                self.assertEqual(lib.vsr_scale(handle, src, w, output, 2*w), 0)
+                crc = zlib.crc32(output)
+                self.assertEqual(signatures.setdefault(key, crc), crc)
+                row = output[2*w*h:2*w*(h+1)]
+                # Check both old and new edge positions. A delayed or blended
+                # frame would leave an incorrect plateau after a hard cut.
+                for x in [320, 640, 960]:
+                    if abs(x-edge) >= 8 or lo == hi:
+                        expected = lo if x < edge else hi
+                        self.assertTrue(all(abs(v-expected) <= 2
+                                            for v in row[2*x-8:2*x+8]))
+                self.assertAlmostEqual(row[2*edge-8], lo, delta=2)
+                self.assertAlmostEqual(row[2*edge+8], hi, delta=2)
+                overshoot = max(overshoot, min(lo, hi)-min(row), max(row)-max(lo, hi))
+            self.assertEqual(len(set(signatures.values())), len(patterns))
+            print(f"Moving-edge maximum halo: {overshoot} luma codes")
+            self.assertLessEqual(overshoot, 6)
+        finally:
+            lib.vsr_destroy(handle)
+
+    @unittest.skipUnless(benchmark, "append --benchmark for hardware timings")
+    def test_warm_latency(self):
+        """Host to host time, including both transfers. No playback clock."""
+        for w, h in [(720, 576), (1280, 720)]:
+            handle = lib.vsr_create(w, h)
+            self.assertTrue(handle)
+            try:
+                output = (c_ubyte * (4*w*h))()
+                sources = [(bytes([a])*(w//2) + bytes([b])*(w//2))*h
+                           for a, b in [(48, 192), (192, 48), (128, 128)]]
+                samples = []
+                for i in range(132):
+                    src = sources[i % len(sources)]
+                    start = time.perf_counter_ns()
+                    ret = lib.vsr_scale(handle, src, w, output, 2*w)
+                    elapsed = time.perf_counter_ns() - start
+                    self.assertEqual(ret, 0)
+                    if i >= 12:
+                        samples.append(elapsed / 1e6)
+                print(f"{w}x{h} warm 120 frames, median {statistics.median(samples):.3f} ms, "
+                      f"p95 {sorted(samples)[113]:.3f} ms")
+            finally:
+                lib.vsr_destroy(handle)
 
     def test_alternating(self):
         for w, h in [(720, 576), (1280, 720), (720, 1280)]:

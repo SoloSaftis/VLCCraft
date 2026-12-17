@@ -9,11 +9,15 @@
 #include <stdint.h>
 #include "liveaction.h"
 
-// Exercise both complete row pairs and an unpaired final row.
+// Widths below eight exercise a single tile spanning several channel groups.
+// Non-aligned widths and odd heights test group boundaries and row tails.
+#ifndef TEST_WIDTH
+#define TEST_WIDTH 35
+#endif
 #ifndef TEST_HEIGHT
 #define TEST_HEIGHT 21
 #endif
-enum { W = 35, H = TEST_HEIGHT, N = W * H };
+enum { W = TEST_WIDTH, H = TEST_HEIGHT, N = W * H };
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "Failed line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 
 static int index_at(int x, int y)

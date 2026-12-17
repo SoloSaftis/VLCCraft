@@ -59,6 +59,9 @@ struct Scaler {
             component &&
             component->SetProperty(AMF_HQ_SCALER_ENGINE_TYPE, AMF_MEMORY_VULKAN) == AMF_OK &&
             component->SetProperty(AMF_HQ_SCALER_ALGORITHM, algorithm) == AMF_OK &&
+            // VideoSR 1.0 uses RCAS attenuation. Larger values soften
+            // overshoot on fine horizontal strokes and high contrast edges.
+            component->SetProperty(AMF_HQ_SCALER_SHARPNESS, 2.0) == AMF_OK &&
             component->SetProperty(AMF_HQ_SCALER_OUTPUT_SIZE, AMFConstructSize(w*2, h*2)) == AMF_OK &&
             component->Init(AMF_SURFACE_NV12, w, h) == AMF_OK &&
             component->GetProperty(AMF_HQ_SCALER_ALGORITHM, &actual) == AMF_OK &&
@@ -78,6 +81,14 @@ struct Scaler {
                 plane->GetHeight() < (height >> p))
                 return false;
             auto base = static_cast<unsigned char *>(plane->GetNative());
+            if (plane->GetHPitch() == width && (p || pitch == width)) {
+                const size_t bytes = size_t(width) * (height >> p);
+                if (p)
+                    std::memset(base, 128, bytes);
+                else
+                    std::memcpy(base, src, bytes);
+                continue;
+            }
             for (int y = 0; y < (height >> p); ++y) {
                 auto row = base + size_t(y) * plane->GetHPitch();
                 if (p)
@@ -92,13 +103,16 @@ struct Scaler {
 
         AMFDataPtr data;
         const auto deadline = steady_clock::now() + milliseconds(500);
+        unsigned retries = 0;
         do {
             auto status = component->QueryOutput(&data);
             if (status == AMF_OK && data)
                 break;
             if (status != AMF_REPEAT && status != AMF_OK)
                 return false;
-            std::this_thread::sleep_for(microseconds(200));
+            // Avoid a full 200 us delay on the common short wait, then
+            // back off if the GPU is busy. Never busy-spin.
+            std::this_thread::sleep_for(microseconds(++retries <= 8 ? 40 : 200));
         } while (steady_clock::now() < deadline);
         if (!data)
             return false;
@@ -112,6 +126,10 @@ struct Scaler {
             plane->GetHeight() != 2*height || plane->GetHPitch() < 2*width)
             return false;
         auto base = static_cast<const unsigned char *>(plane->GetNative());
+        if (plane->GetHPitch() == stride && stride == 2*width) {
+            std::memcpy(dst, base, size_t(stride) * 2*height);
+            return true;
+        }
         for (int y = 0; y < 2*height; ++y)
             std::memcpy(dst + size_t(y) * stride, base + size_t(y) * plane->GetHPitch(), 2*width);
         return true;

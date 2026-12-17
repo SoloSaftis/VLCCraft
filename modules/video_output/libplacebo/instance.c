@@ -61,6 +61,46 @@ static FILE *vlc_placebo_OpenCache(const char *mode)
     free(filename);
     return file;
 }
+
+#if defined(__linux__) && PL_API_VER >= 387
+static void vlc_placebo_SaveCache(vlc_placebo_t *pl)
+{
+    /* An idle player closing later must not overwrite another player's
+     * freshly compiled shaders. Never expose a partial cache to new players. */
+    if (pl_cache_signature(pl->cache) == pl->cache_signature)
+        return;
+
+    char *dir = config_GetUserDir(VLC_CACHE_DIR), *path, *tmp;
+    if (!dir)
+        return;
+    if (vlc_mkdir_parent(dir, 0700) || asprintf(&path, "%s/libplacebo", dir) < 0) {
+        free(dir);
+        return;
+    }
+    free(dir);
+    if (asprintf(&tmp, "%s.XXXXXX", path) < 0) {
+        free(path);
+        return;
+    }
+
+    int fd = vlc_mkstemp(tmp);
+    if (fd >= 0) {
+        FILE *file = fdopen(fd, "wb");
+        bool saved = false;
+        if (file) {
+            pl_cache_save_file(pl->cache, file);
+            saved = !ferror(file);
+            if (fclose(file))
+                saved = false;
+        } else
+            vlc_close(fd);
+        if (!saved || vlc_rename(tmp, path))
+            vlc_unlink(tmp);
+    }
+    free(tmp);
+    free(path);
+}
+#endif
 #endif
 
 /**
@@ -101,6 +141,9 @@ vlc_placebo_t *vlc_placebo_Create(const vout_display_cfg_t *cfg, const char *nam
         pl_cache_load_file(pl->cache, cache);
         fclose(cache);
     }
+#if defined(__linux__) && PL_API_VER >= 387
+    pl->cache_signature = pl_cache_signature(pl->cache);
+#endif
 #endif
 
     return pl;
@@ -120,11 +163,15 @@ void vlc_placebo_Release(vlc_placebo_t *pl)
         pl->ops->close(pl);
 
 #if PL_API_VER >= 320
+#if defined(__linux__) && PL_API_VER >= 387
+    vlc_placebo_SaveCache(pl);
+#else
     FILE *cache = vlc_placebo_OpenCache("wb");
     if (cache) {
         pl_cache_save_file(pl->cache, cache);
         fclose(cache);
     }
+#endif
     pl_cache_destroy(&pl->cache);
 #endif
 

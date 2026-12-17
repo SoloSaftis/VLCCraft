@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Optional local AMF bridge. No AMD SDK dependency for the main build.
 #include <dlfcn.h>
+#include <limits.h>
 #include <vlc_configuration.h>
 
 struct amd_scaler {
@@ -46,19 +47,18 @@ static bool amd_open(struct amd_scaler *a, unsigned w, unsigned h)
     return a->pixels && (a->instance = create(w, h)) != NULL;
 }
 
-static bool amd_render(struct amd_scaler *a, pl_gpu gpu, const picture_t *pic,
+static bool amd_render(struct amd_scaler *a, pl_gpu gpu, const struct pl_plane_data *source,
                        unsigned w, unsigned h, struct pl_frame *img)
 {
     // Direct VA surfaces have no host luma. Never treat opaque storage as bytes.
-    if (!pic->i_planes || !pic->p[0].p_pixels || pic->p[0].i_pixel_pitch != 1 ||
-        pic->p[0].i_pitch < (int)w || pic->p[0].i_lines < (int)h ||
-        (w | h) & 1)
+    if (!source->pixels || source->pixel_stride != 1 || source->row_stride < w ||
+        source->row_stride > INT_MAX || ((w | h) & 1))
         return false;
     if (a->instance && (a->width != w || a->height != h))
         amd_close(a);
     if (!a->instance && !amd_open(a, w, h))
         return false;
-    if (a->scale(a->instance, pic->p[0].p_pixels, pic->p[0].i_pitch, a->pixels, 2*w))
+    if (a->scale(a->instance, source->pixels, (int)source->row_stride, a->pixels, 2*w))
         return false;
     struct pl_plane_data data = {
         .type = PL_FMT_UNORM, .width = 2*w, .height = 2*h,

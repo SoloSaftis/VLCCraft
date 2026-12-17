@@ -388,6 +388,10 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     } else
         sys->hdrplus_active = false;
 
+    const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
+    // AMF reads the visible luma bytes directly. Keep their offset and pitch
+    // for a possible fallback instead of uploading the same plane twice.
+    struct pl_plane_data luma = {0};
 #ifdef VLC_PL_VA_IMPORT
     if (sys->va.format) {
         if (!va_import_frame(vd, gpu, &sys->va, pic, &img, sys->plane_tex)) {
@@ -403,7 +407,9 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             failed = true;
             goto done;
         }
-        for (int i = 0; i < pic->i_planes; i++) {
+        if (mode == 4 && pic->i_planes >= 2)
+            luma = data[0];
+        for (int i = luma.pixels ? 1 : 0; i < pic->i_planes; i++) {
             if (!pl_upload_plane(gpu, &img.planes[i], &sys->plane_tex[i], &data[i])) {
                 msg_Err(vd, "Failed uploading image data!");
                 failed = true;
@@ -600,7 +606,6 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     // Preserve user shaders and HDR. The network expects a separate,
     // uncropped luma plane, with no decoder padding in its coordinates.
     const unsigned w = vd->fmt->i_visible_width, h = vd->fmt->i_visible_height;
-    const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
     const bool requested = mode && w && h && w <= 1280 && h <= 1280 &&
         (w <= 720 || h <= 720) && vd->place->width > w && vd->place->height > h;
     const vlc_tick_t interval = vd->fmt->i_frame_rate && vd->fmt->i_frame_rate_base
@@ -612,7 +617,8 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         (vd->fmt->i_chroma == VLC_CODEC_I420 || vd->fmt->i_chroma == VLC_CODEC_YV12 ||
          storage.i_chroma == VLC_CODEC_NV12) &&
         img.crop.x0 == 0 && img.crop.y0 == 0 && img.crop.x1 == w && img.crop.y1 == h &&
-        img.planes[0].texture->params.w == (int)w && img.planes[0].texture->params.h == (int)h;
+        (luma.pixels ? luma.width == (int)w && luma.height == (int)h :
+         img.planes[0].texture->params.w == (int)w && img.planes[0].texture->params.h == (int)h);
     if (!eligible || mode != sys->scale_mode) {
         sys->previous_pts = VLC_TICK_INVALID;
         sys->skipped = 0;
@@ -645,7 +651,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
 #ifdef __linux__
     if (mode != 4 && sys->amd.instance)
         amd_close(&sys->amd);
-    if (active && mode == 4 && !amd_render(&sys->amd, gpu, pic, w, h, &img)) {
+    if (active && mode == 4 && !amd_render(&sys->amd, gpu, &luma, w, h, &img)) {
         amd_close(&sys->amd);
         sys->scale_failed = true;
         active = false;
@@ -656,7 +662,9 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         params.hooks = hook;
         params.num_hooks = 1;
     }
-    bool rendered = pl_render_image(sys->renderer, &img, &target, &params);
+    bool rendered = (img.planes[0].texture ||
+        pl_upload_plane(gpu, &img.planes[0], &sys->plane_tex[0], &luma)) &&
+        pl_render_image(sys->renderer, &img, &target, &params);
     if (active && (!rendered
 #if PL_API_VER >= 360
         || (mode != 4 && (pl_renderer_get_errors(sys->renderer).errors & PL_RENDER_ERR_HOOKS))
@@ -667,7 +675,9 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         img = original;
         msg_Warn(vd, "%s failed, keeping standard scaling", mode == 4 ? "AMD VideoSR" : "LiveActionSR");
         params = sys->params;
-        rendered = pl_render_image(sys->renderer, &img, &target, &params);
+        rendered = (img.planes[0].texture ||
+            pl_upload_plane(gpu, &img.planes[0], &sys->plane_tex[0], &luma)) &&
+            pl_render_image(sys->renderer, &img, &target, &params);
     }
     if (!rendered) {
         msg_Err(vd, "Failed rendering frame!");
