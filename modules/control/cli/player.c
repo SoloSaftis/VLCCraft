@@ -371,7 +371,14 @@ static int PlayerSetChapter(struct cli_client *cl, const char *const *args,
     vlc_player_Lock(player);
 
     if (count > 1)
-        vlc_player_SelectChapterIdx(player, atoi(args[1]));
+    {
+        const struct vlc_player_title *title = vlc_player_GetSelectedTitle(player);
+        size_t idx = strtoul(args[1], NULL, 10);
+        if (title && idx < title->chapter_count)
+            vlc_player_SelectChapterIdx(player, idx);
+        else
+            ret = VLC_ENOENT;
+    }
     else
     {
         struct vlc_player_title const *title = vlc_player_GetSelectedTitle(player);
@@ -402,8 +409,11 @@ static int PlayerSetTitle(struct cli_client *cl, const char *const *args,
     if (count > 1)
     {
         int idx = atoi(args[1]);
-        if (idx >= 0)
+        vlc_player_title_list *titles = vlc_player_GetTitleList(player);
+        if (idx >= 0 && titles && (size_t)idx < vlc_player_title_list_GetCount(titles))
             vlc_player_SelectTitleIdx(player, (size_t)idx);
+        else
+            ret = VLC_ENOENT;
     }
     else
     {
@@ -663,6 +673,8 @@ static int VideoConfig(struct cli_client *cl, const char *const *args,
 {
     vlc_player_t *player = data;
     vout_thread_t *p_vout = vlc_player_vout_Hold(player);
+    if (p_vout == NULL)
+        return VLC_ENOENT;
     const char * psz_variable = NULL;
     const char *psz_cmd = args[0];
     const char *arg = n_args > 1 ? args[1] : "";
@@ -1006,14 +1018,47 @@ static int PlayerStatus(struct cli_client *cl, const char *const *args,
             break;
     }
 
-    cli_printf(cl, STATUS_CHANGE "( %s state: %u )", stname, stnum);
+    cli_printf(cl, STATUS_CHANGE "( %s state: %d )", stname, stnum);
     (void) args; (void) count;
     return 0;
+}
+
+static int DiscList(struct cli_client *cl, const char *const *args,
+                    size_t count, void *data)
+{
+    (void) count;
+    vlc_player_t *player = data;
+    vlc_player_Lock(player);
+    size_t n = 0;
+    if (!strcmp(args[0], "titles"))
+    {
+        vlc_player_title_list *titles = vlc_player_GetTitleList(player);
+        if (titles)
+            n = vlc_player_title_list_GetCount(titles);
+        for (size_t i = 0; i < n; i++)
+        {
+            const struct vlc_player_title *t = vlc_player_title_list_GetAt(titles, i);
+            cli_printf(cl, "%zu %s (%zu chapters)", i, t->name, t->chapter_count);
+        }
+    }
+    else
+    {
+        const struct vlc_player_title *t = vlc_player_GetSelectedTitle(player);
+        if (t)
+            n = t->chapter_count;
+        for (size_t i = 0; i < n; i++)
+            cli_printf(cl, "%zu %s (%"PRId64" ms)", i, t->chapters[i].name,
+                       MS_FROM_VLC_TICK(t->chapters[i].time));
+    }
+    vlc_player_Unlock(player);
+    return n ? VLC_SUCCESS : VLC_ENOENT;
 }
 
 static const struct cli_handler cmds[] =
 {
     { "pause", PlayerPause },
+    { "titles", DiscList },
+    { "chapters", DiscList },
     { "title_n", PlayerTitleNext },
     { "title_p", PlayerTitlePrev },
     { "chapter_n", PlayerChapterNext },

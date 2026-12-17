@@ -138,6 +138,10 @@ struct vlc_player_input
     } ml;
 
     unsigned repeat;
+#ifdef _WIN32
+    uint64_t *monitor;
+    uint64_t monitor_id;
+#endif
 };
 
 struct vlc_player_listener_id

@@ -36,6 +36,9 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#ifdef _WIN32
+# include <io.h>
+#endif
 #include <unistd.h>
 #ifdef HAVE_WORDEXP_H
 #include <wordexp.h>
@@ -71,6 +74,9 @@ struct intf_sys_t
     vlc_thread_t thread;
     void *commands;
     void *player_cli;
+    FILE *pipe_output;
+    char *reply;
+    size_t used;
 
 #ifndef _WIN32
     vlc_mutex_t clients_lock;
@@ -366,6 +372,112 @@ error:      wordfree(&we);
     return ret;
 }
 
+/* Private inherited pipes for the MCP adapter. Never pass paths through
+ * wordexp. Length framing prevents metadata from injecting replies. */
+#define PIPE_REPLY_MAX 65536
+
+static int PipePrint(intf_thread_t *intf, const char *fmt, va_list ap)
+{
+    intf_sys_t *sys = intf->p_sys;
+    size_t left = PIPE_REPLY_MAX - sys->used;
+    if (!left)
+        return -1;
+    int n = vsnprintf(sys->reply + sys->used, left, fmt, ap);
+    if (n < 0 || (size_t)n >= left)
+    {
+        sys->used = PIPE_REPLY_MAX;
+        return -1;
+    }
+    sys->used += n;
+    sys->reply[sys->used++] = '\n';
+    return n;
+}
+
+static bool PipeReply(intf_sys_t *sys, int status)
+{
+    if (sys->used == PIPE_REPLY_MAX)
+    {
+        status = VLC_ENOMEM;
+        sys->used = 0;
+    }
+    return fprintf(sys->pipe_output, "VLC1 %d %zu\n", status, sys->used) > 0
+        && fwrite(sys->reply, 1, sys->used, sys->pipe_output) == sys->used
+        && fflush(sys->pipe_output) == 0;
+}
+
+static int PipeCommand(intf_thread_t *intf, char *line)
+{
+    const char *argv[3] = { line };
+    size_t argc = 1;
+    for (char *p = line; *p; p++)
+        if (*p == '\t')
+        {
+            if (argc == ARRAY_SIZE(argv))
+                return VLC_EGENERIC;
+            *p = '\0';
+            argv[argc++] = p + 1;
+        }
+
+    const struct command **entry = tfind(argv, &intf->p_sys->commands, cmdcmp);
+    if (!entry || !strcmp(line, "logout") || !strcmp(line, "intf"))
+        return VLC_EGENERIC;
+    struct cli_client client = { .intf = intf };
+    return (*entry)->handler.callback(&client, argv, argc, (*entry)->data);
+}
+
+static void *RunPipe(void *data)
+{
+    intf_thread_t *intf = data;
+    intf_sys_t *sys = intf->p_sys;
+    char line[8192], input[1024];
+    size_t used = 0;
+    if (!PipeReply(sys, 0))
+        goto done;
+    for (;;)
+    {
+        vlc_testcancel();
+#ifdef _WIN32
+        HANDLE pipe = GetStdHandle(STD_INPUT_HANDLE);
+        DWORD available, count;
+        if (!PeekNamedPipe(pipe, NULL, 0, NULL, &available, NULL))
+            break;
+        if (!available)
+        {
+            vlc_tick_sleep(VLC_TICK_FROM_MS(20));
+            continue;
+        }
+        if (!ReadFile(pipe, input, sizeof(input), &count, NULL) || !count)
+            break;
+#else
+        ssize_t count = read(STDIN_FILENO, input, sizeof(input));
+        if (count < 0 && errno == EINTR)
+            continue;
+        if (count <= 0)
+            break;
+#endif
+        for (size_t i = 0; i < (size_t)count; ++i)
+        {
+            if (input[i] == '\n')
+            {
+                line[used] = '\0';
+                used = sys->used = 0;
+                int saved = vlc_savecancel();
+                int status = PipeCommand(intf, line);
+                vlc_restorecancel(saved);
+                if (!PipeReply(sys, status))
+                    goto done;
+            }
+            else if (!input[i] || input[i] == '\r' || used >= sizeof(line) - 1)
+                goto done;
+            else
+                line[used++] = input[i];
+        }
+    }
+done:
+    libvlc_Quit(vlc_object_instance(intf));
+    return NULL;
+}
+
 #ifndef _WIN32
 static ssize_t cli_writev(struct cli_client *cl,
                           const struct iovec *iov, int iovlen)
@@ -403,7 +515,8 @@ int cli_printf(struct cli_client *cl, const char *fmt, ...)
     int len;
 
     va_start(ap, fmt);
-    len = cli_vprintf(cl, fmt, ap);
+    len = cl->intf->p_sys->reply ? PipePrint(cl->intf, fmt, ap)
+                                 : cli_vprintf(cl, fmt, ap);
     va_end(ap);
     return len;
 }
@@ -426,6 +539,8 @@ static void msg_vprint(intf_thread_t *p_intf, const char *fmt, va_list args)
 
 void msg_print(intf_thread_t *intf, const char *fmt, ...)
 {
+    if (intf->p_sys->reply)
+        return;
     va_list ap;
 
     va_start(ap, fmt);
@@ -609,6 +724,8 @@ static void msg_vprint(intf_thread_t *p_intf, const char *psz_fmt, va_list args)
 
 void msg_print(intf_thread_t *intf, const char *fmt, ...)
 {
+    if (intf->p_sys->reply)
+        return;
     va_list ap;
 
     va_start(ap, fmt);
@@ -621,7 +738,10 @@ int cli_printf(struct cli_client *cl, const char *fmt, ...)
     va_list ap;
 
     va_start(ap, fmt);
-    msg_vprint(cl->intf, fmt, ap);
+    if (cl->intf->p_sys->reply)
+        PipePrint(cl->intf, fmt, ap);
+    else
+        msg_vprint(cl->intf, fmt, ap);
     va_end(ap);
     return VLC_SUCCESS;
 }
@@ -846,6 +966,14 @@ static int Activate( vlc_object_t *p_this )
 
     p_intf->p_sys = p_sys;
     p_sys->commands = NULL;
+    p_sys->reply = NULL;
+    p_sys->used = 0;
+    if (var_InheritBool(p_intf, "rc-stdio"))
+    {
+        p_sys->reply = vlc_obj_malloc(p_this, PIPE_REPLY_MAX);
+        if (!p_sys->reply)
+            return VLC_ENOMEM;
+    }
 #ifndef _WIN32
     vlc_mutex_init(&p_sys->clients_lock);
     vlc_list_init(&p_sys->clients);
@@ -857,6 +985,42 @@ static int Activate( vlc_object_t *p_this )
         goto error;
 
     RegisterPlaylist(p_intf);
+    if (p_sys->reply)
+    {
+        p_sys->pi_socket_listen = NULL;
+        /* Some runtimes (notably BD-J) write diagnostics to stdout. Keep
+         * those bytes off the protocol stream for this dedicated child. */
+        int fd = dup(STDOUT_FILENO);
+        if (fd == -1)
+            goto error;
+#ifdef _WIN32
+        if (_setmode(fd, _O_BINARY) == -1)
+        {
+            close(fd);
+            goto error;
+        }
+#endif
+        p_sys->pipe_output = fdopen(fd, "wb");
+        if (!p_sys->pipe_output)
+        {
+            close(fd);
+            goto error;
+        }
+        if (dup2(STDERR_FILENO, STDOUT_FILENO) < 0)
+        {
+            fclose(p_sys->pipe_output);
+            goto error;
+        }
+#ifdef _WIN32
+        SetStdHandle(STD_OUTPUT_HANDLE, GetStdHandle(STD_ERROR_HANDLE));
+#endif
+        if (vlc_clone(&p_sys->thread, RunPipe, p_intf))
+        {
+            fclose(p_sys->pipe_output);
+            goto error;
+        }
+        return VLC_SUCCESS;
+    }
 
 #ifndef _WIN32
 # ifndef HAVE_ISATTY
@@ -1009,13 +1173,15 @@ static void Deactivate( vlc_object_t *p_this )
     intf_sys_t *p_sys = p_intf->p_sys;
 
 #ifndef _WIN32
-    if (p_sys->pi_socket_listen != NULL)
+    if (p_sys->reply || p_sys->pi_socket_listen != NULL)
 #endif
     {
         vlc_cancel(p_sys->thread);
         vlc_join(p_sys->thread, NULL);
     }
 
+    if (p_sys->reply)
+        fclose(p_sys->pipe_output);
     DeregisterPlayer(p_intf, p_sys->player_cli);
 
 #ifndef _WIN32
@@ -1067,6 +1233,8 @@ vlc_module_begin()
     set_shortname(N_("RC"))
     set_subcategory(SUBCAT_INTERFACE_MAIN)
     set_description(N_("Remote control interface"))
+    add_bool("rc-stdio", false, N_("Use private framed control pipes"), NULL)
+        change_volatile()
     add_bool("rc-show-pos", false, POS_TEXT, POS_LONGTEXT)
 
 #ifdef _WIN32
