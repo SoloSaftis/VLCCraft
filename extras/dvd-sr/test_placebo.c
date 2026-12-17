@@ -3,19 +3,26 @@
 #include <libplacebo/renderer.h>
 #include <libplacebo/log.h>
 #include <stdio.h>
+#include <time.h>
 #include "liveaction.h"
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "Failed line %d\n", __LINE__); return 1; } } while(0)
-int main(void)
+int main(int argc, char **argv)
 {
     pl_log log = pl_log_create(PL_API_VER, pl_log_params(.log_cb=pl_log_simple,.log_level=PL_LOG_WARN));
     pl_vulkan vk = pl_vulkan_create(log, pl_vulkan_params(.allow_software=true));
     CHECK(vk);
     pl_gpu gpu = vk->gpu;
     pl_renderer rr = pl_renderer_create(log, gpu);
-    const struct pl_hook *hook = LoadLiveAction(gpu);
+    const struct pl_hook *hook = LoadLiveAction(gpu,argc>1 && !strcmp(argv[1],"quality"));
     CHECK(hook && rr);
-    enum { W=35,H=21 };
-    unsigned char data[W*H], pixels[2][4*4*W*H];
+    int W=35,H=21;
+    if (argc==4) {
+        W=atoi(argv[2]);
+        H=atoi(argv[3]);
+        CHECK(W>0 && H>0 && W<=1280 && H<=1280);
+    }
+    unsigned char *data=malloc(W*H), (*pixels)[16*W*H]=malloc(32*W*H);
+    CHECK(data && pixels);
     struct pl_frame img = {.num_planes=3,.repr=pl_color_repr_hdtv,.color=pl_color_space_bt709};
     for (int c=0;c<3;c++) {
         for (int i=0;i<W*H;i++)
@@ -39,6 +46,21 @@ int main(void)
         CHECK(pl_render_image(rr,&img,&out,&params));
         CHECK(pl_tex_download(gpu,pl_tex_transfer_params(.tex=out.planes[0].texture,.ptr=pixels[i])));
     }
+    if (argc==4) {
+        struct pl_render_params params=pl_render_default_params;
+        params.hooks=&hook;
+        params.num_hooks=1;
+        for (int batch=0; batch<3; batch++) {
+            struct timespec a,b;
+            clock_gettime(CLOCK_MONOTONIC,&a);
+            for (int i=0;i<32;i++)
+                CHECK(pl_render_image(rr,&img,&out,&params));
+            pl_gpu_finish(gpu);
+            clock_gettime(CLOCK_MONOTONIC,&b);
+            printf("%s %dx%d %.3f ms/frame\n",argv[1],W,H,
+                   (1e3*(b.tv_sec-a.tv_sec)+1e-6*(b.tv_nsec-a.tv_nsec))/32);
+        }
+    }
     int diff=0;
     for (int i=0;i<4*W*H;i++) {
         int y=pixels[1][i*4];
@@ -48,6 +70,7 @@ int main(void)
     }
     printf("Luma difference from ordinary scaling %d\n",diff);
     CHECK(diff>50);
+    free(data); free(pixels);
     pl_mpv_user_shader_destroy(&hook);
     for (int i=0;i<3;i++) pl_tex_destroy(gpu,&img.planes[i].texture);
     pl_tex_destroy(gpu,&out.planes[0].texture);

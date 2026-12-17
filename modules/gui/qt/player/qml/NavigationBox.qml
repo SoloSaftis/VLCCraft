@@ -51,7 +51,8 @@ T.Control {
     // playback hotkeys. Leave text, dialogs and other controls alone.
     property bool discKeys: false
     readonly property Item focusItem: Window.window ? Window.window.activeFocusItem : null
-    readonly property bool acceptDiscKeys: discKeys && visible &&
+    readonly property bool acceptDiscKeys: visible && discFocus
+    readonly property bool discFocus: discKeys &&
         (focusItem instanceof VideoSurface || activeFocus ||
          (!MainCtx.playqueuePanel.visible && !(focusItem instanceof T.Control) &&
           !(focusItem instanceof TextInput) && !(focusItem instanceof TextEdit)))
@@ -90,10 +91,12 @@ T.Control {
 
     Shortcut {
         id: discBack
-        enabled: navigationBox.acceptDiscKeys && backButton.visible
+        // The feature hides the directional pad, but Back still returns
+        // to the disc menu when focus belongs to playback.
+        enabled: navigationBox.discFocus && Player.isStarted && Player.hasMenu
         sequence: "Backspace"
         autoRepeat: false
-        onActivated: backButton.clicked()
+        onActivated: Player.sectionMenu()
     }
 
     Drag.active: mouseArea.drag.active

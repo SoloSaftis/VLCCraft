@@ -92,6 +92,13 @@ void vlc_pw_signal(struct vlc_pw_context *ctx)
     pw_thread_loop_signal(ctx->loop, false);
 }
 
+int vlc_pw_timedwait(struct vlc_pw_context *ctx, int64_t timeout_ns)
+{
+    struct timespec deadline;
+    int ret = pw_thread_loop_get_time(ctx->loop, &deadline, timeout_ns);
+    return ret < 0 ? ret : pw_thread_loop_timed_wait_full(ctx->loop, &deadline);
+}
+
 void vlc_pw_wait(struct vlc_pw_context *ctx)
 {
     pw_thread_loop_wait(ctx->loop);

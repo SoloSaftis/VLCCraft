@@ -350,6 +350,8 @@ const ResamplingQuality* resamplingQuality(const QString& module)
 QString audioPassthroughOption(const QString& module)
 {
     const auto option = module == QLatin1String("mmdevice") ? QStringLiteral("mmdevice-passthrough")
+        : (module == QLatin1String("aout_pipewire") || module == QLatin1String("pipewire"))
+            ? QStringLiteral("pipewire-passthrough")
         : module == QLatin1String("alsa") ? QStringLiteral("alsa-passthrough")
         : module == QLatin1String("oss") ? QStringLiteral("oss-spdif")
         : module == QLatin1String("waveout") ? QStringLiteral("spdif") : QString();

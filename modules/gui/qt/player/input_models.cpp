@@ -33,7 +33,7 @@ enum { TrackDtsHd = 1, TrackDtsExpress = 2 };
 QString audioCodecName(const es_format_t& format)
 {
     switch (format.i_codec) {
-    case VLC_CODEC_A52: return QStringLiteral("Dolby Digital");
+    case VLC_CODEC_A52: return format.i_profile > 0 ? QStringLiteral("Dolby Digital Plus") : QStringLiteral("Dolby Digital");
     case VLC_CODEC_EAC3: return QStringLiteral("Dolby Digital Plus");
     case VLC_CODEC_TRUEHD: return QStringLiteral("Dolby TrueHD");
     case VLC_CODEC_MLP: return QStringLiteral("MLP");
@@ -473,9 +473,11 @@ void TrackListModel::Data::update(const vlc_player_track *track_info)
             || fmt.i_codec == VLC_CODEC_DVD_LPCM || (aout_BitsPerSample(fmt.i_codec) > 0
                 && fmt.i_codec != VLC_CODEC_ALAW && fmt.i_codec != VLC_CODEC_MULAW);
         m_rank = {0, a.i_channels, quint64(lossless), m_sourceBitrate, a.i_rate};
-        if (fmt.i_codec == VLC_CODEC_A52) m_encoded = QStringLiteral("ac3");
+        if (fmt.i_codec == VLC_CODEC_A52) m_encoded = fmt.i_profile > 0 ? QStringLiteral("eac3") : QStringLiteral("ac3");
         else if (fmt.i_codec == VLC_CODEC_EAC3) m_encoded = QStringLiteral("eac3");
-        else if (fmt.i_codec == VLC_CODEC_DTS) m_encoded = QStringLiteral("dts");
+        else if (fmt.i_codec == VLC_CODEC_TRUEHD) m_encoded = QStringLiteral("truehd");
+        else if (fmt.i_codec == VLC_CODEC_DTS && fmt.i_profile == TrackDtsHd) m_encoded = QStringLiteral("dtshd");
+        else if (fmt.i_codec == VLC_CODEC_DTS && fmt.i_profile <= 0) m_encoded = QStringLiteral("dts");
         else m_encoded.clear();
         m_quality << audioCodecName(fmt) << audioChannelsName(fmt);
         if (lossless) {

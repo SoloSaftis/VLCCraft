@@ -333,6 +333,9 @@ audio_output_t *aout_New (vlc_object_t *parent)
 
     owner->main_stream = NULL;
     atomic_init(&owner->volume_initialized, false);
+#if defined(__linux__) && !defined(__ANDROID__)
+    atomic_init(&owner->monitor_drift, VLC_TICK_INVALID);
+#endif
 
     /* Audio output module callbacks */
     var_Create (aout, "volume", VLC_VAR_FLOAT);

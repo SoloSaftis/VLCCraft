@@ -69,7 +69,7 @@ if HAVE_OSS
 aout_PLUGINS += liboss_plugin.la
 endif
 
-libalsa_plugin_la_SOURCES = audio_output/alsa.c audio_output/volume.h
+libalsa_plugin_la_SOURCES = audio_output/alsa.c audio_output/alsa_eld.h audio_output/volume.h
 libalsa_plugin_la_CFLAGS = $(AM_CFLAGS) $(ALSA_CFLAGS)
 libalsa_plugin_la_LIBADD = $(ALSA_LIBS) $(LIBM)
 if HAVE_ALSA

@@ -52,9 +52,9 @@ public:
     // Read the current device from the aout: the "device changed" event that reports it
     // can fire before this model subscribes, leaving no checkmark until a manual pick.
     void syncCurrent();
-    QString outputProfile() const { return m_profile; }
+    QString outputProfile() const;
     unsigned outputChannels() const { return m_channels; }
-    QStringList encodedFormats() const { return m_encoded; }
+    QStringList encodedFormats() const;
 
     QHash<int, QByteArray> roleNames() const override;
 signals:
@@ -62,6 +62,7 @@ signals:
 
 
 private:
+    void watchStream(bool enable);
     void probeOutput();
     void setProfile(QString profile, unsigned channels, QStringList encoded);
     QString m_profile;

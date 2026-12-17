@@ -576,6 +576,7 @@ endif
 if HAVE_LINUX
 libvlccore_la_SOURCES += \
 	linux/cpu.c \
+	linux/playback_monitor.h \
 	linux/dirs.c \
 	linux/thread.c
 if !HAVE_ANDROID

@@ -270,6 +270,10 @@ static void stream_ResetTimings(vlc_aout_stream *stream)
     vlc_mutex_lock(&stream->timing.lock);
     stream->timing.first_pts = VLC_TICK_INVALID;
     stream->timing.last_drift = VLC_TICK_INVALID;
+#if defined(__linux__) && !defined(__ANDROID__)
+    atomic_store_explicit(&stream->instance->owner.monitor_drift,
+                          stream->timing.last_drift, memory_order_relaxed);
+#endif
     stream->timing.system_ts = VLC_TICK_INVALID;
     stream->timing.audio_ts = VLC_TICK_INVALID;
     vlc_mutex_unlock(&stream->timing.lock);
@@ -809,6 +813,10 @@ void vlc_aout_stream_NotifyTiming(vlc_aout_stream *stream, vlc_tick_t system_ts,
     stream->timing.last_drift =
         vlc_clock_Update(stream->sync.clock, system_ts,
                          clock_audio_ts, stream->timing.rate);
+#if defined(__linux__) && !defined(__ANDROID__)
+    atomic_store_explicit(&stream->instance->owner.monitor_drift,
+                          stream->timing.last_drift, memory_order_relaxed);
+#endif
     vlc_clock_Unlock(stream->sync.clock);
     vlc_mutex_unlock(&stream->timing.lock);
 }

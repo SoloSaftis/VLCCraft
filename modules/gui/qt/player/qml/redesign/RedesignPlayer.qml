@@ -650,7 +650,7 @@ FocusScope {
         addonVisualizerActive: typeof AddonVisualizers !== "undefined" && AddonVisualizers.active
         menuBarEntries: [
             {key: "media", text: qsTr("Media")},
-            ...(Qt.platform.os === "windows" ? [{key: "disc", text: qsTr("Disc")}] : []),
+            ...(["windows", "linux"].includes(Qt.platform.os) ? [{key: "disc", text: qsTr("Disc")}] : []),
             {key: "playback", text: qsTr("Playback")},
             {key: "audio", text: qsTr("Audio")}, {key: "video", text: qsTr("Video")},
             {key: "subtitle", text: qsTr("Subtitle")}, {key: "tools", text: qsTr("Tools")},
@@ -1038,7 +1038,7 @@ FocusScope {
     }
 
     property bool dvdFilmRate: String(MainCtx.settingValue("video/dvdFilmRate", false)) === "true"
-    readonly property bool requestFilmRate: Qt.platform.os === "windows" && dvdFilmRate &&
+    readonly property bool requestFilmRate: ["windows", "linux"].includes(Qt.platform.os) && dvdFilmRate &&
         /^dvd(simple|nav)?:/i.test(Player.url.toString())
     onRequestFilmRateChanged: MainCtx.sendVLCHotkey(requestFilmRate ? 0x00720003 : 0x00720002)
     property bool dvdUpscale: String(MainCtx.settingValue("video/dvdNeural2x", false)) === "true"
@@ -1052,7 +1052,6 @@ FocusScope {
         return videoUpscale && Player.hasVideoOutput
     }
     readonly property int scaleCommand: !requestUpscale ? 0x00720000 :
-        Qt.platform.os !== "windows" ? 0x00720001 :
         upscaleMethod === "quality" ? 0x00720005 :
         upscaleMethod === "balanced" ? 0x00720001 : 0x00720004
     onScaleCommandChanged: MainCtx.sendVLCHotkey(scaleCommand)
@@ -1060,6 +1059,18 @@ FocusScope {
         const actions = [{id: "open-disc", text: qsTr("Open Disc…")},
                          {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: dvdUpscale},
                          {id: "dvd-film", text: qsTr("DVD film mode (source fps on next open)"), checked: dvdFilmRate}]
+        if (Qt.platform.os === "linux") {
+            for (const token of MainCtx.linuxDiscDrives()) {
+                const path = "/dev/" + token.split("-")[0]
+                actions.push({text: ""})
+                actions.push({id: "linux-dvd:" + token, text: qsTr("Play DVD %1 with menus").arg(path)})
+                actions.push({id: "linux-bluray:" + token, text: qsTr("Play Blu-ray %1 with menus").arg(path)})
+                actions.push({id: "linux-movie:" + token, text: qsTr("Play Blu-ray Movie %1 (skip menus)").arg(path)})
+                actions.push({id: "linux-eject:" + token, text: qsTr("Eject %1").arg(path)})
+                actions.push({id: "linux-close:" + token, text: qsTr("Close tray %1").arg(path)})
+            }
+            return actions
+        }
         const drives = discDrives()
         for (const letter of drives) {
             actions.push({text: ""})
@@ -1077,6 +1088,66 @@ FocusScope {
             actions.push({id: "close-tray:" + last, text: qsTr("Close tray %1:").arg(last)})
         }
         return actions
+    }
+
+    property string linuxPendingToken: ""
+    property bool linuxTrayBusy: false
+    function discError(message) {
+        discErrorText.text = message
+        discErrorPopup.open()
+        discErrorTimeout.restart()
+    }
+    DiscControls.Popup {
+        id: discErrorPopup
+        parent: view
+        anchors.centerIn: parent
+        width: Math.max(0, Math.min(view.width - 20, discPicker.paletteTheme.dp(420)))
+        contentItem: Text {
+            id: discErrorText
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            color: "white"
+        }
+        background: Rectangle { color: "#ee151518"; radius: 8 }
+        Timer { id: discErrorTimeout; interval: 6000; onTriggered: discErrorPopup.close() }
+    }
+    function linuxDiscAction(id) {
+        if (Qt.platform.os !== "linux" || linuxTrayBusy || linuxPendingToken) return
+        const match = /^linux-(dvd|bluray|movie|eject|close):(sr[0-9]+-[a-f0-9]+)$/.exec(id)
+        if (!match) return
+        const token = match[2]
+        const path = MainCtx.linuxDiscPath(token)
+        if (!path) return discError(qsTr("Drive changed. Reopen the Disc menu."))
+        const action = match[1]
+        if (action !== "eject" && action !== "close") {
+            const scheme = action === "dvd" ? "dvd" : "bluray"
+            MainPlaylistController.append([scheme + "://" + path + (action === "movie" ? "?play=main" : "")], true)
+            return
+        }
+        const url = Player.url.toString()
+        const drive = /^(?:[a-z]+:)\/*(dev\/sr[0-9]+)(?:[/?#@]|$)/i.exec(url)
+        const active = drive ? "/" + drive[1] === path : /^(bluray|dvd(simple|nav|a)?|cdda|vcd):/i.test(url)
+        if (active && Player.playingState !== Player.PLAYING_STATE_STOPPED) {
+            if (action === "close") return discError(qsTr("Stop disc playback before closing the tray."))
+            linuxPendingToken = token
+            ejectTimeout.restart()
+            MainPlaylistController.stop()
+            return
+        }
+        linuxTrayBusy = true
+        MainCtx.linuxDiscTray(token, action === "eject")
+    }
+    Connections {
+        target: MainCtx
+        function onLinuxDiscTrayFinished(error) {
+            rootPlayer.linuxTrayBusy = false
+            if (error) rootPlayer.discError(error)
+        }
+        function onDiscActionsCancelled() {
+            rootPlayer.linuxPendingToken = ""
+            rootPlayer.pendingEject = 0
+            ejectTimeout.stop()
+        }
     }
 
     // KEY_MEDIA_EJECT / KEY_MEDIA_CLOSE_TRAY plus a drive index, never a path.
@@ -1102,12 +1173,27 @@ FocusScope {
     Timer {
         id: ejectTimeout
         interval: 15000
-        onTriggered: rootPlayer.pendingEject = 0
+        onTriggered: {
+            rootPlayer.pendingEject = 0
+            if (rootPlayer.linuxPendingToken) {
+                rootPlayer.linuxPendingToken = ""
+                rootPlayer.discError(qsTr("Playback did not stop in time. Eject cancelled."))
+            }
+        }
     }
     Connections {
         target: Player
         function onPlayingStateChanged() {
-            if (!rootPlayer.pendingEject || Player.playingState !== Player.PLAYING_STATE_STOPPED) return
+            if (Player.playingState !== Player.PLAYING_STATE_STOPPED) return
+            if (rootPlayer.linuxPendingToken) {
+                ejectTimeout.stop()
+                const token = rootPlayer.linuxPendingToken
+                rootPlayer.linuxPendingToken = ""
+                rootPlayer.linuxTrayBusy = true
+                MainCtx.linuxDiscTray(token, true)
+                return
+            }
+            if (!rootPlayer.pendingEject) return
             ejectTimeout.stop()
             const key = rootPlayer.pendingEject
             rootPlayer.pendingEject = 0
@@ -1177,12 +1263,10 @@ FocusScope {
                     ...(["windows", "linux"].includes(Qt.platform.os) ? [
                         {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: rootPlayer.dvdUpscale},
                         {id: "video-upscale", text: qsTr("Upscale other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale},
-                        ...(Qt.platform.os === "windows" ? [
-                            {text: ""},
-                            {id: "scale-auto", text: qsTr("Automatic GPU upscaling"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod)},
-                            {id: "scale-balanced", text: qsTr("LiveActionSR Balanced"), checked: rootPlayer.upscaleMethod === "balanced"},
-                            {id: "scale-quality", text: qsTr("LiveActionSR Quality"), checked: rootPlayer.upscaleMethod === "quality"}
-                        ] : []),
+                        {text: ""},
+                        {id: "scale-auto", text: qsTr("Automatic GPU upscaling"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod)},
+                        {id: "scale-balanced", text: qsTr("LiveActionSR Balanced"), checked: rootPlayer.upscaleMethod === "balanced"},
+                        {id: "scale-quality", text: qsTr("LiveActionSR Quality"), checked: rootPlayer.upscaleMethod === "quality"},
                         {text: ""}
                     ] : []),
                     {id: "ai-setup", text: qsTr("Set up an AI client…")},
@@ -1207,6 +1291,7 @@ FocusScope {
         }
         onCustomActionTriggered: id => {
             if (id === "open-disc") rootPlayer.showDiscDialog()
+            else if (id.startsWith("linux-")) rootPlayer.linuxDiscAction(id)
             else if (/^dvd:[A-Z]$/.test(id)) rootPlayer.playDisc(id.slice(-1), "dvd", false)
             else if (/^movie:[A-Z]$/.test(id) && !rootPlayer.pendingEject)
                 rootPlayer.playDisc(id.slice(-1), "bluray", true)

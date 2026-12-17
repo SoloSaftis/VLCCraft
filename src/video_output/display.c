@@ -939,6 +939,10 @@ vout_display_t *vout_display_New(vlc_object_t *parent,
         if (ret == VLC_SUCCESS) {
             assert(vd->ops->prepare != NULL || vd->ops->display != NULL);
             if (VoutConverterCreate(vd) == VLC_SUCCESS) {
+#if defined(__linux__) && !defined(__ANDROID__)
+                if (var_Type(parent, "vlccraft-renderer"))
+                    var_SetString(parent, "vlccraft-renderer", module_get_object(mods[i]));
+#endif
                 msg_Dbg(vd, "using %s module \"%s\"", "vout display",
                         module_get_object(mods[i]));
                 free(mods);

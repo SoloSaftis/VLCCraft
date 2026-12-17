@@ -2,7 +2,7 @@
 
 ## Starting a movie
 
-On Windows, choose **Disc → Open Disc** for normal navigation. To skip the
+On Linux and Windows, choose **Disc → Open Disc** for normal navigation. To skip the
 opening sequence and menus for one item, choose **Disc → Play Blu-ray Movie**
 for the drive. This asks libbluray to select the main title. Use the full
 menus for a particular episode, cut or language. The shortcut leaves the
@@ -13,6 +13,30 @@ argument for normal navigation. On Linux compare `bluray:///dev/sr0?play=main`
 and `bluray:///dev/sr0` with the same disc. Confirm the playlist, chapters,
 language and duration. Check that the next normal open still displays menus.
 Measure first picture, menu response after OK, and feature playback separately.
+
+## Linux drive controls
+
+Opening the Disc menu reads kernel metadata for optical drives without
+opening the device or scanning titles. Reopen the menu after changing drives.
+**Eject** stops active disc playback and waits up to 15 seconds for the
+player to stop. VLCCraft checks the drive again and asks UDisks2 via
+`busctl` using normal user permissions. If the desktop has mounted the disc,
+unmount it before retrying. **Close tray** uses util-linux `eject` with
+unmounting disabled. It requires an empty, supported tray and device access.
+Neither action runs automatically on exit.
+
+**DVD film mode** takes effect on the next DVD open with VA-API
+deinterlacing. It outputs one frame per input frame instead of one per
+field. It does not perform inverse telecine. During playback, Backspace
+requests the disc menu even when the directional pad is hidden. Disc
+authoring can block this request. Backspace and the on-screen Back arrow
+both request Top Menu. Neither tracks the Java application's submenu history.
+To move up one level, highlight the disc's own Back or Return item and
+press Enter. When libbluray reports `UO menu call masked`, VLCCraft tries
+the popup command. The authored menu can ignore that command too.
+
+Run `node --test modules/gui/qt/tests/test_linux_disc.mjs` to exercise the
+menu against simulated drives. This test never operates a physical drive.
 
 ## Linux verification
 

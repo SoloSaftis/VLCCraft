@@ -1,6 +1,6 @@
 # VLCCraft AI & MCP
 
-VLCCraft ships an optional local MCP server. An AI client starts it over standard input and output. Playback commands open a dedicated VLCCraft window on demand. Monitoring can read other recent Windows playback sessions without taking control of them. No API key, TCP listener, background service installation or browser login is needed.
+VLCCraft ships an optional local MCP server. An AI client starts it over standard input and output. Playback commands open a dedicated VLCCraft window on demand. Monitoring can read other recent Windows and Linux playback sessions without taking control of them. No API key, TCP listener, background service installation or browser login is needed.
 
 ## Connect
 
@@ -33,9 +33,17 @@ Try asking the client to check `vlccraft_connection`, open a movie by absolute p
 
 ## Troubleshooting
 
-Open **AI & MCP** in the top row for live frame counters, statistics and setup. Ask for `vlccraft_sessions` to get up to 128 recent Windows sessions or `vlccraft_watch` to compare counters over 1–15 seconds. These tools cover standalone Windows players from this build under the same user profile. MSIX isolation can limit visibility. Playback changes, timestamps, PID, state, errors, video frames, audio buffers and demux faults are numeric. The ring contains no media paths, titles, credentials or content. If Windows confirms that the recorded PID is gone before a final update, sessions reports interrupted with closed set to true and retains lastState. This does not prove a crash. Inaccessible or reused PIDs can leave an open row. Quit waits up to 20 seconds for the dedicated player to exit. The session tools cannot measure desktop compositor drops.
+On Linux point the MCP client at the absolute path to the bundled `server.cjs` and set `VLCCRAFT_EXE` to the absolute location of the installed launcher. Run as the same user as the desktop session. Forward `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY` or `DISPLAY`, and any required X11 or session bus variables if the host filters them. The runtime directory must be private to the user (mode 0700).
 
-The rolling file is %LOCALAPPDATA%/VLCCraft-playback-v1.bin. To opt out set VLCCRAFT_NO_DIAGNOSTICS=1 before starting VLCCraft and its MCP host. To clear the history, close all players and remove that file. A history from an older build is unavailable. Linux can query the managed player with stats. Windows history tools report an unsupported-platform error there.
+Open **AI & MCP** in the top row for live frame counters, statistics and setup. Ask for `vlccraft_sessions` to get up to 128 recent sessions or `vlccraft_watch` to compare counters over 1–15 seconds. These tools cover standalone players from this build under the same user profile. MSIX isolation can limit visibility. The ring holds numbers only and excludes media paths, titles, credentials and content.
+
+* A PID that disappeared before its final update yields `interrupted`, `closed: true` and `lastState`. Interruptions include forced exits. A reused or inaccessible PID may leave an open row. Quit allows up to 20 seconds for the dedicated player to exit.
+* `possibleStall` indicates no statistics updates during the watch and a playing row at least five seconds old. Still menus, buffering and disabled statistics can mimic a hang. `displayedFps` uses the elapsed time between statistics snapshots. Desktop compositor drops are outside the player.
+* On Linux, `decoderSurface` identifies the video context delivered to output. System memory can follow a hardware download. `renderer` gives the display module. The HDR source, rendered surface, scaling mode and dimensions come from the active libplacebo display. Physical display signaling requires independent verification. Missing observations are null.
+* `frameIntervalUs` samples consecutive video display calls. Audio and video drift measure the corresponding VLC clocks relative to the master. A null drift includes a master clock or no measurable offset. `audioDelayUs` is the configured audio category delay. Audio format and sample rate describe the output stream, including the carrier rate for encoded audio.
+* `systemGpu` records the latest device-wide load and VRAM counters for up to two active AMD cards. Video playback samples sysfs once a second, with VRAM rounded down to 64 KiB. Other applications contribute to these figures. Very short sessions or unsupported drivers may have no samples.
+
+Windows stores the rolling file at `%LOCALAPPDATA%/VLCCraft-playback-v1.bin`. Linux uses `$XDG_RUNTIME_DIR/VLCCraft-playback-v2.bin` (0600), normally cleared at logout. To opt out set `VLCCRAFT_NO_DIAGNOSTICS=1` before starting VLCCraft and its MCP host. To erase history, close all players and remove that file.
 
 Windows playback uses automatic passthrough by default. WASAPI checks the selected output for the exact encoded format, including TrueHD. Unsupported formats fall back to local decoding. The dedicated player ignores saved preferences.
 

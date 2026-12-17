@@ -91,6 +91,9 @@ static int scaleKey(vlc_object_t *obj, const char *name, vlc_value_t old,
 #ifdef _WIN32
     if (value.i_int == KEY_DVD_FILM_ON || value.i_int == KEY_DVD_FILM_OFF)
         var_SetBool(obj, "win32-dvd-film", value.i_int == KEY_DVD_FILM_ON);
+#elif defined(__linux__)
+    if (value.i_int == KEY_DVD_FILM_ON || value.i_int == KEY_DVD_FILM_OFF)
+        var_SetBool(obj, "vlccraft-dvd-film", value.i_int == KEY_DVD_FILM_ON);
 #endif
     return VLC_SUCCESS;
 }
@@ -363,6 +366,8 @@ int libvlc_InternalInit( libvlc_int_t *p_libvlc, int i_argc,
     if (var_Create(p_libvlc, "vlccraft-video-scale", VLC_VAR_INTEGER) == VLC_SUCCESS) {
 #ifdef _WIN32
         var_Create(p_libvlc, "win32-dvd-film", VLC_VAR_BOOL);
+#elif defined(__linux__)
+        var_Create(p_libvlc, "vlccraft-dvd-film", VLC_VAR_BOOL);
 #endif
         var_AddCallback(p_libvlc, "key-pressed", scaleKey, NULL);
     }
@@ -406,6 +411,9 @@ void libvlc_InternalCleanup( libvlc_int_t *p_libvlc )
 #ifdef _WIN32
         if (var_Type(p_libvlc, "win32-dvd-film") == VLC_VAR_BOOL)
             var_Destroy(p_libvlc, "win32-dvd-film");
+#elif defined(__linux__)
+        if (var_Type(p_libvlc, "vlccraft-dvd-film") == VLC_VAR_BOOL)
+            var_Destroy(p_libvlc, "vlccraft-dvd-film");
 #endif
     }
 #ifdef _WIN32

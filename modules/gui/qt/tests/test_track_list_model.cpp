@@ -5,6 +5,7 @@
 #include <QUrl>
 #include "player/input_models.hpp"
 #include "util/audio_output_profile.hpp"
+#include "../../../audio_output/alsa_eld.h"
 #include <QTemporaryDir>
 #include <vlc_fourcc.h>
 #include "util/vlctick.hpp"
@@ -140,6 +141,69 @@ private slots:
         model.updateTrackSelection(first.es_id, false);
         model.updateTrackSelection(other.es_id, true);
         QCOMPARE(model.selectedQuality(), QStringList({"3840×2160", "HEVC", "HDR PQ"}));
+    }
+    void alsaHdmiEld() {
+        uint8_t eld[32] = {};
+        eld[0] = 2 << 3;
+        eld[2] = 7;
+        eld[4] = 3; // monitor name length
+        eld[5] = 3 << 4;
+        eld[23] = (1 << 3) | 1; eld[24] = 7; // PCM
+        eld[26] = (10 << 3) | 5; eld[27] = 4; // E-AC-3, 48 kHz
+        eld[29] = (12 << 3) | 7; eld[30] = 84; // MAT, 48/96/192 kHz
+        QVERIFY(alsa_eld_supports(eld, sizeof(eld), 10, 48000));
+        QVERIFY(alsa_eld_supports(eld, sizeof(eld), 12, 192000));
+        QVERIFY(!alsa_eld_supports(eld, sizeof(eld), 10, 44100));
+        QVERIFY(!alsa_eld_supports(eld, sizeof(eld), 11, 48000));
+        for (size_t len = 0; len < sizeof(eld); ++len)
+            QVERIFY(!alsa_eld_supports(eld, len, 12, 48000));
+        eld[5] = 15 << 4;
+        QVERIFY(!alsa_eld_supports(eld, sizeof(eld), 10, 48000));
+    }
+    void negotiatedAudio() {
+        QCOMPARE(AudioOutputProfile::streamLabel("PipeWire|F32|8|48000"),
+                 QStringLiteral("PipeWire stream · PCM F32 · 8 ch · 48 kHz"));
+        QCOMPARE(AudioOutputProfile::streamLabel("ALSA|S16|2|44100"),
+                 QStringLiteral("ALSA stream · PCM S16 · 2 ch · 44.1 kHz"));
+        QCOMPARE(AudioOutputProfile::streamLabel("PipeWire|TRUEHD|0|192000"),
+                 QStringLiteral("PipeWire stream · IEC 61937 TrueHD · 192 kHz carrier"));
+        QVERIFY(AudioOutputProfile::streamLabel("ALSA|DTSHD|8|192000").isEmpty());
+        QVERIFY(AudioOutputProfile::streamLabel("PipeWire|ATMOS|0|192000").isEmpty());
+        QVERIFY(AudioOutputProfile::streamLabel("PipeWire|F32|0|48000").isEmpty());
+        QVERIFY(AudioOutputProfile::streamLabel("").isEmpty());
+    }
+    void nativeSink() {
+        const QByteArray json = R"([{"info":{"props":{"media.class":"Audio/Source","object.serial":16}}},
+          {"info":{"props":{"media.class":"Audio/Sink","object.serial":17,
+           "node.description":"Test AVR","audio.channels":2},
+           "params":{"Props":[{},{"iec958Codecs":["PCM","TRUEHD","DTSHD","EAC3","other"]}]}}}])";
+        const auto output = AudioOutputProfile::find(json, "17");
+        QCOMPARE(output.channels, 2u);
+        QCOMPARE(output.encoded, QStringList({"truehd", "dtshd", "eac3"}));
+        QVERIFY(AudioOutputProfile::find(json, "16").label.isEmpty());
+        TestTrackId a{}, b{};
+        TrackListModel model(nullptr);
+        auto stereo = track(a, "Stereo", true);
+        stereo.fmt.i_cat = AUDIO_ES;
+        stereo.fmt.i_codec = VLC_CODEC_MP4A;
+        stereo.fmt.audio.i_channels = 2;
+        auto hd = stereo;
+        hd.selected = false;
+        hd.es_id = reinterpret_cast<vlc_es_id_t*>(&b);
+        hd.fmt.audio.i_channels = 8;
+        hd.fmt.i_codec = VLC_CODEC_DTS;
+        hd.fmt.i_profile = 1;
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &stereo);
+        model.updateTracks(VLC_PLAYER_LIST_ADDED, &hd);
+        model.setOutput(2, {"dts"});
+        QVERIFY(!model.bestOpeningAudio(stereo.es_id, false));
+        model.setOutput(output.channels, output.encoded);
+        QCOMPARE(model.bestOpeningAudio(stereo.es_id, false), hd.es_id);
+        hd.fmt.i_codec = VLC_CODEC_TRUEHD;
+        model.updateTracks(VLC_PLAYER_LIST_UPDATED, &hd);
+        QCOMPARE(model.bestOpeningAudio(stereo.es_id, false), hd.es_id);
+        model.setOutput(2, {});
+        QVERIFY(!model.bestOpeningAudio(stereo.es_id, false));
     }
     void hdmiProfile() {
         QTemporaryDir dir;

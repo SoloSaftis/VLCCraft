@@ -83,7 +83,10 @@ typedef struct vout_display_sys_t
     struct pl_dovi_metadata dovi_metadata;
     bool dovi_active;
     bool hdrplus_active;
-    const struct pl_hook *liveaction;
+    const struct pl_hook *liveaction[2];
+    int scale_mode;
+    unsigned skipped;
+    vlc_tick_t previous_pts;
     bool scale_failed;
     unsigned late_frames, scale_frames;
     bool overloaded;
@@ -225,7 +228,8 @@ static void Close(vout_display_t *vd)
     free(sys->lut_path);
 
     pl_mpv_user_shader_destroy(&sys->hook);
-    pl_mpv_user_shader_destroy(&sys->liveaction);
+    pl_mpv_user_shader_destroy(&sys->liveaction[0]);
+    pl_mpv_user_shader_destroy(&sys->liveaction[1]);
     free(sys->hook_path);
 
     vlc_placebo_Release(sys->pl);
@@ -251,15 +255,19 @@ static void ReportHdr(vout_display_t *vd, const struct pl_color_space *input,
                         : pl_color_space_is_hdr(output) ? "HDR" : "SDR";
     char status[128];
     const unsigned w = vd->fmt->i_visible_width, h = vd->fmt->i_visible_height;
-    if (scale > 0)
-        snprintf(status, sizeof(status), "|%u×%u → %u×%u|%u×%u|LiveActionSR",
-                 w, h, vd->place->width, vd->place->height, w*2, h*2);
-    else if (scale < 0)
-        strcpy(status, "|fallback");
-    else if (surface && strcmp(source, surface))
-        snprintf(status, sizeof(status), "%s → %s", source, surface);
+    char hdr[48];
+    if (surface && strcmp(source, surface))
+        snprintf(hdr, sizeof(hdr), "%s → %s", source, surface);
     else
-        snprintf(status, sizeof(status), "%s", source ? source : "");
+        snprintf(hdr, sizeof(hdr), "%s", source ? source : "");
+    if (scale > 0)
+        snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|%u×%u|LiveActionSR %s|active",
+                 hdr, w, h, vd->place->width, vd->place->height, w*2, h*2,
+                 scale == 3 ? "Quality" : "Balanced");
+    else
+        snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|||%s",
+                 hdr, w, h, vd->place->width, vd->place->height,
+                 scale < 0 ? "fallback" : "standard");
     if (!strcmp(sys->last_status, status))
         return;
     strcpy(sys->last_status, status);
@@ -274,6 +282,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     vout_display_sys_t *sys = vd->sys;
     pl_gpu gpu = sys->pl->gpu;
     bool failed = false;
+    const vlc_tick_t start = vlc_tick_now();
 
     if (vlc_placebo_MakeCurrent(sys->pl) != VLC_SUCCESS)
         return;
@@ -536,24 +545,41 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     // Preserve user shaders and HDR. The network expects a separate,
     // uncropped luma plane, with no decoder padding in its coordinates.
     const unsigned w = vd->fmt->i_visible_width, h = vd->fmt->i_visible_height;
-    const bool requested = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale") != 0;
+    const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
+    const bool requested = mode && w && h && w <= 1280 && h <= 1280 &&
+        (w <= 720 || h <= 720) && vd->place->width > w && vd->place->height > h;
+    const vlc_tick_t interval = vd->fmt->i_frame_rate && vd->fmt->i_frame_rate_base
+        ? vlc_tick_from_samples(vd->fmt->i_frame_rate_base, vd->fmt->i_frame_rate) : 0;
+    // Automatic reserves the wider network for film-rate sources.
+    const bool quality = mode == 3 || (mode == 2 && interval >= VLC_TICK_FROM_MS(33));
     const bool eligible = requested && !sys->hook && !sys->dovi_active && !sys->hdrplus_active &&
         !pl_color_space_is_hdr(&img.color) && pic->i_planes >= 2 &&
         (vd->fmt->i_chroma == VLC_CODEC_I420 || vd->fmt->i_chroma == VLC_CODEC_YV12 ||
          vd->fmt->i_chroma == VLC_CODEC_NV12) &&
-        w && h && w <= 1280 && h <= 1280 && (w <= 720 || h <= 720) &&
-        vd->place->width > w && vd->place->height > h &&
         img.crop.x0 == 0 && img.crop.y0 == 0 && img.crop.x1 == w && img.crop.y1 == h &&
         img.planes[0].texture->params.w == (int)w && img.planes[0].texture->params.h == (int)h;
-    if (!requested) {
+    if (!eligible || mode != sys->scale_mode) {
+        sys->previous_pts = VLC_TICK_INVALID;
+        sys->skipped = 0;
         sys->scale_frames = sys->late_frames = 0;
         sys->overloaded = false;
-        sys->scale_failed = false;
+        if (mode != sys->scale_mode) {
+#if PL_API_VER >= 360
+            // A rejected hook stays disabled until an explicit retry.
+            if (sys->scale_failed && !sys->hook)
+                pl_renderer_reset_errors(sys->renderer, &(struct pl_render_errors){
+                    .errors = PL_RENDER_ERR_HOOKS,
+                });
+#endif
+            sys->scale_failed = false;
+        }
+        sys->scale_mode = mode;
     }
-    if (eligible && !sys->liveaction && !sys->scale_failed) {
-        if (gpu->glsl.compute && gpu->limits.max_tex_2d_dim >= 4*w)
-            sys->liveaction = LoadLiveAction(gpu);
-        if (!sys->liveaction) {
+    const struct pl_hook **hook = &sys->liveaction[quality];
+    if (eligible && !*hook && !sys->scale_failed) {
+        if (gpu->glsl.compute && gpu->limits.max_tex_2d_dim >= (quality ? 8 : 4)*w)
+            *hook = LoadLiveAction(gpu, quality);
+        if (!*hook) {
             sys->scale_failed = true;
             msg_Warn(vd, "LiveActionSR unavailable, keeping standard scaling");
         }
@@ -561,7 +587,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     struct pl_render_params params = sys->params;
     bool active = eligible && !sys->scale_failed;
     if (active) {
-        params.hooks = &sys->liveaction;
+        params.hooks = hook;
         params.num_hooks = 1;
     }
     bool rendered = pl_render_image(sys->renderer, &img, &target, &params);
@@ -581,7 +607,23 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         failed = true;
         goto done;
     }
-    ReportHdr(vd, &img.color, &target.color, active ? 1 : eligible ? -1 : 0);
+    ReportHdr(vd, &img.color, &target.color, active ? (quality ? 3 : 1) : requested ? -1 : 0);
+    if (active) {
+        // Ignore seeks and isolated gaps. A decoder can skip frames before
+        // the ordinary display deadline check ever sees them.
+        const vlc_tick_t pts = pic->date;
+        if (interval && sys->previous_pts > 0 && pts > sys->previous_pts &&
+            pts - sys->previous_pts > interval + interval/2 &&
+            pts - sys->previous_pts < VLC_TICK_FROM_MS(250) &&
+            vlc_tick_now() - start > interval) {
+            if (++sys->skipped >= 3) {
+                sys->scale_failed = true;
+                msg_Warn(vd, "Disabling LiveActionSR after repeated skipped frames");
+            }
+        } else
+            sys->skipped = 0;
+        sys->previous_pts = pts;
+    }
     if (active && date != VLC_TICK_INVALID) {
         if (vlc_tick_now() > date + VLC_TICK_FROM_MS(3))
             sys->late_frames++;

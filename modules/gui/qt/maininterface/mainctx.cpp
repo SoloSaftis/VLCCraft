@@ -80,8 +80,16 @@
 
 #include <QStyleHints>
 
-#ifdef _WIN32
 #include <QFileInfo>
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QTimer>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 #endif
 
 #include <vlc_interface.h>
@@ -273,6 +281,9 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     /* END CONNECTS ON IM */
 
     /* VideoWidget connects for asynchronous calls */
+    connect(this, &MainCtx::askToQuit, this, &MainCtx::discActionsCancelled);
+    connect(this, &MainCtx::addonWorkRetiring, this, &MainCtx::discActionsCancelled);
+    connect(this, &MainCtx::discActionsCancelled, this, [this]() { m_discShutdown = true; });
     connect( this, &MainCtx::askToQuit, THEDP, &DialogsProvider::quit, Qt::QueuedConnection  );
 
     /** END of CONNECTS**/
@@ -661,6 +672,118 @@ void MainCtx::sendHotkey(Qt::Key key , Qt::KeyboardModifiers modifiers)
     var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlckey);
 }
 
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+namespace {
+QByteArray discAttribute(const QString& name, const QString& attribute)
+{
+    QFile file(QStringLiteral("/sys/class/block/") + name + "/" + attribute);
+    return file.open(QIODevice::ReadOnly) ? file.read(256).trimmed() : QByteArray();
+}
+
+// Read kernel metadata only. Opening the device here could spin up the drive.
+QString discToken(const QString& name)
+{
+    static const QRegularExpression optical(QStringLiteral("\\Asr[0-9]{1,5}\\z"));
+    if (!optical.match(name).hasMatch() || discAttribute(name, "device/type") != "5")
+        return {};
+    const auto sys = QFileInfo("/sys/class/block/" + name).canonicalFilePath();
+    const auto node = QFile::encodeName("/dev/" + name);
+    struct stat st;
+    if (sys.isEmpty() || lstat(node.constData(), &st) || !S_ISBLK(st.st_mode))
+        return {};
+    const QByteArray dev = QByteArray::number(major(st.st_rdev)) + ':' + QByteArray::number(minor(st.st_rdev));
+    if (dev != discAttribute(name, "dev"))
+        return {};
+    const QByteArray identity = sys.toUtf8() + ':' + dev + ':' + QByteArray::number(qulonglong(st.st_ino))
+                        + ':' + discAttribute(name, "diskseq");
+    return name + "-" + QString::fromLatin1(QCryptographicHash::hash(identity, QCryptographicHash::Sha256).toHex());
+}
+}
+#endif
+
+QStringList MainCtx::linuxDiscDrives() const
+{
+    QStringList drives;
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    const auto names = QDir("/sys/class/block").entryList({"sr*"}, QDir::Dirs);
+    for (const auto& name : names)
+    {
+        const auto token = discToken(name);
+        if (!token.isEmpty())
+            drives.append(token);
+    }
+#endif
+    return drives;
+}
+
+QString MainCtx::linuxDiscPath(const QString& token) const
+{
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    const auto name = token.section('-', 0, 0);
+    if (!token.isEmpty() && token == discToken(name))
+        return "/dev/" + name;
+#else
+    Q_UNUSED(token);
+#endif
+    return {};
+}
+
+void MainCtx::linuxDiscTray(const QString& token, bool eject)
+{
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    if (m_discShutdown)
+        return emit linuxDiscTrayFinished({});
+    const auto path = linuxDiscPath(token);
+    if (path.isEmpty())
+        return emit linuxDiscTrayFinished(tr("Drive changed. Reopen the Disc menu."));
+    const auto name = token.section('-', 0, 0);
+    if (!eject && discAttribute(name, "size") != "0")
+        return emit linuxDiscTrayFinished(tr("Close tray requires an empty drive."));
+
+    // Never force an unmount or prompt for elevated privileges. UDisks2 has
+    // no CloseTray method, so use util-linux only for that explicit action.
+    auto *process = new QProcess(this);
+    connect(this, &MainCtx::discActionsCancelled, process, &QProcess::kill);
+    auto finish = [this, process](const QString& error) {
+        process->deleteLater();
+        emit linuxDiscTrayFinished(error);
+    };
+    connect(process, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            finish(tr("The system drive utility is unavailable."));
+    });
+    const QStringList bus = {"--system", "--timeout=8s", "--allow-interactive-authorization=no"};
+    connect(process, &QProcess::finished, this,
+            [this, process, token, eject, finish, bus](int code, QProcess::ExitStatus status) {
+        if (m_discShutdown)
+            return finish({});
+        if (code || status != QProcess::NormalExit)
+            return finish(eject ? tr("Cannot eject. Check that the disc is unmounted and the drive is available.")
+                                : tr("Cannot close tray. The drive may not support this operation."));
+        if (!eject || process->arguments().contains("call"))
+            return finish({});
+        static const QRegularExpression drive(QStringLiteral(
+            "^o \"(/org/freedesktop/UDisks2/drives/[a-zA-Z0-9_]+)\"$"));
+        const auto match = drive.match(QString::fromUtf8(process->readAllStandardOutput()).trimmed());
+        if (!match.hasMatch() || linuxDiscPath(token).isEmpty())
+            return finish(tr("Drive changed. Reopen the Disc menu."));
+        process->start("/usr/bin/busctl", bus + QStringList{"call", "org.freedesktop.UDisks2",
+            match.captured(1), "org.freedesktop.UDisks2.Drive", "Eject", "a{sv}", "1",
+            "auth.no_user_interaction", "b", "true"});
+    });
+    QTimer::singleShot(18000, process, &QProcess::kill);
+    if (eject)
+        process->start("/usr/bin/busctl", bus + QStringList{"get-property", "org.freedesktop.UDisks2",
+            "/org/freedesktop/UDisks2/block_devices/" + name, "org.freedesktop.UDisks2.Block", "Drive"});
+    else
+        process->start("/usr/bin/eject", {"--no-unmount", "--trayclose", path});
+#else
+    Q_UNUSED(token);
+    Q_UNUSED(eject);
+    emit linuxDiscTrayFinished(tr("Tray controls are unavailable."));
+#endif
+}
+
 void MainCtx::sendVLCHotkey(int vlcHotkey)
 {
     var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlcHotkey);
@@ -953,6 +1076,8 @@ VideoSurfaceProvider* MainCtx::getVideoSurfaceProvider() const
 
 void MainCtx::onWindowClose( QWindow* )
 {
+    // Cancel before stop() can satisfy the pending eject handler.
+    emit discActionsCancelled();
     PlaylistController* playlistController = p_intf->p_mainPlaylistController;
     PlayerController* playerController = p_intf->p_mainPlayerController;
 
@@ -963,7 +1088,7 @@ void MainCtx::onWindowClose( QWindow* )
     //from the main window is still valid.
     //vlc_window_ReportClose is currently stubbed
     if (playerController && playerController->hasVideoOutput()) {
-        connect(playerController, &PlayerController::playingStateChanged, [this](PlayerController::PlayingState state){
+        connect(playerController, &PlayerController::playingStateChanged, this, [this](PlayerController::PlayingState state){
             if (state == PlayerController::PLAYING_STATE_STOPPED) {
                 emit askToQuit();
             }

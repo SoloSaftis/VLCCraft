@@ -65,6 +65,10 @@ struct vlc_pw_stream {
     bool starting;
     bool draining;
     bool error;
+    bool connected;
+    bool active;
+    enum spa_audio_iec958_codec encoding;
+    char negotiated[64];
 
     audio_output_t *aout;
 };
@@ -99,6 +103,58 @@ static void stream_control_info(void *data, uint32_t id,
     }
 }
 
+/* Only publish the negotiated client stream, never infer a hardware format
+ * from the source codec or a receiver's advertised capabilities. */
+static void stream_param_changed(void *data, uint32_t id, const struct spa_pod *param)
+{
+    struct vlc_pw_stream *s = data;
+    if (id != SPA_PARAM_Format)
+        return;
+
+    struct spa_audio_info info = { 0 };
+    const char *codec = NULL;
+    unsigned channels = 0, rate = 0;
+    if (param && spa_format_audio_parse(param, &info) >= 0 &&
+        info.media_type == SPA_MEDIA_TYPE_audio)
+    {
+        if (info.media_subtype == SPA_MEDIA_SUBTYPE_raw &&
+            s->encoding == SPA_AUDIO_IEC958_CODEC_PCM)
+        {
+            channels = info.info.raw.channels;
+            rate = info.info.raw.rate;
+            switch (info.info.raw.format) {
+                case SPA_AUDIO_FORMAT_F64: codec = "F64"; break;
+                case SPA_AUDIO_FORMAT_F32: codec = "F32"; break;
+                case SPA_AUDIO_FORMAT_S32: codec = "S32"; break;
+                case SPA_AUDIO_FORMAT_S16: codec = "S16"; break;
+                case SPA_AUDIO_FORMAT_U8: codec = "U8"; break;
+                default: break;
+            }
+        }
+        else if (info.media_subtype == SPA_MEDIA_SUBTYPE_iec958 &&
+                 s->encoding == info.info.iec958.codec &&
+                 s->time.rate == info.info.iec958.rate)
+        {
+            rate = info.info.iec958.rate;
+            switch (s->encoding) {
+                case SPA_AUDIO_IEC958_CODEC_AC3: codec = "AC3"; break;
+                case SPA_AUDIO_IEC958_CODEC_EAC3: codec = "EAC3"; break;
+                case SPA_AUDIO_IEC958_CODEC_DTS: codec = "DTS"; break;
+                case SPA_AUDIO_IEC958_CODEC_TRUEHD: codec = "TRUEHD"; break;
+                case SPA_AUDIO_IEC958_CODEC_DTSHD: codec = "DTSHD"; break;
+                default: break;
+            }
+        }
+    }
+    s->negotiated[0] = 0;
+    if (codec && rate)
+        snprintf(s->negotiated, sizeof(s->negotiated), "PipeWire|%s|%u|%u",
+                 codec, channels, rate);
+    if (s->connected)
+        var_SetString(s->aout, "vlccraft-audio-status", s->negotiated);
+    vlc_pw_signal(s->context);
+}
+
 /**
  * Stream state callback.
  *
@@ -117,6 +173,25 @@ static void stream_state_changed(void *data, enum pw_stream_state old,
     else
         vlc_pw_debug(s->context, "stream %s",
                      pw_stream_state_as_string(state));
+    if (state == PW_STREAM_STATE_ERROR || state == PW_STREAM_STATE_UNCONNECTED)
+    {
+        if (s->connected)
+            var_SetString(s->aout, "vlccraft-audio-status", "");
+        s->connected = false;
+        /* Only restart a stream handed to the core, never a failed candidate
+         * or an intentional disconnect during Stop(). */
+        if (s->active)
+        {
+            s->active = false;
+            aout_RestartRequest(s->aout, true);
+        }
+    }
+    else if (state == PW_STREAM_STATE_STREAMING && !s->connected)
+    {
+        s->connected = true;
+        var_SetString(s->aout, "vlccraft-audio-status", s->negotiated);
+        vlc_pw_debug(s->context, "negotiated stream %s", s->negotiated);
+    }
     if (old != state)
         vlc_pw_signal(s->context);
 }
@@ -282,6 +357,7 @@ static void stream_trigger_done(void *data)
 static const struct pw_stream_events stream_events = {
     PW_VERSION_STREAM_EVENTS,
     .state_changed = stream_state_changed,
+    .param_changed = stream_param_changed,
     .control_info = stream_control_info,
     .process = stream_process,
     .drained = stream_drained,
@@ -484,34 +560,38 @@ static struct vlc_pw_stream *vlc_pw_stream_create(audio_output_t *aout,
         case VLC_CODEC_U8:
             rawfmt.format = SPA_AUDIO_FORMAT_U8;
             break;
-        case VLC_CODEC_A52:
-            fmt->i_format = VLC_CODEC_SPDIFL;
-            fmt->i_bytes_per_frame = 4;
-            fmt->i_frame_length = 1;
-            fmt->i_physical_channels = AOUT_CHANS_2_0;
-            fmt->i_channels = 2;
-            encoding = SPA_AUDIO_IEC958_CODEC_AC3;
-            break;
-        case VLC_CODEC_EAC3:
-            fmt->i_format = VLC_CODEC_SPDIFL;
-            fmt->i_bytes_per_frame = 4;
-            fmt->i_frame_length = 1;
-            fmt->i_physical_channels = AOUT_CHANS_2_0;
-            fmt->i_channels = 2;
-            encoding = SPA_AUDIO_IEC958_CODEC_EAC3;
-            break;
-        case VLC_CODEC_DTS:
-            fmt->i_format = VLC_CODEC_SPDIFL;
-            fmt->i_bytes_per_frame = 4;
-            fmt->i_frame_length = 1;
-            fmt->i_physical_channels = AOUT_CHANS_2_0;
-            fmt->i_channels = 2;
-            encoding = SPA_AUDIO_IEC958_CODEC_DTS;
-            break;
+        case VLC_CODEC_A52: encoding = SPA_AUDIO_IEC958_CODEC_AC3; break;
+        case VLC_CODEC_EAC3: encoding = SPA_AUDIO_IEC958_CODEC_EAC3; break;
+        case VLC_CODEC_DTS: encoding = SPA_AUDIO_IEC958_CODEC_DTS; break;
+        case VLC_CODEC_TRUEHD: encoding = SPA_AUDIO_IEC958_CODEC_TRUEHD; break;
+        case VLC_CODEC_DTSHD: encoding = SPA_AUDIO_IEC958_CODEC_DTSHD; break;
         default:
             vlc_pw_error(sys->context, "unknown format");
             errno = ENOTSUP;
             return NULL;
+    }
+
+    if (encoding != SPA_AUDIO_IEC958_CODEC_PCM)
+    {
+        const bool hbr = encoding == SPA_AUDIO_IEC958_CODEC_TRUEHD ||
+                         encoding == SPA_AUDIO_IEC958_CODEC_DTSHD;
+        if (!var_InheritBool(aout, "pipewire-passthrough") ||
+            (hbr && fmt->i_rate != 48000 && fmt->i_rate != 96000 && fmt->i_rate != 192000))
+        {
+            errno = ENOTSUP;
+            return NULL;
+        }
+
+        /* Transport clock and stride of the IEC 61937 bursts. */
+        if (hbr)
+            fmt->i_rate = 192000;
+        else if (encoding == SPA_AUDIO_IEC958_CODEC_EAC3 && fmt->i_rate <= 48000)
+            fmt->i_rate *= 4;
+        fmt->i_format = VLC_CODEC_SPDIFL;
+        fmt->i_bytes_per_frame = hbr ? 16 : 4;
+        fmt->i_frame_length = 1;
+        fmt->i_physical_channels = hbr ? AOUT_CHANS_7_1 : AOUT_CHANS_2_0;
+        fmt->i_channels = hbr ? 8 : 2;
     }
 
     /* Map audio channels */
@@ -625,6 +705,10 @@ static struct vlc_pw_stream *vlc_pw_stream_create(audio_output_t *aout,
     s->starting = false;
     s->draining = false;
     s->error = false;
+    s->encoding = encoding;
+    s->negotiated[0] = 0;
+    s->connected = false;
+    s->active = false;
     s->aout = aout;
 
     vlc_pw_lock(s->context);
@@ -647,23 +731,27 @@ static struct vlc_pw_stream *vlc_pw_stream_create(audio_output_t *aout,
     }
 
     pw_stream_add_listener(s->stream, &s->listener, &stream_events, s);
-    pw_stream_connect(s->stream, PW_DIRECTION_OUTPUT, PW_ID_ANY, flags,
-                      params, ARRAY_SIZE(params));
-
-    if (encoding == SPA_AUDIO_IEC958_CODEC_PCM)
+    int ret = pw_stream_connect(s->stream, PW_DIRECTION_OUTPUT, PW_ID_ANY,
+                                flags, params, ARRAY_SIZE(params));
+    /* A paused encoded stream is not proof of a compatible route. Some
+     * session managers leave it paused forever if no sink accepts it. */
+    const vlc_tick_t deadline = vlc_tick_now() + VLC_TICK_FROM_SEC(2);
+    while (ret >= 0)
     {
-        /* Wait for the PCM stream to be ready */
-        while ((state = vlc_pw_stream_get_state(s)) == PW_STREAM_STATE_CONNECTING)
-            vlc_pw_wait(s->context);
+        state = vlc_pw_stream_get_state(s);
+        if (state != PW_STREAM_STATE_CONNECTING &&
+            (encoding == SPA_AUDIO_IEC958_CODEC_PCM ||
+             (state != PW_STREAM_STATE_PAUSED &&
+              (state != PW_STREAM_STATE_STREAMING || s->negotiated[0]))))
+            break;
+        vlc_tick_t left = deadline - vlc_tick_now();
+        ret = left > 0 ? vlc_pw_timedwait(s->context, NS_FROM_VLC_TICK(left))
+                       : -ETIMEDOUT;
     }
-    else
+    if (ret < 0)
     {
-        /* In case of passthrough, an error can be triggered just after the
-         * CONNECTING -> PAUSED state, so wait for the STREAMING state or any
-         * errors. */
-        while ((state = vlc_pw_stream_get_state(s)) == PW_STREAM_STATE_CONNECTING
-             || state == PW_STREAM_STATE_PAUSED)
-            vlc_pw_wait(s->context);
+        vlc_pw_debug(s->context, "stream negotiation failed: %s", strerror(-ret));
+        state = PW_STREAM_STATE_ERROR;
     }
     vlc_pw_unlock(s->context);
 
@@ -729,19 +817,30 @@ static void Stop(audio_output_t *aout)
     struct vlc_pw_aout *sys = aout->sys;
     vlc_pw_lock(sys->context);
     struct vlc_pw_stream *stream = sys->stream;
+    stream->active = false;
     sys->stream = NULL;
     vlc_pw_unlock(sys->context);
     vlc_pw_stream_destroy(stream);
+    var_SetString(aout, "vlccraft-audio-status", "");
 }
 
 static int Start(audio_output_t *aout, audio_sample_format_t *restrict fmt)
 {
     struct vlc_pw_aout *sys = aout->sys;
 
-    struct vlc_pw_stream *stream = vlc_pw_stream_create(aout, fmt);
+    audio_sample_format_t candidate = *fmt;
+    struct vlc_pw_stream *stream = vlc_pw_stream_create(aout, &candidate);
     if (stream == NULL)
         return -errno;
     vlc_pw_lock(sys->context);
+    if (vlc_pw_stream_get_state(stream) <= PW_STREAM_STATE_UNCONNECTED)
+    {
+        vlc_pw_unlock(sys->context);
+        vlc_pw_stream_destroy(stream);
+        return VLC_EGENERIC;
+    }
+    *fmt = candidate;
+    stream->active = true;
     sys->stream = stream;
     if (sys->initial.target == SPA_ID_INVALID
      && pw_properties_get(pw_stream_get_properties(stream->stream), PW_KEY_TARGET_OBJECT) != NULL)
@@ -1067,6 +1166,7 @@ static int Open(vlc_object_t *obj)
     sys->default_sink[0] = '\0';
 
     aout->sys = sys;
+    var_Create(aout, "vlccraft-audio-status", VLC_VAR_STRING);
     aout->start = Start;
     aout->stop = Stop;
     aout->play = Play;
@@ -1090,5 +1190,7 @@ vlc_module_begin()
     set_capability("audio output", 200)
     set_subcategory(SUBCAT_AUDIO_AOUT)
     add_shortcut("pipewire", "pw")
+    add_bool("pipewire-passthrough", true, N_("Allow PipeWire audio passthrough"),
+             N_("Try encoded audio on compatible outputs and decode to PCM otherwise."))
     set_callbacks(Open, Close)
 vlc_module_end()

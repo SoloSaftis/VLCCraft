@@ -45,9 +45,11 @@ class Player {
             if (fs.existsSync(path.join(cwd,'bdj-runtime')))
                 args.push('--bluray-java-home=' + path.join(cwd,'bdj-runtime'));
         }
+        if (process.platform === 'linux') args.push('--vout=pl,any');
         const env = {};
         for (const key of ['SystemRoot','WINDIR','PATH','TEMP','TMP','USERPROFILE','APPDATA','LOCALAPPDATA',
-            'VLCCRAFT_NO_DIAGNOSTICS','HOME','DISPLAY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS','LANG','XAUTHORITY'])
+            'VLCCRAFT_NO_DIAGNOSTICS','HOME','DISPLAY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','XDG_CONFIG_HOME',
+            'XDG_DATA_HOME','XDG_CACHE_HOME','PIPEWIRE_RUNTIME_DIR','PULSE_SERVER','DBUS_SESSION_BUS_ADDRESS','LANG','XAUTHORITY'])
             if (process.env[key]) env[key] = process.env[key];
         // SW_HIDE hides Qt's main window but leaves its video tool window visible.
         const child = this.child = spawn(this.exe,args,{cwd,env,stdio:['pipe','pipe','ignore']});

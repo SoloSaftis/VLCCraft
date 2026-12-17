@@ -20,6 +20,7 @@
 #ifdef Q_OS_LINUX
 #include "audio_output_profile.hpp"
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTimer>
 #endif
 #include "player/player_controller.hpp"
@@ -38,6 +39,29 @@ static void on_player_aout_device_changed(audio_output_t *, const char *, void *
 
 }
 
+void AudioDeviceModel::watchStream(bool enable)
+{
+    if (!m_aout || !var_Type(m_aout, "vlccraft-audio-status"))
+        return;
+
+    const auto changed = [](vlc_object_t *, const char *, vlc_value_t, vlc_value_t value, void *data) {
+        auto* model = static_cast<AudioDeviceModel*>(data);
+        const bool started = value.psz_string && *value.psz_string;
+        QMetaObject::invokeMethod(model, [model, started] {
+            emit model->outputProfileChanged();
+            // A new stream can negotiate different capabilities even when
+            // the selected device ID has not changed.
+            if (started)
+                model->probeOutput();
+        }, Qt::QueuedConnection);
+        return VLC_SUCCESS;
+    };
+    if (enable)
+        var_AddCallback(m_aout, "vlccraft-audio-status", changed, this);
+    else
+        var_DelCallback(m_aout, "vlccraft-audio-status", changed, this);
+}
+
 static const struct vlc_player_aout_cbs player_aout_cbs = {
     nullptr,
     nullptr,
@@ -54,6 +78,7 @@ AudioDeviceModel::AudioDeviceModel(vlc_player_t *player, QObject *parent)
     }
 
     m_aout = vlc_player_aout_Hold(m_player);
+    watchStream(true);
     if (m_aout)
         m_inputs = aout_DevicesList(m_aout, &m_ids, &m_names);
     syncCurrent();
@@ -82,6 +107,7 @@ AudioDeviceModel::~AudioDeviceModel()
     vlc_player_locker locker{m_player};
     vlc_player_aout_RemoveListener(m_player, m_player_aout_listener);
 
+    watchStream(false);
     if (m_aout)
         aout_Release(m_aout);
 }
@@ -199,14 +225,17 @@ void AudioDeviceModel::refresh()
     m_names = nullptr;
     m_inputs = 0;
 
+    watchStream(false);
     if (m_aout)
         aout_Release(m_aout);
     m_aout = aout;
+    watchStream(true);
     m_ids = ids;
     m_names = names;
     m_inputs = inputs;
     endResetModel();
     syncCurrent();
+    emit outputProfileChanged();
 }
 
 QHash<int, QByteArray> AudioDeviceModel::roleNames() const
@@ -215,6 +244,30 @@ QHash<int, QByteArray> AudioDeviceModel::roleNames() const
         {Qt::DisplayRole, QByteArrayLiteral("display")},
         {Qt::CheckStateRole, QByteArrayLiteral("checked")}
     };
+}
+
+QString AudioDeviceModel::outputProfile() const
+{
+#ifdef Q_OS_LINUX
+    if (m_aout && var_Type(m_aout, "vlccraft-audio-status")) {
+        char* status = var_GetString(m_aout, "vlccraft-audio-status");
+        const auto stream = AudioOutputProfile::streamLabel(qfu(status ? status : ""));
+        free(status);
+        if (!stream.isEmpty())
+            return m_profile.isEmpty() ? stream : m_profile + QLatin1Char('\n') + stream;
+    }
+#endif
+    return m_profile;
+}
+
+QStringList AudioDeviceModel::encodedFormats() const
+{
+#ifdef Q_OS_LINUX
+    if (m_aout && var_Type(m_aout, "vlccraft-audio-status")
+        && !var_InheritBool(m_aout, "pipewire-passthrough"))
+        return {};
+#endif
+    return m_encoded;
 }
 
 void AudioDeviceModel::setProfile(QString profile, unsigned channels, QStringList encoded)
@@ -230,6 +283,17 @@ void AudioDeviceModel::probeOutput()
 {
 #ifdef Q_OS_LINUX
     if (m_probing || m_current.isEmpty()) return;
+    if (m_aout) {
+        char* module = vlc_object_get_name(VLC_OBJECT(m_aout));
+        const bool alsa = module && !strcmp(module, "alsa");
+        free(module);
+        if (alsa) {
+            // Direct ALSA devices are independent of the desktop default.
+            const auto channels = qPopulationCount(quint32(var_InheritInteger(m_aout, "alsa-audio-channels")));
+            setProfile(qtr("ALSA · %1 ch PCM profile").arg(channels), channels, {});
+            return;
+        }
+    }
     m_probing = true;
     auto* process = new QProcess(this);
     const auto id = m_current;
@@ -245,6 +309,12 @@ void AudioDeviceModel::probeOutput()
         if (error == QProcess::FailedToStart) finish();
     });
     QTimer::singleShot(2500, process, &QProcess::kill);
-    process->start(QStringLiteral("pactl"), {"--format=json", "list", "sinks"});
+    // Native PipeWire exposes the enabled HD codecs that Pulse compatibility
+    // can omit. Keep pactl for Pulse sinks and systems without pw-dump.
+    if (m_aout && var_Type(m_aout, "vlccraft-audio-status")
+        && !QStandardPaths::findExecutable(QStringLiteral("pw-dump")).isEmpty())
+        process->start(QStringLiteral("pw-dump"), {QStringLiteral("Node")});
+    else
+        process->start(QStringLiteral("pactl"), {"--format=json", "list", "sinks"});
 #endif
 }
