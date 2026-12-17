@@ -65,6 +65,7 @@
 #include <libbluray/bluray.h>
 #include <libbluray/bluray-version.h>
 #include <libbluray/keys.h>
+#include "bluray_menu.h"
 #include <libbluray/meta_data.h>
 #include <libbluray/overlay.h>
 #include <libbluray/clpi_data.h>
@@ -2321,6 +2322,12 @@ static void blurayDrawArgbOverlay(demux_t *p_demux, const BD_ARGB_OVERLAY* const
             vlc_mutex_unlock(&ov->lock);
             return;
         }
+        /* Java may start with a dirty rectangle. Keep untouched pixels
+         * transparent for both composition and parent-panel detection. */
+        if (eventov->w != ov->width || eventov->h != ov->height) {
+            plane_t *plane = &p_reg->p_picture->p[0];
+            memset(plane->p_pixels, 0, (size_t)plane->i_pitch * plane->i_lines);
+        }
         p_reg->i_x = 0;
         p_reg->i_y = 0;
         vlc_spu_regions_push(&ov->regions, p_reg);
@@ -2707,6 +2714,39 @@ static void blurayRestartParser(demux_t *p_demux, bool b_flush, bool b_random_ac
     es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_ENABLE_OUTPUT);
 
     es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_RANDOM_ACCESS, b_random_access);
+}
+
+/* Back within a Java top menu, after the disc rejected a normal menu
+ * request. Release both locks before sending input back into libbluray. */
+static unsigned blurayParentKey(demux_sys_t *sys)
+{
+    if (sys->menu_title || sys->cur_title || sys->direct_title)
+        return BD_VK_NONE;
+    unsigned key = BD_VK_NONE;
+    vlc_mutex_lock(&sys->bdj.lock);
+    bluray_overlay_t *ov = sys->bdj.p_overlays[1];
+    if (ov) {
+        vlc_mutex_lock(&ov->lock);
+        subpicture_region_t *reg = vlc_spu_regions_first_or_null(&ov->regions);
+        if (reg && ov->b_on_vout && !ov->suspended) {
+            const picture_t *pic = reg->p_picture;
+            const plane_t *plane = &pic->p[0];
+            const vlc_fourcc_t fmt = pic->format.i_chroma;
+            if ((fmt == VLC_CODEC_BGRA || fmt == VLC_CODEC_ARGB) &&
+                plane->i_pitch > 0 && plane->i_lines >= ov->height)
+            {
+                const uint8_t *alpha = plane->p_pixels + (fmt == VLC_CODEC_BGRA ? 3 : 0);
+                switch (blurayPanelBack(alpha, plane->i_pitch, ov->width, ov->height)) {
+                    case PANEL_UP: key = BD_VK_UP; break;
+                    case PANEL_LEFT: key = BD_VK_LEFT; break;
+                    case PANEL_UNKNOWN: break;
+                }
+            }
+        }
+        vlc_mutex_unlock(&ov->lock);
+    }
+    vlc_mutex_unlock(&sys->bdj.lock);
+    return key;
 }
 
 static int blurayReturnToMenu(demux_t *demux)
@@ -3160,7 +3200,13 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
                 p_sys->updates |= INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
                 return VLC_SUCCESS;
             }
-            msg_Err(p_demux, "Can't select Top Menu title");
+            unsigned key = blurayParentKey(p_sys);
+            if (key != BD_VK_NONE) {
+                msg_Dbg(p_demux, "BD-J parent panel via %s",
+                        key == BD_VK_UP ? "Up" : "Left");
+                return sendKeyEvent(p_sys, key);
+            }
+            msg_Dbg(p_demux, "Top Menu unavailable, trying popup");
             return sendKeyEvent(p_sys, BD_VK_POPUP);
         }
         return VLC_EGENERIC;

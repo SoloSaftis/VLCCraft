@@ -150,6 +150,7 @@ check_PROGRAMS = \
 	test_modules_codec_cea708_integration \
 	test_modules_codec_cdg \
 	test_modules_keystore \
+	test_modules_demux_bluray_menu \
 	test_modules_demux_json \
 	test_modules_demux_libmp4 \
 	test_modules_demux_timestamps \
@@ -681,6 +682,7 @@ test_modules_keystore_SOURCES = modules/keystore/test.c
 test_modules_keystore_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_modules_tls_SOURCES = modules/misc/tls.c
 test_modules_tls_LDADD = $(LIBVLCCORE) $(LIBVLC)
+test_modules_demux_bluray_menu_SOURCES = modules/demux/bluray_menu.c
 test_modules_demux_json_SOURCES = modules/demux/json.c \
 				../modules/demux/json/json.h
 test_modules_demux_json_LDADD = $(LIBVLCCORE) ../modules/libvlc_json.la

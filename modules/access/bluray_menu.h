@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+#ifndef VLC_BLURAY_MENU_H
+#define VLC_BLURAY_MENU_H
+
+#include <stdint.h>
+#include <stddef.h>
+
+enum bluray_panel_action {
+    PANEL_UNKNOWN, PANEL_UP, PANEL_LEFT,
+};
+
+/* libbluray has no parent-menu key. Some Java menus have a horizontal
+ * ribbon with hanging panels. Inspect only the alpha plane at key time.
+ * Never activate an item, replay a key sequence, or inspect video pixels.
+ * A missing or ambiguous panel leaves the normal menu fallback intact. */
+static inline enum bluray_panel_action
+blurayPanelBack(const uint8_t *alpha, size_t pitch, unsigned width, unsigned height)
+{
+    if (!alpha || width < 100 || height < 100 || width > UINT16_MAX ||
+        height > UINT16_MAX || pitch < (size_t)width * 4)
+        return PANEL_UNKNOWN;
+
+    /* Occupied columns at three depths below the top ribbon. Sample
+     * percentages so scaling the video or changing pitch has no effect. */
+    static const unsigned rows[] = { 9, 21, 32, 62 };
+    unsigned start[4] = {100,100,100,100}, end[4] = {0}, count[4] = {0};
+    for (unsigned i = 0; i < 4; i++) {
+        const uint8_t *row = alpha + (height * rows[i] / 100) * pitch;
+        for (unsigned x = 0; x < 100; x++) {
+            if (row[4 * (width * x / 100)] < 32)
+                continue;
+            if (count[i]++ == 0)
+                start[i] = x;
+            end[i] = x;
+        }
+    }
+
+    /* A row of labels over a solid, slightly tapered column. Avoid
+     * guessing for an empty ribbon, a full-screen overlay or sparse art. */
+    if (start[0] > 10 || end[0] < 42 || end[0] > 65 || count[0] < 12 ||
+        start[1] < 3 || start[1] > 9 || start[2] != start[1] ||
+        end[1] < 21 || end[1] > 52 || end[2] > end[1] || end[2] + 2 < end[1] ||
+        count[1] < 16 || count[2] < 16)
+        return PANEL_UNKNOWN;
+
+    /* Left closes a child to the right or a scrollable list. Up leaves
+     * a single short panel, where Left would cycle through episodes. */
+    if (end[1] >= 40 && count[1] >= 32 && count[2] >= 32 &&
+        end[1] + 1 - start[1] > count[1] && !count[3])
+        return PANEL_LEFT;
+    if (end[1] > 27)
+        return PANEL_UNKNOWN;
+    if (count[3] >= 16 && start[3] == start[1] && end[3] == end[1])
+        return PANEL_LEFT;
+    return count[3] ? PANEL_UNKNOWN : PANEL_UP;
+}
+#endif
