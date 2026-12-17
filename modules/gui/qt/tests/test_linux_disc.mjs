@@ -12,7 +12,7 @@ function fixture() {
     const app = {
         Qt: {platform: {os: "linux"}},
         qsTr: text => ({arg: value => text.replace("%1", value)}),
-        dvdFilmRate: true, dvdUpscale: false,
+        dvdFilmRate: true, dvdUpscale: false, upscaleEnabled: true,
         pendingEject: 0, linuxPendingToken: "", linuxTrayBusy: false,
         Player: {url: "bluray:///dev/sr10?play=main", playingState: 1, PLAYING_STATE_STOPPED: 0},
         MainCtx: {
@@ -102,4 +102,42 @@ test("disc keys follow focus inside the pad without claiming unrelated controls"
     assert.equal(owns(button), true)
     assert.equal(owns({parent: null}), false)
     assert.equal(owns(null), false)
+})
+
+test("AI master switch preserves the source selection and mode, including first use", () => {
+    const settings = {}
+    const state = {
+        dvdUpscale: false, videoUpscale: false, upscaleEnabled: true, upscaleMethod: "quality",
+        MainCtx: {setSettingValue: (key, value) => { settings[key] = value }},
+        Player: {isStarted: true, isMenu: false, isInteractive: false,
+                 url: "file:///clip.mp4", hasVideoOutput: true,
+                 length: {valid: () => true, toSeconds: () => 60}},
+    }
+    const start = source.indexOf("function setUpscaleEnabled(")
+    const end = source.indexOf("\n    }", start)
+    runInNewContext(source.slice(start, end) + "\n}", state)
+    const predicate = source.split("readonly property bool requestUpscale: {")[1].split("\n    }")[0]
+    const requested = () => {
+        state.upscaleOn = runInNewContext(source.split("readonly property bool upscaleOn: ")[1].split("\n")[0], state)
+        return runInNewContext("(function() {" + predicate + "})()", state)
+    }
+    assert.equal(requested(), false)
+    state.setUpscaleEnabled(true)
+    assert.equal(requested(), true)
+    assert.equal(settings["video/dvdNeural2x"], true)
+    state.videoUpscale = false
+    state.Player.url = "dvd:///dev/sr0"
+    assert.equal(requested(), true)
+    state.setUpscaleEnabled(false)
+    assert.equal(settings["video/upscaleEnabled"], false)
+    assert.equal(requested(), false)
+    state.setUpscaleEnabled(true)
+    assert.equal(requested(), true)
+    assert.equal(state.videoUpscale, false)
+    assert.equal(state.upscaleMethod, "quality")
+    state.Player.isMenu = true
+    assert.equal(requested(), false)
+    state.Player.isMenu = false
+    state.Player.url = "file:///clip.mp4"
+    assert.equal(requested(), false)
 })

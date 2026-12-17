@@ -1047,7 +1047,22 @@ FocusScope {
     property bool dvdUpscale: String(MainCtx.settingValue("video/dvdNeural2x", false)) === "true"
     property bool videoUpscale: String(MainCtx.settingValue("video/lowResNeural2x", MainCtx.settingValue("video/streamNeural2x", false))) === "true"
     property string upscaleMethod: String(MainCtx.settingValue("video/upscaleMethod", "auto"))
+    property bool upscaleEnabled: String(MainCtx.settingValue("video/upscaleEnabled", true)) === "true"
+    readonly property bool upscaleOn: upscaleEnabled && (dvdUpscale || videoUpscale)
+    function setUpscaleEnabled(enabled) {
+        // First use has no selected sources. A later off/on cycle preserves
+        // the user's DVD and video choices and the preferred model.
+        if (enabled && !dvdUpscale && !videoUpscale) {
+            dvdUpscale = true
+            videoUpscale = true
+            MainCtx.setSettingValue("video/dvdNeural2x", true)
+            MainCtx.setSettingValue("video/lowResNeural2x", true)
+        }
+        upscaleEnabled = enabled
+        MainCtx.setSettingValue("video/upscaleEnabled", enabled)
+    }
     readonly property bool requestUpscale: {
+        if (!upscaleOn) return false
         if (!Player.isStarted || Player.isMenu || Player.isInteractive)
             return false
         const url = Player.url.toString()
@@ -1060,7 +1075,7 @@ FocusScope {
     onScaleCommandChanged: MainCtx.sendVLCHotkey(scaleCommand)
     function discActions() {
         const actions = [{id: "open-disc", text: qsTr("Open Disc…")},
-                         {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: dvdUpscale},
+                         {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: upscaleEnabled && dvdUpscale},
                          {id: "dvd-film", text: qsTr("DVD film mode (source fps on next open)"), checked: dvdFilmRate}]
         if (Qt.platform.os === "linux") {
             for (const token of MainCtx.linuxDiscDrives()) {
@@ -1264,12 +1279,20 @@ FocusScope {
                     : qsTr("Playback statistics")
                 return [
                     ...(["windows", "linux"].includes(Qt.platform.os) ? [
-                        {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: rootPlayer.dvdUpscale},
-                        {id: "video-upscale", text: qsTr("Upscale other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale},
-                        {text: ""},
-                        {id: "scale-auto", text: qsTr("Automatic GPU upscaling"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod)},
-                        {id: "scale-balanced", text: qsTr("LiveActionSR Balanced"), checked: rootPlayer.upscaleMethod === "balanced"},
-                        {id: "scale-quality", text: qsTr("LiveActionSR Quality"), checked: rootPlayer.upscaleMethod === "quality"},
+                        {id: "ai-upscale", text: rootPlayer.upscaleOn ? qsTr("Turn AI upscaling off") : qsTr("Turn AI upscaling on")},
+                        {text: qsTr("AI sources"), children: [
+                            {id: "dvd-upscale", text: qsTr("DVD video"), checked: rootPlayer.dvdUpscale},
+                            {id: "video-upscale", text: qsTr("Other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale}
+                        ]},
+                        {text: qsTr("Preferred AI mode"), children: [
+                            {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod)},
+                            {id: "scale-balanced", text: qsTr("LiveActionSR Balanced"), checked: rootPlayer.upscaleMethod === "balanced"},
+                            {id: "scale-quality", text: qsTr("LiveActionSR Quality"), checked: rootPlayer.upscaleMethod === "quality"}
+                        ]},
+                        {text: qsTr("Video size"), children: [
+                            {id: "size-original", text: qsTr("Original size (1:1)")},
+                            {id: "size-fit", text: qsTr("Fit inside window")}
+                        ]},
                         {text: ""}
                     ] : []),
                     {id: "ai-setup", text: qsTr("Set up an AI client…")},
@@ -1299,17 +1322,26 @@ FocusScope {
             else if (/^movie:[A-Z]$/.test(id) && !rootPlayer.pendingEject)
                 rootPlayer.playDisc(id.slice(-1), "bluray", true)
             else if (id.startsWith("eject:") || id.startsWith("close-tray:")) rootPlayer.trayAction(id)
-            else if (["scale-auto", "scale-balanced", "scale-quality"].includes(id)) {
+            else if (id === "ai-upscale") rootPlayer.setUpscaleEnabled(!rootPlayer.upscaleOn)
+            else if (id === "size-original" || id === "size-fit") {
+                const fit = id === "size-fit"
+                if (!fit) playerPreferences.stage("zoom", 1)
+                playerPreferences.stage("fit", fit ? 1 : 0)
+                playerPreferences.stage("autoscale", fit)
+            } else if (["scale-auto", "scale-balanced", "scale-quality"].includes(id)) {
                 rootPlayer.upscaleMethod = id.slice(6)
                 MainCtx.setSettingValue("video/upscaleMethod", rootPlayer.upscaleMethod)
             } else if (id === "dvd-film") {
                 rootPlayer.dvdFilmRate = !rootPlayer.dvdFilmRate
                 MainCtx.setSettingValue("video/dvdFilmRate", rootPlayer.dvdFilmRate)
             } else if (id === "dvd-upscale") {
-                rootPlayer.dvdUpscale = !rootPlayer.dvdUpscale
+                rootPlayer.dvdUpscale = rootPlayer.openMenuKey === "disc"
+                    ? !(rootPlayer.upscaleEnabled && rootPlayer.dvdUpscale) : !rootPlayer.dvdUpscale
+                if (rootPlayer.dvdUpscale) rootPlayer.setUpscaleEnabled(true)
                 MainCtx.setSettingValue("video/dvdNeural2x", rootPlayer.dvdUpscale)
             } else if (id === "video-upscale") {
                 rootPlayer.videoUpscale = !rootPlayer.videoUpscale
+                if (rootPlayer.videoUpscale) rootPlayer.setUpscaleEnabled(true)
                 MainCtx.setSettingValue("video/lowResNeural2x", rootPlayer.videoUpscale)
             } else if (id === "ai-setup")
                 Qt.openUrlExternally("https://github.com/SoloSaftis/VLCCraft/blob/master/extras/mcp/README.md")
