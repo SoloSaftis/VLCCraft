@@ -67,7 +67,7 @@ T.Control {
 
     contentItem: GridLayout {
         columns: 3
-        rows: 2
+        rows: 3
         columnSpacing: VLCStyle.margin_xxsmall
         rowSpacing: VLCStyle.margin_xxsmall
 
@@ -90,6 +90,7 @@ T.Control {
 
         Widgets.ActionButtonOverlay {
             id: upButton
+            Layout.alignment: Qt.AlignCenter
             color: theme.fg.secondary
             Layout.column: 1
             Layout.row: 0
@@ -104,6 +105,7 @@ T.Control {
 
         Widgets.ActionButtonOverlay {
             id: leftButton
+            Layout.alignment: Qt.AlignCenter
             color: theme.fg.secondary
             Layout.column: 0
             Layout.row: 1
@@ -118,6 +120,7 @@ T.Control {
 
         Widgets.ActionButtonOverlay {
             id: selectButton
+            Layout.alignment: Qt.AlignCenter
             color: theme.fg.secondary
             Layout.column: 1
             Layout.row: 1
@@ -133,6 +136,7 @@ T.Control {
 
         Widgets.ActionButtonOverlay {
             id: rightButton
+            Layout.alignment: Qt.AlignCenter
             color: theme.fg.secondary
             Layout.column: 2
             Layout.row: 1
@@ -147,6 +151,7 @@ T.Control {
 
         Widgets.ActionButtonOverlay {
             id: downButton
+            Layout.alignment: Qt.AlignCenter
             color: theme.fg.secondary
             Layout.column: 1
             Layout.row: 2

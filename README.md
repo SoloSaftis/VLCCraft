@@ -6,7 +6,7 @@ A media player built on VLC 4, with a redesigned interface.
 
 [Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
 
-[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.3) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
+[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.4) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
 
 ## Inside the player
 

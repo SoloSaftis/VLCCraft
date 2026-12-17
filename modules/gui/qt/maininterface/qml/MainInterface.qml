@@ -360,9 +360,10 @@ Item {
             clip: _extendedFrameVisible && !effect.hasDepthBuffer
 
             source: {
-                // priority applies accross modes
-                // minimal > player > medialib
-                // MEDIALIB_MODE flag should always be set
+                // Keep one video surface across BD-J intros, menus and episodes.
+                // Replacing the view tears down the queue and video connections.
+                if (Player.url.toString().toLowerCase().startsWith("bluray:"))
+                    return "qrc:///qt/qml/VLC/Player/RedesignPlayer.qml"
 
                 switch (MainCtx.effectiveMainInterfaceMode) {
                 case MainCtx.MAININTERFACE_MODE_MINIMAL:
@@ -377,6 +378,22 @@ Item {
                     return "qrc:///qt/qml/VLC/Player/RedesignPlayer.qml"
                 }
             }
+        }
+
+        NavigationBox {
+            id: discNav
+            Accessible.name: qsTr("Blu-ray navigation")
+            readonly property bool inMenu: Player.isInteractive &&
+                Player.url.toString().toLowerCase().startsWith("bluray:")
+            onInMenuChanged: show = inMenu
+            Component.onCompleted: show = inMenu
+            visible: inMenu && show && MainCtx.hasEmbededVideo
+            x: VLCStyle.margin_normal
+            y: Math.max(0, dragYMax - VLCStyle.dp(140, VLCStyle.scale))
+            dragXMax: Math.max(0, parent.width - width)
+            dragYMax: Math.max(0, parent.height - height)
+            onDragXMaxChanged: if (x > dragXMax) x = dragXMax
+            onDragYMaxChanged: if (y > dragYMax) y = dragYMax
         }
 
         Loader {

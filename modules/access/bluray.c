@@ -51,6 +51,8 @@
 #include <vlc_url.h>                        /* vlc_path2uri */
 #include <vlc_iso_lang.h>
 #include <vlc_fs.h>
+#include <vlc_charset.h>
+#include <vlc_configuration.h>
 #if defined(__linux__) && defined(HAVE_GETMNTENT_R)
 # include <vlc_spawn.h>
 # define BLURAY_CAN_MOUNT 1
@@ -238,6 +240,7 @@ typedef struct bluray_overlay_t
      * be modified. */
     vlc_mutex_t         lock;
     bool                b_on_vout;
+    bool                suspended;
     OverlayStatus       status;
     vlc_spu_regions     regions;
     uint16_t            width, height;
@@ -260,6 +263,13 @@ typedef struct
     unsigned int        i_main_title;
     input_title_t       **pp_title;
     unsigned            cur_title;
+    unsigned            menu_title;
+    uint32_t            menu_playlist;
+    unsigned            direct_title;
+    unsigned            playlist_count;
+    uint32_t            playlists[32]; /* direct entries after Top Menu */
+    atomic_bool         uhd_video;
+    atomic_bool         hd_java_plane;
     unsigned            cur_seekpoint;
     unsigned            updates;
 
@@ -883,6 +893,8 @@ static int blurayOpen(vlc_object_t *object)
 
     vlc_mouse_Init(&p_sys->oldmouse);
 
+    atomic_init(&p_sys->uhd_video, false);
+    atomic_init(&p_sys->hd_java_plane, false);
     vlc_mutex_init(&p_sys->pl_info_lock);
     vlc_mutex_init(&p_sys->bdj.lock);
     vlc_mutex_init(&p_sys->read_block_lock); /* used during bd_open_stream() */
@@ -1728,6 +1740,8 @@ static void subpictureUpdaterUpdate(subpicture_t *p_subpic,
     const subpicture_region_t *p_src;
     subpicture_region_t *p_dst;
     vlc_spu_regions_foreach_const(p_src, &p_overlay->regions) {
+        if (p_overlay->suspended)
+            break;
         p_dst = subpicture_region_ForPicture(p_src->p_picture);
         if (p_dst == NULL)
             break;
@@ -1818,10 +1832,19 @@ static void onMouseEvent(const vlc_mouse_t *newmouse, void *user_data)
         return;
     }
 
-    if (vlc_mouse_HasMoved(&p_sys->oldmouse, newmouse))
-        bd_mouse_select(p_sys->bluray, -1, newmouse->i_x, newmouse->i_y);
+    /* The vout reports video pixels. BD-J hit tests use plane pixels.
+     * Select again on press, even after a stationary menu transition. */
+    bool pressed = vlc_mouse_HasPressed(&p_sys->oldmouse, newmouse, MOUSE_BUTTON_LEFT);
+    if (pressed || vlc_mouse_HasMoved(&p_sys->oldmouse, newmouse)) {
+        int x = newmouse->i_x, y = newmouse->i_y;
+        if (atomic_load(&p_sys->uhd_video) && atomic_load(&p_sys->hd_java_plane)) {
+            x /= 2;
+            y /= 2;
+        }
+        bd_mouse_select(p_sys->bluray, -1, x, y);
+    }
 
-    if (vlc_mouse_HasPressed( &p_sys->oldmouse, newmouse, MOUSE_BUTTON_LEFT))
+    if (pressed)
         bd_user_input(p_sys->bluray, -1, BD_VK_MOUSE_ACTIVATE);
     p_sys->oldmouse = *newmouse;
 }
@@ -2049,7 +2072,7 @@ static void blurayOverlayProc(void *ptr, const BD_OVERLAY *const overlay)
         return;
     }
 
-    if(overlay->plane >= MAX_OVERLAY) {
+    if (!overlay || overlay->plane >= MAX_OVERLAY) {
         vlc_mutex_unlock(&p_sys->bdj.lock);
         return;
     }
@@ -2161,11 +2184,13 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
     demux_t *p_demux = (demux_t*)ptr;
     demux_sys_t *p_sys = p_demux->p_sys;
 
-    if(overlay->plane >= MAX_OVERLAY)
+    if (!overlay || overlay->plane >= MAX_OVERLAY)
         return;
 
     switch (overlay->cmd) {
     case BD_ARGB_OVERLAY_INIT:
+        if (overlay->plane == 1)
+            atomic_store(&p_sys->hd_java_plane, overlay->w == 1920 && overlay->h == 1080);
         msg_Dbg(p_demux, "BD-J graphics plane %d: %ux%u", overlay->plane,
                 overlay->w, overlay->h);
         p_sys->i_argb_flush_logged = 0;
@@ -2174,6 +2199,8 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
         vlc_mutex_unlock(&p_sys->bdj.lock);
         break;
     case BD_ARGB_OVERLAY_CLOSE:
+        if (overlay->plane == 1)
+            atomic_store(&p_sys->hd_java_plane, false);
         vlc_mutex_lock(&p_sys->bdj.lock);
         blurayClearOverlay(p_demux, overlay->plane);
         blurayCloseOverlay(p_demux, overlay->plane);
@@ -2303,9 +2330,112 @@ static void blurayUpdateTitleInfo(input_title_t *t, BLURAY_TITLE_INFO *title_inf
             break;
         }
         s->i_time_offset = FROM_SCALE_NZ(title_info->chapters[j].start);
+        /* MPLS chapter marks have timestamps but no descriptive names. */
+        char time[MSTRTIME_MAX_SIZE];
+        vlc_tick_to_str(time, s->i_time_offset);
+        if (asprintf(&s->psz_name, _("Chapter %u (%s)"), j + 1, time) < 0)
+            s->psz_name = NULL;
 
         TAB_APPEND(t->i_seekpoint, t->seekpoint, s);
     }
+}
+
+/* Menu strings are not ordered by playlist. Accept only reviewed local
+ * mappings with an exact disc name, playlist number and running time. */
+static void blurayEpisodeNames(demux_sys_t *sys)
+{
+    if (!sys->p_meta || EMPTY_STR(sys->p_meta->di_name) || !sys->playlist_count)
+        return;
+
+    char *dir = config_GetUserDir(VLC_USERDATA_DIR), *path;
+    if (!dir)
+        return;
+    int ret = asprintf(&path, "%s" DIR_SEP "bluray-episodes.tsv", dir);
+    free(dir);
+    if (ret < 0)
+        return;
+    FILE *file = vlc_fopen(path, "rb");
+    free(path);
+    if (!file)
+        return;
+
+    char line[1024];
+    bool skip = false;
+    for (unsigned row = 0; row < 4096 && fgets(line, sizeof(line), file); ++row) {
+        bool continuation = skip;
+        skip = !strchr(line, '\n') && !feof(file);
+        if (skip || continuation)
+            continue;
+        line[strcspn(line, "\r\n")] = 0;
+        char *name = strrchr(line, '\t');
+        if (!name || !*++name || strlen(name) > 256 || !IsUTF8(name))
+            continue;
+        for (unsigned i = 0; i < sys->playlist_count; ++i) {
+            input_title_t *t = sys->pp_title[i + 1];
+            char key[1024];
+            int n = snprintf(key, sizeof(key), "%s\t%05u.mpls\t%" PRId64 "\t",
+                             sys->p_meta->di_name, sys->playlists[i],
+                             (int64_t)SEC_FROM_VLC_TICK(t->i_length));
+            if (n != name - line || memcmp(key, line, n) || !t->psz_name ||
+                strstr(t->psz_name, " | "))
+                continue;
+            char *label;
+            if (asprintf(&label, "%s | %s", t->psz_name, name) >= 0) {
+                free(t->psz_name);
+                t->psz_name = label;
+            }
+            break;
+        }
+    }
+    fclose(file);
+}
+
+/* One BD-J title can play many episodes. Keep authored navigation
+ * available and expose long, distinct playlists as additional choices. */
+static void blurayAddPlaylists(demux_t *demux)
+{
+    demux_sys_t *sys = demux->p_sys;
+    uint32_t count = bd_get_titles(sys->bluray, TITLES_RELEVANT, 600);
+    if (count < 2 || count > ARRAY_SIZE(sys->playlists))
+        return;
+
+    for (uint32_t i = 0; i < count; ++i) {
+        BLURAY_TITLE_INFO *info = bd_get_title_info(sys->bluray, i, 0);
+        if (!info)
+            continue;
+        unsigned pos = sys->playlist_count;
+        while (pos && sys->playlists[pos-1] > info->playlist) {
+            sys->playlists[pos] = sys->playlists[pos-1];
+            --pos;
+        }
+        sys->playlists[pos] = info->playlist;
+        ++sys->playlist_count;
+        bd_free_title_info(info);
+    }
+
+    unsigned n = sys->playlist_count;
+    sys->playlist_count = 0;
+    if (n < 2)
+        return;
+    for (unsigned i = 0; i < n; ++i) {
+        uint32_t id = sys->playlists[i];
+        BLURAY_TITLE_INFO *info = bd_get_playlist_info(sys->bluray, id, 0);
+        if (!info)
+            continue;
+        input_title_t *t = vlc_input_title_New();
+        if (t) {
+            if (asprintf(&t->psz_name, _("%05u.mpls (%u chapters)"),
+                         id, info->chapter_count) < 0)
+                t->psz_name = NULL;
+            t->i_length = FROM_SCALE_NZ(info->duration);
+            sys->playlists[sys->playlist_count++] = id;
+            TAB_APPEND(sys->i_title, sys->pp_title, t);
+            msg_Dbg(demux, "Direct title %u: %05u.mpls (%u chapters)",
+                    sys->playlist_count, id, info->chapter_count);
+        }
+        bd_free_title_info(info);
+    }
+    blurayEpisodeNames(sys);
 }
 
 static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
@@ -2315,6 +2445,10 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
 
     /* get and set the titles */
     uint32_t i_title = menu_titles;
+    p_sys->playlist_count = 0;
+    p_sys->menu_title = 0;
+    p_sys->menu_playlist = UINT32_MAX;
+    p_sys->direct_title = 0;
 
     if (!p_sys->b_menu) {
         i_title = bd_get_titles(p_sys->bluray, TITLES_RELEVANT, 60);
@@ -2328,8 +2462,12 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
 
         if (!p_sys->b_menu) {
             BLURAY_TITLE_INFO *title_info = bd_get_title_info(p_sys->bluray, i, 0);
-            blurayUpdateTitleInfo(t, title_info);
-            bd_free_title_info(title_info);
+            if (title_info) {
+                if (asprintf(&t->psz_name, "%05u.mpls", title_info->playlist) < 0)
+                    t->psz_name = NULL;
+                blurayUpdateTitleInfo(t, title_info);
+                bd_free_title_info(title_info);
+            }
 
         } else if (i == 0) {
             t->psz_name = strdup(_("Top Menu"));
@@ -2352,6 +2490,8 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
         }
 
         TAB_APPEND(p_sys->i_title, p_sys->pp_title, t);
+        if (i == 0 && p_sys->b_menu && di && di->num_bdj_titles)
+            blurayAddPlaylists(p_demux);
     }
 
     if (p_sys->i_main_title < p_sys->i_title)
@@ -2389,6 +2529,21 @@ static void blurayRestartParser(demux_t *p_demux, bool b_flush, bool b_random_ac
     es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_RANDOM_ACCESS, b_random_access);
 }
 
+static int blurayReturnToMenu(demux_t *demux)
+{
+    demux_sys_t *sys = demux->p_sys;
+    if (bd_menu_call(sys->bluray, -1) == 1)
+        return 1;
+    if (!sys->direct_title)
+        return 0;
+    /* Direct playlist playback can leave BD-J in the top menu already.
+     * Restore its background and live overlay without starting a second VM. */
+    if (sys->menu_title != 0 || sys->menu_playlist == UINT32_MAX)
+        return 0;
+    msg_Dbg(demux, "Restoring menu playlist %05u.mpls", sys->menu_playlist);
+    return bd_select_playlist(sys->bluray, sys->menu_playlist);
+}
+
 /*****************************************************************************
  * bluraySetTitle: select new BD title
  *****************************************************************************/
@@ -2398,15 +2553,22 @@ static int bluraySetTitle(demux_t *p_demux, int i_title)
 
     if (p_sys->b_menu) {
         int result;
+        bool direct = i_title > 0 && (unsigned)i_title <= p_sys->playlist_count;
         if (i_title <= 0) {
             msg_Dbg(p_demux, "Playing TopMenu Title");
-            result = bd_menu_call(p_sys->bluray, -1);
-        } else if (i_title >= (int)p_sys->i_title - 1) {
+            result = blurayReturnToMenu(p_demux);
+        } else if ((unsigned)i_title >= p_sys->i_title) {
+            return VLC_EGENERIC;
+        } else if (direct) {
+            uint32_t id = p_sys->playlists[i_title - 1];
+            msg_Dbg(p_demux, "Selecting playlist %05u.mpls", id);
+            result = bd_select_playlist(p_sys->bluray, id);
+        } else if (i_title == (int)p_sys->i_title - 1) {
             msg_Dbg(p_demux, "Playing FirstPlay Title");
             result = bd_play_title(p_sys->bluray, BLURAY_TITLE_FIRST_PLAY);
         } else {
             msg_Dbg(p_demux, "Playing Title %i", i_title);
-            result = bd_play_title(p_sys->bluray, i_title);
+            result = bd_play_title(p_sys->bluray, i_title - p_sys->playlist_count);
         }
 
         if (result == 0) {
@@ -2414,13 +2576,22 @@ static int bluraySetTitle(demux_t *p_demux, int i_title)
             return VLC_EGENERIC;
         }
 
+        p_sys->direct_title = direct ? (unsigned)i_title : 0;
+        if (direct) {
+            /* The top menu and its default audio PID belong to the previous
+             * Java title. Let the core select audio for the new playlist. */
+            bluray_esout_priv_t *out = container_of(p_sys->p_out, bluray_esout_priv_t, es_out);
+            vlc_mutex_lock(&out->lock);
+            out->selected.i_audio_pid = -1;
+            vlc_mutex_unlock(&out->lock);
+        }
         return VLC_SUCCESS;
     }
 
     /* Looking for the main title */
     if (i_title < 0)
         i_title = p_sys->i_main_title;
-    else if ((unsigned)i_title > p_sys->i_title)
+    else if ((unsigned)i_title >= p_sys->i_title)
         return VLC_EGENERIC;
 
     msg_Dbg(p_demux, "Selecting Title %i", i_title);
@@ -2587,7 +2758,11 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
     case DEMUX_SET_SEEKPOINT:
     {
         int i_chapter = va_arg(args, int);
-        bd_seek_chapter(p_sys->bluray, i_chapter);
+        if (p_sys->cur_title >= p_sys->i_title || i_chapter < 0 ||
+            i_chapter >= CURRENT_TITLE->i_seekpoint ||
+            bd_seek_chapter(p_sys->bluray, i_chapter) < 0)
+            return VLC_EGENERIC;
+        p_sys->cur_seekpoint = i_chapter;
         blurayRestartParser(p_demux, true, false);
         notifyDiscontinuityToParser(p_sys);
         p_sys->b_draining = false;
@@ -2607,7 +2782,8 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
         break;
 
     case DEMUX_GET_SEEKPOINT:
-        *va_arg(args, int *) = p_sys->cur_seekpoint;
+        *va_arg(args, int *) = p_sys->direct_title ?
+            bd_get_current_chapter(p_sys->bluray) : p_sys->cur_seekpoint;
         break;
 
     case DEMUX_GET_TITLE_INFO:
@@ -2619,7 +2795,7 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
 
         /* */
         *pi_title_offset   = 0;
-        *pi_chapter_offset = 0;
+        *pi_chapter_offset = 1;
 
         /* Duplicate local title infos */
         *pi_int = 0;
@@ -2797,7 +2973,8 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
         return sendKeyEvent(p_sys, BD_VK_POPUP);
     case DEMUX_NAV_MENU:
         if (p_sys->b_menu) {
-            if (bd_menu_call(p_sys->bluray, -1) == 1) {
+            if (blurayReturnToMenu(p_demux) == 1) {
+                p_sys->direct_title = 0;
                 p_sys->updates |= INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
                 return VLC_SUCCESS;
             }
@@ -2998,6 +3175,8 @@ static void blurayOnStreamSelectedEvent(demux_t *p_demux, uint32_t i_type, uint3
     i_id--;
 
     if (i_type == BD_EVENT_AUDIO_STREAM) {
+        if (p_sys->direct_title)
+            return;
         i_pid = blurayGetStreamPID(p_sys, i_type, i_id);
     } else if (i_type == BD_EVENT_PG_TEXTST_STREAM) {
         i_pid = blurayGetStreamPID(p_sys, i_type, i_id);
@@ -3021,11 +3200,25 @@ static void blurayUpdatePlaylist(demux_t *p_demux, unsigned i_playlist)
     /* read title info and init some values */
     if (!p_sys->b_menu)
         p_sys->cur_title = bd_get_current_title(p_sys->bluray);
+    else {
+        p_sys->cur_title = p_sys->menu_title;
+        for (unsigned i = 0; i < p_sys->playlist_count; ++i)
+            if (p_sys->playlists[i] == i_playlist) {
+                p_sys->cur_title = i + 1;
+                break;
+            }
+    }
+    if (p_sys->b_menu && p_sys->cur_title == 0)
+        p_sys->menu_playlist = i_playlist;
     p_sys->cur_seekpoint = 0;
     p_sys->updates |= INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
 
     BLURAY_TITLE_INFO *p_title_info = bd_get_playlist_info(p_sys->bluray, i_playlist, 0);
-    if (p_title_info) {
+    if (p_sys->cur_title != p_sys->direct_title)
+        p_sys->direct_title = 0;
+    if (p_title_info && p_sys->cur_title < p_sys->i_title) {
+        msg_Dbg(p_demux, "Active title %u: %05u.mpls (%u chapters)",
+                p_sys->cur_title, i_playlist, p_title_info->chapter_count);
         blurayUpdateTitleInfo(p_sys->pp_title[p_sys->cur_title], p_title_info);
         if (p_sys->b_menu)
             p_sys->updates |= INPUT_UPDATE_TITLE_LIST;
@@ -3052,6 +3245,10 @@ static void blurayOnClipUpdate(demux_t *p_demux, uint32_t clip)
      */
         assert(p_sys->p_clip_info->video_stream_count >= 1);
     }
+
+    atomic_store(&p_sys->uhd_video, p_sys->p_clip_info &&
+        p_sys->p_clip_info->video_stream_count &&
+        p_sys->p_clip_info->video_streams[0].format == BLURAY_VIDEO_FORMAT_2160P);
 
     CLPI_CL *clpi = bd_get_clpi(p_sys->bluray, clip);
     if(clpi && clpi->clip.application_type != p_sys->clip_application_type)
@@ -3082,8 +3279,13 @@ static void blurayHandleEvent(demux_t *p_demux, const BD_EVENT *e, bool b_delaye
     case BD_EVENT_TITLE:
         if (e->param == BLURAY_TITLE_FIRST_PLAY)
             p_sys->cur_title = p_sys->i_title - 1;
+        else if (e->param == 0)
+            p_sys->cur_title = 0;
+        else if (e->param < p_sys->i_title - p_sys->playlist_count)
+            p_sys->cur_title = e->param + p_sys->playlist_count;
         else
-            p_sys->cur_title = e->param;
+            break;
+        p_sys->menu_title = p_sys->cur_title;
         /* this is feature title, we don't know yet which playlist it will play (if any) */
         setTitleInfo(p_sys, NULL);
         /* reset title infos here ? */
@@ -3226,7 +3428,12 @@ static void blurayHandleOverlays(demux_t *p_demux)
             continue;
         }
         vlc_mutex_lock(&ov->lock);
-        bool display = ov->status == ToDisplay;
+        bool suspend = p_sys->direct_title != 0;
+        if (ov->suspended != suspend) {
+            ov->suspended = suspend;
+            ov->status = ov->b_on_vout ? Outdated : ToDisplay;
+        }
+        bool display = !suspend && ov->status == ToDisplay;
         vlc_mutex_unlock(&ov->lock);
         if (display && !ov->b_on_vout)
         {

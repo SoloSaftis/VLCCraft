@@ -8,13 +8,51 @@ import VLC.Playlist
 
 Item {
     id: root
-    Component.onCompleted: console.debug("Play queue panel ready")
+    Component.onCompleted: {
+        refreshEpisodes()
+        console.debug("Play queue panel ready", episodes.length, "disc playlists")
+    }
     property real scaleFactor: 1
     property color accentColor: "#d37918"
     property bool lightTheme: false
     property Component videoBackdropContent
     property int tab: 0
     property bool floating: false
+    property var episodes: []
+    readonly property var tabs: episodes.length > 1
+        ? [qsTr("Queue"), qsTr("Bookmarks"), qsTr("Chapters"), qsTr("Episodes")]
+        : [qsTr("Queue"), qsTr("Bookmarks"), qsTr("Chapters")]
+
+    function refreshEpisodes() {
+        const titles = Player.titles
+        const rows = []
+        // Disc playlists precede the authored menu titles. Keep original
+        // model indices because the top menu can occupy row zero.
+        for (let i = 0; i < Math.min(titles.count, 33); ++i) {
+            const idx = titles.index(i, 0)
+            const name = titles.data(idx, Qt.DisplayRole)
+            if (/^[0-9]{5}\.mpls\b/.test(name))
+                rows.push({ index: i, title: name, current: !!titles.data(idx, Qt.CheckStateRole) })
+            else if (i > 0)
+                break
+        }
+        episodes = rows
+        if (tab === 3 && rows.length < 2) tab = 0
+    }
+
+    function selectEpisode(row) {
+        const titles = Player.titles
+        if (!row || row.index >= titles.count) return
+        const idx = titles.index(row.index, 0)
+        if (titles.data(idx, Qt.DisplayRole) === row.title)
+            titles.setData(idx, true, Qt.CheckStateRole)
+    }
+
+    Connections {
+        target: Player.titles
+        function onModelReset() { root.refreshEpisodes() }
+        function onDataChanged() { root.refreshEpisodes() }
+    }
     property Component queueContent
     signal closeRequested()
     readonly property RedesignTheme theme: RedesignTheme { scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor }
@@ -27,7 +65,7 @@ Item {
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: theme.dp(14); color: parent.color }
             Text {
                 anchors.centerIn: parent; visible: root.floating
-                text: [qsTr("Queue"), qsTr("Bookmarks"), qsTr("Chapters")][root.tab]
+                text: root.tabs[root.tab] || ""
                 color: theme.foreground; font.pixelSize: theme.dp(16)
             }
             RedesignButton {
@@ -46,12 +84,13 @@ Item {
                         { action: "0", label: qsTr("Queue"), icon: "queue" },
                         { action: "1", label: qsTr("Bookmarks"), icon: "bookmarks", enabled: MainCtx.mediaLibraryAvailable },
                         { action: "2", label: qsTr("Chapters"), icon: "chapters" },
+                        ...(root.episodes.length > 1 ? [{ action: "3", label: qsTr("Episodes"), icon: "episodes" }] : []),
                         { action: "save", label: qsTr("Save queue to file"), enabled: !!queueBody.item && queueBody.item.itemCount > 0 },
                         { action: "clear", label: qsTr("Clear queue"), enabled: !!queueBody.item && queueBody.item.itemCount > 0 },
                         { action: "close", label: qsTr("Close queue") }
                     ]
                     onActionRequested: action => {
-                        if (action === "0" || action === "1" || action === "2") root.tab = Number(action)
+                        if (action === "0" || action === "1" || action === "2" || action === "3") root.tab = Number(action)
                         else if (action === "close") root.closeRequested()
                         else if (queueBody.item) queueBody.item.runAction(action)
                     }
@@ -60,21 +99,24 @@ Item {
             RowLayout {
                 visible: !root.floating
                 anchors.fill: parent; anchors.leftMargin: theme.dp(14); anchors.rightMargin: theme.dp(14)
-                spacing: theme.dp(18)
+                spacing: theme.dp(root.tabs.length === 4 ? 4 : 18)
                 Repeater {
-                    model: [qsTr("Queue"), qsTr("Bookmarks"), qsTr("Chapters")]
+                    model: root.tabs
                     RedesignButton {
                         required property int index
                         required property string modelData
                         objectName: "queueTab_" + index
                         Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                         scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
-                        caption: root.width > theme.dp(360) ? modelData : ""; text: modelData; selected: root.tab === index
-                        iconName: ["queue", "bookmarks", "chapters"][index]
-                        selectedIconName: ["queue", "bookmarks-two-tone", "chapters-two-tone"][index]
+                        readonly property bool labelsOnly: root.tabs.length === 4 && root.width >= theme.dp(330)
+                        caption: labelsOnly || root.width > theme.dp(root.tabs.length * 120) ? modelData : ""
+                        captionMaximumWidth: labelsOnly ? width - theme.dp(4) : Infinity
+                        text: modelData; selected: root.tab === index
+                        iconName: labelsOnly ? "" : ["queue", "bookmarks", "chapters", "episodes"][index]
+                        selectedIconName: labelsOnly ? "" : ["queue", "bookmarks-two-tone", "chapters-two-tone", "episodes"][index]
                         iconSize: theme.dp(20)
                         captionFontSize: 12
-                        captionSpacing: 8
+                        captionSpacing: labelsOnly ? 0 : 8
                         captionVerticalOffset: 0.875
                         topPadding: 0; bottomPadding: theme.dp(2)
                         selectedForeground: theme.foreground
@@ -100,6 +142,57 @@ Item {
                 item.lightTheme = Qt.binding(() => root.lightTheme)
                 item.accentColor = Qt.binding(() => root.accentColor)
                 item.videoBackdropContent = Qt.binding(() => root.videoBackdropContent)
+            }
+        }
+        ListView {
+            id: episodeList
+            objectName: "discEpisodeList"
+            Layout.fillWidth: true; Layout.fillHeight: true
+            Layout.leftMargin: theme.dp(12); Layout.rightMargin: theme.dp(12)
+            visible: root.tab === 3
+            clip: true
+            model: root.episodes
+            C.ScrollBar.vertical: C.ScrollBar {}
+            delegate: RedesignButton {
+                id: episodeRow
+                required property var modelData
+                required property int index
+                objectName: "discEpisode_" + index
+                width: episodeList.width
+                readonly property int separator: modelData.title.indexOf(" | ")
+                readonly property int duration: modelData.title.lastIndexOf(" [")
+                readonly property string label: separator < 0 ? qsTr("On disc %1").arg(index + 1)
+                    : modelData.title.slice(separator + 3, duration > separator ? duration : undefined)
+                readonly property string details: separator < 0 ? modelData.title
+                    : modelData.title.slice(0, separator) + (duration > separator ? modelData.title.slice(duration) : "")
+                height: Math.max(theme.dp(64), episodeText.implicitHeight + theme.dp(18))
+                scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
+                selected: modelData.current
+                text: label + " " + details
+                onClicked: root.selectEpisode(modelData)
+                contentItem: Column {
+                    id: episodeText
+                    spacing: theme.dp(3)
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        text: episodeRow.selected ? qsTr("Playing · %1").arg(episodeRow.label) : episodeRow.label
+                        font.pixelSize: theme.dp(15); font.weight: Font.DemiBold
+                        color: episodeRow.selected ? theme.accent : theme.foreground
+                    }
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        text: episodeRow.details
+                        font.pixelSize: theme.dp(13); color: theme.playerLabel
+                    }
+                }
+                background: Rectangle {
+                    radius: theme.dp(6)
+                    color: episodeRow.selected ? theme.selected : episodeRow.hovered ? theme.hover : "transparent"
+                    border.color: episodeRow.visualFocus ? theme.accent : "transparent"
+                }
             }
         }
         RedesignChaptersView {
