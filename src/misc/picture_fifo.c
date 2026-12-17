@@ -79,6 +79,17 @@ picture_t *picture_fifo_Pop(picture_fifo_t *fifo)
         fifo->count--;
     return pic;
 }
+#ifdef _WIN32
+picture_t *picture_fifo_HoldAt(picture_fifo_t *fifo, unsigned index)
+{
+    vlc_mutex_assert(&fifo->lock);
+    picture_t *pic = vlc_picture_chain_PeekFront(&fifo->pics);
+    for (unsigned i = 0; i < index && pic; ++i)
+        pic = pic->p_next;
+    return pic ? picture_Hold(pic) : NULL;
+}
+#endif
+
 bool picture_fifo_IsEmpty(picture_fifo_t *fifo)
 {
     vlc_mutex_assert(&fifo->lock);
