@@ -278,7 +278,7 @@ Run it from the build tree with `./vlccraft`, or from the prefix with
 
 ## Platform launchers
 
-[Windows playback profiles and HDR checks](extras/package/release/windows/) · [Linux launcher and checks](extras/package/release/linux/)
+[Windows playback and HDR checks](extras/package/release/windows/) · [Linux launcher and checks](extras/package/release/linux/)
 
 ## HDR on Windows 11
 
