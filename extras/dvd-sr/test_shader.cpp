@@ -42,6 +42,7 @@ struct d3d11_device_t {
     ID3D11Device *d3ddevice;
     ID3D11DeviceContext *d3dcontext;
 };
+struct picture_t;
 #include "dvd_sr.h"
 template<bool Quality>
 int verify(int argc, char **argv)
@@ -50,13 +51,16 @@ int verify(int argc, char **argv)
     ComPtr<ID3D11DeviceContext> ctx;
     bool probe = argc >= 3;
     bool hd = argc == 5 && !strcmp(argv[4], "720p");
+    // Two rows in the last band, fewer than the six pending filter rows.
+    bool tail = argc == 5 && !strcmp(argv[4], "tail");
     bool padded = argc == 5 && !strcmp(argv[4], "nv12");
     CHECK(D3D11CreateDevice(nullptr, probe ? D3D_DRIVER_TYPE_HARDWARE : D3D_DRIVER_TYPE_WARP,
                             nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &dev, nullptr, &ctx));
     d3d11_device_t device{dev->GetFeatureLevel(),dev.Get(),ctx.Get()};
     LiveActionSR<Quality> model;
     for (int mode = 0; mode < 2; ++mode) {
-        const unsigned w = hd ? 1280 : probe ? 720 : 40, h = hd ? 720 : probe ? 576 : 24;
+        const unsigned w = hd ? 1280 : probe ? 720 : 40;
+        const unsigned h = hd ? 720 : tail ? 82 : probe ? 576 : 24;
         video_format_t fmt{probe ? w : 35,probe ? h : 21,VLC_CODEC_I420};
         const unsigned pitch = padded ? 736 : w;
         std::vector<unsigned char> input(padded ? pitch*h*3/2 : w*h, 128);
@@ -128,7 +132,53 @@ int verify(int argc, char **argv)
             }
         }
         if (file) fclose(file);
-        ctx->Unmap(read.Get(),0);
+#ifdef VLCCRAFT_MATRIX_SR
+        if (Quality && hd && !mode) {
+            std::vector<float> expected(4*w*h);
+            for (unsigned y=0; y<2*h; ++y)
+                memcpy(expected.data()+2*w*y, (char*)m.pData+y*m.RowPitch, 2*w*sizeof(float));
+            ctx->Unmap(read.Get(),0);
+
+            QualityMatrix queue;
+            D3D11_TEXTURE2D_DESC desc{};
+            tex->GetDesc(&desc);
+            desc.Format = DXGI_FORMAT_NV12;
+            if (!queue.init(dev.Get(),desc.Format,w,h,w,h,qualityWeights,true) ||
+                !queue.enableQueue(dev.Get(),desc)) return 14;
+            ComPtr<ID3D11Texture2D> nv;
+            CHECK(dev->CreateTexture2D(&desc,nullptr,&nv));
+            std::vector<unsigned char> pixels(w*h*3/2,128);
+            for (unsigned pass=0; pass<2; ++pass) {
+                // Reverse the pattern on reuse so stale slots cannot pass.
+                for (unsigned i=0; i<QualityMatrix::depth; ++i) {
+                    if ((i+pass)%2) memset(pixels.data(),128,w*h);
+                    else memcpy(pixels.data(),input.data(),w*h);
+                    ctx->UpdateSubresource(nv.Get(),0,nullptr,pixels.data(),w,0);
+                    queue.copyInput(ctx.Get(),nv.Get(),0,i);
+                }
+                for (unsigned i=0; i<QualityMatrix::depth; ++i) {
+                    auto *view = queue.process(i);
+                    if (!view) return 15;
+                    ComPtr<ID3D11Resource> output;
+                    view->GetResource(&output);
+                    ctx->CopyResource(read.Get(),output.Get());
+                    CHECK(ctx->Map(read.Get(),0,D3D11_MAP_READ,0,&m));
+                    bool valid = true;
+                    for (unsigned y=0; y<2*h && valid; ++y) {
+                        auto row = (float*)((char*)m.pData+y*m.RowPitch);
+                        if ((i+pass)%2) {
+                            for (unsigned x=0; x<2*w; ++x)
+                                if (!(fabs(row[x]-128/255.f)<.025)) valid = false;
+                        } else valid = !memcmp(row,expected.data()+2*w*y,2*w*sizeof(float));
+                    }
+                    ctx->Unmap(read.Get(),0);
+                    if (!valid) return 16;
+                }
+            }
+            printf("Quality queue slot reuse verified\n");
+        } else
+#endif
+            ctx->Unmap(read.Get(),0);
         for (int i=0;i<49;i++) model.budget(nullptr,1);
         if (model.fallback()) return 9;
         model.budget(nullptr,1);
@@ -152,7 +202,8 @@ int main(int argc, char **argv)
         int rc = verify<false>(argc, argv);
         return rc ? rc : verify<true>(argc, argv);
     }
-    if (argc < 3 || argc > 5 || (argc == 5 && strcmp(argv[4], "720p") && strcmp(argv[4], "nv12")))
+    if (argc < 3 || argc > 5 || (argc == 5 && strcmp(argv[4], "720p") &&
+        strcmp(argv[4], "nv12") && strcmp(argv[4], "tail")))
         return 1;
     if (argc >= 4 && !strcmp(argv[3], "quality"))
         return verify<true>(argc, argv);

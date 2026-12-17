@@ -1541,7 +1541,33 @@ static int RenderPicture(vout_thread_sys_t *sys,
     const unsigned frame_rate_base = todisplay->format.i_frame_rate_base;
 
     if (vd->ops->prepare != NULL)
+    {
+#ifdef _WIN32
+        /* Only offer an unfiltered hardware picture. Keep the decoder FIFO
+         * unlocked during rendering and never remove or reorder a picture. */
+        picture_t *next = NULL;
+        const int64_t depth = !render_now && todisplay == sys->displayed.decoded &&
+            todisplay->format.i_chroma == VLC_CODEC_D3D11_OPAQUE &&
+            frame_rate_base && frame_rate > 50ULL * frame_rate_base
+            ? var_GetInteger(vd, "vlccraft-d3d11-depth") : 0;
+        if (depth > 0 && depth <= 8)
+        {
+            picture_fifo_Lock(sys->decoder_fifo);
+            next = picture_fifo_HoldAt(sys->decoder_fifo, depth - 1);
+            picture_fifo_Unlock(sys->decoder_fifo);
+            if (next)
+                var_SetAddress(vd, "vlccraft-d3d11-next", next);
+        }
+#endif
         vd->ops->prepare(vd, todisplay, subpic, system_pts);
+#ifdef _WIN32
+        if (next)
+        {
+            var_SetAddress(vd, "vlccraft-d3d11-next", NULL);
+            picture_Release(next);
+        }
+#endif
+    }
 
     vout_chrono_Stop(&sys->chrono.render);
 

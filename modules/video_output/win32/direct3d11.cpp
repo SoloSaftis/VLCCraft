@@ -656,6 +656,10 @@ static int OpenGeneric(vout_display_t *vd,
         return VLC_ENOMEM;
     vd->sys = sys;
 
+#ifdef VLCCRAFT_MATRIX_SR
+    if (!var_Create(vd, "vlccraft-d3d11-next", VLC_VAR_ADDRESS))
+        var_Create(vd, "vlccraft-d3d11-depth", VLC_VAR_INTEGER);
+#endif
     sys->reportHdr = var_Create(vlc_object_parent(vd), "vlccraft-hdr-status", VLC_VAR_STRING) == VLC_SUCCESS;
     char *psz_hdr = var_InheritString(vd, "d3d11-hdr-mode");
     sys->hdrMode = HdrModeFromString(vlc_object_logger(vd), psz_hdr);
@@ -781,6 +785,7 @@ static void Close(vout_display_t *vd)
 {
     vout_display_sys_t *sys = static_cast<vout_display_sys_t *>(vd->sys);
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    sys->qualityScale.disable(vd);
     if (sys->nativeScale) D3D11_UpscalerDestroy(sys->nativeScale);
     CommonWindowClean(sys->video_wnd);
 #endif
@@ -1159,7 +1164,7 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
             }
         }
         if (mode && !engine) {
-            scaled[0] = quality ? sys->qualityScale.run(vd, sys->d3d_dev, renderSrc[0], src)
+            scaled[0] = quality ? sys->qualityScale.run(vd, sys->d3d_dev, renderSrc[0], src, picture)
                                 : sys->neuralScale.run(vd, sys->d3d_dev, renderSrc[0], src);
             scaled[1] = renderSrc[1];
             if (src.i_chroma == VLC_CODEC_I420 || src.i_chroma == VLC_CODEC_YV12)
@@ -1228,6 +1233,10 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
     if (enhanced) {
         const auto interval = src.i_frame_rate && src.i_frame_rate_base
             ? vlc_tick_from_samples(src.i_frame_rate_base, src.i_frame_rate) : 0;
+#ifdef VLCCRAFT_MATRIX_SR
+        if (quality)
+            sys->qualityScale.prefetch(vd, sys->d3d_dev, picture);
+#endif
         const auto elapsed = vlc_tick_now() - scaleStart;
         if (quality)
             sys->qualityScale.budget(vd, date, picture->date, interval, elapsed);
