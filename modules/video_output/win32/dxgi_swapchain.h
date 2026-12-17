@@ -63,6 +63,8 @@ bool DXGI_UpdateSwapChain( struct dxgi_swapchain *, IDXGIAdapter *,
                            const d3d_format_t *, const libvlc_video_render_cfg_t *,
                            bool match_display );
 
+bool DXGI_WaitFrame(struct dxgi_swapchain *);
+void DXGI_SetVideoRate(struct dxgi_swapchain *, unsigned, unsigned);
 void DXGI_LocalSwapchainSwap( struct dxgi_swapchain * );
 void DXGI_LocalSwapchainSetMetadata( struct dxgi_swapchain *, libvlc_video_metadata_type_t, const void * );
 

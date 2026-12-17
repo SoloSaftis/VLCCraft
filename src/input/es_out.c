@@ -2915,6 +2915,29 @@ static void EsOutUnselectEs(es_out_sys_t *p_sys, es_out_id_t *es, bool b_update)
     EsOutSendEsEvent(p_sys, es, VLC_INPUT_ES_UNSELECTED, false, VLC_VOUT_ORDER_PRIMARY);
 }
 
+/* Blu-ray menus can start an AC-3 compatibility stream before the main
+ * TrueHD stream is announced. Only upgrade during initial buffering, in
+ * the same language and program. Explicit track choices take precedence. */
+static bool PreferDiscTrueHD(es_out_sys_t *sys, const es_out_id_t *current,
+                             const es_out_id_t *candidate)
+{
+    if (!sys->b_buffering || !current || candidate->fmt.i_cat != AUDIO_ES ||
+        candidate->fmt.i_codec != VLC_CODEC_TRUEHD ||
+        current->fmt.i_codec != VLC_CODEC_A52 ||
+        current->p_pgrm != candidate->p_pgrm ||
+        current->id.source != candidate->id.source ||
+        candidate->id.source != sys->main_source ||
+        !candidate->psz_language_code || !current->psz_language_code ||
+        !strcmp(candidate->psz_language_code, "???") ||
+        strcmp(current->psz_language_code, candidate->psz_language_code))
+        return false;
+
+    char *uri = input_item_GetURI(input_GetItem(sys->p_input));
+    bool disc = uri && !strncasecmp(uri, "bluray://", 9);
+    free(uri);
+    return disc;
+}
+
 static bool EsOutSelectMatchPrioritized( const es_out_es_props_t *p_esprops,
                                          const es_out_id_t *es )
 {
@@ -3052,6 +3075,8 @@ static void EsOutSelect(es_out_sys_t *p_sys, es_out_id_t *es, bool b_force)
                 return;
             wanted_es = es;
         }
+        else if (b_auto_unselect && PreferDiscTrueHD(p_sys, p_esprops->p_main_es, es))
+            wanted_es = es;
         else if( p_esprops->ppsz_language )
         {
             /* If not deactivated */
@@ -3296,7 +3321,16 @@ static int EsOutSend(es_out_t *out, es_out_id_t *es, block_t *p_block )
     }
 
     vlc_mutex_lock( &p_sys->lock );
-    assert( !p_sys->b_draining );
+    /* A chained demuxer (e.g. Blu-ray's TS parser) may still have packets
+     * queued when the input reaches its stop time or is cancelled. Serialize
+     * with EsOutDrain so no new work reaches a draining decoder. A position
+     * change clears b_draining before the next segment is accepted. */
+    if (unlikely(p_sys->b_draining || input_Stopped(p_input)))
+    {
+        vlc_mutex_unlock(&p_sys->lock);
+        block_Release(p_block);
+        return VLC_SUCCESS;
+    }
 
     /* Shift all slaves timestamps with the main source normal time. This will
      * allow to synchronize 2 demuxers with different time bases. Remove the

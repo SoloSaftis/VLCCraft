@@ -87,6 +87,23 @@ struct dxgi_swapchain
     bool metadata_error = false;
 
     bool                   logged_capabilities = false;
+    bool                   use_duration = false;
+    UINT                   flags = 0;
+    bool                   traceMode = false;
+    HANDLE                 frameReady = nullptr;
+    unsigned               presents = 0;
+    int                    lastMode = -1;
+
+    void resetLatency()
+    {
+        if (frameReady)
+            CloseHandle(frameReady);
+        frameReady = nullptr;
+        flags = 0;
+        presents = 0;
+        lastMode = -1;
+        use_duration = false;
+    }
 };
 
 #define DXGI_COLOR_RANGE_FULL   1 /* 0-255 */
@@ -302,9 +319,31 @@ static void DXGI_CreateSwapchainHwnd(dxgi_swapchain *display,
         return;
     }
 
+    if (scd.Format == DXGI_FORMAT_R10G10B10A2_UNORM)
+        scd.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
     hr = dxgifactory->CreateSwapChainForHwnd(pFactoryDevice,
                                               display->swapchainSurface.hwnd, &scd,
                                               NULL, NULL, &display->dxgiswapChain);
+
+    if (scd.Flags && FAILED(hr))
+    {
+        scd.Flags = 0;
+        hr = dxgifactory->CreateSwapChainForHwnd(pFactoryDevice,
+            display->swapchainSurface.hwnd, &scd, NULL, NULL, &display->dxgiswapChain);
+    }
+    if (scd.Flags && SUCCEEDED(hr))
+    {
+        display->flags = scd.Flags;
+        display->traceMode = var_InheritInteger(display->obj, "verbose") >= 4;
+        ComPtr<IDXGISwapChain2> chain;
+        if (SUCCEEDED(display->dxgiswapChain.As(&chain)) &&
+            SUCCEEDED(chain->SetMaximumFrameLatency(2)))
+        {
+            display->frameReady = chain->GetFrameLatencyWaitableObject();
+            if (display->frameReady)
+                msg_Dbg(display->obj, "using DXGI frame latency waitable object");
+        }
+    }
 
     if (hr == DXGI_ERROR_INVALID_CALL && scd.Format == DXGI_FORMAT_R10G10B10A2_UNORM)
     {
@@ -360,11 +399,78 @@ static void DXGI_CreateSwapchainDComp(dxgi_swapchain *display,
     }
 }
 
+bool DXGI_WaitFrame(dxgi_swapchain *display)
+{
+    if (!display->frameReady)
+        return false;
+    if (WaitForSingleObject(display->frameReady, 500) == WAIT_OBJECT_0)
+        return true;
+    msg_Warn(display->obj, "DXGI frame latency wait failed, reverting to render fence");
+    CloseHandle(display->frameReady);
+    display->frameReady = nullptr;
+    return false;
+}
+
+void DXGI_SetVideoRate(dxgi_swapchain *display, unsigned rate, unsigned base)
+{
+    display->use_duration = false;
+    if (!rate || !base)
+        return;
+
+    /* DXGI uses 100 ns units. Do not round fractional film rates to whole
+     * fps or request the nearest unrelated mode on a fixed-rate display. */
+    const UINT64 duration = (10000000ULL * base + rate / 2) / rate;
+    if (!duration || duration > UINT_MAX)
+        return;
+
+    ComPtr<IDXGISwapChainMedia> media;
+    UINT smaller = 0, larger = 0;
+    if (SUCCEEDED(display->dxgiswapChain.As(&media)) &&
+        SUCCEEDED(media->CheckPresentDurationSupport((UINT)duration, &smaller, &larger)) &&
+        (smaller == duration || larger == duration))
+        display->use_duration = SUCCEEDED(media->SetPresentDuration((UINT)duration));
+
+    msg_Dbg(display->obj, "video cadence %u/%u fps, DXGI duration %u (supported %u/%u), %s",
+            rate, base, (UINT)duration, smaller, larger,
+            display->use_duration ? "media timing" : "clock timing");
+}
+
 void DXGI_LocalSwapchainSwap( dxgi_swapchain *display )
 {
     DXGI_PRESENT_PARAMETERS presentParams = { };
 
-    HRESULT hr = display->dxgiswapChain->Present1(0, 0, &presentParams );
+    // Preserve queued pictures on waitable chains, even when the GPU falls behind.
+    const UINT interval = display->frameReady ? 1 : 0;
+    HRESULT hr = display->dxgiswapChain->Present1(interval,
+        display->use_duration ? DXGI_PRESENT_USE_DURATION : 0, &presentParams);
+    if (display->use_duration && hr == DXGI_ERROR_INVALID_CALL)
+    {
+        display->use_duration = false;
+        msg_Warn(display->obj, "DXGI rejected video cadence, reverting to clock timing");
+        hr = display->dxgiswapChain->Present1(interval, 0, &presentParams);
+    }
+    // Sample the actual presentation path only in verbose diagnostics.
+    if (hr == S_OK && display->traceMode && display->frameReady &&
+        ++display->presents % 32 == 0)
+    {
+        ComPtr<IDXGISwapChainMedia> media;
+        DXGI_FRAME_STATISTICS_MEDIA stats = {};
+        if (SUCCEEDED(display->dxgiswapChain.As(&media)) &&
+            SUCCEEDED(media->GetFrameStatisticsMedia(&stats)) &&
+            display->lastMode != (int)stats.CompositionMode)
+        {
+            display->lastMode = (int)stats.CompositionMode;
+            const char *mode = "unknown";
+            switch (stats.CompositionMode)
+            {
+                case DXGI_FRAME_PRESENTATION_MODE_COMPOSED: mode = "composed"; break;
+                case DXGI_FRAME_PRESENTATION_MODE_OVERLAY: mode = "overlay"; break;
+                case DXGI_FRAME_PRESENTATION_MODE_NONE: mode = "none"; break;
+                case DXGI_FRAME_PRESENTATION_MODE_COMPOSITION_FAILURE: mode = "composition failure"; break;
+            }
+            msg_Dbg(display->obj, "DXGI presentation mode: %s", mode);
+        }
+    }
     if ( hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET )
     {
         /* TODO device lost */
@@ -378,9 +484,6 @@ void DXGI_LocalSwapchainSetMetadata( dxgi_swapchain *display, libvlc_video_metad
     if ( type == libvlc_video_metadata_frame_hdr10 && metadata &&
          display->send_metadata )
     {
-        ComPtr<IDXGISwapChain4> dxgiswapChain4;  /* DXGI 1.5 for HDR metadata */
-        if ( FAILED(display->dxgiswapChain.As(&dxgiswapChain4)) )
-            return;
 
         const libvlc_video_frame_hdr10_metadata_t *p_hdr10 = static_cast<const libvlc_video_frame_hdr10_metadata_t *>(metadata);
         DXGI_HDR_METADATA_HDR10 hdr10 = { };
@@ -398,6 +501,11 @@ void DXGI_LocalSwapchainSetMetadata( dxgi_swapchain *display, libvlc_video_metad
         hdr10.MaxFrameAverageLightLevel = p_hdr10->MaxFrameAverageLightLevel;
         if (memcmp(&display->hdr10, &hdr10, sizeof(hdr10)))
         {
+            // Static metadata normally stays the same for the whole title.
+            ComPtr<IDXGISwapChain4> dxgiswapChain4;
+            if (FAILED(display->dxgiswapChain.As(&dxgiswapChain4)))
+                return;
+
             HRESULT hr = dxgiswapChain4->SetHDRMetaData(DXGI_HDR_METADATA_TYPE_HDR10,
                                                          sizeof(hdr10), &hdr10);
             if (SUCCEEDED(hr))
@@ -444,6 +552,8 @@ dxgi_swapchain *DXGI_CreateLocalSwapchainHandleDComp(vlc_object_t *o, void* dcom
 
 void DXGI_LocalSwapchainCleanupDevice( dxgi_swapchain *display )
 {
+    if (display)
+        display->resetLatency();
     delete display;
 }
 
@@ -469,6 +579,7 @@ bool DXGI_UpdateSwapChain( dxgi_swapchain *display, IDXGIAdapter *dxgiadapter,
     if (display->dxgiswapChain.Get() && display->pixelFormat != newPixelFormat)
     {
         // the pixel format changed, we need a new swapchain
+        display->resetLatency();
         display->dxgiswapChain.Reset();
         display->logged_capabilities = false;
     }
@@ -494,7 +605,7 @@ bool DXGI_UpdateSwapChain( dxgi_swapchain *display, IDXGIAdapter *dxgiadapter,
     /* TODO detect is the size is the same as the output and switch to fullscreen mode */
     HRESULT hr;
     hr = display->dxgiswapChain->ResizeBuffers(0, width, height,
-                                        DXGI_FORMAT_UNKNOWN, 0 );
+                                        DXGI_FORMAT_UNKNOWN, display->flags );
     if ( FAILED( hr ) ) {
         msg_Err( display->obj, "Failed to resize the backbuffer. (hr=0x%lX)", hr );
         return false;

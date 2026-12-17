@@ -93,6 +93,7 @@ typedef struct
     ID3D11Fence                  *fence;
     HANDLE                       ready;
     UINT64                       submitted;
+    bool                         pending;
 
     /* pool */
     va_pool_t                     *va_pool;
@@ -231,6 +232,18 @@ static void PaceDecode(vlc_va_t *va)
     if (!sys->ready)
         return;
 
+    /* A timeout leaves the event registered. Consume its signal before
+     * reusing it, so a late completion cannot satisfy a newer marker. */
+    if (sys->pending) {
+        DWORD result = WaitForSingleObject(sys->ready, 0);
+        if (result == WAIT_TIMEOUT)
+            return;
+        if (result != WAIT_OBJECT_0)
+            goto disable;
+        sys->pending = false;
+        msg_Dbg(va, "resuming Intel P010 decode pacing");
+    }
+
     /* Mark previously submitted frames before handing out a new surface.
      * Never wait while holding the renderer's context mutex. */
     d3d11_device_lock(sys->d3d_dev);
@@ -248,11 +261,19 @@ static void PaceDecode(vlc_va_t *va)
         if (marker <= 2 || completed >= marker - 1)
             return;
         hr = ID3D11Fence_SetEventOnCompletion(sys->fence, marker - 1, sys->ready);
-        if (SUCCEEDED(hr) && WaitForSingleObject(sys->ready, 250) == WAIT_OBJECT_0)
-            return;
+        if (SUCCEEDED(hr)) {
+            DWORD result = WaitForSingleObject(sys->ready, 250);
+            if (result == WAIT_OBJECT_0)
+                return;
+            if (result == WAIT_TIMEOUT) {
+                sys->pending = true;
+                msg_Warn(va, "Intel P010 decode fence delayed; awaiting completion");
+                return;
+            }
+        }
     }
 disable:
-    msg_Warn(va, "disabling decode pacing after GPU fence failure or timeout");
+    msg_Warn(va, "disabling decode pacing after GPU fence failure");
     CloseHandle(sys->ready);
     sys->ready = NULL;
 }
@@ -265,7 +286,10 @@ static int Get(vlc_va_t *va, picture_t *pic, AVCodecContext *ctx, AVFrame *frame
     PaceDecode(va);
     vlc_va_surface_t *va_surface = va_pool_Get(sys->va_pool);
     if (unlikely(va_surface == NULL))
+    {
+        msg_Warn(va, "No D3D11 decode surface available");
         return VLC_ENOENT;
+    }
     pic->context = NewSurfacePicContext(va, va_surface);
     if (unlikely(pic->context == NULL))
     {

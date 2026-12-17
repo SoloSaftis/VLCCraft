@@ -132,6 +132,7 @@ typedef struct vout_display_sys_t
     bool                     place_changed = false;
 
     int                      log_level = 1;
+    bool                     frameReady = false;
 
     display_info_t           display = {};
 
@@ -273,6 +274,12 @@ static int UpdateDisplayFormat(vout_display_t *vd, const video_format_t *fmt)
         msg_Err(vd, "Failed to set format %dx%d %d bits on output", cfg.width, cfg.height, cfg.bitdepth);
         return VLC_EGENERIC;
     }
+
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if (sys->swapCb == D3D11_LocalSwapchainSwap)
+        D3D11_LocalSwapchainSetRate(sys->outside_opaque, vd->source->i_frame_rate,
+                                    vd->source->i_frame_rate_base);
+#endif
 
     if (sys->upscaleMode == upscale_VideoProcessor || sys->upscaleMode == upscale_SuperResolution)
     {
@@ -1112,6 +1119,8 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         }
     }
 
+    if (sys->frameReady)
+        return;
     if (sys->log_level >= 4)
     {
         vlc_tick_t render_start = vlc_tick_now();
@@ -1128,6 +1137,13 @@ static void Prepare(vout_display_t *vd, picture_t *picture,
                     const vlc_render_subpicture *subpicture, vlc_tick_t date)
 {
     vout_display_sys_t *sys = static_cast<vout_display_sys_t *>(vd->sys);
+
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    /* Wait for a presentation slot before acquiring the context shared
+     * with the decoder. Present orders the draw on this local swap chain. */
+    if (sys->swapCb == D3D11_LocalSwapchainSwap)
+        sys->frameReady = D3D11_LocalSwapchainWaitFrame(sys->outside_opaque);
+#endif
 
     d3d11_device_lock( sys->d3d_dev );
     if ( sys->startEndRenderingCb( sys->outside_opaque, true ))
