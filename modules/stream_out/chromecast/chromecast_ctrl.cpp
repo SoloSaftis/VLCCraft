@@ -889,12 +889,27 @@ void intf_sys_t::processMediaMessage( const castchannel::CastMessage& msg , cons
 
     if ((m_last_request_id != 0 && requestId != m_last_request_id))
         return;
+    // A seek can close the HTTP stream before STOP reaches the receiver.
+    // Only a matching response can acknowledge that the old session is gone.
+    const bool stopping = m_state == Stopping && m_last_request_id != 0;
     m_last_request_id = 0;
+
+    const json_value *status = type == "MEDIA_STATUS" ? json_get(entry, "status") : nullptr;
+    if (stopping &&
+        ((type == "INVALID_REQUEST" &&
+          json_get_str_view(entry, "reason") == "INVALID_MEDIA_SESSION_ID") ||
+         (status && status->type == JSON_ARRAY && status->array.size == 0)))
+    {
+        msg_Dbg(m_module, "Previous Cast session already stopped");
+        m_mediaSessionId = 0;
+        m_request_stop = false;
+        setState(Ready);
+        return;
+    }
 
     if (type == "MEDIA_STATUS")
     {
-        const json_value *status = json_get(entry, "status");
-        if (!status) {
+        if (!status || status->type != JSON_ARRAY) {
             return;
         }
         if (status->array.size < 1) {
