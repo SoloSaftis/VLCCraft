@@ -15,6 +15,13 @@ for part in share/vlccraft mcp; do
     if test -d "$prefix/$part"; then cp -a "$prefix/$part" "$app/$part"; fi
 done
 cp "$src/COPYING" "$src/COPYING.LIB" "$src/AUTHORS" "$src/THANKS" "$app/"
+if test -x "$app/lib/vlc/vlccraft-airplay2"; then
+    air="$app/share/vlccraft/airplay2"
+    mkdir -p "$air"
+    for entry in COPYING README.md Cargo.lock Cargo.toml src test-pipe.sh; do
+        cp -R "$src/extras/airplay2/$entry" "$air/"
+    done
+fi
 rm -rf "$app/lib/pkgconfig"
 find "$app/lib" -type f \( -name '*.la' -o -name '*.a' -o -name plugins.dat \) -delete
 find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name 'vlccraft*' -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
