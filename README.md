@@ -339,7 +339,7 @@ scaling, active enhancement and fallback.
 
 ### Wireless playback
 
-On Linux, Google Cast sends video and audio. The built-in AirPlay 2 output sends audio. An [experimental AirPlay video and audio script](extras/airplay2/README.md#experimental-video-and-audio) uses Doubletake and needs receiver testing. Google and Apple have not certified or endorsed these integrations. Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
+On Linux, Google Cast sends video and audio. Choose **AirPlay 2** for audio or [**AirPlay mirroring**](extras/airplay2/README.md#experimental-video-and-audio) for experimental video and audio with the optional Doubletake sender. The picker lists each supported protocol separately. Google and Apple have not certified or endorsed these integrations. Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
 
 In the renderer menu, choose a video-capable Cast device for movies or
 an audio-only output for music. Linux also has an optional experimental

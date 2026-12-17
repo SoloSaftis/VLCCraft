@@ -308,19 +308,21 @@ ColumnLayout {
     Choice { label: qsTr("Crop"); optionName: "crop"; choices: root.options(optionName, ["", "16:10", "16:9", "1.85:1", "2.21:1", "2.35:1", "2.39:1", "5:3", "4:3", "5:4", "1:1"].map(value => ({label: value || qsTr("Default"), value: value}))) }
     RowLayout {
         Layout.fillWidth: true; Layout.minimumHeight: theme.dp(68)
-        Text { Layout.fillWidth: true; text: qsTr("Render"); color: theme.playerLabel; font.pixelSize: theme.dp(14) }
+        Text { Layout.fillWidth: true; text: qsTr("Cast to device"); color: theme.playerLabel; font.pixelSize: theme.dp(14) }
         Instantiator {
             id: renderers
             model: root.rendererModel
-            delegate: QtObject { required property string name; required property bool selected }
+            delegate: QtObject { required property string displayLabel; required property bool selected }
         }
         RedesignComboBox {
             objectName: "videoRendererChoice"
+            labelTextFormat: Text.PlainText
+            wrapChoices: true
             Layout.preferredWidth: Math.min(theme.dp(220), root.width * .62); Layout.minimumWidth: 0; implicitHeight: theme.dp(48)
             scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
             model: {
-                const rows = [qsTr("Local")]
-                for (let i = 0; i < renderers.count; ++i) rows.push(renderers.objectAt(i).name)
+                const rows = [qsTr("This computer")]
+                for (let i = 0; i < renderers.count; ++i) rows.push(renderers.objectAt(i).displayLabel)
                 return rows
             }
             currentIndex: {
@@ -328,7 +330,7 @@ ColumnLayout {
                 for (let i = 0; i < renderers.count; ++i) if (renderers.objectAt(i).selected) return i + 1
                 return -1
             }
-            Accessible.name: qsTr("Render")
+            Accessible.name: qsTr("Cast to device")
             onAboutToOpen: if (root.rendererModel) root.rendererModel.StartScan()
             onActivated: index => {
                 if (!root.rendererModel) return

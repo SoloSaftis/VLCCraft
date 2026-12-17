@@ -122,6 +122,30 @@ TestCase {
         for (const name of ["Essential", "Crop", "Colors", "Geometry", "Overlay", "Advanced"])
             compare(item("video" + name + "Section").width, 360, name)
     }
+    ListModel {
+        id: devices
+        property bool useRenderer: true
+        ListElement { displayLabel: "Room — AirPlay 2 · Audio only"; selected: false }
+        ListElement { displayLabel: "Room — AirPlay mirroring · Video + audio (experimental)"; selected: true }
+        ListElement { displayLabel: "Room — Google Cast · Video + audio"; selected: false }
+    }
+    function test_castPickerShowsTheProtocolAndCapabilities() {
+        const picker = item("videoRendererChoice")
+        picker.popup.open()
+        tryCompare(picker.popup, "opened", true)
+        // Devices arrive after opening the menu.
+        video.rendererModel = devices
+        tryCompare(picker, "count", 4)
+        tryCompare(picker, "currentIndex", 2)
+        compare(picker.textAt(1), devices.get(0).displayLabel)
+        compare(picker.textAt(2), devices.get(1).displayLabel)
+        compare(picker.textAt(3), devices.get(2).displayLabel)
+        compare(picker.labelTextFormat, Text.PlainText)
+        const view = picker.popup.contentItem
+        tryVerify(() => view.itemAtIndex(2) && view.itemAtIndex(2).height > picker.choiceHeight)
+        picker.popup.close()
+        video.rendererModel = undefined
+    }
     function test_narrowPanelKeepsDefaultsAndColorFieldsInsideItsBounds() {
         video.width = 244
         item("videoColorsSection").expanded = true

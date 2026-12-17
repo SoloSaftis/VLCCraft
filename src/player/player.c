@@ -1601,7 +1601,8 @@ vlc_player_SetRenderer(vlc_player_t *player, vlc_renderer_item_t *renderer)
      * playing title alone. From the menu prefer the authored main title,
      * then the longest non-interactive title (DVD). */
     if (renderer && (vlc_renderer_item_flags(renderer) & VLC_RENDERER_CAN_VIDEO) &&
-        !strcmp(vlc_renderer_item_type(renderer), "chromecast"))
+        (!strcmp(vlc_renderer_item_type(renderer), "chromecast") ||
+         !strcmp(vlc_renderer_item_type(renderer), "airplay-video")))
     {
         const struct vlc_player_title *current = vlc_player_GetSelectedTitle(player);
         if (current && (current->flags & VLC_PLAYER_TITLE_MENU))

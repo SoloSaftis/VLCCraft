@@ -58,9 +58,9 @@ RendererMenu::RendererMenu( QMenu* parent, qt_intf_t* intf, PlayerController* pl
     , p_intf( intf )
     , m_renderManager(player->getRendererManager())
 {
-    setTitle( qtr("&Renderer") );
+    setTitle( qtr("&Cast to device") );
 
-    QAction *action = new QAction( qtr("<Local>"), this );
+    QAction *action = new QAction( qtr("This computer"), this );
     action->setCheckable(true);
     action->setChecked(!m_renderManager->useRenderer());
     connect(action, &QAction::triggered, this, [this](bool checked){
@@ -113,6 +113,8 @@ RendererMenu::RendererMenu( QMenu* parent, qt_intf_t* intf, PlayerController* pl
     m_statusAction = qwa;
 
     connect( this, &RendererMenu::aboutToShow, m_renderManager, &RendererManager::StartScan );
+    connect( m_renderManager, &RendererManager::discoveryEnabledChanged, this, &RendererMenu::updateStatus );
+    connect( helper, &ListMenuHelper::countChanged, this, &RendererMenu::updateStatus );
     connect( m_renderManager, &RendererManager::statusChanged, this, &RendererMenu::updateStatus );
     connect( m_renderManager, &RendererManager::scanRemainChanged, this, &RendererMenu::updateStatus );
     updateStatus();
@@ -124,26 +126,33 @@ RendererMenu::~RendererMenu()
 void RendererMenu::updateStatus()
 {
 
+    if (!m_renderManager->discoveryEnabled()) {
+        m_statusLabel->setText(qtr("Cast discovery is off in Preferences"));
+        m_statusProgressBar->hide();
+        m_statusAction->setVisible(true);
+        return;
+    }
     switch (m_renderManager->getStatus())
     {
     case RendererManager::RendererStatus::RUNNING:
     {
         int scanRemain = m_renderManager->getScanRemain();
-        m_statusLabel->setText( qtr("Scanning...").
-               append( QString(" (%1s)").arg( scanRemain ) ) );
+        m_statusLabel->setText(qtr("Searching for devices… (%1 s)").arg(scanRemain));
         m_statusProgressBar->setVisible( true );
         m_statusAction->setVisible( true );
         break;
     }
     case RendererManager::RendererStatus::FAILED:
     {
-        m_statusLabel->setText( "Failed (no discovery module available)" );
+        m_statusLabel->setText(qtr("Device discovery is unavailable"));
         m_statusProgressBar->setVisible( false );
         m_statusAction->setVisible( true );
         break;
     }
     case RendererManager::RendererStatus::IDLE:
-        m_statusAction->setVisible( false );
+        m_statusProgressBar->hide();
+        m_statusLabel->setText(qtr("No compatible devices found"));
+        m_statusAction->setVisible(m_renderManager->rowCount() == 0);
         break;
     }
 }

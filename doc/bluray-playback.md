@@ -264,11 +264,11 @@ Check the renderer label and log the movie and menu intervals separately.
 
 The renderer menu distinguishes video and audio-only services. A receiver
 can advertise more than one service. The same device may have different
-capabilities on [AirPlay 2 audio](../extras/airplay2/README.md) and Google
-Cast. Use local playback for interactive disc menus. Casting converts or
+capabilities on [AirPlay 2 audio and experimental mirroring](../extras/airplay2/README.md)
+and Google Cast. Use local playback for interactive disc menus. Casting converts or
 remuxes selected media tracks and does not mirror the desktop or Java menus.
 
-With a video Cast renderer selected, opening a plain DVD or Blu-ray URI
+With a video Cast or AirPlay mirroring renderer selected, opening a plain DVD or Blu-ray URI
 requests direct playback. Selecting the renderer while on a recognized
 menu requests the main title, falling back to the longest non-interactive
 title. Explicit titles and movies already in progress retain their selection.

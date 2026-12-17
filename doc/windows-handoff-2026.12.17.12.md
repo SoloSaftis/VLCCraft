@@ -34,7 +34,7 @@ Samsung S90D and Google TV Streamer played a moving Cast test with audio.
 The S90D also played an H.264 DVD with stereo audio and a generated 4K
 HEVC clip. A 4K H.264 load failed on the same TV. Onkyo TX-RZ70 Cast audio
 and Samsung encrypted AirPlay PCM were audible. Onkyo AirPlay setup still
-times out on the advertised event channel. AirPlay is audio only.
+times out on the advertised event channel. The original AirPlay 2 sender is audio only. See the mirroring update below.
 
 The owner subsequently confirmed smooth 4K HEVC with synchronized stereo
 audio on both a PAL DVD and a standard Blu-ray. On the same Blu-ray,
@@ -101,6 +101,17 @@ bonus entries with identical names and displayed runtimes and keeps their
 original title indices in a versions menu. Test the active selection and
 both regional variants. Different subtitle sets can share the same video.
 
-The Linux-only Doubletake pilot is separate from renderer discovery.
-H.264 video and AAC reached a local test pipe. Keep the native renderer
-audio-only until the receiver and lifecycle tests are complete.
+The Linux AirPlay mirroring test delivered synchronized 1080p video and
+audio from the standard Blu-ray to the Samsung S90D. The TV advertised
+PTP but returned no clock ID. Choosing NTP on the first attempt worked.
+The separate sender used hardware H.264 encoding. The native audio-only
+sender remains a separate choice. See [setup](../extras/airplay2/README.md#experimental-video-and-audio).
+
+The integrated Linux picker lists the protocol and media types for each
+receiver. A live discovery check found Cast video and audio on Google TV
+and Samsung, Cast audio on Onkyo, AirPlay audio on Samsung and Onkyo,
+and AirPlay mirroring on Samsung. An isolated renderer test produced
+H.264 and AAC. The interactive PIN dialog and selection from the new menu
+still require a live test. Never copy pairing files into a build.
+Windows needs a native dialog and a dedicated helper build before enabling
+this option. Keep the Linux media-only input requirement on Windows.

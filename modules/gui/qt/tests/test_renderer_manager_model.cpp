@@ -104,6 +104,36 @@ private slots:
         QCOMPARE(m_model->getStatus(), RendererManager::IDLE);
     }
 
+    void testCastPickerCapabilities() {
+        m_model->StartScan();
+        QVERIFY(rd());
+        const int av = VLC_RENDERER_CAN_AUDIO | VLC_RENDERER_CAN_VIDEO;
+        struct Device { const char *type, *name; int flags; const char *expected; };
+        const Device devices[] = {
+            {"chromecast", "Room", av, "Room — Google Cast · Video + audio"},
+            {"chromecast", "Speaker", VLC_RENDERER_CAN_AUDIO, "Speaker — Google Cast · Audio only"},
+            {"chromecast", "Display", VLC_RENDERER_CAN_VIDEO, "Display — Google Cast · Video only"},
+            {"chromecast", "Unknown", 0, "Unknown — Google Cast · Capabilities unknown"},
+            {"airplay2", "AirPlay 2 • Room", av, "Room — AirPlay 2 · Audio only"},
+            {"airplay-video", "AirPlay Video • Room", av, "Room — AirPlay mirroring · Video + audio (experimental)"},
+            {"airplay2", "A & B", VLC_RENDERER_CAN_AUDIO, "A & B — AirPlay 2 · Audio only"},
+        };
+        QCOMPARE(m_model->roleNames().value(Qt::AccessibleTextRole), QByteArrayLiteral("displayLabel"));
+        for (const auto& device : devices) {
+            const auto row = m_model->rowCount();
+            RendererItemPtr item(vlc_renderer_item_new(device.type, device.name,
+                "dummy://127.0.0.1:1234", nullptr, nullptr, nullptr, device.flags));
+            QVERIFY(item.get());
+            vlc_rd_add_item(rd(), item.get());
+            QCOMPARE(m_model->rowCount(), row + 1);
+            const auto idx = m_model->index(row, 0);
+            const QString expected = QString::fromUtf8(device.expected);
+            QCOMPARE(idx.data(RendererManager::NAME).toString(), QString::fromUtf8(device.name));
+            QCOMPARE(idx.data(Qt::AccessibleTextRole).toString(), expected);
+            QCOMPARE(idx.data().toString(), QString(expected).replace("&", "&&"));
+        }
+    }
+
     void testDiscoverySwitchStopsAndBlocksScans() {
         QVERIFY(m_model->discoveryEnabled());
         m_model->StartScan();

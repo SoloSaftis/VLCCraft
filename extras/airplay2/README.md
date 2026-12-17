@@ -62,27 +62,35 @@ Use the Onkyo Google Cast audio entry on that network.
 
 ## Experimental video and audio
 
-The separate Linux [video.sh](video.sh) pilot uses
-[Doubletake 0.7.0](https://github.com/omarroth/doubletake/releases/tag/v0.7.0)
-with GStreamer and its media input enabled. Install Doubletake separately
-and verify its release checksum. The native renderer remains audio-only.
-This pilot uses AirPlay mirroring with a media stream. It does not share
-your desktop or capture unrelated application audio.
+On Linux select **AirPlay mirroring · Video + audio** in the renderer
+menu. This entry requires both advertised screen and audio capabilities
+and the optional sender. The separate AirPlay 2 audio entry can also
+appear on receivers without video. Sharing uses only the selected media.
+The sender has no desktop or system audio capture input in this mode.
 
-Pair with the intended receiver first if it requires a PIN. Supply its IPv4
-address and a local file or an idle Blu-ray drive. Starting a session can
-interrupt the TV. Stop with Ctrl+C.
+[build-video.sh](build-video.sh) takes a writable VLCCraft install prefix.
+It downloads and checksum-verifies [Doubletake 0.7.0](https://github.com/omarroth/doubletake/releases/tag/v0.7.0),
+applies the local dialog and timing patch, runs the dialog tests and
+installs the helper with its licenses. Use Go 1.25+, make, patch, curl,
+Zenity, FDK-AAC and GStreamer development packages. Install the base, good,
+bad, ugly, libav and optional VA plugins. No daemon is needed.
 
-```sh
-doubletake -pair -target "$TV_IP"
-./video.sh "$TV_IP" /path/to/movie.mp4
-./video.sh "$TV_IP" /dev/sr0
-```
+On first use enter the PIN shown by the TV in the masked Zenity window.
+The sender accepts four digits including leading zeros. It stores pairing
+credentials under the current user's Doubletake configuration directory.
+Cancelling stops setup. A standalone terminal run of upstream Doubletake
+does not include this GUI change.
 
-Set VLCCRAFT_PLAYER and DOUBLETAKE to explicit executable paths if needed.
-DOUBLETAKE_PORT_RANGE optionally selects three consecutive UDP ports for
-timing, control and data. The script makes no firewall changes.
-It sends H.264 and stereo AAC through a private MPEG-TS pipe and requests
-a 1080p canvas. The external sender re-encodes the media. The test path
-skips interactive disc menus and subtitles. Hardware compatibility,
-receiver audio sync and sustained performance need live verification.
+The S90D advertised PTP but omitted its clock ID. The launcher defaults
+to NTP. Set VLCCRAFT_AIRPLAY_TIMING=auto to restore upstream negotiation.
+UDP 8011–8013 are used for timing, control and media. The installer changes
+no firewall rules. The S90D test worked with only 8011 and 8012 permitted
+inbound from that receiver.
+
+The player pipes selected video and stereo audio as H.264/AAC MPEG-TS.
+Doubletake encodes the media for a 1080p AirPlay mirroring canvas. HDR,
+subtitles, 4K and local AI upscaling are outside this path. The owner
+confirmed synchronized Blu-ray playback on Samsung using the equivalent
+[video.sh](video.sh) pipeline with a paired, patched sender. The integrated
+renderer passed [test-video.sh](test-video.sh) with a local sink. A fresh
+interactive test through the picker remains necessary.

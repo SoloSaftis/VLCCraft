@@ -13,6 +13,7 @@ C.ComboBox {
     property bool showSelectionMark: showCurvePreviews
     // Opt in for array models whose unavailable rows have enabled: false.
     property bool restrictChoices: false
+    property bool wrapChoices: false
     property real choiceHeight: 34
     property real subsequentLabelOffset: 0
     property real labelVerticalOffset: 0
@@ -101,7 +102,8 @@ C.ComboBox {
         objectName: "comboChoice_" + index
         enabled: root.choiceEnabled(index)
         width: ListView.view.width
-        implicitHeight: root.theme.dp(root.theme.compactMenus ? Math.min(28, root.choiceHeight) : root.choiceHeight)
+        implicitHeight: Math.max(root.theme.dp(root.theme.compactMenus ? Math.min(28, root.choiceHeight) : root.choiceHeight),
+                                 root.wrapChoices ? choiceLabel.implicitHeight + root.theme.dp(12) : 0)
         leftPadding: root.theme.dp(root.theme.compactMenus ? 8 : root.choicePadding >= 0 ? root.choicePadding : 16); rightPadding: leftPadding
         topPadding: root.theme.compactMenus ? 0 : padding; bottomPadding: topPadding
         text: root.labelAt(index)
@@ -144,6 +146,8 @@ C.ComboBox {
             }
             Text {
                 Layout.fillWidth: true
+                id: choiceLabel
+                wrapMode: root.wrapChoices ? Text.Wrap : Text.NoWrap
                 text: root.labelAt(index); textFormat: root.labelTextFormat; font: root.font; color: root.theme.foreground
                 opacity: choiceDelegate.enabled ? 1 : .4
                 verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight

@@ -12,6 +12,8 @@
 #include <vlc_network.h>
 #include <arpa/inet.h>
 #include <errno.h>
+#include <poll.h>
+#include <vlc_interrupt.h>
 #include <signal.h>
 #include <sys/wait.h>
 
@@ -21,6 +23,7 @@ struct sender {
     int fd;
     pid_t pid;
     bool ready;
+    bool failed;
 };
 
 static void Stop(struct sender *sys)
@@ -212,6 +215,138 @@ static int Open(vlc_object_t *obj)
     return VLC_SUCCESS;
 }
 
+/* Feed the selected tracks as a single MPEG-TS stream. Start on first
+ * write so a slow optical drive cannot time out an idle receiver. */
+static int StartVideo(sout_access_out_t *access, struct sender *sys)
+{
+    char *helper = config_GetSysPath(VLC_PKG_LIB_DIR, "vlccraft-airplay-video");
+    int pair[2];
+    if (!helper || vlc_socketpair(AF_UNIX, SOCK_STREAM, 0, pair, false)) {
+        free(helper);
+        return VLC_EGENERIC;
+    }
+    const char *args[] = { helper, sys->host, sys->port, NULL };
+    const int fds[] = { pair[1], STDERR_FILENO, STDERR_FILENO, -1 };
+    bool ok = !vlc_spawn(&sys->pid, helper, fds, args);
+    free(helper);
+    close(pair[1]);
+    if (!ok) {
+        close(pair[0]);
+        return VLC_EGENERIC;
+    }
+    sys->fd = pair[0];
+    msg_Dbg(access, "Started AirPlay media sender");
+    return VLC_SUCCESS;
+}
+
+static ssize_t WriteVideo(sout_access_out_t *access, block_t *block)
+{
+    struct sender *sys = access->p_sys;
+    ssize_t total = 0;
+    if (sys->failed || (sys->fd < 0 && StartVideo(access, sys)))
+        goto fail;
+    while (block) {
+        size_t offset = 0;
+        while (offset < block->i_buffer) {
+            ssize_t n = send(sys->fd, block->p_buffer + offset,
+                             block->i_buffer - offset, MSG_NOSIGNAL | MSG_DONTWAIT);
+            if (n < 0 && errno == EINTR)
+                continue;
+            if (n < 0 && errno == EAGAIN) {
+                /* Allow time for the first PIN prompt. Input cancellation
+                 * interrupts the wait even while the TV is pairing. */
+                struct pollfd pfd = { .fd = sys->fd, .events = POLLOUT };
+                if (vlc_poll_i11e(&pfd, 1, 60000) > 0 && (pfd.revents & POLLOUT))
+                    continue;
+            }
+            if (n <= 0)
+                goto fail;
+            offset += n;
+            total += n;
+        }
+        block_t *next = block->p_next;
+        block_Release(block);
+        block = next;
+    }
+    return total;
+fail:
+    block_ChainRelease(block);
+    if (!sys->failed)
+        msg_Err(access, "AirPlay video sender unavailable or disconnected");
+    sys->failed = true; /* Do not prompt again for this output. */
+    Stop(sys);
+    return -1;
+}
+
+static void CloseVideoAccess(vlc_object_t *obj)
+{
+    struct sender *sys = ((sout_access_out_t *)obj)->p_sys;
+    Stop(sys);
+}
+
+static int OpenVideoAccess(vlc_object_t *obj)
+{
+    sout_access_out_t *access = (sout_access_out_t *)obj;
+    const char *path = access->psz_path;
+    char host[INET_ADDRSTRLEN], tail;
+    unsigned port;
+    struct in_addr addr;
+    if (!path || sscanf(path, "%15[0-9.]:%5u%c", host, &port, &tail) != 2 ||
+        !port || port > 65535 || inet_pton(AF_INET, host, &addr) != 1)
+        return VLC_EGENERIC;
+    struct sender *sys = vlc_obj_calloc(obj, 1, sizeof(*sys));
+    if (!sys)
+        return VLC_ENOMEM;
+    sys->fd = -1;
+    strcpy(sys->host, host);
+    snprintf(sys->port, sizeof(sys->port), "%u", port);
+    access->p_sys = sys;
+    access->pf_write = WriteVideo;
+    return VLC_SUCCESS;
+}
+
+static void *AddVideo(sout_stream_t *out, const es_format_t *fmt, const char *id)
+{
+    if (fmt->i_cat != AUDIO_ES && fmt->i_cat != VIDEO_ES)
+        return NULL;
+    return sout_StreamIdAdd(out->p_sys, fmt, id);
+}
+
+static void CloseVideo(sout_stream_t *out)
+{
+    sout_StreamChainDelete(out->p_sys, NULL);
+}
+
+static int OpenVideo(vlc_object_t *obj)
+{
+    sout_stream_t *out = (sout_stream_t *)obj;
+    static const char *const options[] = { "ip", "port", NULL };
+    config_ChainParse(out, "sout-airplayvideo-", options, out->p_cfg);
+    char *ip = var_GetString(out, "sout-airplayvideo-ip");
+    int64_t port = var_GetInteger(out, "sout-airplayvideo-port");
+    struct in_addr addr;
+    if (!ip || inet_pton(AF_INET, ip, &addr) != 1 || port < 1 || port > 65535) {
+        free(ip);
+        return VLC_EGENERIC;
+    }
+    char *chain;
+    int len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
+                       "vb=8000,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
+                       ":std{access=airplayvideots,mux=ts,dst=%s:%u}", ip, (unsigned)port);
+    free(ip);
+    if (len < 0)
+        return VLC_ENOMEM;
+    out->p_sys = sout_StreamChainNew(obj, chain, NULL);
+    free(chain);
+    if (!out->p_sys)
+        return VLC_EGENERIC;
+    static const struct sout_stream_operations ops = {
+        .add = AddVideo, .del = Del, .send = Send, .flush = Flush, .close = CloseVideo,
+    };
+    out->ops = &ops;
+    return VLC_SUCCESS;
+}
+
 vlc_module_begin()
     set_description(N_("AirPlay 2 audio (experimental)"))
     set_capability("sout output", 0)
@@ -226,4 +361,16 @@ vlc_module_begin()
         set_capability("sout output", 0)
         add_shortcut("airplay2pcm")
         set_callback(OpenPCM)
+    add_submodule()
+        set_capability("sout output", 0)
+        add_shortcut("airplayvideo")
+        add_string("sout-airplayvideo-ip", NULL, NULL, NULL)
+            change_private()
+        add_integer("sout-airplayvideo-port", 0, NULL, NULL)
+            change_private()
+        set_callback(OpenVideo)
+    add_submodule()
+        set_capability("sout access", 0)
+        add_shortcut("airplayvideots")
+        set_callbacks(OpenVideoAccess, CloseVideoAccess)
 vlc_module_end()
