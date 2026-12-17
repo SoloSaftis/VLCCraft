@@ -23,6 +23,7 @@
 #include "player/input_models.hpp"
 #include <QImageReader>
 #include <QTimer>
+#include <QPointer>
 #include <QApplication>
 #include <QScreen>
 #include <algorithm>
@@ -47,9 +48,13 @@ VideoWindowHandler::VideoWindowHandler(qt_intf_t* intf, QObject *parent)
         const auto schedule = [timer] { timer->start(); };
         connect(player, &PlayerController::currentMetaChanged, timer, schedule);
         connect(player->getAudioTracks(), &TrackListModel::countChanged, timer, schedule);
-        connect(timer, &QTimer::timeout, this, [this, player, last = QUrl()]() mutable {
+        connect(timer, &QTimer::timeout, this, [this, player = QPointer<PlayerController>(player), last = QUrl()]() mutable {
+            // A track reset can arm this timer just before the controller
+            // is destroyed. The window handler may outlive that controller.
+            if (!player || !m_window)
+                return;
             const auto cover = player->getArtwork();
-            if (!m_window || !player->isStarted() || player->hasVideoOutput()
+            if (!player->isStarted() || player->hasVideoOutput()
                 || player->getVideoTracks()->rowCount() || !player->getAudioTracks()->rowCount()
                 || !cover.isLocalFile() || !var_InheritBool(m_intf, "qt-video-autoresize")) {
                 last.clear();

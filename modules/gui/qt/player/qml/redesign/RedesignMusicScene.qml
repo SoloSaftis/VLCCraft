@@ -15,8 +15,8 @@ Item {
     required property color accent
     readonly property bool live: visible && playing && !reducedMotion &&
         !!Window.window && Window.window.visibility !== Window.Minimized
-    readonly property bool drawing: player.musicScene > 0 && GraphicsInfo.api !== GraphicsInfo.Software
-        && canvas.status !== ShaderEffect.Error
+    readonly property bool software: GraphicsInfo.api === GraphicsInfo.Software || canvas.status === ShaderEffect.Error
+    readonly property bool drawing: player.musicScene > 0
     readonly property bool meter: drawing && player.musicScene === 4
     property string quality: ""
     function refreshInfo() { quality = visible && player.showMusicInfo ? player.musicQuality() : "" }
@@ -42,7 +42,7 @@ Item {
         id: canvas
         objectName: "musicCanvas"
         anchors.fill: parent
-        visible: root.drawing
+        visible: root.drawing && !root.software
         property int mode: root.player.musicScene
         property real aspect: width / Math.max(height, 1)
         property real clockTime: 0
@@ -67,34 +67,104 @@ Item {
         FrameAnimation {
             running: root.live && canvas.visible
             onRunningChanged: if (!running && root.player) root.player.stopMusicAnalysis()
-            onTriggered: {
-                const dt = Math.min(frameTime, .05)
-                if (canvas.mode !== 4) canvas.clockTime += dt * (.68 + .45 * canvas.levels.x + .54 * canvas.levels.w)
-                const sample = root.player.musicLevels()
-                const zero = Qt.vector4d(0,0,0,0)
-                const a = 1 - Math.exp(-52 * dt)
-                if (canvas.mode === 4) {
-                    const v = sample[6] || zero
-                    const old = canvas.stereo
-                    const attack = 1 - Math.exp(-dt * 19)
-                    const decay = 1 - Math.exp(-dt * 6)
-                    canvas.stereo = Qt.vector4d(old.x + (v.x-old.x)*(v.x > old.x ? attack : decay),
-                        old.y + (v.y-old.y)*(v.y > old.y ? attack : decay),
-                        Math.max(v.z,old.z*Math.exp(-dt*1.8)), Math.max(v.w,old.w*Math.exp(-dt*1.8)))
-                    return
+            onTriggered: canvas.advance(Math.min(frameTime, .05))
+        }
+        function advance(dt) {
+            if (canvas.mode !== 4) canvas.clockTime += dt * (.68 + .45 * canvas.levels.x + .54 * canvas.levels.w)
+            const sample = root.player.musicLevels()
+            const zero = Qt.vector4d(0,0,0,0)
+            const a = 1 - Math.exp(-52 * dt)
+            if (canvas.mode === 4) {
+                const v = sample[6] || zero
+                const old = canvas.stereo
+                const attack = 1 - Math.exp(-dt * 19)
+                const decay = 1 - Math.exp(-dt * 6)
+                canvas.stereo = Qt.vector4d(old.x + (v.x-old.x)*(v.x > old.x ? attack : decay),
+                    old.y + (v.y-old.y)*(v.y > old.y ? attack : decay),
+                    Math.max(v.z,old.z*Math.exp(-dt*1.8)), Math.max(v.w,old.w*Math.exp(-dt*1.8)))
+                return
+            }
+            if (canvas.mode === 6) {
+                for (let i = 0; i < 8; i++) {
+                    const key = "wave" + "ABCDEFGH"[i]
+                    canvas[key] = canvas[key].times(1-a).plus((sample[i+7] || zero).times(a))
                 }
-                if (canvas.mode === 6) {
-                    for (let i = 0; i < 8; i++) {
-                        const key = "wave" + "ABCDEFGH"[i]
-                        canvas[key] = canvas[key].times(1-a).plus((sample[i+7] || zero).times(a))
-                    }
-                }
-                canvas.levels = canvas.levels.times(1-a).plus((sample[0] || zero).times(a))
-                canvas.tint = sample[1] === undefined ? .5 : sample[1]
-                canvas.spectrumA = canvas.spectrumA.times(1-a).plus((sample[2] || zero).times(a))
-                canvas.spectrumB = canvas.spectrumB.times(1-a).plus((sample[3] || zero).times(a))
-                canvas.spectrumC = canvas.spectrumC.times(1-a).plus((sample[4] || zero).times(a))
-                canvas.spectrumD = canvas.spectrumD.times(1-a).plus((sample[5] || zero).times(a))
+            }
+            canvas.levels = canvas.levels.times(1-a).plus((sample[0] || zero).times(a))
+            canvas.tint = sample[1] === undefined ? .5 : sample[1]
+            canvas.spectrumA = canvas.spectrumA.times(1-a).plus((sample[2] || zero).times(a))
+            canvas.spectrumB = canvas.spectrumB.times(1-a).plus((sample[3] || zero).times(a))
+            canvas.spectrumC = canvas.spectrumC.times(1-a).plus((sample[4] || zero).times(a))
+            canvas.spectrumD = canvas.spectrumD.times(1-a).plus((sample[5] || zero).times(a))
+        }
+    }
+    // The Windows layered window uses Qt Quick software rendering. Keep
+    // animation work bounded independently of display refresh and resolution.
+    Rectangle {
+        id: raster
+        objectName: "musicRaster"
+        visible: root.drawing && root.software
+        anchors.fill: parent
+        clip: true
+        color: "#090e20"
+        readonly property int mode: canvas.mode
+        readonly property real size: Math.min(width, height)
+        readonly property bool columns: mode === 5 || mode === 7 || mode === 9
+        readonly property bool wave: mode === 2 || mode === 3 || mode === 6
+        function amplitude(i) {
+            return canvas["spectrum" + "ABCD"[i >> 2]]["xyzw"[i % 4]]
+        }
+        function trace(i) {
+            i = Math.min(i, 31)
+            if (mode === 6)
+                return -.45 * canvas["wave" + "ABCDEFGH"[i >> 2]]["xyzw"[i % 4]]
+            const a = i * Math.PI / 16
+            const t = canvas.clockTime
+            const gain = .08 + .22 * amplitude(Math.min(15, i >> 1))
+            return mode === 2 ? .09 - gain * Math.abs(Math.sin(3 * a + t))
+                              : gain * Math.sin(a + t) * Math.cos(2 * a - t)
+        }
+        Timer {
+            running: root.live && raster.visible
+            interval: 33
+            repeat: true
+            onRunningChanged: if (!running && root.player) root.player.stopMusicAnalysis()
+            onTriggered: canvas.advance(interval / 1000)
+        }
+        Repeater {
+            model: !raster.visible || root.meter ? 0 : raster.columns ? (raster.mode === 9 ? 64 : 16)
+                : raster.wave ? 31 : 48
+            delegate: Rectangle {
+                required property int index
+                readonly property int mode: raster.mode
+                readonly property int row: mode === 9 ? Math.floor(index / 16) : 0
+                readonly property real dx: raster.width * (.052 - row * .004)
+                readonly property real gain: raster.amplitude(index % 16)
+                readonly property real angle: index * Math.PI / 24 + canvas.clockTime * .36
+                readonly property real distance: raster.size * (.23 + .14 * gain +
+                    (mode === 8 ? .09 * Math.sin(5 * angle + canvas.clockTime * 2) : 0))
+                readonly property real start: raster.wave ? raster.trace(index) : 0
+                readonly property real rise: raster.wave ? raster.height * (raster.trace(index + 1) - start) : 0
+                readonly property real run: raster.width / 31
+                color: Qt.hsla((.48 + index * .012 + canvas.tint * .14) % 1, .88, .64, 1)
+                opacity: 1 - row * .19
+                z: 4 - row
+                width: raster.columns ? dx * (mode === 5 ? .32 : .8)
+                    : raster.wave ? Math.sqrt(run * run + rise * rise) + 1
+                    : raster.size * (mode === 10 ? .018 : .026)
+                height: raster.columns ? 2 + raster.height * gain * (mode === 9 ? .27 : .5)
+                    : raster.wave ? Math.max(2, raster.size * .006)
+                    : mode === 1 ? width : raster.size * (.04 + gain * .21)
+                radius: mode === 1 || mode === 3 ? height / 2 : 0
+                x: raster.columns ? raster.width / 2 + (index % 16 - 7.5) * dx - width / 2
+                    : raster.wave ? index * run
+                    : raster.width / 2 + distance * Math.cos(angle) - width / 2
+                y: raster.columns ? raster.height * (.76 - row * .1) - height
+                    : raster.wave ? raster.height * (.5 + start) - height / 2
+                    : raster.height / 2 + distance * Math.sin(angle) - height / 2
+                transformOrigin: raster.wave ? Item.Left : Item.Center
+                rotation: raster.columns ? 0 : raster.wave ? Math.atan2(rise, run) * 180 / Math.PI
+                    : angle * 180 / Math.PI + (mode === 10 ? 120 : 90)
             }
         }
     }
@@ -219,13 +289,17 @@ Item {
         }
     }
     Rectangle {
+        id: details
         objectName: "musicDetails"
+        // Child visibility inherits this panel's visibility, which depends on width.
+        readonly property bool showSong: root.drawing && !root.meter
+        readonly property bool showArtist: showSong && artistLine.text.length > 0 && root.height > 200 * root.scaleFactor
         visible: root.showDetails && root.player.showMusicInfo && root.quality.length > 0
             && root.height - root.bottomInset > 95 * root.scaleFactor && width > 0
         anchors.left: parent.left; anchors.bottom: parent.bottom
         anchors.leftMargin: 16 * root.scaleFactor
         anchors.bottomMargin: 16 * root.scaleFactor + root.bottomInset
-        width: Math.min(parent.width - 32 * root.scaleFactor, Math.max(song.visible ? song.implicitWidth : 0, artistLine.visible ? artistLine.implicitWidth : 0, qualityLine.implicitWidth) + 32 * root.scaleFactor)
+        width: Math.min(parent.width - 32 * root.scaleFactor, Math.max(showSong ? song.implicitWidth : 0, showArtist ? artistLine.implicitWidth : 0, qualityLine.implicitWidth) + 32 * root.scaleFactor)
         height: info.height + 18 * root.scaleFactor
         radius: 9 * root.scaleFactor
         color: "#d00b0c14"
@@ -239,7 +313,7 @@ Item {
                 width: parent.width
                 id: song
                 text: root.title
-                visible: root.drawing && !root.meter
+                visible: details.showSong
                 font.pixelSize: 16 * root.scaleFactor; font.weight: Font.DemiBold
                 textFormat: Text.PlainText; elide: Text.ElideRight
                 color: "white"
@@ -248,7 +322,7 @@ Item {
                 width: parent.width
                 id: artistLine
                 text: [root.artist, root.player.album].filter(Boolean).join("  ·  ")
-                visible: root.drawing && !root.meter && text.length && root.height > 200 * root.scaleFactor
+                visible: details.showArtist
                 textFormat: Text.PlainText; elide: Text.ElideRight
                 font.pixelSize: 13 * root.scaleFactor; color: "#ced0df"
             }

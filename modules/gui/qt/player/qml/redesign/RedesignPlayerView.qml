@@ -481,7 +481,7 @@ FocusScope {
         Loader {
             objectName: "musicLoader"
             anchors.fill: parent
-            active: root.started && !root.hasVideo && !root.libraryExpanded && !root.addonVisualizerActive && !!root.musicContent
+            active: root.started && root.audioOnly && !root.hasVideo && !root.libraryExpanded && !root.addonVisualizerActive && !!root.musicContent
             sourceComponent: root.musicContent
         }
         Text {
@@ -825,7 +825,6 @@ FocusScope {
         parent: backdropScene
         z: 4
         anchors.top: parent.top; width: parent.width; height: theme.dp(48)
-        HoverHandler { id: headerHover; blocking: false }
     }
     Item {
         id: bottomEdge
@@ -841,7 +840,7 @@ FocusScope {
         objectName: "redesignHeader"
         anchors.top: parent.top; width: parent.width; height: root.headerHeight
         color: root.chromeBackground
-        visible: !root.minimalView && (!root.fullscreen || (headerHover.hovered && root._headerRevealed) || header.activeFocus || revealTimer.running || root.controlsLocked)
+        visible: !root.minimalView && (!root.fullscreen || root._headerRevealed || header.activeFocus || revealTimer.running || root.controlsLocked)
         Loader { anchors.fill: parent; active: !chromeLayout.editing; sourceComponent: root.titleBarDragContent }
         RowLayout {
             id: headerLeft
@@ -1120,7 +1119,7 @@ FocusScope {
             : chromeLayout.editing || chrome.custom
                 ? Qt.rgba(artworkFill.r, artworkFill.g, artworkFill.b, root.chromeOpacity) : root.chromeBackground
         visible: !root.minimalView && !root.libraryExpanded && (!root.fullscreen || root.showFullscreenControls || chromeLayout.editing)
-            && (!root.autoHideActive || (bottomHover.hovered && (!root.fullscreen || root._toolbarRevealed)) || toolbar.activeFocus || revealTimer.running || root.controlsLocked)
+            && (!root.autoHideActive || (root.fullscreen ? root._toolbarRevealed : bottomHover.hovered) || toolbar.activeFocus || revealTimer.running || root.controlsLocked)
         Loader {
             objectName: "artworkToolbarBackdropLoader"
             anchors.fill: parent

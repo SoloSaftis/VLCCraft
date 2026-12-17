@@ -673,6 +673,10 @@ FocusScope {
                 id: video
                 videoSurfaceProvider: MainCtx.videoSurfaceProvider
                 // Clear the chrome background where the compositor displays video.
+                // Windows skips fully transparent pixels when hit-testing the
+                // layered software window above the native video surface.
+                color: Qt.platform.os === "windows" && GraphicsInfo.api === GraphicsInfo.Software
+                       ? "#01000000" : "transparent"
                 renderingEnabled: true
                 visible: MainCtx.hasEmbededVideo
                 focus: visible

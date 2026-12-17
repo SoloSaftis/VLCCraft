@@ -127,7 +127,9 @@ bool FirstRunWizard::finish(const QString& folder, int scheme, const QString& ac
     preferences.stage(QStringLiteral("qt-privacy-ask"), false);
     preferences.stage(QStringLiteral("qt-accent-color"), color.name(QColor::HexRgb));
     preferences.stage(QStringLiteral("qt-menubar"), false);
+#ifndef _WIN32
     preferences.stage(QStringLiteral("qt-titlebar"), false);
+#endif
     preferences.stage(QStringLiteral("qt-pin-controls"), false);
     if (!preferences.save()) {
         if (oldScheme.isValid()) settings.setValue(schemeKey, oldScheme);
