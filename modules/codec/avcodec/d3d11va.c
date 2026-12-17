@@ -49,6 +49,7 @@
 #define COBJMACROS
 #include <initguid.h>
 #include <d3d11.h>
+#include <d3d11_4.h>
 #include <libavcodec/d3d11va.h>
 
 #include "../../video_chroma/d3d11_fmt.h"
@@ -87,6 +88,11 @@ typedef struct
 
     /* avcodec internals */
     struct AVD3D11VAContext      hw;
+
+    ID3D11DeviceContext4         *queue;
+    ID3D11Fence                  *fence;
+    HANDLE                       ready;
+    UINT64                       submitted;
 
     /* pool */
     va_pool_t                     *va_pool;
@@ -193,11 +199,70 @@ static picture_context_t* NewSurfacePicContext(vlc_va_t *va, vlc_va_surface_t *v
     return &pic_ctx->ctx.s;
 }
 
+/* A seek can enqueue a whole GOP before the first presentation. Keep that
+ * work from blocking the renderer on the shared immediate context. */
+static void InitDecodeQueue(vlc_va_t *va)
+{
+    vlc_va_sys_t *sys = va->sys;
+    d3d11_device_t *dev = sys->d3d_dev;
+    if (dev->adapterDesc.VendorId != GPU_MANUFACTURER_INTEL ||
+        sys->render_fmt->formatTexture != DXGI_FORMAT_P010)
+        return;
+
+    ID3D11Device5 *device;
+    if (FAILED(ID3D11Device_QueryInterface(dev->d3ddevice, &IID_ID3D11Device5,
+                                            (void **)&device)))
+        return;
+    HRESULT hr = ID3D11Device5_CreateFence(device, 0, D3D11_FENCE_FLAG_NONE,
+                                             &IID_ID3D11Fence, (void **)&sys->fence);
+    ID3D11Device5_Release(device);
+    if (FAILED(hr) || FAILED(ID3D11DeviceContext_QueryInterface(dev->d3dcontext,
+                             &IID_ID3D11DeviceContext4, (void **)&sys->queue)))
+        return;
+
+    sys->ready = CreateEvent(NULL, FALSE, FALSE, NULL);
+    if (sys->ready)
+        msg_Dbg(va, "limiting Intel P010 decode queue");
+}
+
+static void PaceDecode(vlc_va_t *va)
+{
+    vlc_va_sys_t *sys = va->sys;
+    if (!sys->ready)
+        return;
+
+    /* Mark previously submitted frames before handing out a new surface.
+     * Never wait while holding the renderer's context mutex. */
+    d3d11_device_lock(sys->d3d_dev);
+    const UINT64 marker = ++sys->submitted;
+    HRESULT hr = ID3D11DeviceContext4_Signal(sys->queue, sys->fence, marker);
+    ID3D11DeviceContext4_Flush(sys->queue);
+    d3d11_device_unlock(sys->d3d_dev);
+
+    /* Marker one precedes the first decode. Allow two pictures in flight
+     * without reducing the reference surface pool required by HEVC. */
+    if (SUCCEEDED(hr)) {
+        const UINT64 completed = ID3D11Fence_GetCompletedValue(sys->fence);
+        if (completed == UINT64_MAX)
+            goto disable; /* device removed */
+        if (marker <= 2 || completed >= marker - 1)
+            return;
+        hr = ID3D11Fence_SetEventOnCompletion(sys->fence, marker - 1, sys->ready);
+        if (SUCCEEDED(hr) && WaitForSingleObject(sys->ready, 250) == WAIT_OBJECT_0)
+            return;
+    }
+disable:
+    msg_Warn(va, "disabling decode pacing after GPU fence failure or timeout");
+    CloseHandle(sys->ready);
+    sys->ready = NULL;
+}
+
 static int Get(vlc_va_t *va, picture_t *pic, AVCodecContext *ctx, AVFrame *frame)
 {
     (void) ctx;
 
     vlc_va_sys_t *sys = va->sys;
+    PaceDecode(va);
     vlc_va_surface_t *va_surface = va_pool_Get(sys->va_pool);
     if (unlikely(va_surface == NULL))
         return VLC_ENOENT;
@@ -311,6 +376,8 @@ static int Open(vlc_va_t *va, struct vlc_va_cfg *cfg)
         goto error;
     }
 
+    if (ctx->codec_id == AV_CODEC_ID_HEVC)
+        InitDecodeQueue(va);
     va->ops = &ops;
     *fmt_out = final_fmt;
     cfg->vctx_out = sys->vctx;
@@ -658,6 +725,12 @@ static int DxCreateDecoderSurfaces(vlc_va_t *va, int codec_id,
 static void DxDestroySurfaces(void *opaque)
 {
     vlc_va_sys_t *sys = opaque;
+    if (sys->ready)
+        CloseHandle(sys->ready);
+    if (sys->queue)
+        ID3D11DeviceContext4_Release(sys->queue);
+    if (sys->fence)
+        ID3D11Fence_Release(sys->fence);
     if (sys->hw.decoder)
         ID3D11VideoDecoder_Release(sys->hw.decoder);
     if (sys->hw_surface[0]) {

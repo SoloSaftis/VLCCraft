@@ -280,6 +280,19 @@ Run it from the build tree with `./vlccraft`, or from the prefix with
 
 Enable HDR for the playback display in Windows, set video output to Direct3D 11 and leave HDR on **Auto**. Reopen the video after changing these settings. Try the [15-second HDR10 test pattern](https://github.com/SoloSaftis/VLCCraft/releases/download/vlccraft-2026.12.17.2/VLCCraft-HDR10-test.mp4).
 
+If **Use HDR** is unavailable while duplicating displays, press **Win+P**, choose **Extend**, then select the playback monitor in **Settings > System > Display > HDR**. Move the player there before opening the clip. DirectComposition can accept HDR10 metadata while the desktop is still SDR.
+
+To check the display and render surface together, close VLCCraft and run the following in PowerShell from the source root with the extracted player and test clip in the current directory. The Windows 7 compositor option uses a native window on Windows 11. Keep verbose logs private because they can include local paths.
+
+```powershell
+.\VLCCraft\vlccraft.exe --qt-compositor=win7 --vout=direct3d11 --d3d11-hdr-mode=auto --play-and-exit --file-logging "--logfile=$PWD\hdr.log" -vvv .\VLCCraft-HDR10-test.mp4 | Out-Null
+.\extras\package\release\test-windows-hdr.ps1 -Log .\hdr.log
+```
+
+Use a fresh log for each run. For the same clip on an SDR display, add `-Expected SDR` to the check. Neither test measures the panel itself.
+
+For an HDR10 movie with audio, use a separate log per clip and add `-RequireAudio -RequireNoDrops` to the check. It checks WASAPI startup and rejects late picture drops and decoder drop messages. Frames that arrived late but were displayed are counted separately. For Intel HEVC Main 10 playback, add `-RequireIntelP010` to check that the decoder limited queued work and Direct3D rendered P010 hardware surfaces. Run with `--hw-dec` and leave late-frame dropping enabled. The decoder keeps the original path when the driver lacks D3D11 fences or a fence fails.
+
 The badge reports the source and Direct3D render surface. **HDR10** means both use PQ with BT.2020 primaries. **HDR10 → SDR** indicates conversion to standard range. Windows and the graphics driver control the physical output. Check the display's signal information separately. A 12-bit connection can carry HDR10 video.
 
 ## HDR on Wayland
