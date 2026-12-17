@@ -6,7 +6,7 @@ A media player built on VLC 4, with a redesigned interface.
 
 [Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
 
-[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.2) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
+[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.3) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
 
 ## Inside the player
 
@@ -294,6 +294,17 @@ Use a fresh log for each run. For the same clip on an SDR display, add `-Expecte
 For an HDR10 movie with audio, use a separate log per clip and add `-RequireAudio -RequireNoDrops` to the check. It checks WASAPI startup and rejects late picture drops and decoder drop messages. Frames that arrived late but were displayed are counted separately. For Intel HEVC Main 10 playback, add `-RequireIntelP010` to check that the decoder limited queued work and Direct3D rendered P010 hardware surfaces. Run with `--hw-dec` and leave late-frame dropping enabled. The decoder keeps the original path when the driver lacks D3D11 fences or a fence fails.
 
 The badge reports the source and Direct3D render surface. **HDR10** means both use PQ with BT.2020 primaries. **HDR10 → SDR** indicates conversion to standard range. Windows and the graphics driver control the physical output. Check the display's signal information separately. A 12-bit connection can carry HDR10 video.
+
+## UHD Blu-ray playback
+
+Enable hardware decoding, audio and Blu-ray menus. For Java menus, install a
+compatible 64-bit Java runtime and select its home directory if detection
+fails. The Windows downloads include the libbluray Java archives. Supply
+the JVM and a readable disc separately. For the tested Windows configuration
+use `--qt-compositor=platform --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec --audio --disc-caching=3000 --bluray-menu`.
+
+See [Blu-ray checks and Linux handoff](doc/bluray-playback.md) for test
+commands, playback results and remaining Java shutdown warnings.
 
 ## HDR on Wayland
 
