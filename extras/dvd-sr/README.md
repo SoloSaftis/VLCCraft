@@ -12,6 +12,12 @@ The controls target enlarged SDR video through 1280×720 including portrait, loc
 
 With Khronos OpenCL headers available at build time, Quality probes the D3D11 device for Intel subgroup matrix support. OpenCL is loaded dynamically from System32. Unsupported hardware or driver initialization failures retain the Direct3D Quality shader. Look for "LiveActionSR Quality Intel XMX active" in the log and verify that no subsequent fallback occurred.
 
+On the Intel matrix path, full 720p frames (including portrait) start with ordinary scaling while the renderer and controls settle. The badge reports preparation. Quality can activate six seconds after the video output is created, or later if compilation is still running. Short clips can finish before activation. The delay does not apply to DVD resolution. Record the active interval separately from preparation and any fallback.
+
+For hardware-decoded NV12 above 50 fps, the Windows renderer can prepare up to eight future pictures on an independent D3D11 device on the same Intel adapter. At 60 fps, filling the queue takes about 133 ms during startup. Eight 720p input and float output pairs use about 123 MiB before driver overhead. The decoder keeps its normal presentation order. Each result is matched to the held picture before use. Missing or mismatched predictions drain the queue and run the same Quality network synchronously. The deadline guard remains enabled. Check for "Quality lookahead enabled" and then the active Quality badge in the log.
+
+The kernels process 40 rows at a time. Each successive layer trails by one row so the next band's border is available without recomputing pixels. Two buffers retain 56 rows each, reducing 1280×720 feature storage from 112.5 MiB to 8.75 MiB. Kernel arguments stay bound across bands. The optional OpenCL priority hint applies only to the model queue.
+
 The matrix kernels keep all seven layers and the original 32-channel weights. They use half precision for the matrix inputs and float accumulation. Half conversion can change rounding. The shared surfaces remain on the GPU. Input must be NV12 or planar 8-bit luma with an even height and a visible width divisible by 16. Check both 720×576 with 736-pixel decoder allocation and 1280×720. Measure actual playback separately from standalone throughput. The timing guard remains enabled.
 
 ## Weights
@@ -20,7 +26,7 @@ The matrix kernels keep all seven layers and the original 32-channel weights. Th
 
 ## Verification
 
-Run `pwsh -File extras/dvd-sr/test_shader.ps1` with LLVM-MinGW on PATH. The D3D11 WARP test covers both texture view types, odd visible sizes, padding, deadline shutdown and reactivation. The standalone executable also accepts input and output filenames for a 720×576 raw 8-bit luma hardware probe producing 1440×1152 float32 samples. Append the model name (balanced or quality), then optionally 720p for a 1280×720 input and 2560×1440 output. For a 720×576 input use nv12 to test the padded 736-wide decoder layout. On Intel run test_matrix.ps1 with -OpenCLInclude pointing at the directory containing CL/cl_d3d11.h to compare the actual Intel path against the original D3D11 shader.
+Run `pwsh -File extras/dvd-sr/test_shader.ps1` with LLVM-MinGW on PATH. The D3D11 WARP test covers both texture view types, odd visible sizes, padding, deadline shutdown and reactivation. The standalone executable also accepts input and output filenames for a 720×576 raw 8-bit luma hardware probe producing 1440×1152 float32 samples. Append the model name (balanced or quality), then optionally 720p for a 1280×720 input and 2560×1440 output. Use tail for 720×82 with a two-row final band. For a 720×576 input use nv12 to test the padded 736-wide decoder layout. On Intel run test_matrix.ps1 with -OpenCLInclude pointing at the directory containing CL/cl_d3d11.h to compare the actual Intel path against the original D3D11 shader. The 720p probe also alternates textured and flat NV12 frames through every queue slot twice and checks reuse against synchronous output.
 
 On Linux with Vulkan and libplacebo development files, run from the repository root.
 
