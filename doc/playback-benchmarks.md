@@ -119,3 +119,38 @@ reports median, p95 and maximum host microseconds. Compare decode waits,
 surface sync, upload, rendering, submit and presentation gaps separately.
 Asynchronous calls overlap. A long submit-to-swap gap can include tracing
 or scheduling. These numbers alone cannot identify GPU execution time.
+
+## Compare AMD VideoSR with LiveActionSR on Linux
+
+First run the [AMD bridge tests](../extras/dvd-sr/README.md#enable-amd-videosr-on-linux).
+In separate test profiles select `upscaleMethod=quality` and
+`upscaleMethod=amd` in the video settings above. Keep the master switch
+and the relevant source enabled. Verify the actual engine in each sampled
+row. An unavailable helper can leave the preference on Automatic.
+Count fallback intervals separately. For direct comparisons disable the
+optional timing probe on both sides and keep numeric history enabled.
+
+Use the same 30 seconds of a 720p24 file, a moving PAL 720×576 25 fps
+title and a cached 720p60 playlist. Start windowed and enlarge approximately
+two seconds into playback. Compare the same fitted video rectangle. Sample
+a matched scene by looping a frame from the same timestamp on both players
+and excluding controls and letterbox bars. Differences in brightness or
+edges alone cannot establish fidelity without a higher-resolution reference.
+
+For energy measurements identify the Radeon card through its PCI address.
+Sample `gpu_busy_percent`, `hwmon/hwmon*/freq1_input` (sclk, Hz) and
+`hwmon/hwmon*/power1_average` (PPT, µW) under its sysfs device directory.
+Record timestamps, sampling cadence and overlap with active playback.
+Report medians alongside clock rates. These sensors include the compositor
+and other GPU workloads. Busy percentage alone can be misleading when
+the clock rate changes.
+
+## MP4 adjustment regression
+
+On radeonsi, run `bash extras/dvd-sr/test_vaapi_adjust.sh` with the installed
+launcher on PATH. The test creates a private nested display and a synthetic
+portrait HEVC clip. Check windowed and fullscreen motion with Adjust active.
+A changing playback counter can accompany a frozen picture. For a music MP4
+with intentionally static H.264 artwork, compare the center color and
+variance with software decode instead of requiring motion. Retest after
+changing VA-API uploads or the filter chain.
