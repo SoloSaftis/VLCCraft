@@ -49,7 +49,8 @@ class Player {
         for (const key of ['SystemRoot','WINDIR','PATH','TEMP','TMP','USERPROFILE','APPDATA','LOCALAPPDATA',
             'VLCCRAFT_NO_DIAGNOSTICS','HOME','DISPLAY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS','LANG','XAUTHORITY'])
             if (process.env[key]) env[key] = process.env[key];
-        const child = this.child = spawn(this.exe,args,{cwd,env,windowsHide:true,stdio:['pipe','pipe','ignore']});
+        // SW_HIDE hides Qt's main window but leaves its video tool window visible.
+        const child = this.child = spawn(this.exe,args,{cwd,env,stdio:['pipe','pipe','ignore']});
         const fail = () => {
             if (this.child !== child) return;
             this.child = null;

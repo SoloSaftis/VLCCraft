@@ -698,7 +698,8 @@ static int OpenGeneric(vout_display_t *vd,
             goto error;
 
         sys->outside_opaque = D3D11_CreateLocalSwapchain(VLC_OBJECT(vd), sys->d3d_dev, swap,
-                                                         sys->hdrMode != hdr_Never && sys->hdrMode != hdr_Always);
+                                                         sys->hdrMode != hdr_Never && sys->hdrMode != hdr_Always,
+                                                         vd->cfg->window->type == VLC_WINDOW_TYPE_DCOMP);
         if (unlikely(sys->outside_opaque == NULL))
         {
             DXGI_LocalSwapchainCleanupDevice(swap);
@@ -1135,6 +1136,10 @@ static void Prepare(vout_display_t *vd, picture_t *picture,
     vout_display_sys_t *sys = static_cast<vout_display_sys_t *>(vd->sys);
 
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if (sys->swapCb == D3D11_LocalSwapchainSwap &&
+        D3D11_LocalSwapchainTrimDue(sys->outside_opaque))
+        UpdateSize(vd);
+
     /* Wait for a presentation slot before acquiring the context shared
      * with the decoder. Present orders the draw on this local swap chain. */
     if (sys->swapCb == D3D11_LocalSwapchainSwap)
