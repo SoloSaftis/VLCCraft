@@ -66,3 +66,71 @@ The check targets Intel P010 and a disc that introduces its TrueHD track
 after the Java menu. Use -RequireSmoothPlayback for the stricter check that
 also rejects late displays during the intro and requires DXGI pacing evidence.
 Keep raw logs private since they can include local paths and media information.
+
+## Multi-episode discs
+
+With menus enabled, open **Play Queue → Episodes**. On BD-J discs VLCCraft
+lists two to 32 relevant playlists of at least ten minutes, in playlist ID
+order. This can include extras or alternate cuts. “On disc” is an ordinal,
+not a season episode number. The picker shows MPLS IDs, chapter counts and
+running times. Standard playlist marks provide timestamps, so the Chapters
+tab uses chapter numbers and start times. Text drawn into a Java menu does
+not provide a reliable mapping from names to playlist IDs.
+
+The redesigned player remains loaded during Blu-ray title changes. The
+draggable direction pad appears for interactive titles. If a direct playlist
+leaves the authored menu unavailable, Disc Menu can restore the previous top-menu playlist and its live overlay.
+
+### Reviewed names
+
+To display verified episode names offline, save a UTF-8 file without a BOM
+named bluray-episodes.tsv in the VLC user data directory (normally
+%APPDATA%\vlccraft on Windows). Use four tab-separated fields per line.
+The following line illustrates a fictional disc.
+
+~~~text
+Example Series Season 1 Disc 1	00800.mpls	2640	S01E01 · The Crossing
+~~~
+
+Match the disc metadata title exactly. Use the five-digit playlist filename
+and runtime in whole seconds, rounded down. The first match wins. Keep the
+label to 256 UTF-8 bytes and each line below 1024 bytes. The reader checks
+up to 4096 lines. Review the order against the authored menu or a trusted
+episode listing before saving. Playback performs no automatic network lookup.
+
+The optional Python 3.9+ helper previews rows on standard output. Supply the
+episode order from your disc menu. Use the actual catalog IDs for the show.
+This example uses placeholder IDs.
+
+~~~sh
+python3 extras/package/release/bluray-episodes.py --disc "Example Series Season 1 Disc 1" --season 1 --tvmaze 123 --tmdb 456 00800=1:44:00 00801=2:43:30
+~~~
+
+Only explicitly requested sources are contacted. TVmaze receives the show ID.
+TMDB receives its series ID and season and requires a read token through
+VLCCRAFT_TMDB_TOKEN. Never place the token in the command line or mapping.
+Omit --tmdb for a TVmaze-only preview. The helper rejects missing or ambiguous
+episodes, conflicting names and large runtime differences. Some broadcasters
+list scheduled slots. Verify those against another listing and the actual disc
+before adding --reviewed-runtime. Review output before appending to your TSV.
+
+[TVmaze](https://www.tvmaze.com/) supplies episode data under CC BY-SA.
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+### Verification
+
+For a regression check, use a fresh private verbose log for each route.
+Select the second entry on a disc with eight-channel TrueHD, invoke Disc
+Menu, then start another episode. Run the first command for the queue route
+and the second for the authored Java menu. Check process exit separately.
+
+~~~powershell
+./extras/package/release/test-windows-bluray-episodes.ps1 -Log ./queue.log -RequireMenuReturn
+./extras/package/release/test-windows-bluray-episodes.ps1 -Log ./menu.log -AuthoredMenu -RequireMenuReturn
+~~~
+
+For UHD discs with a 1920×1080 Java plane, check pointer selection in all
+four quadrants on 3840×2160 video. Keyboard navigation alone does not
+exercise coordinate scaling. Check for a single embedded video window across
+transitions. On Windows use --qt-compositor=platform --no-qt-video-autoresize
+to keep playback embedded and disable sizing to each video track.
