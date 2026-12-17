@@ -386,6 +386,8 @@ static void vlc_HdmiToWave(WAVEFORMATEXTENSIBLE_IEC61937 *restrict wf_iec61937,
 {
     WAVEFORMATEXTENSIBLE *wf = &wf_iec61937->FormatExt;
 
+    /* The encoded stream rate is independent of VLC's transport clock. */
+    wf_iec61937->dwEncodedSamplesPerSec = audio->i_rate;
     switch (audio->i_format)
     {
     case VLC_CODEC_DTSHD:
@@ -418,7 +420,6 @@ static void vlc_HdmiToWave(WAVEFORMATEXTENSIBLE_IEC61937 *restrict wf_iec61937,
 
     wf->Samples.wValidBitsPerSample = wf->Format.wBitsPerSample;
 
-    wf_iec61937->dwEncodedSamplesPerSec = audio->i_rate;
     wf_iec61937->dwEncodedChannelCount = audio->i_channels;
     wf_iec61937->dwAverageBytesPerSec = 0;
 
@@ -808,6 +809,20 @@ static HRESULT Start(aout_stream_t *s, audio_sample_format_t *restrict pfmt,
 
         hr = IAudioClient_IsFormatSupported(sys->client, shared_mode,
                                             pwf, NULL);
+        /* Exclusive passthrough requires an exact match. Returning failure
+         * here lets the decoder selection continue with PCM. */
+        if (hr != S_OK)
+        {
+            if (hr == AUDCLNT_E_UNSUPPORTED_FORMAT || hr == S_FALSE)
+            {
+                msg_Dbg(s, "passthrough unavailable for %.4s at %u Hz, %u channels; requesting decoded audio",
+                        (const char *)&pfmt->i_format, pfmt->i_rate, pfmt->i_channels);
+                hr = AUDCLNT_E_UNSUPPORTED_FORMAT;
+                goto error;
+            }
+            if (SUCCEEDED(hr))
+                hr = E_FAIL;
+        }
         pwf_closest = NULL;
     }
     else if (AOUT_FMT_LINEAR(&fmt))
@@ -936,6 +951,9 @@ static HRESULT Start(aout_stream_t *s, audio_sample_format_t *restrict pfmt,
     }
 
     CoTaskMemFree(pwf_mix);
+    if (b_hdmi || b_spdif)
+        msg_Dbg(s, "exclusive passthrough active for %.4s at %u Hz, %u channels",
+                (const char *)&pfmt->i_format, pfmt->i_rate, pfmt->i_channels);
     *pfmt = fmt;
     sys->written = 0;
     sys->first_pts = VLC_TICK_INVALID;

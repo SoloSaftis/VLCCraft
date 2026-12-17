@@ -1220,6 +1220,7 @@ static int Start(audio_output_t *aout, audio_sample_format_t *restrict fmt)
     {
         switch (var_InheritInteger(aout, "mmdevice-passthrough"))
         {
+            default:
             case MM_PASSTHROUGH_DISABLED:
                 return -1;
             case MM_PASSTHROUGH_ENABLED:
@@ -1568,7 +1569,7 @@ VLC_CONFIG_STRING_ENUM(ReloadAudioDevices)
 #define MM_PASSTHROUGH_TEXT N_( \
     "HDMI/SPDIF audio passthrough")
 #define MM_PASSTHROUGH_LONGTEXT N_( \
-    "Change this value if you have issue with HD codecs when using a HDMI receiver.")
+    "Use passthrough when the selected device accepts the stream format. Otherwise decode locally.")
 static const int pi_mmdevice_passthrough_values[] = {
     MM_PASSTHROUGH_DISABLED,
     MM_PASSTHROUGH_ENABLED,
@@ -1577,7 +1578,7 @@ static const int pi_mmdevice_passthrough_values[] = {
 static const char *const ppsz_mmdevice_passthrough_texts[] = {
     N_("Disabled"),
     N_("Enabled (AC3/DTS only)"),
-    N_("Enabled"),
+    N_("Automatic (including HD audio)"),
 };
 
 #define DEVICE_TEXT N_("Output device")
