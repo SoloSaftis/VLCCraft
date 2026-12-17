@@ -8,6 +8,35 @@ Only one enhancement engine processes a frame. The original synthetic model is r
 
 The controls target enlarged SDR video through 1280×720 including portrait, local files and streams. Menus, HDR and unsupported formats retain normal playback. Linux currently requires uncropped I420, YV12 or NV12 and compute support. On Windows ordinary scaling continues during background shader compilation. At least four frames over 3 ms late in each of two consecutive 25-frame windows disable enhancement until reset. On Windows the guard also detects three consecutive timestamp gaps over 1.5 frame intervals when rendering takes longer than one frame. Gaps of 250 ms or more reset the count. These checks measure render timing and source intervals, not final scanout.
 
+## Enable AMD VideoSR on Linux
+
+This optional integration uses the Vulkan HQScaler from the
+[AMD Linux AMF runtime](https://github.com/GPUOpen-LibrariesAndSDKs/AMF/wiki/Driver-Linux).
+The RX 9070 XT test used AMF 26.20.618-1 with 1.5.3 headers and Mesa RADV.
+Supply an extracted licensed runtime and matching headers. The installer
+needs a C++17 compiler, Python 3 and GNU coreutils with mv --exchange for
+updates. Run from the repository root as the player user.
+
+    AMF_INCLUDE=/path/to/usr/include \
+    AMF_LIB=/path/to/opt/amf/lib/x86_64-linux-gnu \
+        bash extras/dvd-sr/install-amd-videosr.sh
+
+The installer builds the bridge, tests alternating NV12 frames and writes
+a verified copy under `~/.local/lib/vlccraft/videosr`. The application
+package excludes the runtime. Restart the player. Select **AI & MCP →
+Preferred AI mode → AMD VideoSR 1.0**, enable the desired **AI sources**
+and check that upscaling is on. Enlarge the picture to see the active
+engine. Automatic still selects LiveActionSR. To disable the integration,
+quit the player and move the videosr directory outside that path.
+
+The bridge processes luma at twice the source dimensions with neutral
+chroma. Libplacebo scales the original chroma, composites subtitles and
+fits the image to the output. Host copies are included in playback timings.
+Use even-sized, uncropped, eligible SDR video with host-accessible 8-bit
+luma. Leave direct VA surface import off. Unsupported frames, runtime
+failure or repeated missed deadlines retain standard scaling. Switch modes
+to retry. No AMD driver libraries are linked into the main executable.
+
 ## Intel acceleration on Windows
 
 With Khronos OpenCL headers available at build time, Quality probes the D3D11 device for Intel subgroup matrix support. OpenCL is loaded dynamically from System32. Unsupported hardware or driver initialization failures retain the Direct3D Quality shader. Look for "LiveActionSR Quality Intel XMX active" in the log and verify that no subsequent fallback occurred.

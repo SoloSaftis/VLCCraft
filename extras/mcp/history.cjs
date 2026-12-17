@@ -34,7 +34,7 @@ function linuxDetails(buf, pos) {
         videoDriftUs:word(18)||null, frameIntervalUs:word(19)||null,
         hdrSource:code(20,hdr), hdrSurface:code(21,hdr),
         scaleState:code(22,['standard','starting','active','fallback']),
-        upscaler:code(23,['LiveActionSR','LiveActionSR Quality','LiveActionSR Balanced','LiveActionSR Performance']),
+        upscaler:code(23,['LiveActionSR','LiveActionSR Quality','LiveActionSR Balanced','LiveActionSR Performance','AMD VideoSR']),
         source:dimensions(24), output:dimensions(26), intermediate:dimensions(28),
         audioDriftUs:word(30)||null, audioBackend:code(31,['PipeWire','ALSA']),
         audioFormat:code(32,['F32','F64','S32','S16','U8','AC3','EAC3','DTS','TRUEHD','DTSHD']),

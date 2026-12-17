@@ -585,6 +585,7 @@ public slots:
 
     void sendHotkey(Qt::Key key, Qt::KeyboardModifiers modifiers );
     void sendVLCHotkey(int vlcHotkey);
+    bool amdVideoSRAvailable() const;
     QStringList linuxDiscDrives() const;
     QString linuxDiscPath(const QString& token) const;
     void linuxDiscTray(const QString& token, bool eject);

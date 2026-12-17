@@ -122,6 +122,7 @@ libvlc_InternalActionsClean(libvlc_int_t *p_libvlc);
 #define KEY_DVD_FILM_ON          0x00720003
 #define KEY_VIDEO_SCALE_NATIVE   0x00720004
 #define KEY_VIDEO_SCALE_QUALITY  0x00720005
+#define KEY_VIDEO_SCALE_AMD      0x00720006
 
 #define KEY_MOUSEWHEELUP     0x00F00000
 #define KEY_MOUSEWHEELDOWN   0x00F10000

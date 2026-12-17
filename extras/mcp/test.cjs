@@ -169,6 +169,9 @@ test('Linux numeric ring preserves private measurements and rejects unsafe files
     assert.equal(r.decoderSurface,'VA-API');
     assert.equal(r.renderer,'pl');
     assert.equal(r.upscaler,'LiveActionSR Quality');
+    set(2,23,5);
+    fs.writeFileSync(file,ring);
+    assert.equal(history()[0].upscaler,'AMD VideoSR');
     assert.deepEqual(r.output,[1920,1080]);
     assert.equal(r.hdrSource,'HDR10+');
     assert.equal(r.hdrSurface,'HDR10');

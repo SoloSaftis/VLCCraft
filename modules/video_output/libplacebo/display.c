@@ -43,6 +43,9 @@
 #include <libplacebo/swapchain.h>
 #include <libplacebo/shaders/lut.h>
 #include "liveaction.h"
+#ifdef __linux__
+# include "amd_videosr.h"
+#endif
 
 #if defined(__linux__) && defined(VLC_PL_LIBVA) && PL_API_VER >= 360
 # include <va/va.h>
@@ -95,6 +98,9 @@ typedef struct vout_display_sys_t
     bool dovi_active;
     bool hdrplus_active;
     const struct pl_hook *liveaction[2];
+#ifdef __linux__
+    struct amd_scaler amd;
+#endif
     int scale_mode;
     unsigned skipped;
     vlc_tick_t previous_pts;
@@ -224,8 +230,14 @@ static void Close(vout_display_t *vd)
     vout_display_sys_t *sys = vd->sys;
     pl_gpu gpu = sys->pl->gpu;
 
+#ifdef __linux__
+    amd_close(&sys->amd);
+#endif
     if (vlc_placebo_MakeCurrent(sys->pl) == VLC_SUCCESS) {
         pl_gpu_finish(gpu);
+#ifdef __linux__
+        pl_tex_destroy(gpu, &sys->amd.texture);
+#endif
 #ifdef VLC_PL_VA_IMPORT
         va_import_release(gpu, &sys->va);
 #endif
@@ -281,9 +293,9 @@ static void ReportHdr(vout_display_t *vd, const struct pl_color_space *input,
     else
         snprintf(hdr, sizeof(hdr), "%s", source ? source : "");
     if (scale > 0)
-        snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|%u×%u|LiveActionSR %s|active",
+        snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|%u×%u|%s|active",
                  hdr, w, h, vd->place->width, vd->place->height, w*2, h*2,
-                 scale == 3 ? "Quality" : "Balanced");
+                 scale == 4 ? "AMD VideoSR" : scale == 3 ? "LiveActionSR Quality" : "LiveActionSR Balanced");
     else
         snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|||%s",
                  hdr, w, h, vd->place->width, vd->place->height,
@@ -619,7 +631,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         sys->scale_mode = mode;
     }
     const struct pl_hook **hook = &sys->liveaction[quality];
-    if (eligible && !*hook && !sys->scale_failed) {
+    if (mode != 4 && eligible && !*hook && !sys->scale_failed) {
         if (gpu->glsl.compute && gpu->limits.max_tex_2d_dim >= (quality ? 8 : 4)*w)
             *hook = LoadLiveAction(gpu, quality);
         if (!*hook) {
@@ -629,19 +641,31 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     }
     struct pl_render_params params = sys->params;
     bool active = eligible && !sys->scale_failed;
-    if (active) {
+    const struct pl_frame original = img;
+#ifdef __linux__
+    if (mode != 4 && sys->amd.instance)
+        amd_close(&sys->amd);
+    if (active && mode == 4 && !amd_render(&sys->amd, gpu, pic, w, h, &img)) {
+        amd_close(&sys->amd);
+        sys->scale_failed = true;
+        active = false;
+        msg_Warn(vd, "AMD VideoSR unavailable, keeping standard scaling");
+    }
+#endif
+    if (active && mode != 4) {
         params.hooks = hook;
         params.num_hooks = 1;
     }
     bool rendered = pl_render_image(sys->renderer, &img, &target, &params);
     if (active && (!rendered
 #if PL_API_VER >= 360
-        || (pl_renderer_get_errors(sys->renderer).errors & PL_RENDER_ERR_HOOKS)
+        || (mode != 4 && (pl_renderer_get_errors(sys->renderer).errors & PL_RENDER_ERR_HOOKS))
 #endif
         )) {
         active = false;
         sys->scale_failed = true;
-        msg_Warn(vd, "LiveActionSR failed, keeping standard scaling");
+        img = original;
+        msg_Warn(vd, "%s failed, keeping standard scaling", mode == 4 ? "AMD VideoSR" : "LiveActionSR");
         params = sys->params;
         rendered = pl_render_image(sys->renderer, &img, &target, &params);
     }
@@ -650,7 +674,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         failed = true;
         goto done;
     }
-    ReportHdr(vd, &img.color, &target.color, active ? (quality ? 3 : 1) : requested ? -1 : 0);
+    ReportHdr(vd, &img.color, &target.color, active ? (mode == 4 ? 4 : quality ? 3 : 1) : requested ? -1 : 0);
     if (active) {
         // Ignore seeks and isolated gaps. A decoder can skip frames before
         // the ordinary display deadline check ever sees them.
@@ -661,7 +685,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             vlc_tick_now() - start > interval) {
             if (++sys->skipped >= 3) {
                 sys->scale_failed = true;
-                msg_Warn(vd, "Disabling LiveActionSR after repeated skipped frames");
+                msg_Warn(vd, "Disabling %s after repeated skipped frames", mode == 4 ? "AMD VideoSR" : "LiveActionSR");
             }
         } else
             sys->skipped = 0;
@@ -672,7 +696,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             sys->late_frames++;
         if (++sys->scale_frames == 25) {
             if (sys->overloaded && sys->late_frames >= 4) {
-                msg_Warn(vd, "Disabling LiveActionSR after repeated missed deadlines");
+                msg_Warn(vd, "Disabling %s after repeated missed deadlines", mode == 4 ? "AMD VideoSR" : "LiveActionSR");
                 sys->scale_failed = true;
             }
             sys->overloaded = sys->late_frames >= 4;

@@ -701,6 +701,18 @@ QString discToken(const QString& name)
 }
 #endif
 
+bool MainCtx::amdVideoSRAvailable() const
+{
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    // Only the optional installer writes this marker after a verified NV12 frame.
+    const QDir dir(QDir::homePath() + QStringLiteral("/.local/lib/vlccraft/videosr"));
+    return dir.exists(QStringLiteral("verified-1.0")) &&
+           dir.exists(QStringLiteral("libvlccraft_videosr.so"));
+#else
+    return false;
+#endif
+}
+
 QStringList MainCtx::linuxDiscDrives() const
 {
     QStringList drives;

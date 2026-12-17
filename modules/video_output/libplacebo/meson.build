@@ -19,7 +19,7 @@ vlc_modules += {
     'name' : 'placebo',
     'sources' : files('instance.c', 'display.c'),
     'link_with' : [libplacebo_utils],
-    'dependencies' : [libplacebo_dep] + (placebo_va ? [libva_dep] : []),
+    'dependencies' : [libplacebo_dep] + (host_machine.system() == 'linux' ? [dl_lib] : []) + (placebo_va ? [libva_dep] : []),
     'c_args' : placebo_va ? ['-DVLC_PL_LIBVA'] : [],
     'plugin_dir' : 'video_output',
 }
