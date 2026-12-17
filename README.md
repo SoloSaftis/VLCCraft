@@ -314,6 +314,25 @@ Use `--qt-compositor=win7 --qt-titlebar --vout=direct3d11 --d3d11-hdr-mode=auto 
 
 For the verbose HDR check above, add `-RequireGpuInterface` to verify hardware adapter selection by Qt separately from video decoding. To check the effects themselves, play a stereo music file with reduced motion disabled and switch through all ten scenes. Scope should follow the waveform, and the two VU needles should respond independently.
 
+## Video scaling and remote playback
+
+Use **AI & MCP → Turn AI upscaling off** to disable enhancement during
+playback. Turn it back on to reuse the previous source selection and mode.
+On first use with no sources selected, enabling it selects both DVDs and
+other eligible videos. **AI sources** and **Preferred AI mode** let you
+change those choices. Disc menus bypass enhancement.
+
+A video can still fill the screen with AI disabled. Use **AI & MCP →
+Video size → Original size (1:1)** for native sizing or **Fit inside
+window** to restore fitting. The playback badge distinguishes standard
+scaling, active enhancement and fallback.
+
+In the renderer menu, choose a video-capable Cast device for movies or
+an audio-only output for music. Linux also has an optional experimental
+[AirPlay 2 audio sender](extras/airplay2/README.md). See the
+[disc streaming notes](doc/bluray-playback.md#remote-playback-from-linux)
+for conversion and compatibility limits.
+
 ## UHD Blu-ray playback
 
 Enable hardware decoding, audio and Blu-ray menus. For Java menus, install a
