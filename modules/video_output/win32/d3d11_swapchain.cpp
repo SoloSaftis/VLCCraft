@@ -50,9 +50,18 @@ struct d3d11_local_swapchain
     vlc_object_t           *obj = nullptr;
     d3d11_device_t         *d3d_dev = nullptr;
     bool                   match_display = true;
+    bool                   composition = false;
+    vlc_tick_t             trim_after = VLC_TICK_INVALID;
 
     ComPtr<ID3D11RenderTargetView> swapchainTargetView[DXGI_MAX_RENDER_TARGET];
 };
+
+bool D3D11_LocalSwapchainTrimDue(void *opaque)
+{
+    auto *display = static_cast<d3d11_local_swapchain *>(opaque);
+    return display->trim_after != VLC_TICK_INVALID &&
+           vlc_tick_now() >= display->trim_after;
+}
 
 static bool UpdateSwapchain( d3d11_local_swapchain *display, const libvlc_video_render_cfg_t *cfg )
 {
@@ -74,9 +83,27 @@ static bool UpdateSwapchain( d3d11_local_swapchain *display, const libvlc_video_
         bitsPerChannel = DXGI_GetPixelFormat(display->sys)->bitsPerChannel;
     }
 
-    if ( dsc.Width == cfg->width && dsc.Height == cfg->height && cfg->bitdepth <= bitsPerChannel )
-        /* TODO also check the colorimetry */
-        return true; /* nothing changed */
+    const bool exact = dsc.Width == cfg->width && dsc.Height == cfg->height;
+    if (exact && display->trim_after == VLC_TICK_INVALID && cfg->bitdepth <= bitsPerChannel)
+        return true;
+
+    /* During a drag or repeated maximize/restore, present a smaller source
+     * region instead of tearing down all three buffers. Return excess memory
+     * after the last resize. An unsupported crop uses normal ResizeBuffers. */
+    if (display->composition && cfg->width && cfg->height &&
+        cfg->width <= dsc.Width && cfg->height <= dsc.Height &&
+        cfg->bitdepth <= bitsPerChannel && !D3D11_LocalSwapchainTrimDue(display))
+    {
+        ComPtr<IDXGISwapChain2> chain;
+        if (SUCCEEDED(DXGI_GetSwapChain1(display->sys).As(&chain)) &&
+            SUCCEEDED(chain->SetSourceSize(cfg->width, cfg->height)))
+        {
+            display->trim_after = exact ? VLC_TICK_INVALID : vlc_tick_now() + VLC_TICK_FROM_SEC(2);
+            msg_Dbg(display->obj, "reusing composition buffers for %ux%u", cfg->width, cfg->height);
+            return true;
+        }
+    }
+    display->trim_after = VLC_TICK_INVALID;
 
     for ( size_t i = 0; i < ARRAY_SIZE( display->swapchainTargetView ); i++ )
         display->swapchainTargetView[i].Reset();
@@ -198,7 +225,7 @@ bool D3D11_LocalSwapchainSelectPlane( void *opaque, size_t plane, void *out )
     return true;
 }
 
-void *D3D11_CreateLocalSwapchain(vlc_object_t *o, d3d11_device_t *d3d_dev, dxgi_swapchain *sys, bool match_display)
+void *D3D11_CreateLocalSwapchain(vlc_object_t *o, d3d11_device_t *d3d_dev, dxgi_swapchain *sys, bool match_display, bool composition)
 {
     d3d11_local_swapchain *display = new (std::nothrow) d3d11_local_swapchain();
     if (unlikely(display == NULL))
@@ -208,6 +235,7 @@ void *D3D11_CreateLocalSwapchain(vlc_object_t *o, d3d11_device_t *d3d_dev, dxgi_
     display->obj = o;
     display->d3d_dev = d3d_dev;
     display->match_display = match_display;
+    display->composition = composition;
 
     return display;
 }
