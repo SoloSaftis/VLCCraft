@@ -377,6 +377,9 @@ void libvlc_InternalCleanup( libvlc_int_t *p_libvlc )
     /* Ask the interfaces to stop and destroy them */
     msg_Dbg( p_libvlc, "removing all interfaces" );
     intf_DestroyAll( p_libvlc );
+#ifdef _WIN32
+    system_CleanDiscTray(p_libvlc);
+#endif
 
 #ifdef ENABLE_VLM
     /* Destroy VLM if created in libvlc_InternalInit */

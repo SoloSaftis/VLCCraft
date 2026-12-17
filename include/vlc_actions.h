@@ -111,6 +111,10 @@ libvlc_InternalActionsClean(libvlc_int_t *p_libvlc);
 #define KEY_BRIGHTNESS_UP     0x006E0000
 #define KEY_BRIGHTNESS_DOWN   0x006F0000
 
+/* Local optical tray keys. Low offsets 0..25 select drives A..Z. */
+#define KEY_MEDIA_EJECT          0x00700000
+#define KEY_MEDIA_CLOSE_TRAY     0x00710000
+
 #define KEY_MOUSEWHEELUP     0x00F00000
 #define KEY_MOUSEWHEELDOWN   0x00F10000
 #define KEY_MOUSEWHEELLEFT   0x00F20000

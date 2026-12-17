@@ -88,6 +88,14 @@ T.Control {
         onActivated: selectButton.clicked()
     }
 
+    Shortcut {
+        id: discBack
+        enabled: navigationBox.acceptDiscKeys && backButton.visible
+        sequence: "Backspace"
+        autoRepeat: false
+        onActivated: backButton.clicked()
+    }
+
     Drag.active: mouseArea.drag.active
 
     function toggleVisibility() {
@@ -111,6 +119,22 @@ T.Control {
         rows: 3
         columnSpacing: VLCStyle.margin_xxsmall
         rowSpacing: VLCStyle.margin_xxsmall
+
+        Widgets.ActionButtonOverlay {
+            id: backButton
+            visible: navigationBox.discKeys && Player.hasMenu
+            color: theme.fg.secondary
+            Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+            Layout.column: 0
+            Layout.row: 0
+            iconTxt: VLCIcons.back
+            iconSize: VLCStyle.icon_normal
+
+            Accessible.name: qsTr("Back to disc menu (Backspace)")
+            AccessibleCompat.id: "navBackButton"
+
+            onClicked: Player.sectionMenu()
+        }
 
         Widgets.ActionButtonOverlay {
             id: closeButton
