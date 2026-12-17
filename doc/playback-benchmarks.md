@@ -280,3 +280,26 @@ For this run the isolated video helper requested HEVC at 3840×2160 and
 24 fps directly, without the LiveActionSR filter. The encoder target
 varied between 9 and 12 Mbps during the first minute. The intermediate
 H.264 stream was 8-bit. This test does not establish HDR passthrough.
+
+### UHD lip sync checks on 2026-12-18
+
+The viewer reported steady late dialogue on the Samsung over AirPlay 2
+and correct lip sync on the PC with the same 7.1 TrueHD track. Setting
+both AirPlay timing targets to 350 ms did not resolve the lag.
+
+For an isolated check, generate a six-second 3840×2160 HEVC Main 10
+clip at 24000/1001 fps. Flash white for two frames at frames 24, 48,
+72, 96 and 120. Start an 80 ms 880 Hz tone at each flash in a 48 kHz
+5.1 TrueHD track. Compare the first bright picture against the first
+audible sample at each stage, preserving timestamps.
+
+* The H.264/AAC intermediate measured 0.43–0.51 ms of audio lag using
+  FFmpeg blackdetect and silencedetect at −35 dB.
+* The local Doubletake HEVC encoder and PCM reader measured 0.15–0.76 ms
+  of lag. Decode the HEVC access units in order, match the five rising
+  luminance edges to their presentation timestamps and compare against
+  the PCM tone onsets on the shared media clock.
+
+This covers a short file and excludes final audio encoding, transport,
+receiver buffering and physical playback. Repeat with a live disc before
+choosing a receiver correction. No global timing adjustment was applied.
