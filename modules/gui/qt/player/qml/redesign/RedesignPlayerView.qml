@@ -65,7 +65,11 @@ FocusScope {
     property bool showFullscreenControls: true
     property real fullscreenControlsOpacity: 1
     property int fullscreenControlsSensitivity: 3
-    readonly property real chromeOpacity: fullscreen ? Math.max(0.1, Math.min(1, fullscreenControlsOpacity)) : 1
+    // Video and artwork stay behind the bars even when desktop blur is off.
+    readonly property bool playbackOverlay: started && !libraryExpanded && !minimalView
+    readonly property real chromeOpacity: playbackOverlay
+        ? Math.max(0.1, Math.min(0.78, fullscreenControlsOpacity))
+        : fullscreen ? Math.max(0.1, Math.min(1, fullscreenControlsOpacity)) : 1
     readonly property color chromeBackground: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, chromeOpacity)
     property point _lastControlMotion: Qt.point(-1, -1)
     property bool _headerRevealed: false
@@ -160,13 +164,12 @@ FocusScope {
     property Component panelContent
     property QtObject trackPopup
     readonly property alias videoItem: videoLoader.item
-    // In windowed mode the viewport already excludes the player chrome.
-    // In fullscreen the controls float over the picture instead.
-    readonly property real overlayBottom: fullscreen && bottomVisible ? controlsHeight : 0
+    // Keep controls clear of the active video and subtitle layout.
+    readonly property real overlayBottom: (fullscreen || playbackOverlay) && bottomVisible ? controlsHeight : 0
     readonly property rect subtitleArea: {
         if (libraryExpanded || videoCanvas.width <= 0 || videoCanvas.height <= 0)
             return Qt.rect(0, 0, 1, 1)
-        const top = fullscreen && topVisible ? headerHeight : viewport.y
+        const top = (fullscreen || playbackOverlay) && topVisible ? headerHeight : viewport.y
         const bottom = viewport.y + (resumePrompt.visible ? resumePrompt.y : viewport.height - overlayBottom)
         return Qt.rect(-videoCanvas.x / videoCanvas.width, (top - viewport.y - videoCanvas.y) / videoCanvas.height,
                        viewport.width / videoCanvas.width, Math.max(1, bottom - top) / videoCanvas.height)
@@ -365,8 +368,8 @@ FocusScope {
             bottom: parent.bottom
             left: parent.left
             right: parent.right
-            topMargin: root.libraryExpanded || root.fullscreen || root.minimalView ? 0 : root.headerHeight
-            bottomMargin: root.libraryExpanded || root.fullscreen || root.minimalView ? 0 : root.controlsHeight
+            topMargin: root.libraryExpanded || root.fullscreen || root.playbackOverlay || root.minimalView ? 0 : root.headerHeight
+            bottomMargin: root.libraryExpanded || root.fullscreen || root.playbackOverlay || root.minimalView ? 0 : root.controlsHeight
         }
         clip: true
         Rectangle { anchors.fill: parent; color: audioArtwork.ready && audioArtwork.visible ? "transparent" : "black"; radius: root.libraryExpanded ? theme.dp(10) : 0 }
@@ -490,7 +493,7 @@ FocusScope {
             objectName: "bufferingLabel"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: theme.dp(20) + (root.fullscreen ? root.headerHeight : 0)
+            anchors.topMargin: theme.dp(20) + (root.fullscreen || root.playbackOverlay ? root.headerHeight : 0)
             visible: root.started && root.buffering < 1
             text: qsTr("Buffering %1%").arg(Math.round(root.buffering * 100))
             color: "white"
@@ -509,7 +512,7 @@ FocusScope {
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: theme.dp(14)
-            anchors.topMargin: theme.dp(14) + (root.fullscreen ? root.headerHeight : 0)
+            anchors.topMargin: theme.dp(14) + (root.fullscreen || root.playbackOverlay ? root.headerHeight : 0)
             width: Math.min(theme.dp(390), Math.max(0, parent.width - theme.dp(28)))
             readonly property real bottomLimit: resumePrompt.visible ? resumePrompt.y : parent.height - root.overlayBottom
             height: Math.min(qualityRows.implicitHeight + theme.dp(28), Math.max(0, bottomLimit - anchors.topMargin - theme.dp(8)))

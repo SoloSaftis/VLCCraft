@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtQuick.Window
+import QtQuick.Controls.Basic as Controls
 import VLC.MainInterface
 import VLC.Player
 import VLC.Playlist
@@ -646,7 +647,7 @@ FocusScope {
             {key: "media", text: qsTr("Media")}, {key: "playback", text: qsTr("Playback")},
             {key: "audio", text: qsTr("Audio")}, {key: "video", text: qsTr("Video")},
             {key: "subtitle", text: qsTr("Subtitle")}, {key: "tools", text: qsTr("Tools")},
-            {key: "view", text: qsTr("View")}, {key: "help", text: qsTr("Help")},
+            {key: "view", text: qsTr("View")}, {key: "ai", text: qsTr("AI & MCP")}, {key: "help", text: qsTr("Help")},
             {key: "interface", text: qsTr("Interface")}]
         onMenuBarRequested: (key, anchor) => rootPlayer.openMenuBar(key, anchor)
         // With one menu open, moving to another entry opens that one.
@@ -672,11 +673,22 @@ FocusScope {
             VideoSurface {
                 id: video
                 videoSurfaceProvider: MainCtx.videoSurfaceProvider
-                // Clear the chrome background where the compositor displays video.
-                // Windows skips fully transparent pixels when hit-testing the
-                // layered software window above the native video surface.
-                color: Qt.platform.os === "windows" && GraphicsInfo.api === GraphicsInfo.Software
-                       ? "#01000000" : "transparent"
+                // The Windows video host can still have its placeholder size
+                // when embedding starts. Keep the viewport opaque until Qt
+                // has synchronized the native window geometry.
+                readonly property bool windowsHost: Qt.platform.os === "windows"
+                property bool layoutReady: false
+                onVisibleChanged: if (!visible) layoutReady = false
+                onSurfacePropertiesChanged: if (windowsHost && visible) layoutReady = true
+                Timer {
+                    // Returning to an unchanged surface can omit the size signal.
+                    running: video.windowsHost && video.visible && !video.layoutReady
+                    interval: 250
+                    onTriggered: video.layoutReady = true
+                }
+                // Fully transparent pixels pass through layered Windows controls.
+                color: windowsHost && !layoutReady ? "black"
+                       : windowsHost && GraphicsInfo.api === GraphicsInfo.Software ? "#01000000" : "transparent"
                 renderingEnabled: true
                 visible: MainCtx.hasEmbededVideo
                 focus: visible
@@ -886,6 +898,15 @@ FocusScope {
     property string openMenuKey: ""
     function openMenuBar(key, anchor) {
         if (!anchor) return
+        if (key === "ai") {
+            classicMenus.openMenuOnHover = false
+            const pt = anchor.mapToItem(rootPlayer, 0, anchor.height)
+            aiMenu.x = Math.max(0, Math.min(pt.x, rootPlayer.width - aiMenu.width))
+            aiMenu.y = pt.y
+            aiMenu.open()
+            return
+        }
+        aiMenu.close()
         openMenuKey = key
         classicMenus.anchorPoint = anchor.mapToItem(view, 0, anchor.height)
         switch (key) {
@@ -898,6 +919,35 @@ FocusScope {
         case "view": classicMenus.popupViewMenu(anchor); break
         case "help": classicMenus.popupHelpMenu(anchor); break
         default: classicMenus.popupCustomMenu(anchor)
+        }
+    }
+    Controls.Menu {
+        id: aiMenu
+        objectName: "aiControlMenu"
+        width: Math.min(rootPlayer.width, 350)
+        readonly property var stats: visible ? Player.playbackStatistics : ({})
+        Controls.MenuItem {
+            enabled: false
+            text: qsTr("AI & MCP  ·  Local control")
+        }
+        Controls.MenuItem {
+            text: qsTr("Set up an AI client…")
+            onTriggered: Qt.openUrlExternally("https://github.com/SoloSaftis/VLCCraft/blob/master/extras/mcp/README.md")
+        }
+        Controls.MenuSeparator {}
+        Controls.MenuItem {
+            enabled: false
+            text: Player.isStarted ? qsTr("%1 displayed   ·   %2 late   ·   %3 lost")
+                .arg(aiMenu.stats.displayedPictures || 0).arg(aiMenu.stats.latePictures || 0)
+                .arg(aiMenu.stats.lostPictures || 0) : qsTr("No playback in this window")
+        }
+        Controls.MenuItem {
+            text: view.showStatistics ? qsTr("Hide playback statistics") : qsTr("Show playback statistics")
+            onTriggered: view.showStatistics = !view.showStatistics
+        }
+        Controls.MenuItem {
+            text: qsTr("End session and close this player")
+            onTriggered: DialogsProvider.quit()
         }
     }
     // The devices on the network that can play the stream (Chromecast, UPnP).
