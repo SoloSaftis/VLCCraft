@@ -228,6 +228,13 @@ vlc_tests += {
 endif
 
 vlc_tests += {
+    'name' : 'test_modules_demux_dvdnav_mouse',
+    'sources' : files('demux/dvdnav_mouse.c'),
+    'suite' : ['modules', 'test_modules'],
+    'link_with' : [libvlccore],
+}
+
+vlc_tests += {
     'name' : 'test_modules_demux_json',
     'sources' : files('demux/json.c'),
     'suite' : ['modules', 'test_modules'],
