@@ -2,7 +2,7 @@
 
 A media player built on VLC 4, with a redesigned interface.
 
-[![Google Cast · Unofficial](doc/badges/google-cast.svg)](#wireless-playback)
+<a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Works with Google Cast" height="42"></a>
 [![Works with Apple AirPlay](doc/badges/airplay.svg)](#wireless-playback)
 
 *Unofficial integrations. AirPlay video is experimental.*
