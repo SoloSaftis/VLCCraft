@@ -2642,8 +2642,21 @@ bool RedesignPreferences::stage(const QString& name, const QVariant& proposed)
     if (name == QLatin1String("one-instance")) m_singleInstanceEdited = true;
     if (isBufferingOption(name) && !value(QStringLiteral("qt-buffering-custom")).toBool())
         stage(QStringLiteral("qt-buffering-custom"), true);
-    if (QStringList{QStringLiteral("hue"), QStringLiteral("brightness"), QStringLiteral("contrast"), QStringLiteral("saturation"), QStringLiteral("gamma")}.contains(name))
-        stage(QStringLiteral("filter:video-filter:adjust"), true);
+    // Resetting the last slider must remove the neutral adjust filter.
+    // On 10-bit hardware video even a neutral filter can force an RGBA
+    // round trip. The proposed value is not in m_edits until later.
+    static const QStringList pictureControls{
+        QStringLiteral("hue"), QStringLiteral("brightness"), QStringLiteral("contrast"),
+        QStringLiteral("saturation"), QStringLiteral("gamma")
+    };
+    if (pictureControls.contains(name)) {
+        const bool needed = std::any_of(pictureControls.cbegin(), pictureControls.cend(),
+            [&](const QString& control) {
+                const auto setting = control == name ? normalized : videoValue(control);
+                return setting.toFloat() != (control == QLatin1String("hue") ? 0.f : 1.f);
+            });
+        stage(QStringLiteral("filter:video-filter:adjust"), needed);
+    }
 
     const QString effect = name == QLatin1String("sharpen-sigma") ? QStringLiteral("sharpen")
         : name == QLatin1String("gradfun-radius") ? QStringLiteral("gradfun")
