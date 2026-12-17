@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Input is always the selected movie. Never fall back to screen capture.
+set -eu
+umask 077
+test "$#" -eq 2
+base=$(dirname "$0")
+export VLCCRAFT_AIRPLAY_DIALOG=1
+export VLCCRAFT_AIRPLAY_TIMING=${VLCCRAFT_AIRPLAY_TIMING:-NTP}
+unset DOUBLETAKE_CODE
+exec "$base/vlccraft-doubletake" -target "$1" -port "$2" \
+    -video-source - -video-codec h264 -s 1920x1080@30 \
+    -port-range "${DOUBLETAKE_PORT_RANGE:-8011-8013}"

@@ -1437,7 +1437,8 @@ static int Init( input_thread_t * p_input )
      * only the playback copy, preserving explicit title selections. */
     if (master_uri && priv->p_renderer &&
         (vlc_renderer_item_flags(priv->p_renderer) & VLC_RENDERER_CAN_VIDEO) &&
-        !strcmp(vlc_renderer_item_type(priv->p_renderer), "chromecast") &&
+        (!strcmp(vlc_renderer_item_type(priv->p_renderer), "chromecast") ||
+         !strcmp(vlc_renderer_item_type(priv->p_renderer), "airplay-video")) &&
         !strpbrk(master_uri, "?#@"))
     {
         char *feature = NULL;

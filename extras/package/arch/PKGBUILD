@@ -10,7 +10,11 @@ options=('!strip' '!debug')
 source=("vlccraft-linux-$CARCH.tar.gz")
 sha256sums=("$(awk 'NR == 1 && $1 ~ /^[[:xdigit:]]{64}$/ {print $1}' "${source[0]}.sha256")")
 depends=(bash coreutils glibc)
-optdepends=('nodejs: local MCP server' 'java-runtime: BD-J disc menus'
+optdepends=('zenity: AirPlay video pairing dialog'
+            'gst-plugins-base: AirPlay video processing' 'gst-plugins-good: AirPlay video processing'
+            'gst-plugins-bad: AirPlay transport stream input' 'gst-libav: AirPlay video decoding'
+            'gst-plugins-ugly: AirPlay software H.264 encoding' 'gst-plugin-va: AirPlay hardware encoding'
+            'nodejs: local MCP server' 'java-runtime: BD-J disc menus'
             'pipewire: native audio profile detection with pw-dump'
             'systemd: busctl for optical disc ejection'
             'udisks2: optical disc ejection' 'util-linux: optical tray close')
@@ -21,6 +25,7 @@ prepare() {
     local app="$srcdir/vlccraft" file
     local -a paths=()
     while IFS= read -r -d '' file; do
+        [[ $file == */vlccraft-airplay-video ]] && continue
         if LC_ALL=C readelf -d "$file" | grep -E '\((RUNPATH|RPATH)\)' >/dev/null; then
             paths+=("$file")
         fi
@@ -49,7 +54,7 @@ package() {
     # Only the read-only dependency scan runs outside fakeroot. Keep the
     # LD_PRELOAD/LD_LIBRARY_PATH pair intact for all packaging operations.
     find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
-        \( -name '*.so*' -o -name 'vlc-*' -o -name 'vlccraft*' \) -print0 >"$srcdir/binaries"
+        \( -name '*.so*' -o -name 'vlc-*' -o -name 'vlccraft*' \) ! -name vlccraft-airplay-video -print0 >"$srcdir/binaries"
     env -u LD_PRELOAD LD_LIBRARY_PATH="$app/lib:$app/lib/vlc" \
         xargs -0 -n32 ldd <"$srcdir/binaries" >"$srcdir/links" || return 1
     if grep 'not found' "$srcdir/links"; then return 1; fi

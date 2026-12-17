@@ -215,3 +215,25 @@ source. The first three-second run took 812 ms to prefill versus 3,065 ms
 for the ten-second run. The latter failed later on a padded VC-1 frame.
 The owner confirmed synchronized playback with three seconds. Test longer
 stretches and chapter transitions before changing UHD or local DVD caching.
+
+### Samsung AirPlay mirroring and scaling headroom, December 17
+
+The Samsung S90D received the 1080p feature with synchronized audio in the
+Doubletake media-input test. The sender selected hardware H.264 at 4,147
+kbps. Sampling the largest active TCP flow to the TV with Linux ss once
+per second for 12 seconds showed 4.17 Mbps on average and a maximum
+one-second sample of 4.48 Mbps. This excludes UDP audio and link overhead.
+It measures a single scene. It does not measure the negotiated Ethernet
+speed or establish worst-case traffic. Plan for a 100 Mbps TV connection
+until measured and keep receiver limits independent from link speed.
+
+A separate GPU experiment used a 1280×720 SDR test clip, 150 frames at
+25 fps, with the LiveActionSR shader from the player loaded through FFmpeg
+libplacebo on RADV. Output was 1920×1080 H.264, veryfast, zerolatency,
+six encoder threads, 8 Mbps, stereo AAC in MPEG-TS. Elapsed times for six
+seconds of content were 0.744 s without the custom hook, 0.794 s Balanced
+and 1.187 s Quality. These are single local runs during playback. They
+exclude Doubletake re-encoding, receiver latency and network delivery.
+The live 1080p-to-1080p AirPlay session used no AI scaling. Test a DVD
+or 720p SDR clip next, checking lip sync and drops for several minutes
+before enabling any automatic remote enhancement.

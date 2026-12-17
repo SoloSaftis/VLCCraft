@@ -251,10 +251,47 @@ void RendererManager::disableRenderer()
     }
 }
 
+static QString rendererLabel(const vlc_renderer_item_t *item)
+{
+    const auto type = QByteArray(vlc_renderer_item_type(item));
+    QString name = QString::fromUtf8(vlc_renderer_item_name(item)).simplified();
+    QString protocol;
+    QString prefix;
+    int flags = vlc_renderer_item_flags(item);
+    if (type == "chromecast")
+        protocol = QStringLiteral("Google Cast");
+    else if (type == "airplay2") {
+        protocol = QStringLiteral("AirPlay 2");
+        prefix = QStringLiteral("AirPlay 2 • ");
+        // The native sender only streams audio, even to a TV.
+        flags &= VLC_RENDERER_CAN_AUDIO;
+    } else if (type == "airplay-video") {
+        protocol = RendererManager::tr("AirPlay mirroring");
+        prefix = QStringLiteral("AirPlay Video • ");
+    } else if (type == "stream_out_dlna")
+        protocol = QStringLiteral("DLNA");
+    if (!prefix.isEmpty() && name.startsWith(prefix))
+        name.remove(0, prefix.size());
+
+    QString capability;
+    if (flags & VLC_RENDERER_CAN_VIDEO)
+        capability = flags & VLC_RENDERER_CAN_AUDIO ? RendererManager::tr("Video + audio")
+                                                     : RendererManager::tr("Video only");
+    else if (flags & VLC_RENDERER_CAN_AUDIO)
+        capability = RendererManager::tr("Audio only");
+    else
+        capability = RendererManager::tr("Capabilities unknown");
+    if (type == "airplay-video")
+        capability = RendererManager::tr("%1 (experimental)").arg(capability);
+    if (!protocol.isEmpty())
+        name += QStringLiteral(" — ") + protocol;
+    return name + QStringLiteral(" · ") + capability;
+}
+
 QVariant RendererManager::data(const QModelIndex &index, int role) const
 {
     Q_D(const RendererManager);
-    if (index.row() >= d->m_itemsIndex.size())
+    if (!index.isValid() || index.row() >= d->m_itemsIndex.size())
         return {};
 
     const ItemEntry& entry = d->m_items.value(d->m_itemsIndex[index.row()]);
@@ -262,15 +299,10 @@ QVariant RendererManager::data(const QModelIndex &index, int role) const
     switch (role)
     {
     case Qt::DisplayRole:
-    {
-        const QString name = QString::fromUtf8(vlc_renderer_item_name(item));
-        const int flags = vlc_renderer_item_flags(item);
-        if (flags & VLC_RENDERER_CAN_VIDEO)
-            return tr("%1 (video)").arg(name);
-        if (flags & VLC_RENDERER_CAN_AUDIO)
-            return tr("%1 (audio only)").arg(name);
-        return name;
-    }
+        // QAction interprets ampersands in network-provided names as accelerators.
+        return rendererLabel(item).replace(QLatin1Char('&'), QStringLiteral("&&"));
+    case Qt::AccessibleTextRole:
+        return rendererLabel(item);
     case NAME:
         return QString(vlc_renderer_item_name(item));
     case TYPE:
@@ -305,7 +337,7 @@ QVariant RendererManager::data(const QModelIndex &index, int role) const
 bool RendererManager::setData(const QModelIndex &index, const QVariant &value, int role)
 {
     Q_D(RendererManager);
-    if (index.row() >= d->m_itemsIndex.size())
+    if (!index.isValid() || index.row() >= d->m_itemsIndex.size())
         return false;
 
     QString sout = d->m_itemsIndex[index.row()];
@@ -340,6 +372,7 @@ bool RendererManager::setData(const QModelIndex &index, const QVariant &value, i
 QHash<int,QByteArray> RendererManager::roleNames() const
 {
     return {
+        { Qt::AccessibleTextRole, QByteArrayLiteral("displayLabel") },
         { NAME, QByteArrayLiteral("name") },
         { SELECTED, QByteArrayLiteral("selected") },
         { TYPE, QByteArrayLiteral("type") },
