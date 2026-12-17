@@ -382,12 +382,15 @@ Item {
 
         NavigationBox {
             id: discNav
+            discKeys: true
             Accessible.name: qsTr("Blu-ray navigation")
-            readonly property bool inMenu: Player.isInteractive &&
-                Player.url.toString().toLowerCase().startsWith("bluray:")
+            // First play can precede the first interactive title and video.
+            readonly property bool inMenu: Player.hasMenu &&
+                Player.url.toString().toLowerCase().startsWith("bluray:") &&
+                (Player.isInteractive || !Player.length.valid() || Player.length.toSeconds() < 600)
             onInMenuChanged: show = inMenu
             Component.onCompleted: show = inMenu
-            visible: inMenu && show && MainCtx.hasEmbededVideo
+            visible: inMenu && show
             x: VLCStyle.margin_normal
             y: Math.max(0, dragYMax - VLCStyle.dp(140, VLCStyle.scale))
             dragXMax: Math.max(0, parent.width - width)

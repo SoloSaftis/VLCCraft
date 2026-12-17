@@ -1640,6 +1640,16 @@ if qt6_dep.found()
                 endif
                 addon_worker_command += ['--linker', addon_linker]
             endif
+            if host_system in ['windows', 'linux']
+                custom_target('vlccraft-bluray-episodes',
+                    input: files('../../access/bluray-episodes/Cargo.toml',
+                                 '../../access/bluray-episodes/Cargo.lock',
+                                 '../../access/bluray-episodes/src/main.rs'),
+                    output: host_system == 'windows' ? 'vlccraft-bluray-episodes.exe' : 'vlccraft-bluray-episodes',
+                    command: addon_worker_command + ['--binary', 'vlccraft-bluray-episodes'],
+                    build_by_default: true, install: true,
+                    install_dir: host_system == 'windows' ? bindir_path : pkglibexecdir_path)
+            endif
             addon_worker_target = custom_target('hakone-addon-worker',
                 input: files('addons/worker/Cargo.toml', 'addons/worker/Cargo.lock', 'addons/worker/src/main.rs'),
                 output: addon_worker_name, command: addon_worker_command,

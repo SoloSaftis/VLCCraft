@@ -41,6 +41,8 @@ def check_free_space(paths, minimum, reserve):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", choices=("hakone-addon-worker", "vlccraft-bluray-episodes"),
+                        default="hakone-addon-worker")
     parser.add_argument("--cargo", default="cargo")
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
@@ -95,7 +97,7 @@ def main():
               file=sys.stderr)
         return result.returncode
     suffix = ".exe" if "windows" in target or (not target and os.name == "nt") else ""
-    built = target_dir / target / "release" / ("hakone-addon-worker" + suffix)
+    built = target_dir / target / "release" / (args.binary + suffix)
     if not built.is_file():
         print("Cargo did not create the add-on worker program.", file=sys.stderr)
         return 1

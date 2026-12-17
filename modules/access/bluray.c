@@ -53,8 +53,8 @@
 #include <vlc_fs.h>
 #include <vlc_charset.h>
 #include <vlc_configuration.h>
+#include <vlc_spawn.h>
 #if defined(__linux__) && defined(HAVE_GETMNTENT_R)
-# include <vlc_spawn.h>
 # define BLURAY_CAN_MOUNT 1
 #endif
 #include <vlc_subpicture.h>
@@ -266,6 +266,7 @@ typedef struct
     unsigned            menu_title;
     uint32_t            menu_playlist;
     unsigned            direct_title;
+    struct episode_lookup *lookup;
     unsigned            playlist_count;
     uint32_t            playlists[32]; /* direct entries after Top Menu */
     atomic_bool         uhd_video;
@@ -487,6 +488,174 @@ static const char *DemuxGetLanguageCode( demux_t *p_demux, const char *psz_var )
 static es_out_t *esOutNew(vlc_object_t*, es_out_t *, void *);
 
 static int   blurayControl(demux_t *, int, va_list);
+/* The helper runs with no GUI. Only the demux thread mutates titles.
+ * Closing the control pipe cancels in-flight HTTP and disc reads. */
+struct episode_lookup {
+    pid_t pid;
+    vlc_thread_t thread;
+    atomic_bool ready;
+    int cancel, output;
+    char labels[32 * 256 + 1];
+};
+
+static int episodePipe(int fd[2])
+{
+#ifdef _WIN32
+    /* vlc_pipe creates overlapped handles. The worker uses blocking stdio. */
+    return _pipe(fd, 8192, _O_BINARY | _O_NOINHERIT);
+#else
+    return vlc_pipe(fd);
+#endif
+}
+
+static void *episodeRead(void *opaque)
+{
+    struct episode_lookup *job = opaque;
+    size_t used = 0;
+    while (used < sizeof(job->labels) - 1) {
+        ssize_t n = read(job->output, job->labels + used,
+                         sizeof(job->labels) - 1 - used);
+        if (n < 0 && errno == EINTR)
+            continue;
+        if (n <= 0)
+            break;
+        used += n;
+    }
+    close(job->output);
+    job->labels[used] = 0;
+    if (vlc_waitpid(job->pid) != 0 || used == sizeof(job->labels) - 1)
+        job->labels[0] = 0;
+    atomic_store(&job->ready, true);
+    return NULL;
+}
+
+static void episodeStop(demux_sys_t *sys)
+{
+    struct episode_lookup *job = sys->lookup;
+    if (!job)
+        return;
+    close(job->cancel);
+    vlc_join(job->thread, NULL);
+    free(job);
+    sys->lookup = NULL;
+}
+
+static void episodeStart(demux_t *demux)
+{
+    demux_sys_t *sys = demux->p_sys;
+    if (!var_InheritBool(demux, "metadata-network-access"))
+        return;
+    const char *name = sys->p_meta ? sys->p_meta->di_name : NULL;
+    if (EMPTY_STR(name))
+        name = bd_get_disc_info(sys->bluray)->udf_volume_id;
+    if (EMPTY_STR(name) || strlen(name) > 256 || strpbrk(name, "\"\\/\r\n"))
+        return;
+
+    const char *root = sys->psz_bd_path;
+    if (root && (strlen(root) > 2048 || strchr(root, '"') ||
+                 !strncmp(root, "\\\\", 2) || !strncmp(root, "//", 2)))
+        return;
+    char dir[2100], title[260], entries[32][32];
+#ifdef _WIN32
+    /* Windows vlc_spawn joins argv verbatim, including spaces. */
+    snprintf(dir, sizeof(dir), "\"%s/BDMV/JAR\"", root ? root : ".");
+    snprintf(title, sizeof(title), "\"%s\"", name);
+    const char *exe = "vlccraft-bluray-episodes.exe";
+#else
+    snprintf(dir, sizeof(dir), "%s/BDMV/JAR", root ? root : ".");
+    snprintf(title, sizeof(title), "%s", name);
+    const char *exe = "vlccraft-bluray-episodes";
+#endif
+    const char *argv[4 + ARRAY_SIZE(entries) + 1] = { exe, "--player", title, dir };
+    unsigned count = 0;
+    bool missing = false;
+    unsigned first = sys->b_menu ? 1 : 0;
+    unsigned end = sys->b_menu ? 1 + sys->playlist_count : sys->i_title;
+    for (unsigned i = first; i < end; ++i) {
+        input_title_t *t = sys->pp_title[i];
+        if (t->i_length < VLC_TICK_FROM_SEC(600) || !t->psz_name ||
+            strlen(t->psz_name) < 10 || strncmp(t->psz_name + 5, ".mpls", 5))
+            continue;
+        if (count >= ARRAY_SIZE(entries))
+            return;
+        missing |= !strstr(t->psz_name, " | ");
+        snprintf(entries[count], sizeof(entries[count]), "%.5s=%" PRId64,
+                 t->psz_name, (int64_t)SEC_FROM_VLC_TICK(t->i_length));
+        argv[4 + count] = entries[count];
+        count++;
+    }
+    if (!missing || count < 2)
+        return;
+    char *path = config_GetSysPath(VLC_PKG_LIBEXEC_DIR, exe);
+    if (!path)
+        return;
+    struct episode_lookup *job = malloc(sizeof(*job));
+    int control[2], output[2];
+    if (!job || episodePipe(control))
+        goto fail;
+    if (episodePipe(output)) {
+        close(control[0]);
+        close(control[1]);
+        goto fail;
+    }
+    int fdv[] = {control[0], output[1], -1, -1};
+    int err = vlc_spawn(&job->pid, path, fdv, argv);
+    close(control[0]);
+    close(output[1]);
+    job->cancel = control[1];
+    job->output = output[0];
+    atomic_init(&job->ready, false);
+    if (err || vlc_clone(&job->thread, episodeRead, job)) {
+        close(job->cancel);
+        close(job->output);
+        if (!err)
+            vlc_waitpid(job->pid);
+        goto fail;
+    }
+    free(path);
+    sys->lookup = job;
+    msg_Dbg(demux, "Started background episode lookup for %u playlists", count);
+    return;
+fail:
+    msg_Dbg(demux, "Episode helper unavailable, keeping local labels");
+    free(job);
+    free(path);
+}
+
+static void episodePoll(demux_t *demux)
+{
+    demux_sys_t *sys = demux->p_sys;
+    struct episode_lookup *job = sys->lookup;
+    if (!job || !atomic_load(&job->ready))
+        return;
+
+    unsigned applied = 0;
+    char *next;
+    for (char *line = job->labels; (next = strchr(line, '\n')); line = next + 1) {
+        *next = 0;
+        if (strlen(line) < 7 || line[5] != '\t' || strpbrk(line + 6, "\r\t") ||
+            strlen(line + 6) > 240 || !IsUTF8(line + 6))
+            continue;
+        unsigned end = sys->b_menu ? 1 + sys->playlist_count : sys->i_title;
+        for (unsigned i = sys->b_menu ? 1 : 0; i < end; i++) {
+            input_title_t *t = sys->pp_title[i];
+            if (!t->psz_name || strncmp(t->psz_name, line, 5) || strstr(t->psz_name, " | "))
+                continue;
+            char *label;
+            if (asprintf(&label, "%s | %s", t->psz_name, line + 6) >= 0) {
+                free(t->psz_name);
+                t->psz_name = label;
+                applied++;
+            }
+            break;
+        }
+    }
+    if (applied)
+        sys->updates |= INPUT_UPDATE_TITLE_LIST | INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
+    msg_Dbg(demux, "Applied %u automatic episode names", applied);
+    episodeStop(sys);
+}
+
 static int   blurayDemux(demux_t *);
 
 static void  blurayInitTitles(demux_t *p_demux, uint32_t menu_titles);
@@ -1102,6 +1271,7 @@ static int blurayOpen(vlc_object_t *object)
 
     p_demux->pf_control = blurayControl;
     p_demux->pf_demux   = blurayDemux;
+    episodeStart(p_demux);
 
     return VLC_SUCCESS;
 
@@ -1131,6 +1301,7 @@ static void blurayClose(vlc_object_t *object)
     demux_t *p_demux = (demux_t*)object;
     demux_sys_t *p_sys = p_demux->p_sys;
 
+    episodeStop(p_sys);
     setTitleInfo(p_sys, NULL);
 
     /*
@@ -2490,7 +2661,7 @@ static void blurayInitTitles(demux_t *p_demux, uint32_t menu_titles)
         }
 
         TAB_APPEND(p_sys->i_title, p_sys->pp_title, t);
-        if (i == 0 && p_sys->b_menu && di && di->num_bdj_titles)
+        if (i == 0 && p_sys->b_menu && di)
             blurayAddPlaylists(p_demux);
     }
 
@@ -2618,6 +2789,7 @@ static int blurayPlayWithoutMenu(demux_t *p_demux)
         blurayCloseOverlay(p_demux, i);
     vlc_mutex_unlock(&p_sys->bdj.lock);
 
+    episodeStop(p_sys);
     p_sys->b_menu = false;
     p_sys->b_fatal_error = false;
 
@@ -2627,6 +2799,7 @@ static int blurayPlayWithoutMenu(demux_t *p_demux)
         vlc_input_title_Delete(p_sys->pp_title[i]);
     TAB_CLEAN(p_sys->i_title, p_sys->pp_title);
     blurayInitTitles(p_demux, 0);
+    episodeStart(p_demux);
     p_sys->cur_title = 0;
     p_sys->cur_seekpoint = 0;
     p_sys->updates |= INPUT_UPDATE_TITLE_LIST | INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
@@ -3453,6 +3626,7 @@ static int blurayDemux(demux_t *p_demux)
 {
     demux_sys_t *p_sys = p_demux->p_sys;
     BD_EVENT e;
+    episodePoll(p_demux);
 
     if(p_sys->b_draining)
     {

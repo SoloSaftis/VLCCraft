@@ -418,8 +418,24 @@ endif
 EXTRA_DIST += addons/addon_test_driver.cpp addons/addon_test_driver.hpp
 EXTRA_DIST += addons/worker/Cargo.toml addons/worker/Cargo.lock addons/worker/src/main.rs \
 	tests/fixtures/addon-worker-fixture.py
+EXTRA_DIST += ../../access/bluray-episodes/Cargo.toml ../../access/bluray-episodes/Cargo.lock \
+	../../access/bluray-episodes/src/main.rs
 bin_SCRIPTS =
 if BUILD_ADDON_RUNTIME
+if !HAVE_DARWIN
+if HAVE_WIN32
+bin_SCRIPTS += vlccraft-bluray-episodes$(EXEEXT)
+else
+pkglibexec_SCRIPTS = vlccraft-bluray-episodes$(EXEEXT)
+endif
+CLEANFILES += vlccraft-bluray-episodes$(EXEEXT)
+vlccraft-bluray-episodes$(EXEEXT): $(srcdir)/../../access/bluray-episodes/Cargo.toml $(srcdir)/../../access/bluray-episodes/Cargo.lock $(srcdir)/../../access/bluray-episodes/src/main.rs $(srcdir)/scripts/build-addon-worker.py
+	$(AM_V_GEN)$(PYTHON3) $(srcdir)/scripts/build-addon-worker.py \
+		--binary vlccraft-bluray-episodes --cargo "$(ADDON_CARGO)" \
+		--manifest "$(abs_srcdir)/../../access/bluray-episodes/Cargo.toml" \
+		--output "$@" --target "$(ADDON_RUST_TARGET)" --linker "$(ADDON_RUST_LINKER)" \
+		--system "$(ADDON_RUNTIME_HOST_OS)" --cpu "$(ADDON_RUNTIME_HOST_CPU)" $(ADDON_RUNTIME_CROSS)
+endif
 bin_SCRIPTS += hakone-addon-worker$(EXEEXT)
 CLEANFILES += hakone-addon-worker$(EXEEXT)
 hakone-addon-worker$(EXEEXT): $(srcdir)/addons/worker/Cargo.toml $(srcdir)/addons/worker/Cargo.lock $(srcdir)/addons/worker/src/main.rs $(srcdir)/scripts/build-addon-worker.py
