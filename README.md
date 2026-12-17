@@ -3,7 +3,9 @@
 A media player built on VLC 4, with a redesigned interface.
 
 [![Google Cast · Unofficial](doc/badges/google-cast.svg)](#wireless-playback)
-[![AirPlay 2 · Unofficial](doc/badges/airplay.svg)](#wireless-playback)
+[![Works with Apple AirPlay](doc/badges/airplay.svg)](#wireless-playback)
+
+*Unofficial integrations. AirPlay video is experimental.*
 
 ![VLCCraft with Open media centered over the mountain sunset](doc/screenshots/idle.png)
 
