@@ -59,3 +59,30 @@ and encrypted audio. On December 17 the owner confirmed audible LPCM
 on the Samsung S90D. The Onkyo TX-RZ70 accepted the initial setup but
 its advertised event listener did not connect and RECORD timed out.
 Use the Onkyo Google Cast audio entry on that network.
+
+## Experimental video and audio
+
+The separate Linux [video.sh](video.sh) pilot uses
+[Doubletake 0.7.0](https://github.com/omarroth/doubletake/releases/tag/v0.7.0)
+with GStreamer and its media input enabled. Install Doubletake separately
+and verify its release checksum. The native renderer remains audio-only.
+This pilot uses AirPlay mirroring with a media stream. It does not share
+your desktop or capture unrelated application audio.
+
+Pair with the intended receiver first if it requires a PIN. Supply its IPv4
+address and a local file or an idle Blu-ray drive. Starting a session can
+interrupt the TV. Stop with Ctrl+C.
+
+```sh
+doubletake -pair -target "$TV_IP"
+./video.sh "$TV_IP" /path/to/movie.mp4
+./video.sh "$TV_IP" /dev/sr0
+```
+
+Set VLCCRAFT_PLAYER and DOUBLETAKE to explicit executable paths if needed.
+DOUBLETAKE_PORT_RANGE optionally selects three consecutive UDP ports for
+timing, control and data. The script makes no firewall changes.
+It sends H.264 and stereo AAC through a private MPEG-TS pipe and requests
+a 1080p canvas. The external sender re-encodes the media. The test path
+skips interactive disc menus and subtitles. Hardware compatibility,
+receiver audio sync and sustained performance need live verification.
