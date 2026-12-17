@@ -1654,7 +1654,8 @@ static int DisplayNextFrame(vout_thread_sys_t *sys)
     return RenderPicture(sys, RENDER_PICTURE_NEXT);
 }
 
-static bool UpdateCurrentPicture(vout_thread_sys_t *sys)
+static bool UpdateCurrentPicture(vout_thread_sys_t *sys,
+                                 vlc_tick_t *prepare_deadline)
 {
     assert(sys->clock);
 
@@ -1698,9 +1699,17 @@ static bool UpdateCurrentPicture(vout_thread_sys_t *sys)
 
     vlc_tick_t system_prepare_current = system_swap_current - GetRenderDelay(sys);
     if (unlikely(system_prepare_current > system_now))
-        // the current frame is not late, we still have time to display it
-        // no need to get a new picture
+    {
+        /* A forced preview is already on screen. Once the decoder has
+         * queued another frame, wake at the media deadline instead of
+         * waiting a full redisplay interval after drawing the preview. */
+        if (sys->displayed.current->b_force)
+        {
+            *prepare_deadline = system_prepare_current;
+            return false;
+        }
         return true;
+    }
 
     // the current frame will be late, look for the next not late one
     picture_t *next = PreparePicture(sys, false, false);
@@ -1725,7 +1734,8 @@ static vlc_tick_t DisplayPicture(vout_thread_sys_t *vout)
 
     UpdateDeinterlaceFilter(sys);
 
-    bool current_changed = UpdateCurrentPicture(sys);
+    vlc_tick_t prepare_deadline = VLC_TICK_MAX;
+    bool current_changed = UpdateCurrentPicture(sys, &prepare_deadline);
     if (current_changed)
     {
         // next frame will still need some waiting before display, we don't need
@@ -1763,13 +1773,14 @@ static vlc_tick_t DisplayPicture(vout_thread_sys_t *vout)
         if (date_refresh > system_now) {
             // nothing changed, wait until the next deadline or a control
             vlc_tick_t max_deadline = system_now + VOUT_REDISPLAY_DELAY;
-            return __MIN(date_refresh, max_deadline);
+            return __MIN(prepare_deadline, __MIN(date_refresh, max_deadline));
         }
         RenderPicture(vout, RENDER_PICTURE_FORCED);
     }
 
     // wait until the next deadline or a control
-    return vlc_tick_now() + VOUT_REDISPLAY_DELAY;
+    const vlc_tick_t redisplay = vlc_tick_now() + VOUT_REDISPLAY_DELAY;
+    return __MIN(prepare_deadline, redisplay);
 }
 
 void vout_ChangePause(vout_thread_t *vout, bool is_paused, vlc_tick_t date)

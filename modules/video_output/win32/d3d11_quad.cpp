@@ -391,12 +391,14 @@ HRESULT D3D11_InitFence(d3d11_device_t & d3d_dev, d3d11_gpu_fence & fence)
         goto error;
     fence.renderFinished = CreateEvent(nullptr, TRUE, FALSE, nullptr);
     if (unlikely(fence.renderFinished == nullptr))
+    {
+        hr = HRESULT_FROM_WIN32(GetLastError());
         goto error;
+    }
     return S_OK;
 error:
     fence.d3dRenderFence.Reset();
     fence.d3dcontext4.Reset();
-    CloseHandle(fence.renderFinished);
     return hr;
 }
 
@@ -413,19 +415,20 @@ void D3D11_ReleaseFence(d3d11_gpu_fence & fence)
 
 int D3D11_WaitFence(d3d11_gpu_fence & fence)
 {
-    if (fence.d3dcontext4.Get())
+    if (!fence.d3dcontext4)
+        return VLC_ENOTSUP;
+
+    // This fallback runs under the shared D3D11 context lock. A failed
+    // signal or a stalled driver must not block decoding and shutdown.
+    if (fence.renderFence == UINT64_MAX ||
+        !ResetEvent(fence.renderFinished) ||
+        FAILED(fence.d3dcontext4->Signal(fence.d3dRenderFence.Get(), ++fence.renderFence)) ||
+        FAILED(fence.d3dRenderFence->SetEventOnCompletion(fence.renderFence, fence.renderFinished)) ||
+        WaitForSingleObject(fence.renderFinished, 250) != WAIT_OBJECT_0)
     {
-        if (fence.renderFence == UINT64_MAX)
-            fence.renderFence = 0;
-        else
-            fence.renderFence++;
-
-        ResetEvent(fence.renderFinished);
-        fence.d3dRenderFence->SetEventOnCompletion(fence.renderFence, fence.renderFinished);
-        fence.d3dcontext4->Signal(fence.d3dRenderFence.Get(), fence.renderFence);
-
-        WaitForSingleObject(fence.renderFinished, INFINITE);
-        return VLC_SUCCESS;
+        // Never reuse an event that could receive a late completion.
+        D3D11_ReleaseFence(fence);
+        return VLC_EGENERIC;
     }
-    return VLC_ENOTSUP;
+    return VLC_SUCCESS;
 }
