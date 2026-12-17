@@ -26,6 +26,10 @@
 
 #include <vlc_vout_display.h>
 #include <vlc_clock.h>
+#if defined(__linux__) && !defined(__ANDROID__)
+void vout_GetMonitorTiming(vout_thread_t *vout, vlc_tick_t *drift,
+                           vlc_tick_t *interval);
+#endif
 
 typedef struct input_thread_t input_thread_t;
 typedef struct vlc_spu_highlight_t vlc_spu_highlight_t;

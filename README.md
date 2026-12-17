@@ -212,6 +212,11 @@ The autotools build works with the distribution's packages; Meson is not
 needed. Build outside the source tree and install to a private prefix, never
 over a system VLC.
 
+For media plugins that should survive system package cleanup, use the
+[private runtime and pacman package instructions](extras/package/arch/README.md).
+The [Linux playback handoff](doc/linux-amd-2026-12-17.md) records tested
+hardware, scaling modes, diagnostics and outstanding hardware checks.
+
 ```sh
 ./bootstrap
 src="$PWD"

@@ -55,8 +55,8 @@ FocusScope {
     readonly property string displayPixels: Screen.width > 0 && Screen.height > 0
         ? Math.round(Screen.width * Screen.devicePixelRatio) + "×" + Math.round(Screen.height * Screen.devicePixelRatio) : ""
     readonly property string scaleMethod: scaleState === "starting" ? qsTr("Preparing upscaler")
-        : scaleState === "fallback" || scaleState === "standard" || upscaleStatus === "fallback"
-            ? qsTr("Standard scaling") : upscaleEngine || qsTr("AI")
+        : scaleState === "fallback" || upscaleStatus === "fallback" ? qsTr("Standard scaling (fallback)")
+        : scaleState === "standard" ? qsTr("Standard scaling") : upscaleEngine || qsTr("AI")
     readonly property bool enlarged: {
         const sizes = /^(\d+)×(\d+) → (\d+)×(\d+)$/.exec(upscaleStatus)
         return !!sizes && Number(sizes[4]) > Number(sizes[2])

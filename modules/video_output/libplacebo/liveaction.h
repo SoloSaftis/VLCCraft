@@ -1,75 +1,81 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
+#include <stdbool.h>
 #include <libplacebo/shaders/custom.h>
 
-// Each intermediate stores four RGBA feature groups side by side.
-// Preserve the original LUMA until the final subpixel reconstruction.
-#define SR_PASS "//!HOOK LUMA\n//!BIND HOOKED\n//!BIND W\n"
-#define SR_SAVE(name) "//!SAVE " name "\n//!WIDTH HOOKED.w 4 *\n//!HEIGHT HOOKED.h\n//!COMPONENTS 4\n"
-#define SR_START \
-    "//!COMPUTE 8 8\nvoid hook(){\n" \
-    "ivec2 t=ivec2(gl_GlobalInvocationID.xy), sz=ivec2(HOOKED_size);\n" \
-    "if(any(greaterThanEqual(t,imageSize(out_image)))) return;\n"
-#define SR_CONV(n, prev) \
-    "int base=g*145;\n" \
-    "vec4 sum=texelFetch(W,ivec2(base," #n "),0);\n" \
-    "for(int k=0;k<9;k++){\n" \
-    "ivec2 q=clamp(p+ivec2(k%3,k/3)-1,ivec2(0),sz-1);\n" \
-    "for(int c=0;c<4;c++){\n" \
-    "vec4 f=texelFetch(" prev "_raw,q+ivec2(c*sz.x,0),0);\n" \
-    "int i=base+1+k*16+c*4;\n" \
-    "sum+=f.x*texelFetch(W,ivec2(i," #n "),0)+f.y*texelFetch(W,ivec2(i+1," #n "),0)" \
-    "+f.z*texelFetch(W,ivec2(i+2," #n "),0)+f.w*texelFetch(W,ivec2(i+3," #n "),0);\n}}\n"
-#define SR_POS "int g=t.x/sz.x; ivec2 p=ivec2(t.x%sz.x,t.y);\n"
-#define SR_END "imageStore(out_image,t,max(sum,vec4(0)));}\n"
-#define SR_MIDDLE(n, prev, name) \
-    SR_PASS "//!BIND " prev "\n" SR_SAVE(name) SR_START SR_POS SR_CONV(n,prev) SR_END
-
-static const struct pl_hook *LoadLiveAction(pl_gpu gpu)
+// Six packed RGBA feature maps followed by one subpixel reconstruction.
+// Keep one constant buffer per convolution and reuse the same hook across frames.
+static const struct pl_hook *LoadLiveAction(pl_gpu gpu, bool quality)
 {
-    static const float weights[7][580*4] = {
+    static const float balanced[7][580*4] = {
 #include "../liveaction_weights.h"
     };
-    static const char prefix[] =
-        "//!TEXTURE W\n//!SIZE 580 7\n//!FORMAT rgba32f\n//!FILTER NEAREST\n";
-    static const char shader[] =
-        "\n" SR_PASS SR_SAVE("F0") SR_START SR_POS
-        "vec4 sum=texelFetch(W,ivec2(g*10,0),0);\n"
-        "for(int k=0;k<9;k++){\n"
-        "ivec2 q=clamp(p+ivec2(k%3,k/3)-1,ivec2(0),sz-1);\n"
-        "sum+=texelFetch(HOOKED_raw,q,0).r*HOOKED_mul*texelFetch(W,ivec2(g*10+1+k,0),0);}\n"
-        SR_END
-        SR_MIDDLE(1,"F0","F1")
-        SR_MIDDLE(2,"F1","F2")
-        SR_MIDDLE(3,"F2","F3")
-        SR_MIDDLE(4,"F3","F4")
-        SR_MIDDLE(5,"F4","F5")
-        SR_PASS "//!BIND F5\n//!WIDTH HOOKED.w 2 *\n//!HEIGHT HOOKED.h 2 *\n//!COMPONENTS 1\n"
-        SR_START "int g=0; ivec2 p=t/2;\n" SR_CONV(6,"F5")
-        "float y=HOOKED_tex((vec2(t)+0.5)*0.5*HOOKED_pt).r;\n"
-        "imageStore(out_image,t,vec4(clamp(y+sum[(t.y%2)*2+t.x%2],0.0,1.0)));}\n";
-
-    char *text = malloc(sizeof(prefix)-1 + 2*sizeof(weights) + sizeof(shader));
+    static const float full[7][2312*4] = {
+#include "../liveaction_quality.h"
+    };
+    const int groups = quality ? 8 : 4;
+    const int stride = 1 + groups*36;
+    if (!gpu->glsl.compute || gpu->limits.max_ubo_size < groups*stride*4*sizeof(float))
+        return NULL;
+    const size_t capacity = 2*(quality ? sizeof(full) : sizeof(balanced)) + 32768;
+    char *text = malloc(capacity);
     if (!text) return NULL;
-    memcpy(text, prefix, sizeof(prefix)-1);
-    char *dst = text + sizeof(prefix)-1;
-    const unsigned char *bytes = (const unsigned char *)weights;
-    const char hex[] = "0123456789abcdef";
-    for (size_t i=0; i<sizeof(weights); ++i) {
-        *dst++ = hex[bytes[i] >> 4];
-        *dst++ = hex[bytes[i] & 15];
+    size_t used = 0;
+#define APPEND(...) do { \
+    int len = snprintf(text + used, capacity - used, __VA_ARGS__); \
+    if (len < 0 || (size_t)len >= capacity - used) { free(text); return NULL; } \
+    used += len; \
+} while (0)
+    for (int n=0; n<7; ++n) {
+        int vectors = n == 0 ? groups*10 : n == 6 ? stride : stride*groups;
+        APPEND("//!BUFFER B%d\n//!VAR vec4 coeff%d[%d]\n", n, n, vectors);
+        const unsigned char *bytes = (const unsigned char *)(quality ? full[n] : balanced[n]);
+        const char hex[] = "0123456789abcdef";
+        for (size_t i=0; i<vectors*4*sizeof(float); ++i) {
+            text[used++] = hex[bytes[i] >> 4];
+            text[used++] = hex[bytes[i] & 15];
+        }
+        APPEND("\n");
     }
-    memcpy(dst, shader, sizeof(shader));
-    const struct pl_hook *hook = pl_mpv_user_shader_parse(gpu, text, dst-text+sizeof(shader)-1);
+    for (int n=0; n<7; ++n) {
+        APPEND("//!HOOK LUMA\n//!BIND HOOKED\n//!BIND B%d\n", n);
+        if (n) APPEND("//!BIND F%d\n", n-1);
+        if (n<6)
+            APPEND("//!SAVE F%d\n//!WIDTH HOOKED.w %d *\n//!HEIGHT HOOKED.h\n"
+                   "//!COMPONENTS 4\n//!COMPUTE 8 8\n",n,groups);
+        else
+            APPEND("//!WIDTH HOOKED.w 2 *\n//!HEIGHT HOOKED.h 2 *\n"
+                   "//!COMPONENTS 1\n//!COMPUTE 16 16 8 8\n");
+        APPEND("#define W coeff%d\nvoid hook(){\n"
+               "ivec2 t=ivec2(gl_GlobalInvocationID.xy), sz=ivec2(HOOKED_size);\n",n);
+        if (n<6)
+            APPEND("if(any(greaterThanEqual(t,imageSize(out_image)))) return;\n"
+                   "int g=t.x/sz.x; ivec2 p=t-ivec2(g*sz.x,0);\n");
+        else
+            APPEND("if(any(greaterThanEqual(t,sz))) return;\nint g=0; ivec2 p=t;\n");
+        APPEND("int base=g*%d; vec4 sum=W[base];\n"
+               "for(int k=0;k<9;k++){\n"
+               "ivec2 q=clamp(p+ivec2(k%%3,k/3)-1,ivec2(0),sz-1);\n",n ? stride : 10);
+        if (!n)
+            APPEND("sum+=texelFetch(HOOKED_raw,q,0).r*HOOKED_mul*W[base+1+k];}\n");
+        else
+            APPEND("for(int c=0;c<%d;c++){\n"
+                   "vec4 f=texelFetch(F%d_raw,q+ivec2(c*sz.x,0),0);\n"
+                   "int i=base+1+k*%d+c*4;\n"
+                   "sum+=f.x*W[i]+f.y*W[i+1]+f.z*W[i+2]+f.w*W[i+3];}}\n",groups,n-1,groups*4);
+        if (n<6)
+            APPEND("imageStore(out_image,t,max(sum,vec4(0)));}\n");
+        else
+            APPEND("for(int j=0;j<4;j++){ivec2 d=2*p+ivec2(j%%2,j/2);\n"
+                   "float y=HOOKED_tex((vec2(d)+0.5)*0.5*HOOKED_pt).r;\n"
+                   "imageStore(out_image,d,vec4(clamp(y+sum[j],0.0,1.0)));}}\n");
+        APPEND("#undef W\n");
+    }
+#undef APPEND
+    const struct pl_hook *hook = pl_mpv_user_shader_parse(gpu, text, used);
     free(text);
     return hook;
 }
-#undef SR_PASS
-#undef SR_SAVE
-#undef SR_START
-#undef SR_CONV
-#undef SR_POS
-#undef SR_END
-#undef SR_MIDDLE

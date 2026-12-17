@@ -47,6 +47,7 @@ VLC_EXPORT int vlc_pw_perror(struct vlc_pw_context *ctx, const char *file,
 VLC_EXPORT void vlc_pw_lock(struct vlc_pw_context *ctx);
 VLC_EXPORT void vlc_pw_unlock(struct vlc_pw_context *ctx);
 VLC_EXPORT void vlc_pw_signal(struct vlc_pw_context *ctx);
+VLC_EXPORT int vlc_pw_timedwait(struct vlc_pw_context *ctx, int64_t timeout_ns);
 VLC_EXPORT void vlc_pw_wait(struct vlc_pw_context *ctx);
 
 VLC_EXPORT struct pw_stream *vlc_pw_stream_new(struct vlc_pw_context *ctx,

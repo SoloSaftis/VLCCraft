@@ -1022,6 +1022,16 @@ OpenDeinterlace_InitFilterParams(filter_t * filter, void * p_data,
     *pp_va_params = p_va_param;
 
     p_deint_data->b_double_rate = deint_mode.b_double_rate;
+#ifdef __linux__
+    /* Keep the driver's selected algorithm, but render just the first field
+       at the source cadence for interlaced film DVDs. */
+    if (p_deint_data->b_double_rate &&
+        var_GetBool(vlc_object_instance(filter), "vlccraft-dvd-film"))
+    {
+        p_deint_data->b_double_rate = false;
+        msg_Dbg(filter, "DVD film mode: VA-API single-rate deinterlacing");
+    }
+#endif
 
     return VLC_SUCCESS;
 }

@@ -104,6 +104,11 @@ typedef struct vout_thread_sys_t
 
     /* Statistics */
     vout_statistic_t statistic;
+#if defined(__linux__) && !defined(__ANDROID__)
+    _Atomic vlc_tick_t monitor_drift;
+    _Atomic vlc_tick_t monitor_interval;
+    vlc_tick_t monitor_last_display;
+#endif
 
     /* Subpicture unit */
     spu_t           *spu;
@@ -266,6 +271,18 @@ static void vout_UpdateWindowSizeLocked(vout_thread_sys_t *vout)
 }
 
 /* */
+#if defined(__linux__) && !defined(__ANDROID__)
+void vout_GetMonitorTiming(vout_thread_t *vout, vlc_tick_t *drift,
+                           vlc_tick_t *interval)
+{
+    vout_thread_sys_t *sys = VOUT_THREAD_TO_SYS(vout);
+    if (sys->dummy)
+        return;
+    *drift = atomic_load_explicit(&sys->monitor_drift, memory_order_relaxed);
+    *interval = atomic_load_explicit(&sys->monitor_interval, memory_order_relaxed);
+}
+
+#endif
 void vout_GetResetStatistic(vout_thread_t *vout, unsigned *restrict displayed,
                             unsigned *restrict lost, unsigned *restrict late)
 {
@@ -1602,6 +1619,16 @@ static int RenderPicture(vout_thread_sys_t *sys,
                                              system_now,
                                              pts, sys->rate,
                                              frame_rate, frame_rate_base);
+#if defined(__linux__) && !defined(__ANDROID__)
+    if (!render_now)
+    {
+        if (sys->monitor_last_display != VLC_TICK_INVALID)
+            atomic_store_explicit(&sys->monitor_interval,
+                system_now - sys->monitor_last_display, memory_order_relaxed);
+        sys->monitor_last_display = system_now;
+        atomic_store_explicit(&sys->monitor_drift, drift, memory_order_relaxed);
+    }
+#endif
     vlc_clock_Unlock(sys->clock);
 
     vlc_queuedmutex_unlock(&sys->display_lock);
@@ -2297,6 +2324,13 @@ vout_thread_t *vout_Create(vlc_object_t *object)
     vout_thread_t *vout = &p_vout->obj;
     vout_thread_sys_t *sys = p_vout;
     sys->dummy = false;
+#if defined(__linux__) && !defined(__ANDROID__)
+    atomic_init(&sys->monitor_drift, VLC_TICK_INVALID);
+    atomic_init(&sys->monitor_interval, VLC_TICK_INVALID);
+    sys->monitor_last_display = VLC_TICK_INVALID;
+    var_Create(vout, "vlccraft-decoder-context", VLC_VAR_INTEGER);
+    var_Create(vout, "vlccraft-renderer", VLC_VAR_STRING);
+#endif
 
     sys->decoder_fifo = picture_fifo_New();
     if (sys->decoder_fifo == NULL)
@@ -2568,6 +2602,10 @@ int vout_Request(const vout_configuration_t *cfg, vlc_video_context *vctx, input
 
     video_format_t original;
     VoutFixFormat(&original, cfg->fmt);
+#if defined(__linux__) && !defined(__ANDROID__)
+    var_SetInteger(cfg->vout, "vlccraft-decoder-context",
+                   vctx ? vlc_video_context_GetType(vctx) : 0);
+#endif
 
     if (vout_ChangeSource(cfg->vout, &original, vctx) == 0)
     {

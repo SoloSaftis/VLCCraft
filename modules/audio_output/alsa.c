@@ -44,6 +44,7 @@
 
 #include <alsa/asoundlib.h>
 #include <alsa/version.h>
+#include "alsa_eld.h"
 
 /** Helper for ALSA -> VLC debugging output */
 static void DumpPost(struct vlc_logger *log, snd_output_t *output,
@@ -607,6 +608,7 @@ static void Stop (audio_output_t *aout)
     vlc_join(sys->thread, NULL);
 
     snd_pcm_close(pcm);
+    var_SetString(aout, "vlccraft-audio-status", "");
 }
 
 #if (SND_LIB_VERSION >= 0x01001B)
@@ -744,16 +746,63 @@ enum {
     PASSTHROUGH_HDMI,
 };
 
-#define A52_FRAME_NB 1536
+/* Resolve ELD from the actual PCM device. A card may have multiple HDMI
+ * ports and ALSA's logical HDMI device number is not its hardware PCM id. */
+static bool HdmiSupports(snd_pcm_t *pcm, vlc_fourcc_t source, unsigned rate)
+{
+    unsigned coding;
+    switch (source)
+    {
+        case VLC_CODEC_A52: coding = 2; break;
+        case VLC_CODEC_DTS: coding = 7; break;
+        case VLC_CODEC_EAC3: coding = 10; break;
+        case VLC_CODEC_DTSHD: coding = 11; break;
+        case VLC_CODEC_TRUEHD: coding = 12; break;
+        default: return false;
+    }
+
+    snd_pcm_info_t *info;
+    snd_pcm_info_alloca(&info);
+    if (snd_pcm_info(pcm, info) < 0 || snd_pcm_info_get_card(info) < 0)
+        return false;
+
+    char card[32];
+    snprintf(card, sizeof(card), "hw:%d", snd_pcm_info_get_card(info));
+    snd_ctl_t *ctl;
+    if (snd_ctl_open(&ctl, card, SND_CTL_NONBLOCK) < 0)
+        return false;
+
+    snd_ctl_elem_id_t *id;
+    snd_ctl_elem_id_alloca(&id);
+    snd_ctl_elem_id_set_interface(id, SND_CTL_ELEM_IFACE_PCM);
+    snd_ctl_elem_id_set_name(id, "ELD");
+    snd_ctl_elem_id_set_device(id, snd_pcm_info_get_device(info));
+    snd_ctl_elem_info_t *element;
+    snd_ctl_elem_info_alloca(&element);
+    snd_ctl_elem_info_set_id(element, id);
+    snd_ctl_elem_value_t *value;
+    snd_ctl_elem_value_alloca(&value);
+    snd_ctl_elem_value_set_id(value, id);
+    bool supported = snd_ctl_elem_info(ctl, element) >= 0 &&
+        snd_ctl_elem_info_get_type(element) == SND_CTL_ELEM_TYPE_BYTES &&
+        snd_ctl_elem_info_get_count(element) <= 512 &&
+        snd_ctl_elem_read(ctl, value) >= 0 &&
+        alsa_eld_supports(snd_ctl_elem_value_get_bytes(value),
+                          snd_ctl_elem_info_get_count(element), coding, rate);
+    snd_ctl_close(ctl);
+    return supported;
+}
 
 /** Initializes an ALSA playback stream */
-static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
+static int StartCandidate(audio_output_t *aout, audio_sample_format_t *restrict fmt)
 {
     struct vlc_logger *log = aout->obj.logger;
     aout_sys_t *sys = aout->sys;
     snd_pcm_format_t pcm_format; /* ALSA sample format */
     unsigned channels;
     int passthrough = PASSTHROUGH_NONE;
+    const vlc_fourcc_t source = fmt->i_format;
+    const unsigned source_rate = fmt->i_rate;
 
     if (aout_FormatNbChannels(fmt) == 0)
         return VLC_EGENERIC;
@@ -786,25 +835,24 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
                 passthrough = var_InheritInteger(aout, "alsa-passthrough");
                 if (passthrough == PASSTHROUGH_SPDIF)
                     passthrough = PASSTHROUGH_NONE; /* TODO? convert down */
-                channels = 8;
+                channels = source == VLC_CODEC_EAC3 ? 2 : 8;
             }
 
-            if (passthrough != PASSTHROUGH_NONE)
+            /* Let the core retry a compatible core track or decode to PCM.
+             * Never tell the pass-through decoder it opened a PCM stream. */
+            if (passthrough == PASSTHROUGH_NONE || source == VLC_CODEC_MLP ||
+                source == VLC_CODEC_SPDIFL || source == VLC_CODEC_SPDIFB)
+                return VLC_ENOTSUP;
+            if (channels == 8)
             {
-                fmt->i_format = VLC_CODEC_SPDIFL;
-                pcm_format = SND_PCM_FORMAT_S16;
+                if (fmt->i_rate != 48000 && fmt->i_rate != 96000 && fmt->i_rate != 192000)
+                    return VLC_ENOTSUP;
+                fmt->i_rate = 192000;
             }
-            else
-            if (HAVE_FPU)
-            {
-                fmt->i_format = VLC_CODEC_FL32;
-                pcm_format = SND_PCM_FORMAT_FLOAT;
-            }
-            else
-            {
-                fmt->i_format = VLC_CODEC_S16N;
-                pcm_format = SND_PCM_FORMAT_S16;
-            }
+            else if (source == VLC_CODEC_EAC3 && fmt->i_rate <= 48000)
+                fmt->i_rate *= 4;
+            fmt->i_format = VLC_CODEC_SPDIFL;
+            pcm_format = SND_PCM_FORMAT_S16_LE;
     }
 
     const char *device = sys->device;
@@ -831,13 +879,21 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
             }
     }
 
+    /* An arbitrary ALSA PCM (including analog or USB) may accept S16
+     * without ever marking the stream non-audio. Do not send bursts there. */
+    if (passthrough != PASSTHROUGH_NONE &&
+        (!sep || ((channels == 8 || source == VLC_CODEC_EAC3) &&
+                  strncmp(device, "hdmi", 4))))
+        return VLC_ENOTSUP;
+
+    const bool hdmi = sep && !strncmp(device, "hdmi", 4);
     char *devbuf = NULL;
     if (sep != '\0')
     {
 #ifdef IEC958_AES3_CON_FS_22050
         unsigned aes3;
 
-        switch (fmt->i_rate)
+        switch (channels == 8 ? 768000 : fmt->i_rate)
         {
 #define FS(freq) \
             case freq: aes3 = IEC958_AES3_CON_FS_ ## freq; break;
@@ -875,9 +931,10 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
     {
         msg_Err (aout, "cannot open ALSA device \"%s\": %s", device,
                  snd_strerror (val));
-        vlc_dialog_display_error (aout, _("Audio output failed"),
-            _("The audio device \"%s\" could not be used:\n%s."),
-            sys->device, snd_strerror (val));
+        if (passthrough == PASSTHROUGH_NONE)
+            vlc_dialog_display_error (aout, _("Audio output failed"),
+                _("The audio device \"%s\" could not be used:\n%s."),
+                sys->device, snd_strerror (val));
         free (devbuf);
         return VLC_EGENERIC;
     }
@@ -887,6 +944,11 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
     msg_Dbg (aout, "using ALSA device: %s", device);
     free (devbuf);
     DumpDevice(log, pcm);
+    if (hdmi && !HdmiSupports(pcm, source, source_rate))
+    {
+        msg_Dbg(aout, "HDMI ELD did not confirm encoded format and rate");
+        goto error;
+    }
 
     /* Get Initial hardware parameters */
     snd_pcm_hw_params_t *hw;
@@ -914,6 +976,9 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
     /* Set sample format */
     if (snd_pcm_hw_params_test_format (pcm, hw, pcm_format) == 0)
         ;
+    else
+    if (passthrough != PASSTHROUGH_NONE)
+        goto error;
     else
     if (snd_pcm_hw_params_test_format (pcm, hw, SND_PCM_FORMAT_FLOAT) == 0)
     {
@@ -971,7 +1036,9 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
     }
 
     /* Set sample rate */
-    val = snd_pcm_hw_params_set_rate_near (pcm, hw, &fmt->i_rate, NULL);
+    val = passthrough == PASSTHROUGH_NONE
+        ? snd_pcm_hw_params_set_rate_near(pcm, hw, &fmt->i_rate, NULL)
+        : snd_pcm_hw_params_set_rate(pcm, hw, fmt->i_rate, 0);
     if (val)
     {
         msg_Err (aout, "cannot set sample rate: %s", snd_strerror (val));
@@ -1062,8 +1129,10 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
     /* Setup audio_output_t */
     if (passthrough != PASSTHROUGH_NONE)
     {
-        fmt->i_bytes_per_frame = AOUT_SPDIF_SIZE * (channels / 2);
-        fmt->i_frame_length = A52_FRAME_NB;
+        fmt->i_bytes_per_frame = channels * 2;
+        fmt->i_frame_length = 1;
+        fmt->i_channels = channels;
+        fmt->i_physical_channels = channels == 8 ? AOUT_CHANS_7_1 : AOUT_CHANS_2_0;
     }
     fmt->channel_type = AUDIO_CHANNEL_TYPE_BITMAP;
     sys->format = fmt->i_format;
@@ -1097,11 +1166,44 @@ static int Start (audio_output_t *aout, audio_sample_format_t *restrict fmt)
         vlc_join(sys->thread, NULL);
         goto error;
     }
+    /* The committed ALSA client format says nothing about what a downstream
+     * receiver decodes. Encoded streams use zero for content channel count. */
+    const char *codec = NULL;
+    switch (passthrough == PASSTHROUGH_NONE ? fmt->i_format : source)
+    {
+        case VLC_CODEC_FL64: codec = "F64"; break;
+        case VLC_CODEC_FL32: codec = "F32"; break;
+        case VLC_CODEC_S32N: codec = "S32"; break;
+        case VLC_CODEC_S16N: codec = "S16"; break;
+        case VLC_CODEC_U8: codec = "U8"; break;
+        case VLC_CODEC_A52: codec = "AC3"; break;
+        case VLC_CODEC_EAC3: codec = "EAC3"; break;
+        case VLC_CODEC_DTS: codec = "DTS"; break;
+        case VLC_CODEC_DTSHD: codec = "DTSHD"; break;
+        case VLC_CODEC_TRUEHD: codec = "TRUEHD"; break;
+    }
+    if (codec)
+    {
+        char status[64];
+        snprintf(status, sizeof(status), "ALSA|%s|%u|%u", codec,
+                 passthrough == PASSTHROUGH_NONE ? channels : 0, fmt->i_rate);
+        msg_Dbg(aout, "negotiated stream %s", status);
+        var_SetString(aout, "vlccraft-audio-status", status);
+    }
     return 0;
 
 error:
     snd_pcm_close (pcm);
     return VLC_EGENERIC;
+}
+
+static int Start(audio_output_t *aout, audio_sample_format_t *restrict fmt)
+{
+    audio_sample_format_t candidate = *fmt;
+    int ret = StartCandidate(aout, &candidate);
+    if (ret == VLC_SUCCESS)
+        *fmt = candidate;
+    return ret;
 }
 
 /**
@@ -1203,6 +1305,7 @@ static int Open(vlc_object_t *obj)
         goto error;
 
     aout->sys = sys;
+    var_Create(aout, "vlccraft-audio-status", VLC_VAR_STRING);
     aout->start = Start;
     aout->stop = Stop;
     aout_SoftVolumeInit (aout);

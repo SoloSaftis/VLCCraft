@@ -481,8 +481,12 @@ static int write_buffer_dtshd( filter_t *p_filter, block_t *p_in_buf )
     if( vlc_dts_header_Parse( &core, p_in_buf->p_buffer,
                               p_in_buf->i_buffer ) != VLC_SUCCESS )
         return SPDIF_ERROR;
-    unsigned i_period = p_filter->fmt_out.audio.i_rate
-                      * core.i_frame_length / core.i_rate;
+    /* A 192 kHz, eight-channel HBR frame holds four IEC stereo frames.
+     * Other backends already supply the equivalent 768 kHz clock. */
+    uint64_t clock = p_filter->fmt_out.audio.i_rate;
+    if (clock == 192000 && p_filter->fmt_out.audio.i_bytes_per_frame == 16)
+        clock *= 4;
+    unsigned i_period = clock * core.i_frame_length / core.i_rate;
 
     int i_subtype = dtshd_get_subtype( i_period );
     if( i_subtype == -1 )

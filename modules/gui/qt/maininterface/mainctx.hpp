@@ -454,6 +454,7 @@ public:
 protected:
     QPointer<vlc::addons::AddonAppShutdown> m_addonAppShutdown;
     bool m_addonRetiring=false,m_addonJoined=false;
+    bool m_discShutdown = false;
     /* Systray */
     void initSystray();
     void setSystrayVisible(bool visible);
@@ -584,6 +585,9 @@ public slots:
 
     void sendHotkey(Qt::Key key, Qt::KeyboardModifiers modifiers );
     void sendVLCHotkey(int vlcHotkey);
+    QStringList linuxDiscDrives() const;
+    QString linuxDiscPath(const QString& token) const;
+    void linuxDiscTray(const QString& token, bool eject);
 
     void emitBoss();
     void emitRaise();
@@ -599,6 +603,8 @@ protected slots:
     void onVOutChanged( bool );
 
 signals:
+    void discActionsCancelled();
+    void linuxDiscTrayFinished(const QString& error);
     // Close native and Qt posting gates before the app waits for joined work.
     void addonWorkRetiring();
     // Release closed resolvers, queued payloads, and consent after that join.

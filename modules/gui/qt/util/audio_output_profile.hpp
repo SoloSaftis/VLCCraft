@@ -13,6 +13,30 @@ struct AudioOutputProfile
     unsigned channels = 0;
     QStringList encoded;
 
+    static QString streamLabel(const QString& status)
+    {
+        const auto fields = status.split('|');
+        if (fields.size() != 4 || (fields[0] != "PipeWire" && fields[0] != "ALSA"))
+            return {};
+        const auto channels = fields[2].toUInt();
+        const auto rate = fields[3].toUInt();
+        if (!rate) return {};
+        QString format;
+        if (channels) {
+            if (!QStringList{"F64", "F32", "S32", "S16", "U8"}.contains(fields[1])) return {};
+            format = QStringLiteral("PCM %1 · %2 ch").arg(fields[1]).arg(channels);
+        } else {
+            static const QHash<QString, QString> codecs = {
+                {"AC3", "AC-3"}, {"EAC3", "E-AC-3"}, {"DTS", "DTS"},
+                {"TRUEHD", "TrueHD"}, {"DTSHD", "DTS-HD"}
+            };
+            if (fields[2] != "0" || !codecs.contains(fields[1])) return {};
+            format = QStringLiteral("IEC 61937 %1").arg(codecs.value(fields[1]));
+        }
+        return QStringLiteral("%1 stream · %2 · %3 kHz%4").arg(fields[0], format)
+            .arg(rate / 1000., 0, 'g', 6).arg(channels ? "" : " carrier");
+    }
+
     // Match VLC's selected PipeWire serial (or PulseAudio sink name), never
     // assume that the desktop default or the first connected display is in use.
     static AudioOutputProfile find(const QByteArray& json, const QString& id,
@@ -22,16 +46,22 @@ struct AudioOutputProfile
         const auto sinks = QJsonDocument::fromJson(json).array();
         for (const auto& value : sinks) {
             const auto sink = value.toObject();
-            const auto props = sink["properties"].toObject();
+            const auto info = sink["info"].toObject();
+            const bool native = !info.isEmpty();
+            const auto props = native ? info["props"].toObject() : sink["properties"].toObject();
+            if (native && props["media.class"] != "Audio/Sink") continue;
             if (id != props["object.serial"].toVariant().toString() && id != sink["name"].toString())
                 continue;
 
             AudioOutputProfile profile;
-            profile.label = sink["description"].toString();
-            profile.channels = sink["channel_map"].toString().split(',', Qt::SkipEmptyParts).size();
+            profile.label = native ? props["node.description"].toString() : sink["description"].toString();
+            profile.channels = native ? props["audio.channels"].toVariant().toUInt()
+                : sink["channel_map"].toString().split(',', Qt::SkipEmptyParts).size();
+            const bool hdmi = native ? props["device.profile.name"].toString().startsWith("hdmi-")
+                : sink["active_port"].toString().startsWith("hdmi-output-");
             const auto card = props["api.alsa.pcm.card"].toVariant().toString();
             const auto monitor = props["alsa.name"].toString();
-            if (sink["active_port"].toString().startsWith("hdmi-output-") && !monitor.isEmpty()
+            if (hdmi && !monitor.isEmpty()
                 && QRegularExpression("^[0-9]+$").match(card).hasMatch()) {
                 const QDir dir(alsa + "/card" + card);
                 const auto files = dir.entryList({"eld#*"}, QDir::Files);
@@ -71,9 +101,21 @@ struct AudioOutputProfile
             }
             // Only count encoded routes enabled on the active sink, not every
             // format a receiver lists in ELD. Playback may still decode to PCM.
-            for (const auto& format : sink["formats"].toArray()) {
-                const auto codec = format.toString().section('-', 0, 0);
-                if (codec == "ac3" || codec == "eac3" || codec == "dts") profile.encoded << codec;
+            if (native) {
+                const auto params = info["params"].toObject();
+                for (const auto& entry : params["Props"].toArray()) {
+                    for (const auto& value : entry.toObject()["iec958Codecs"].toArray()) {
+                        const auto codec = value.toString().toLower();
+                        if (codec == "ac3" || codec == "eac3" || codec == "dts"
+                            || codec == "truehd" || codec == "dtshd")
+                            profile.encoded << codec;
+                    }
+                }
+            } else {
+                for (const auto& format : sink["formats"].toArray()) {
+                    const auto codec = format.toString().section('-', 0, 0);
+                    if (codec == "ac3" || codec == "eac3" || codec == "dts") profile.encoded << codec;
+                }
             }
             if (profile.channels)
                 profile.label += QStringLiteral(" · %1 ch PCM profile").arg(profile.channels);

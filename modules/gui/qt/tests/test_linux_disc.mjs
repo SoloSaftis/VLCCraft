@@ -1,0 +1,93 @@
+// Run with node --test modules/gui/qt/tests/test_linux_disc.mjs.
+// Exercise the same QML handlers as the Disc menu, without a physical drive.
+import { readFileSync } from "node:fs"
+import { runInNewContext } from "node:vm"
+import { test } from "node:test"
+import assert from "node:assert/strict"
+
+const source = readFileSync(new URL("../player/qml/redesign/RedesignPlayer.qml", import.meta.url), "utf8")
+const token = "sr10-abcdef"
+function fixture() {
+    const calls = []
+    const app = {
+        Qt: {platform: {os: "linux"}},
+        qsTr: text => ({arg: value => text.replace("%1", value)}),
+        dvdFilmRate: true, dvdUpscale: false,
+        pendingEject: 0, linuxPendingToken: "", linuxTrayBusy: false,
+        Player: {url: "bluray:///dev/sr10?play=main", playingState: 1, PLAYING_STATE_STOPPED: 0},
+        MainCtx: {
+            linuxDiscDrives: () => [token],
+            linuxDiscPath: id => id === token ? "/dev/sr10" : "",
+            linuxDiscTray: (id, eject) => calls.push([id, eject]),
+        },
+        MainPlaylistController: {
+            append: (items, play) => calls.push([items[0], play]),
+            stop: () => calls.push("stop")
+        },
+        ejectTimeout: {restart() {}, stop() {}},
+        discError: () => calls.push("error"),
+    }
+    app.rootPlayer = app
+    for (const name of ["discActions", "linuxDiscAction", "onPlayingStateChanged",
+                        "onDiscActionsCancelled", "onLinuxDiscTrayFinished"]) {
+        const start = source.indexOf("function " + name + "(")
+        assert.ok(start > 0, name)
+        const indent = source.slice(source.lastIndexOf("\n", start) + 1, start)
+        const end = source.indexOf("\n" + indent + "}", start)
+        runInNewContext(source.slice(start, end) + "\n}", app)
+    }
+    return {app, calls}
+}
+
+test("Linux offers menus and main title independently, even after a main title open", () => {
+    const {app, calls} = fixture()
+    const ids = Array.from(app.discActions(), a => a.id).filter(Boolean)
+    for (const action of ["movie", "bluray", "dvd"]) {
+        const id = "linux-" + action + ":" + token
+        assert.ok(ids.includes(id))
+        app.linuxDiscAction(id)
+    }
+    assert.deepEqual(calls, [
+        ["bluray:///dev/sr10?play=main", true],
+        ["bluray:///dev/sr10", true],
+        ["dvd:///dev/sr10", true]
+    ])
+    app.MainCtx.linuxDiscDrives = () => []
+    assert.deepEqual(Array.from(app.discActions(), a => a.id), ["open-disc", "dvd-upscale", "dvd-film"])
+})
+
+test("active eject stops first and only dispatches once", () => {
+    const {app, calls} = fixture()
+    app.linuxDiscAction("linux-eject:" + token)
+    app.linuxDiscAction("linux-eject:" + token)
+    app.onPlayingStateChanged()
+    assert.deepEqual(calls, ["stop"])
+    app.Player.playingState = 0
+    app.onPlayingStateChanged()
+    app.onPlayingStateChanged()
+    app.linuxDiscAction("linux-close:" + token)
+    assert.deepEqual(calls, ["stop", [token, true]])
+    app.onLinuxDiscTrayFinished("")
+    app.linuxDiscAction("linux-close:" + token)
+    assert.deepEqual(calls.at(-1), [token, false])
+})
+
+test("quit cancels a pending eject", () => {
+    const {app, calls} = fixture()
+    app.linuxDiscAction("linux-eject:" + token)
+    app.onDiscActionsCancelled()
+    app.Player.playingState = 0
+    app.onPlayingStateChanged()
+    assert.deepEqual(calls, ["stop"])
+})
+
+test("rejects stale and malformed actions, leaves other drives playing", () => {
+    const {app, calls} = fixture()
+    app.linuxDiscAction("linux-eject:/dev/sr10")
+    app.linuxDiscAction("linux-eject:sr10-ff00")
+    app.linuxDiscAction("linux-close:" + token)
+    assert.deepEqual(calls, ["error", "error"])
+    app.Player.url = "dvd:///dev/sr1"
+    app.linuxDiscAction("linux-eject:" + token)
+    assert.deepEqual(calls.at(-1), [token, true])
+})

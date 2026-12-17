@@ -53,6 +53,9 @@ typedef struct
     module_t *module; /**< Output plugin (or NULL if inactive) */
     bool bitexact;
     atomic_bool volume_initialized; /**< Startup volume has been applied. */
+#if defined(__linux__) && !defined(__ANDROID__)
+    _Atomic vlc_tick_t monitor_drift;
+#endif
 
     vlc_aout_stream *main_stream;
 

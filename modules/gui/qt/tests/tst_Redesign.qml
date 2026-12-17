@@ -1136,9 +1136,10 @@ TestCase {
             compare(video.width, player.width)
             compare(video.height, player.height)
             const viewport = findChild(player, "redesignViewport")
-            if (player.fullscreen) {
+            if (player.fullscreen || mode === "normal") {
                 player.revealControls()
                 tryVerify(() => player.bottomVisible)
+                verify(Math.abs(player.subtitleArea.y * player.height - (player.topVisible ? player.headerHeight : 0)) < .01)
                 const bottom = player.subtitleArea.y + player.subtitleArea.height
                 verify(Math.abs(bottom * player.height - (player.height - player.controlsHeight)) < .01)
             } else {

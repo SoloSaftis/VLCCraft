@@ -138,9 +138,14 @@ struct vlc_player_input
     } ml;
 
     unsigned repeat;
-#ifdef _WIN32
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__))
     uint64_t *monitor;
     uint64_t monitor_id;
+# ifndef _WIN32
+    int monitor_fd;
+    vlc_timer_t monitor_timer;
+    _Atomic uint64_t monitor_gpu[2];
+# endif
 #endif
 };
 

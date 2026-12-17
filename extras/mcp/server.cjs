@@ -4,7 +4,7 @@ const {StdioServerTransport} = require('@modelcontextprotocol/sdk/server/stdio.j
 const {z} = require('zod');
 const path = require('node:path');
 const {Player, mediaURL, local} = require('./player.cjs');
-const {history} = require('./history.cjs');
+const {history,watchRow} = require('./history.cjs');
 const actions = require('./actions.json');
 
 const server = new McpServer({name:'vlccraft', version:'1.0.0'});
@@ -93,20 +93,14 @@ tool('bluray','Play the authorized Blu-ray with menus by default, or start the m
     {mode:z.enum(['menus','movie']).default('menus')},({mode},signal)=>{
     return player.run(['add',blurayURL(env.VLCCRAFT_DISC || '',mode)],signal);
 });
-tool('sessions','Recent Windows playback counters across player instances. No media names. An old open row can mean paused, stalled or interrupted playback.',
+tool('sessions','Recent Linux and Windows playback counters across player instances. No media names. An old open row can mean paused, stalled or interrupted playback.',
     {limit:z.int().min(1).max(128).default(20)},a=>JSON.stringify(history(a.limit)),true);
-tool('watch','Measure progress and new faults across Windows playback sessions. Still menus and paused playback may have no progress.',
+tool('watch','Measure progress and new faults across Linux and Windows playback sessions. Still menus and paused playback may have no progress.',
     {seconds:z.int().min(1).max(15).default(3)},async (a,signal)=>{
         const before = new Map(history(128).map(row=>[row.session,row]));
         await require('node:timers/promises').setTimeout(a.seconds*1000,null,{signal});
-        return JSON.stringify(history(128).filter(row=>!row.closed || !before.get(row.session)?.closed).map(row=>{
-            const prev = before.get(row.session);
-            const delta = {};
-            if (prev) for (const key of ['decoded','displayed','late','dropped','audioPlayed','audioLost','corrupt','discontinuities'])
-                delta[key] = row[key]-prev[key];
-            return {session:row.session,pid:row.pid,state:row.state,error:row.error,ageMs:row.ageMs,
-                closed:row.closed,newSession:!prev,updated:prev?.updatedMs!==row.updatedMs,delta};
-        }));
+        return JSON.stringify(history(128).filter(row=>!row.closed || !before.get(row.session)?.closed).map(row=>
+            watchRow(row,before.get(row.session))));
     },true);
 tool('logout','Disconnect from the dedicated player and close it. Other instances stay open.',{},async ()=>{
     await player.shutdown();

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Package a staged native Arch/CachyOS install. System libraries stay external.
+# Package a trusted native Arch/CachyOS install including its private media libraries.
 set -eu
 prefix=${1:?pass the directory containing bin/vlccraft from a staged install}
 test -x "$prefix/bin/vlccraft"
@@ -11,10 +11,15 @@ mkdir -p "$app/bin" "$app/share"
 cp "$prefix/bin/vlccraft" "$app/bin/"
 cp -a "$prefix/lib" "$prefix/libexec" "$app/"
 cp -a "$prefix/share/vlc" "$prefix/share/locale" "$app/share/"
+for part in share/vlccraft mcp; do
+    if test -d "$prefix/$part"; then cp -a "$prefix/$part" "$app/$part"; fi
+done
 cp "$src/COPYING" "$src/COPYING.LIB" "$src/AUTHORS" "$src/THANKS" "$app/"
 rm -rf "$app/lib/pkgconfig"
 find "$app/lib" -type f \( -name '*.la' -o -name '*.a' -o -name plugins.dat \) -delete
-find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name vlccraft -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
+find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name 'vlccraft*' -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
+"$src/extras/package/arch/runtime.sh" relocate "$app"
+"$src/extras/package/arch/runtime.sh" audit "$app"
 cat > "$app/vlccraft" <<'LAUNCH'
 #!/bin/sh
 set -eu
@@ -27,5 +32,5 @@ export VLC_LOCALE_PATH="$base/share/locale"
 exec "$base/bin/vlccraft" --vout=pl,any "$@"
 LAUNCH
 chmod +x "$app/vlccraft"
-tar -C "$temp" -czf vlccraft-linux-x86_64.tar.gz vlccraft
+tar --numeric-owner --owner=0 --group=0 -C "$temp" -czf vlccraft-linux-x86_64.tar.gz vlccraft
 sha256sum vlccraft-linux-x86_64.tar.gz > vlccraft-linux-x86_64.tar.gz.sha256

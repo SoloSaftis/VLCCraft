@@ -122,9 +122,9 @@ TestCase {
         player.upscaleEngine = ""
         player.scaleState = "fallback"
         player.upscaleStatus = "1280×720 → 3779×2126"
-        compare(player.qualityBadge, "Standard scaling  1280×720 → 3779×2126")
+        compare(player.qualityBadge, "Standard scaling (fallback)  1280×720 → 3779×2126")
         player.upscaleStatus = "1280×720 → 3840×2160"
-        compare(player.qualityBadge, "Standard scaling  1280×720 → 3840×2160")
+        compare(player.qualityBadge, "Standard scaling (fallback)  1280×720 → 3840×2160")
         player.scaleState = "standard"
         compare(player.qualityBadge, "Standard scaling  1280×720 → 3840×2160")
         player.upscaleStatus = "720×576 → 720×576"
@@ -134,7 +134,7 @@ TestCase {
         compare(player.qualityBadge, "Preparing upscaler  1280×720 → 3840×2160")
         player.scaleState = ""
         player.upscaleStatus = "fallback"
-        compare(player.qualityBadge, "576i  ·  Standard scaling")
+        compare(player.qualityBadge, "576i  ·  Standard scaling (fallback)")
         player.upscaleStatus = ""
         compare(player.qualityBadge, "576i")
         player.interlaced = false
@@ -256,13 +256,14 @@ TestCase {
         player.revealControls()
         tryCompare(player, "topVisible", true); tryCompare(player, "bottomVisible", true)
         const header = item("redesignHeader"), toolbar = item("redesignToolbar")
-        fuzzyCompare(header.color.a, data.alpha, 0.0001)
-        fuzzyCompare(toolbar.color.a, data.alpha, 0.0001)
+        const alpha = Math.min(0.78, data.alpha)
+        fuzzyCompare(header.color.a, alpha, 0.0001)
+        fuzzyCompare(toolbar.color.a, alpha, 0.0001)
         compare(header.opacity, 1); compare(toolbar.opacity, 1); compare(item("playButton").opacity, 1)
         wait(30)
         const image = testImages.grabWindow(player)
         const video = Qt.color("#2d2b29"), chrome = player.theme.background
-        const expected = ["r", "g", "b"].map(channel => Math.round(255 * (video[channel] * (1 - data.alpha) + chrome[channel] * data.alpha)))
+        const expected = ["r", "g", "b"].map(channel => Math.round(255 * (video[channel] * (1 - alpha) + chrome[channel] * alpha)))
         for (const y of [2, player.height - 2]) {
             const p = image.point(player, 400, y)
             verify(Math.abs(image.red(p.x, p.y) - expected[0]) <= 2)
@@ -270,7 +271,7 @@ TestCase {
             verify(Math.abs(image.blue(p.x, p.y) - expected[2]) <= 2)
         }
         player.fullscreen = false
-        compare(header.color.a, 1); compare(toolbar.color.a, 1)
+        fuzzyCompare(header.color.a, alpha, 0.0001); fuzzyCompare(toolbar.color.a, alpha, 0.0001)
     }
     function test_windowButtonsRecoverAfterScaledCustomLayout() {
         alternate(); player.scaleFactor = 1.125
@@ -349,7 +350,8 @@ TestCase {
         compare(point("playButton").x + play.width / 2, width / 2)
         compare(item("fullscreenButton").parent.objectName, "customFooterRight")
         compare(item("mediaTitleControl").parent.objectName, "customFooterLeft")
-        compare(video.height, originalHeight - 54)
+        compare(video.height, originalHeight)
+        compare(video.height, player.height)
         compare(player.positionSliderY, point("seekBar").y)
         mouseClick(play); compare(playSpy.count, 1)
         mouseClick(item("fullscreenButton")); compare(fullscreenSpy.count, 1)

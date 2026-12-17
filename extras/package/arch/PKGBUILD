@@ -1,0 +1,74 @@
+# Local repack of a trusted, freshly staged Arch build. See README.md.
+pkgname=vlccraft
+pkgver=1.0.0.beta.1
+pkgrel=1
+pkgdesc='Native multimedia player with private media plugins'
+arch=(x86_64)
+url='https://github.com/SoloSaftis/VLCCraft'
+license=(GPL-2.0-or-later)
+options=('!strip' '!debug')
+source=("vlccraft-linux-$CARCH.tar.gz")
+sha256sums=("$(awk 'NR == 1 && $1 ~ /^[[:xdigit:]]{64}$/ {print $1}' "${source[0]}.sha256")")
+depends=(bash coreutils glibc)
+optdepends=('nodejs: local MCP server' 'java-runtime: BD-J disc menus'
+            'pipewire: native audio profile detection with pw-dump'
+            'systemd: busctl for optical disc ejection'
+            'udisks2: optical disc ejection' 'util-linux: optical tray close')
+
+prepare() {
+    # Older local archives can reference the builder's installation directory.
+    # Run before fakeroot and scan only the files produced by the native build.
+    local app="$srcdir/vlccraft" file
+    local -a paths=()
+    while IFS= read -r -d '' file; do
+        if LC_ALL=C readelf -d "$file" | grep -E '\((RUNPATH|RPATH)\)' >/dev/null; then
+            paths+=("$file")
+        fi
+    done < <(find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
+        \( -name '*.so*' -o -name 'vlc-*' -o -name 'vlccraft*' \) -print0)
+    if (( ${#paths[@]} )); then
+        command -v patchelf >/dev/null || { echo 'Legacy archive needs patchelf on PATH' >&2; return 1; }
+        patchelf --set-rpath '' "${paths[@]}"
+        patchelf --remove-rpath "${paths[@]}"
+    fi
+}
+
+package() {
+    local app="$srcdir/vlccraft"
+    test -x "$app/vlccraft" && test -x "$app/bin/vlccraft" || return 1
+    test -f "$app/lib/vlc/plugins/gui/libqt_plugin.so" || return 1
+    install -d "$pkgdir/opt" "$pkgdir/usr/bin" "$pkgdir/usr/share/applications"
+    cp -a "$app" "$pkgdir/opt/"
+    chmod -R a+rX "$pkgdir/opt/vlccraft"
+    ln -s /opt/vlccraft/vlccraft "$pkgdir/usr/bin/vlccraft"
+    printf '%s\n' '[Desktop Entry]' 'Name=VLCCraft' 'Type=Application' 'Exec=vlccraft %U' \
+        'Categories=AudioVideo;Player;' >"$pkgdir/usr/share/applications/vlccraft.desktop"
+    # Record actual host dependencies of this exact build. Skip bundled
+    # libraries and fail if a host library has no pacman owner.
+    export LC_ALL=C
+    # Only the read-only dependency scan runs outside fakeroot. Keep the
+    # LD_PRELOAD/LD_LIBRARY_PATH pair intact for all packaging operations.
+    find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
+        \( -name '*.so*' -o -name 'vlc-*' -o -name 'vlccraft*' \) -print0 >"$srcdir/binaries"
+    env -u LD_PRELOAD LD_LIBRARY_PATH="$app/lib:$app/lib/vlc" \
+        xargs -0 -n32 ldd <"$srcdir/binaries" >"$srcdir/links" || return 1
+    if grep 'not found' "$srcdir/links"; then return 1; fi
+    awk -v private="$app/lib/" '
+        $2 == "=>" && $3 ~ /^\// {
+            path = $0
+            sub(/^.*=> /, "", path)
+            sub(/ \(0x[0-9a-f]+\)$/, "", path)
+            if (index(path, private) == 1) next
+            if (path !~ /^\/(usr\/)?lib(64)?\//) {
+                print "Unexpected external library: " path >"/dev/stderr"
+                exit 1
+            }
+            print path
+        }' "$srcdir/links" >"$srcdir/resolved" || return 1
+    sort -u "$srcdir/resolved" >"$srcdir/libs"
+    test -s "$srcdir/libs" || return 1
+    xargs -r -d '\n' pacman -Qqo -- <"$srcdir/libs" >"$srcdir/owners" || return 1
+    # Preserve alternative JACK and zlib providers on the target host.
+    printf '%s\n' bash coreutils glibc >>"$srcdir/owners"
+    mapfile -t depends < <(sed -e 's/^jack2$/jack/' -e 's/^zlib-ng-compat$/zlib/' "$srcdir/owners" | sort -u)
+}

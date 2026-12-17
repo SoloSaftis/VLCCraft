@@ -28,7 +28,11 @@
 #include "player.h"
 #include <vlc_rand.h>
 #ifdef _WIN32
+# define VLCCRAFT_MONITOR
 # include "../win32/playback_monitor.h"
+#elif defined(__linux__) && !defined(__ANDROID__)
+# define VLCCRAFT_MONITOR
+# include "../linux/playback_monitor.h"
 #endif
 
 struct vlc_player_track_priv *
@@ -301,7 +305,7 @@ vlc_player_input_HandleState(struct vlc_player_input *input,
 
     enum vlc_player_state last_state = input->state;
     input->state = state;
-#ifdef _WIN32
+#ifdef VLCCRAFT_MONITOR
     monitorUpdate(input, false);
 #endif
 
@@ -1215,7 +1219,7 @@ input_thread_Events(input_thread_t *input_thread,
             break;
         case INPUT_EVENT_STATISTICS:
             input->stats = *event->stats;
-#ifdef _WIN32
+#ifdef VLCCRAFT_MONITOR
             monitorUpdate(input, false);
 #endif
             vlc_player_SendEvent(player, on_statistics_changed, &input->stats);
@@ -1469,7 +1473,7 @@ vlc_player_input_New(vlc_player_t *player, input_item_t *item)
     }
     /* These delays are applied before the input buffers */
     input->spu_lookahead = vlc_player_input_GetSpuLookahead(input);
-#ifdef _WIN32
+#ifdef VLCCRAFT_MONITOR
     monitorOpen(input);
     monitorUpdate(input, false);
 #endif
@@ -1492,7 +1496,7 @@ vlc_player_input_Delete(struct vlc_player_input *input)
     vlc_vector_destroy(&input->spu_track_vector);
 
     input_Close(input->thread);
-#ifdef _WIN32
+#ifdef VLCCRAFT_MONITOR
     monitorClose(input);
 #endif
     free(input);
