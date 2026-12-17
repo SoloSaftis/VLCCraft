@@ -42,10 +42,12 @@ panel. One press sends one directional key. No video content or disc
 identifier is needed. This fallback also applies to other controls that
 request the same menu action.
 
-There is no generic parent key in libbluray. Other layouts retain the
-popup fallback when the panel shape is unknown. For discs that ignore it,
-select the authored Return item if present. The fallback stays disabled
-during feature playback. The C regression test is
+There is no generic parent key in libbluray. If Top Menu is blocked and
+the visible Java top menu has no recognizable parent panel, the player
+keeps the menu in place. With on-screen messages enabled, a brief hint
+suggests using the arrows. Select the authored Return item if present.
+The explicit Popup command remains available. Outside the Java top menu,
+the original menu and popup handling still applies. The C regression test is
 `test_modules_demux_bluray_menu` in the autotools test directory.
 
 Run `node --test modules/gui/qt/tests/test_linux_disc.mjs` to exercise the
@@ -104,6 +106,25 @@ episode timing errors and two displayed-late intro pictures (0 and 2 ms).
 The player decoded TrueHD to eight-channel 48 kHz PCM via WASAPI. Exit was
 zero and libbluray released the disc, though Java reported Xlet shutdown
 timeouts. These samples do not establish full-title reliability or Linux results.
+
+For Linux shutdown tests, reserve the drive exclusively before startup
+and through process exit. In verbose logs compare time before `bd_close`,
+inside `bd_close` and total demux cleanup with the wall clock from Quit to
+process exit. Check for remaining drive handles and Java Xlet timeout
+messages. The installed libbluray 1.5.1 Java classes include a 5000 ms
+command wait in BDJAppProxy and a 1000 ms thread group wait in
+BDJXletContext. These are timeout limits. Keep `bd_close` synchronous so
+overlay callbacks cannot outlive their owner and another player cannot
+take the device before cleanup finishes.
+
+On December 17, the first UHD run on Linux played a feature and returned
+to the Java menu. From the first exit log line, the Java thread group
+timed out at about 1.02 s, Xlet STOP at 5.02 s and a title-destruction
+callback at 6.02 s. The process exited after 6.92 s. A second run using
+nested Xwayland tested blocked Back at the top menu and quit in 6.19 s.
+All 6020 ms of measured demux cleanup were in `bd_close`. Both exited
+with status zero and released the drive. Timing instrumentation does
+not shorten these Java waits.
 
 Use a new private verbose log per run with the Windows platform compositor,
 Direct3D 11, automatic HDR, hardware decoding, audio and Blu-ray menus enabled.

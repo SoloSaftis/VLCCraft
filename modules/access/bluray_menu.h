@@ -6,13 +6,13 @@
 #include <stddef.h>
 
 enum bluray_panel_action {
-    PANEL_UNKNOWN, PANEL_UP, PANEL_LEFT,
+    PANEL_ABSENT, PANEL_UNKNOWN, PANEL_UP, PANEL_LEFT,
 };
 
 /* libbluray has no parent-menu key. Some Java menus have a horizontal
  * ribbon with hanging panels. Inspect only the alpha plane at key time.
  * Never activate an item, replay a key sequence, or inspect video pixels.
- * A missing or ambiguous panel leaves the normal menu fallback intact. */
+ * Only a missing Java overlay allows the normal popup fallback. */
 static inline enum bluray_panel_action
 blurayPanelBack(const uint8_t *alpha, size_t pitch, unsigned width, unsigned height)
 {

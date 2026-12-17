@@ -1308,6 +1308,7 @@ static void blurayClose(vlc_object_t *object)
     demux_t *p_demux = (demux_t*)object;
     demux_sys_t *p_sys = p_demux->p_sys;
 
+    const vlc_tick_t closing = vlc_tick_now();
     episodeStop(p_sys);
     setTitleInfo(p_sys, NULL);
 
@@ -1317,7 +1318,12 @@ static void blurayClose(vlc_object_t *object)
      * bd_close(NULL) can crash
      */
     if (p_sys->bluray) {
+        const vlc_tick_t started = vlc_tick_now();
         bd_close(p_sys->bluray);
+        msg_Dbg(p_demux, "Blu-ray cleanup before bd_close: %" PRId64
+                " ms, bd_close: %" PRId64 " ms",
+                MS_FROM_VLC_TICK(started - closing),
+                MS_FROM_VLC_TICK(vlc_tick_now() - started));
     }
 
     vlc_mutex_lock(&p_sys->bdj.lock);
@@ -1354,6 +1360,8 @@ static void blurayClose(vlc_object_t *object)
     }
 #endif
     free(p_sys->psz_bd_path);
+    msg_Dbg(p_demux, "Blu-ray demux cleanup total: %" PRId64 " ms",
+            MS_FROM_VLC_TICK(vlc_tick_now() - closing));
 }
 
 /*****************************************************************************
@@ -2718,11 +2726,11 @@ static void blurayRestartParser(demux_t *p_demux, bool b_flush, bool b_random_ac
 
 /* Back within a Java top menu, after the disc rejected a normal menu
  * request. Release both locks before sending input back into libbluray. */
-static unsigned blurayParentKey(demux_sys_t *sys)
+static enum bluray_panel_action blurayParentKey(demux_sys_t *sys)
 {
     if (sys->menu_title || sys->cur_title || sys->direct_title)
-        return BD_VK_NONE;
-    unsigned key = BD_VK_NONE;
+        return PANEL_ABSENT;
+    enum bluray_panel_action action = PANEL_ABSENT;
     vlc_mutex_lock(&sys->bdj.lock);
     bluray_overlay_t *ov = sys->bdj.p_overlays[1];
     if (ov) {
@@ -2736,17 +2744,13 @@ static unsigned blurayParentKey(demux_sys_t *sys)
                 plane->i_pitch > 0 && plane->i_lines >= ov->height)
             {
                 const uint8_t *alpha = plane->p_pixels + (fmt == VLC_CODEC_BGRA ? 3 : 0);
-                switch (blurayPanelBack(alpha, plane->i_pitch, ov->width, ov->height)) {
-                    case PANEL_UP: key = BD_VK_UP; break;
-                    case PANEL_LEFT: key = BD_VK_LEFT; break;
-                    case PANEL_UNKNOWN: break;
-                }
+                action = blurayPanelBack(alpha, plane->i_pitch, ov->width, ov->height);
             }
         }
         vlc_mutex_unlock(&ov->lock);
     }
     vlc_mutex_unlock(&sys->bdj.lock);
-    return key;
+    return action;
 }
 
 static int blurayReturnToMenu(demux_t *demux)
@@ -3200,8 +3204,15 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
                 p_sys->updates |= INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
                 return VLC_SUCCESS;
             }
-            unsigned key = blurayParentKey(p_sys);
-            if (key != BD_VK_NONE) {
+            enum bluray_panel_action panel = blurayParentKey(p_sys);
+            if (panel == PANEL_UNKNOWN) {
+                /* A popup is a separate command. Do not toggle it when the
+                 * visible Java menu has no identifiable parent. */
+                msg_Dbg(p_demux, "BD-J parent panel unavailable");
+                return VLC_EGENERIC;
+            }
+            if (panel != PANEL_ABSENT) {
+                unsigned key = panel == PANEL_UP ? BD_VK_UP : BD_VK_LEFT;
                 msg_Dbg(p_demux, "BD-J parent panel via %s",
                         key == BD_VK_UP ? "Up" : "Left");
                 return sendKeyEvent(p_sys, key);
