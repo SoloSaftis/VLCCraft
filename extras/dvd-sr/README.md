@@ -45,6 +45,8 @@ For the AMD desktop, verify the Vulkan adapter is Radeon. Launch with `--vout=li
 
 ### Linux playback timing
 
+See the [playback benchmark guide](../../doc/playback-benchmarks.md) for setup, sampling and reporting.
+
 Build this optional probe against the same libraries as the player. Use a private
 directory for logs. Set LD_PRELOAD only for the benchmark command.
 
