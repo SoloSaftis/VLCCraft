@@ -22,7 +22,7 @@ Categories=AudioVideo;Player;
 Terminal=false
 EOF
 # Keep library overrides out of the launched app's child processes.
-cp "$root/extras/package/release/AppRun.linux" "$appdir/AppRun"
+cp "$root/extras/package/release/linux/AppRun" "$appdir/AppRun"
 chmod +x "$appdir/AppRun"
 python3 "$root/extras/package/release/fetch-linux-tools.py" "$output/tools/downloads" \
     > "$output/linux-packaging-tools.sha256"

@@ -34,6 +34,7 @@
 #include "../lib/libvlc_internal.h"
 
 #include <winsock2.h>
+#include <versionhelpers.h>
 
 static int system_InitWSA(int hi, int lo)
 {
@@ -79,13 +80,26 @@ void system_Configure( libvlc_int_t *p_this, int i_argc, const char *const ppsz_
     if (var_InheritBool(p_this, "single-instance-default"))
     {
         char *compositor = var_InheritString(p_this, "qt-compositor");
-        if (compositor && !strcmp(compositor, "platform"))
+        /* DirectComposition cannot query the containing HDR display. Prefer
+         * the native video window on Windows 8+ for automatic selection.
+         * Keep explicit compositor and Qt backend overrides intact. */
+        if (compositor && !strcmp(compositor, "auto") && !getenv("QT_QUICK_BACKEND")
+            && IsWindows8OrGreater()
+            && var_Create(p_this, "qt-compositor", VLC_VAR_STRING) == VLC_SUCCESS)
         {
-            if (!getenv("QT_QUICK_BACKEND") &&
+            if (var_SetString(p_this, "qt-compositor", "platform") == VLC_SUCCESS)
+            {
+                free(compositor);
+                compositor = var_InheritString(p_this, "qt-compositor");
+            }
+        }
+        if (compositor && (!strcmp(compositor, "platform") || !strcmp(compositor, "win7")))
+        {
+            if (!strcmp(compositor, "platform") && !getenv("QT_QUICK_BACKEND") &&
                 _putenv_s("QT_QUICK_BACKEND", "software") != 0)
                 msg_Warn(p_this, "Could not configure the Qt platform compositor");
 
-            /* Keep the layered controls and native video child in the same
+            /* Keep the Qt controls and the native video window in the same
              * coordinates on scaled secondary monitors. */
             if (!getenv("QT_ENABLE_HIGHDPI_SCALING") &&
                 _putenv_s("QT_ENABLE_HIGHDPI_SCALING", "0") != 0)
