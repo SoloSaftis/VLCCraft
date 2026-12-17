@@ -257,6 +257,7 @@ typedef struct bluray_overlay_t
 typedef struct
 {
     BLURAY              *bluray;
+    vlc_tick_t          open_started;
     bool                b_draining;
     vlc_tick_t          drain_deadline;
 
@@ -1096,6 +1097,8 @@ static int blurayOpen(vlc_object_t *object)
 #endif
 
     /* Open BluRay */
+    p_sys->open_started = vlc_tick_now();
+    vlc_tick_t opening = p_sys->open_started;
 #ifdef BLURAY_DEMUX
     if (p_demux->s) {
         i_init_pos = vlc_stream_Tell(p_demux->s);
@@ -1122,6 +1125,7 @@ static int blurayOpen(vlc_object_t *object)
         blurayMountForMenu(p_demux);
 #endif
 
+        opening = vlc_tick_now();
         /* Set opening settings */
         p_sys->bluray = bd_init();
 #ifdef BLURAY_SET_JAVA_HOME
@@ -1139,6 +1143,9 @@ static int blurayOpen(vlc_object_t *object)
             p_sys->bluray = NULL;
         }
     }
+    const vlc_tick_t opened = vlc_tick_now();
+    msg_Dbg(p_demux, "Blu-ray mount/path: %" PRId64 " ms, library open: %" PRId64 " ms",
+            MS_FROM_VLC_TICK(opening - p_sys->open_started), MS_FROM_VLC_TICK(opened - opening));
     if (!p_sys->bluray) {
         goto error;
     }
@@ -1234,7 +1241,12 @@ static int blurayOpen(vlc_object_t *object)
     }
 
     /* Get titles and chapters */
+    const vlc_tick_t scanned = vlc_tick_now();
     blurayInitTitles(p_demux, disc_info->num_hdmv_titles + disc_info->num_bdj_titles + 1/*Top Menu*/ + 1/*First Play*/);
+
+    const vlc_tick_t indexed = vlc_tick_now();
+    msg_Dbg(p_demux, "Blu-ray settings/metadata: %" PRId64 " ms, title index: %" PRId64 " ms",
+            MS_FROM_VLC_TICK(scanned - opened), MS_FROM_VLC_TICK(indexed - scanned));
 
     /*
      * Initialize the event queue, so we can receive events in blurayDemux(Menu).
@@ -1279,6 +1291,9 @@ static int blurayOpen(vlc_object_t *object)
     p_demux->pf_control = blurayControl;
     p_demux->pf_demux   = blurayDemux;
     episodeStart(p_demux);
+    const vlc_tick_t ready = vlc_tick_now();
+    msg_Dbg(p_demux, "Blu-ray navigation/parser init: %" PRId64 " ms, total open: %" PRId64 " ms",
+            MS_FROM_VLC_TICK(ready - indexed), MS_FROM_VLC_TICK(ready - p_sys->open_started));
 
     return VLC_SUCCESS;
 
@@ -2590,45 +2605,52 @@ static void blurayEpisodeNames(demux_sys_t *sys)
 static void blurayAddPlaylists(demux_t *demux)
 {
     demux_sys_t *sys = demux->p_sys;
+    const vlc_tick_t start = vlc_tick_now();
     uint32_t count = bd_get_titles(sys->bluray, TITLES_RELEVANT, 600);
+    msg_Dbg(demux, "Blu-ray playlist scan: %u candidates in %" PRId64 " ms (limit %zu)",
+            count, MS_FROM_VLC_TICK(vlc_tick_now() - start), ARRAY_SIZE(sys->playlists));
     if (count < 2 || count > ARRAY_SIZE(sys->playlists))
         return;
 
+    /* Save the fields needed by the menu before releasing each title.
+     * Re-opening every playlist in sorted order costs optical seeks. */
+    struct candidate {
+        uint32_t id;
+        unsigned chapters;
+        vlc_tick_t length;
+    } entries[ARRAY_SIZE(sys->playlists)];
+    unsigned n = 0;
     for (uint32_t i = 0; i < count; ++i) {
         BLURAY_TITLE_INFO *info = bd_get_title_info(sys->bluray, i, 0);
         if (!info)
             continue;
-        unsigned pos = sys->playlist_count;
-        while (pos && sys->playlists[pos-1] > info->playlist) {
-            sys->playlists[pos] = sys->playlists[pos-1];
+        unsigned pos = n;
+        while (pos && entries[pos-1].id > info->playlist) {
+            entries[pos] = entries[pos-1];
             --pos;
         }
-        sys->playlists[pos] = info->playlist;
-        ++sys->playlist_count;
+        entries[pos] = (struct candidate) {
+            info->playlist, info->chapter_count, FROM_SCALE_NZ(info->duration)
+        };
+        ++n;
         bd_free_title_info(info);
     }
 
-    unsigned n = sys->playlist_count;
-    sys->playlist_count = 0;
     if (n < 2)
         return;
     for (unsigned i = 0; i < n; ++i) {
-        uint32_t id = sys->playlists[i];
-        BLURAY_TITLE_INFO *info = bd_get_playlist_info(sys->bluray, id, 0);
-        if (!info)
-            continue;
+        const struct candidate *entry = &entries[i];
         input_title_t *t = vlc_input_title_New();
         if (t) {
             if (asprintf(&t->psz_name, _("%05u.mpls (%u chapters)"),
-                         id, info->chapter_count) < 0)
+                         entry->id, entry->chapters) < 0)
                 t->psz_name = NULL;
-            t->i_length = FROM_SCALE_NZ(info->duration);
-            sys->playlists[sys->playlist_count++] = id;
+            t->i_length = entry->length;
+            sys->playlists[sys->playlist_count++] = entry->id;
             TAB_APPEND(sys->i_title, sys->pp_title, t);
             msg_Dbg(demux, "Direct title %u: %05u.mpls (%u chapters)",
-                    sys->playlist_count, id, info->chapter_count);
+                    sys->playlist_count, entry->id, entry->chapters);
         }
-        bd_free_title_info(info);
     }
     blurayEpisodeNames(sys);
 }
@@ -3462,8 +3484,9 @@ static void blurayUpdatePlaylist(demux_t *p_demux, unsigned i_playlist)
     if (p_sys->cur_title != p_sys->direct_title)
         p_sys->direct_title = 0;
     if (p_title_info && p_sys->cur_title < p_sys->i_title) {
-        msg_Dbg(p_demux, "Active title %u: %05u.mpls (%u chapters)",
-                p_sys->cur_title, i_playlist, p_title_info->chapter_count);
+        msg_Dbg(p_demux, "Active title %u: %05u.mpls (%u chapters), %" PRId64 " ms since open",
+                p_sys->cur_title, i_playlist, p_title_info->chapter_count,
+                MS_FROM_VLC_TICK(vlc_tick_now() - p_sys->open_started));
         blurayUpdateTitleInfo(p_sys->pp_title[p_sys->cur_title], p_title_info);
         if (p_sys->b_menu)
             p_sys->updates |= INPUT_UPDATE_TITLE_LIST;
