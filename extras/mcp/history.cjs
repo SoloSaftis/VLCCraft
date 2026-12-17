@@ -5,6 +5,20 @@ const fields = ['sequence','session','pid','startedMs','updatedMs','state','erro
     'decoded','displayed','late','dropped','audioPlayed','audioLost','corrupt','discontinuities','closed'];
 const states = ['stopped','starting','playing','paused','stopping'];
 
+// A process may exit before the input destructor publishes its final row.
+// Never rewrite the ring or infer a clean stop from an old timestamp.
+function reconcile(row, probe = process.kill) {
+    if (row.closed || !Number.isInteger(row.pid) || row.pid <= 0 || row.pid > 0x7fffffff)
+        return row;
+    try {
+        probe(row.pid, 0);
+    } catch (err) {
+        if (err.code === 'ESRCH')
+            return {...row, closed:true, state:'interrupted', lastState:row.state};
+    }
+    return row;
+}
+
 function history(limit) {
     if (process.platform !== 'win32' || !process.env.LOCALAPPDATA)
         throw Error('Cross-session diagnostics require a Windows player build');
@@ -30,7 +44,7 @@ function history(limit) {
             delete row.sequence;
             results.push(row);
         }
-        return results.sort((a,b) => b.session-a.session).slice(0,limit);
+        return results.sort((a,b) => b.session-a.session).slice(0,limit).map(row=>reconcile(row));
     } finally { fs.closeSync(fd); }
 }
-module.exports = {history};
+module.exports = {history, reconcile};
