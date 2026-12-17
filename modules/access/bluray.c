@@ -550,6 +550,18 @@ static void episodeStop(demux_sys_t *sys)
     sys->lookup = NULL;
 }
 
+/* Direct titles may carry a translated edition label before the ID. */
+static const char *episodePlaylistId(const char *name)
+{
+    if (!name)
+        return NULL;
+    const char *suffix = strstr(name, ".mpls");
+    if (!suffix || suffix - name < 5)
+        return NULL;
+    const char *id = suffix - 5;
+    return strspn(id, "0123456789") == 5 ? id : NULL;
+}
+
 static void episodeStart(demux_t *demux)
 {
     demux_sys_t *sys = demux->p_sys;
@@ -583,14 +595,14 @@ static void episodeStart(demux_t *demux)
     unsigned end = sys->b_menu ? 1 + sys->playlist_count : sys->i_title;
     for (unsigned i = first; i < end; ++i) {
         input_title_t *t = sys->pp_title[i];
-        if (t->i_length < VLC_TICK_FROM_SEC(600) || !t->psz_name ||
-            strlen(t->psz_name) < 10 || strncmp(t->psz_name + 5, ".mpls", 5))
+        const char *id = episodePlaylistId(t->psz_name);
+        if (t->i_length < VLC_TICK_FROM_SEC(600) || !id)
             continue;
         if (count >= ARRAY_SIZE(entries))
             return;
         missing |= !strstr(t->psz_name, " | ");
         snprintf(entries[count], sizeof(entries[count]), "%.5s=%" PRId64,
-                 t->psz_name, (int64_t)SEC_FROM_VLC_TICK(t->i_length));
+                 id, (int64_t)SEC_FROM_VLC_TICK(t->i_length));
         argv[4 + count] = entries[count];
         count++;
     }
@@ -649,7 +661,8 @@ static void episodePoll(demux_t *demux)
         unsigned end = sys->b_menu ? 1 + sys->playlist_count : sys->i_title;
         for (unsigned i = sys->b_menu ? 1 : 0; i < end; i++) {
             input_title_t *t = sys->pp_title[i];
-            if (!t->psz_name || strncmp(t->psz_name, line, 5) || strstr(t->psz_name, " | "))
+            const char *id = episodePlaylistId(t->psz_name);
+            if (!id || strncmp(id, line, 5) || strstr(t->psz_name, " | "))
                 continue;
             char *label;
             if (asprintf(&label, "%s | %s", t->psz_name, line + 6) >= 0) {
