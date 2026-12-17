@@ -141,3 +141,16 @@ test("AI master switch preserves the source selection and mode, including first 
     state.Player.url = "file:///clip.mp4"
     assert.equal(requested(), false)
 })
+
+test("AMD requires a verified helper and never overrides disabled or explicit modes", () => {
+    const code = source.split("readonly property int scaleCommand: ")[1].split("onScaleCommandChanged:")[0]
+    function command(upscaleMethod, amdAvailable = true, requestUpscale = true) {
+        return runInNewContext(code, {upscaleMethod, amdAvailable, requestUpscale})
+    }
+    assert.equal(command("amd"), 0x00720006)
+    assert.equal(command("amd", true, false), 0x00720000)
+    assert.equal(command("amd", false), command("auto"))
+    assert.equal(command("auto"), 0x00720004)
+    assert.equal(command("quality"), 0x00720005)
+    assert.equal(command("balanced"), 0x00720001)
+})

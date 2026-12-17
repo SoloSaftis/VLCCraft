@@ -223,7 +223,7 @@ static void monitorVideo(uint64_t *slot, vout_thread_t *vout)
     slot[22] = monitorCode(fields ? fields : geometry, modes);
     static const char *const profiles[] = {
         "LiveActionSR", "LiveActionSR Quality", "LiveActionSR Balanced",
-        "LiveActionSR Performance", NULL
+        "LiveActionSR Performance", "AMD VideoSR", NULL
     };
     slot[23] = monitorCode(profile, profiles);
     memset(slot + 24, 0, 6 * sizeof(*slot));

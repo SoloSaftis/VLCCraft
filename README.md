@@ -322,6 +322,11 @@ On first use with no sources selected, enabling it selects both DVDs and
 other eligible videos. **AI sources** and **Preferred AI mode** let you
 change those choices. Disc menus bypass enhancement.
 
+On Linux, **AI & MCP → Preferred AI mode → AMD VideoSR 1.0** is available
+after the [optional Radeon setup](extras/dvd-sr/README.md#enable-amd-videosr-on-linux)
+passes its frame checks. Enable upscaling and select the desired sources.
+The playback badge shows the engine in use. Automatic retains LiveActionSR.
+
 A video can still fill the screen with AI disabled. Use **AI & MCP →
 Video size → Original size (1:1)** for native sizing or **Fit inside
 window** to restore fitting. The playback badge distinguishes standard

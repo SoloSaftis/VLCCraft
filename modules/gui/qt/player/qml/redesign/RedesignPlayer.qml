@@ -1046,6 +1046,7 @@ FocusScope {
     onRequestFilmRateChanged: MainCtx.sendVLCHotkey(requestFilmRate ? 0x00720003 : 0x00720002)
     property bool dvdUpscale: String(MainCtx.settingValue("video/dvdNeural2x", false)) === "true"
     property bool videoUpscale: String(MainCtx.settingValue("video/lowResNeural2x", MainCtx.settingValue("video/streamNeural2x", false))) === "true"
+    readonly property bool amdAvailable: Qt.platform.os === "linux" && MainCtx.amdVideoSRAvailable()
     property string upscaleMethod: String(MainCtx.settingValue("video/upscaleMethod", "auto"))
     property bool upscaleEnabled: String(MainCtx.settingValue("video/upscaleEnabled", true)) === "true"
     readonly property bool upscaleOn: upscaleEnabled && (dvdUpscale || videoUpscale)
@@ -1070,6 +1071,7 @@ FocusScope {
         return videoUpscale && Player.hasVideoOutput
     }
     readonly property int scaleCommand: !requestUpscale ? 0x00720000 :
+        upscaleMethod === "amd" && amdAvailable ? 0x00720006 :
         upscaleMethod === "quality" ? 0x00720005 :
         upscaleMethod === "balanced" ? 0x00720001 : 0x00720004
     onScaleCommandChanged: MainCtx.sendVLCHotkey(scaleCommand)
@@ -1285,7 +1287,10 @@ FocusScope {
                             {id: "video-upscale", text: qsTr("Other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale}
                         ]},
                         {text: qsTr("Preferred AI mode"), children: [
-                            {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod)},
+                            {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod) && !(rootPlayer.amdAvailable && rootPlayer.upscaleMethod === "amd")},
+                            ...(rootPlayer.amdAvailable ? [
+                                {id: "scale-amd", text: qsTr("AMD VideoSR 1.0"), checked: rootPlayer.upscaleMethod === "amd"}
+                            ] : []),
                             {id: "scale-balanced", text: qsTr("LiveActionSR Balanced"), checked: rootPlayer.upscaleMethod === "balanced"},
                             {id: "scale-quality", text: qsTr("LiveActionSR Quality"), checked: rootPlayer.upscaleMethod === "quality"}
                         ]},
@@ -1328,7 +1333,7 @@ FocusScope {
                 if (!fit) playerPreferences.stage("zoom", 1)
                 playerPreferences.stage("fit", fit ? 1 : 0)
                 playerPreferences.stage("autoscale", fit)
-            } else if (["scale-auto", "scale-balanced", "scale-quality"].includes(id)) {
+            } else if (["scale-auto", "scale-balanced", "scale-quality", "scale-amd"].includes(id)) {
                 rootPlayer.upscaleMethod = id.slice(6)
                 MainCtx.setSettingValue("video/upscaleMethod", rootPlayer.upscaleMethod)
             } else if (id === "dvd-film") {
