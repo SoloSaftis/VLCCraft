@@ -112,6 +112,46 @@ The extra raw frames stay on the PC. Only encoded media goes over the LAN.
 
 The player reads sender statistics on a local datagram socket. Throughput
 counts encoded video payload bytes written per second, excluding audio and
-transport overhead. The encoder target adapts to network conditions.
+transport overhead. The 4K profile uses the selected network budget up to 200 Mbps.
 The audio label identifies the negotiated output codec. These are sender
 measurements and do not confirm what the display or speakers reproduce.
+
+### Native 4K VAAPI test
+
+For a native 3840×2160 film at 23.976 or 24 fps with audio, use a matching
+player plugin and video helper built from this checkout. Start a separate
+player with `VLCCRAFT_AIRPLAY_VAAPI_TEST=1 vlccraft --no-one-instance`.
+This profile takes precedence over LiveActionSR. It sends HEVC from the
+VAAPI encoder directly to the AirPlay packetizer. Stereo PCM shares the
+video timeline until conversion to the negotiated AirPlay audio codec.
+A 200 Mbps target can cause the encoder to signal HEVC Level 6.2.
+Verify decoder support separately from network bandwidth.
+
+For a seek test, note the sender PID and connection, skip forward to dialogue
+and then back. Verify the same connection stays open, both tracks resume
+and the sender log shows `Continuing AirPlay session after seek` without
+another pairing or a timestamp error. Check lip sync on the receiver.
+
+### Linux receiver checks
+
+Before Google Cast, DLNA or either AirPlay output opens, the Linux package
+runs `lib/vlc/cast-preflight` once for the selected address. The log reports
+the basis of the network budget. Audio-only output also runs this check.
+
+* **Measured** uses a one-second iPerf3 upload to a cooperating receiver.
+  Only enable it for a receiver you control running an iPerf3 server on
+  the default port. Install iPerf3 on the PC and set
+  `VLCCRAFT_IPERF3_RECEIVERS` to a comma-separated list of receiver IPs.
+* **Estimated** uses the recent Linux TCP congestion window and round-trip
+  time for that address. It can underestimate short or application-limited
+  transfers. Estimated capacity is capped at 100 Mbps.
+* **Fallback** uses a 50 Mbps video budget when data is missing or stale.
+  Missing echo replies alone never block playback.
+
+The check reserves 20 percent plus 2 Mbps for overhead and audio. A Google
+TV Streamer can have a network budget up to 500 Mbps, subject to a separate
+40 Mbps HEVC Main-tier encoder cap for Level 5.1. Other 4K profiles allow
+up to 200 Mbps. Bandwidth alone does not establish decoder compatibility.
+Existing audio passthrough stays intact. Constrained connections can use
+lower MP3 or AAC targets, or lossless ALAC for AirPlay audio. The explicit
+`VLCCRAFT_AIRPLAY2_PCM` setting takes precedence.

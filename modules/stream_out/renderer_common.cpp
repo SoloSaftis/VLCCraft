@@ -158,7 +158,7 @@ GetVencOption( sout_stream_t *p_stream, std::vector<vlc_fourcc_t> codecs,
 
 // StreamIdAdd does not open the actual hardware encoder. Probe the
 // requested output size before committing the receiver to a video stream.
-static bool CanEncodeUhdVaapi(sout_stream_t *stream)
+static bool CanEncodeUhdVaapi(sout_stream_t *stream, unsigned bitrate)
 {
 #ifdef __linux__
     if (!module_exists("avcodec"))
@@ -173,7 +173,7 @@ static bool CanEncodeUhdVaapi(sout_stream_t *stream)
     enc->fmt_in.video.i_frame_rate_base = 1;
     es_format_Init(&enc->fmt_out, VIDEO_ES, VLC_CODEC_HEVC);
     enc->fmt_out.video = enc->fmt_in.video;
-    enc->fmt_out.i_bitrate = 18000000;
+    enc->fmt_out.i_bitrate = bitrate;
     char *name = nullptr;
     config_chain_t *cfg = nullptr;
     free(config_ChainCreate(&name, &cfg, "avcodec{codec=hevc_vaapi,keyint=50,bframes=0}"));
@@ -190,6 +190,7 @@ static bool CanEncodeUhdVaapi(sout_stream_t *stream)
     return available;
 #else
     (void) stream;
+    (void) bitrate;
     return false;
 #endif
 }
@@ -209,10 +210,11 @@ vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
         if (!module_exists("canvas"))
             throw std::domain_error("4K casting requires the canvas video filter");
         *out_codec = VLC_CODEC_HEVC;
-        if (CanEncodeUhdVaapi(p_stream))
-            ssout << "vcodec=hevc,venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=18000000,";
+        const unsigned bitrate = var_GetInteger(p_stream, "cast-video-kbps") * 1000;
+        if (CanEncodeUhdVaapi(p_stream, bitrate))
+            ssout << "vcodec=hevc,venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=" << bitrate << ",";
         else if (module_exists("x265"))
-            ssout << "vcodec=hevc,venc=x265{live-uhd},";
+            ssout << "vcodec=hevc,venc=x265{live-uhd},vb=" << bitrate << ",";
         else
             throw std::domain_error("4K casting requires an HEVC encoder");
     }

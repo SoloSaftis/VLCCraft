@@ -164,7 +164,9 @@ int main(void)
     video_format_Setup(&dvd, VLC_CODEC_I420, 720, 576, 720, 576, 64, 45);
     dvd.i_frame_rate = 25;
     dvd.i_frame_rate_base = 1;
-    const std::string uhd = "vcodec=hevc,venc=x265{live-uhd},"
+    var_Create(stream, "cast-video-kbps", VLC_VAR_INTEGER);
+    var_SetInteger(stream, "cast-video-kbps", 64000);
+    const std::string uhd = "vcodec=hevc,venc=x265{live-uhd},vb=64000000,"
                             "vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},";
     assert(Profile(stream, dvd, CONVERSION_QUALITY_UHD) == uhd);
     assert(Profile(stream, videos[1], CONVERSION_QUALITY_UHD) == uhd);
