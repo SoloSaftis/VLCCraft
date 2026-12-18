@@ -202,8 +202,13 @@ Gladiator II playlist 00801 as 3840×2160 HEVC using the Linux native VAAPI
 test mode. Sender logs recorded two seek continuations with the same helper
 process. Ten seconds of input buffered in 11.51 seconds at startup and
 9.83 seconds after seeking. The encoder target moved from 64 to 48 Mbps
-and recovered through 52, 56.333 and 61.027 to 64 Mbps. Verify motion,
-dialogue sync and the visible overlay separately with the viewer.
+and recovered through 52, 56.333 and 61.027 to 64 Mbps. The viewer confirmed
+synchronized picture and sound and reported slight grain. The encoder
+converted 10-bit BT.2020 to 8-bit NV12 at unchanged 3840×2160 resolution.
+The Radeon driver advertises HEVC Main 10 encoding. Receiver compatibility,
+visible overlay and the cause of the grain remain unverified. Compare a
+fixed scene locally and over AirPlay at the same timestamp, with matching
+TV picture settings, before applying noise reduction or changing bitrate.
 
 For future builds run the Qt input test in the AirPlay helper build script.
 It uses an offscreen clipboard and checks non-digit filtering, leading
