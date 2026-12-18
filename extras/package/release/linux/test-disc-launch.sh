@@ -18,10 +18,24 @@ for mode in menus main; do
     if [[ $mode == main ]]; then url+='?play=main'; fi
     if fuser "$drive" 2>/dev/null; then echo 'Drive busy' >&2; exit 1; fi
     log="$work/$mode.log"
-    timeout -k 10 120 "$player" -I dummy -vv --no-one-instance --no-media-library \
+    # An authored still can wait indefinitely. Quit via RC once the
+    # scan completes instead of relying on playback time or EOF.
+    mkfifo "$work/$mode.rc"
+    exec 4<>"$work/$mode.rc"
+    timeout -k 10 120 "$player" -I rc --rc-fake-tty -vv --no-one-instance --no-media-library \
         --no-metadata-network-access --aout=dummy --vout=dummy --bluray-menu \
-        --play-and-exit --run-time=40 "$url" >"$log" 2>&1 || {
-        echo "$mode failed to finish" >&2; exit 1; }
+        --avcodec-hw=none "$url" <&4 >"$log" 2>&1 &
+    pid=$!
+    for n in {1..360}; do
+        kill -0 "$pid" 2>/dev/null || break
+        if grep -q "Applied $expected automatic playlist names" "$log" &&
+           grep -q 'Active title' "$log"; then break; fi
+        sleep .25
+    done
+    echo quit >&4
+    wait "$pid" || { echo "$mode failed to finish" >&2; exit 1; }
+    exec 4>&-
+    grep -q 'Active title' "$log"
     if [[ $mode == main ]]; then
         grep -q 'Blu-ray main title scan:' "$log"
     elif grep -q 'Blu-ray main title scan:' "$log"; then
