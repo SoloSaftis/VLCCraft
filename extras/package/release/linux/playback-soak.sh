@@ -8,7 +8,7 @@ seconds=${2:-7260}
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cc -Wall -Wextra -O2 -I"$r/include" "$(dirname "$0")/playback-soak.c" \
-    -L"$r/lib" -lvlc -o "$work/test"
+    -L"$r/lib" -Wl,-rpath-link,"$r/lib:$r/lib/vlc" -lvlc -o "$work/test"
 cd "$work"
 generate() {
     local duration=$1 size=$2 fps=$3
