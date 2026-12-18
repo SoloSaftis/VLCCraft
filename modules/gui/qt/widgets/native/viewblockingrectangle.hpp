@@ -47,10 +47,13 @@ public:
         for (const QSGNode *node = parent(); node; node = node->parent())
             if (node->type() == QSGNode::TransformNodeType)
                 m = static_cast<const QSGTransformNode *>(node)->matrix() * m;
-        if (m_everyFrame || m_lastCombinedMatrix != m)
+        // The initial mapToScene() may still contain the pre-playback header.
+        // Publish even the identity transform on the first render pass.
+        if (!m_hasMatrix || m_everyFrame || m_lastCombinedMatrix != m)
         {
             m_callback(m);
             m_lastCombinedMatrix = m;
+            m_hasMatrix = true;
         }
     }
 
@@ -66,6 +69,7 @@ private:
     std::function<void(const QMatrix4x4& newMatrix)> m_callback;
     QMatrix4x4 m_lastCombinedMatrix;
     bool m_everyFrame;
+    bool m_hasMatrix = false;
 };
 
 class ViewBlockingRectangle : public QQuickItem

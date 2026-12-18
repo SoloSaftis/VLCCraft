@@ -1652,7 +1652,20 @@ QVariantMap PlayerController::castStats() const
             fields[6] = QStringLiteral("%1×%2").arg(track->fmt.video.i_visible_width)
                                                .arg(track->fmt.video.i_visible_height);
     }
-    return {{"protocol", fields[0]}, {"video", fields[1]}, {"audio", fields[2]},
+    const auto limit = [&](int index) {
+        const unsigned mbps = fields.value(index).toUInt();
+        return mbps ? tr("%1 Mbps").arg(mbps) : tr("Unknown");
+    };
+    QString status;
+    if (fields.value(11) == "connecting")
+        status = tr("Connecting…");
+    else if (fields.value(11) == "disconnected")
+        status = tr("Disconnected");
+    else if (fields.size() > 8 && fields[8].toLongLong() > 0 && fields[4].isEmpty())
+        status = tr("Waiting for data");
+    return {{"status", status}, {"link", fields.size() > 9 ? limit(9) : QString()},
+            {"decoder", fields.value(10).toUInt() ? limit(10) : QString()},
+            {"protocol", fields[0]}, {"video", fields[1]}, {"audio", fields[2]},
             {"scale", fields[3]}, {"speed", fields[4]}, {"bitrate", fields[5]},
             {"source", fields[6]}, {"device", fields[7]}};
 }

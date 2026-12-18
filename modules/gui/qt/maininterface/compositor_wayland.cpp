@@ -254,7 +254,8 @@ void CompositorWayland::commitSurface()
 
 void CompositorWayland::onSurfacePositionChanged(const QPointF& position)
 {
-    QMargins margins = m_qmlView->frameMargins();
+    const QMargins margins = m_qmlView->visibility() == QWindow::FullScreen
+                           ? QMargins{} : m_qmlView->frameMargins();
 
     qreal qtDpr = m_qmlView.get()->effectiveDevicePixelRatio();
     qreal nativeDpr = dprForWindow(m_qmlView.get());

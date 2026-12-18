@@ -156,6 +156,7 @@ TestCase {
     function test_keyboardTraversalAndHoverReset() {
         const help = item("addonThemeHelp"), combo = item("addonThemeSelection")
         const reset = item("addonThemeRestoreDefault")
+        combo.forceActiveFocus(Qt.TabFocusReason)
         help.forceActiveFocus(Qt.TabFocusReason)
         keyClick(Qt.Key_Tab); verify(reset.activeFocus)
         keyClick(Qt.Key_Tab); verify(combo.activeFocus)

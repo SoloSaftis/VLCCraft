@@ -69,7 +69,8 @@ FocusScope {
         running: root.pollCast
         onTriggered: {
             const next = root.castController.castStats()
-            if (next.protocol !== root.castMetrics.protocol || next.device !== root.castMetrics.device)
+            if (next.protocol !== root.castMetrics.protocol || next.device !== root.castMetrics.device
+                    || (next.status && next.status !== root.castMetrics.status))
                 root.castDismissed = false
             root.castMetrics = next
         }
@@ -368,16 +369,16 @@ FocusScope {
     // A pointer parked at a screen edge must not cover authored menu items.
     // Keep each edge independent and require real motion to reveal it again.
     Timer {
-        id: discEdgeTimer
+        id: edgeHideTimer
         interval: root.controlsHideTimeout
         onTriggered: {
             root._headerRevealed = false
-            root._toolbarRevealed = false
+            if (root.fullscreenMenu) root._toolbarRevealed = false
         }
     }
     onFullscreenMenuChanged: {
-        if (fullscreenMenu) discEdgeTimer.restart()
-        else discEdgeTimer.stop()
+        if (fullscreenMenu) edgeHideTimer.restart()
+        else edgeHideTimer.stop()
     }
     Timer { id: cursorHideTimer; interval: Math.max(0, root.cursorHideTimeout) }
     onFullscreenChanged: {
@@ -394,8 +395,8 @@ FocusScope {
         const moved = first || distance > Math.max(0, fullscreenControlsSensitivity)
         const atTop = position.y >= 0 && position.y < headerEdge.height
         const atBottom = position.y <= height && position.y >= height - bottomEdge.height
-        if (fullscreenMenu && !moved) return
-        if (fullscreenMenu && (atTop || atBottom)) discEdgeTimer.restart()
+        if (!moved) return
+        if (atTop || (fullscreenMenu && atBottom)) edgeHideTimer.restart()
         if (!atTop) _headerRevealed = false
         else if (moved || header.visible) _headerRevealed = true
         if (!atBottom) _toolbarRevealed = false
@@ -424,7 +425,7 @@ FocusScope {
     Item {
         id: backdropScene
         anchors.fill: parent
-        Rectangle { anchors.fill: parent; z: -1; color: theme.background }
+        Rectangle { anchors.fill: parent; z: -1; color: root.fullscreen ? "black" : theme.background }
     }
 
     // Side panels cover the picture. Their state must not change the video
@@ -626,12 +627,15 @@ FocusScope {
                     }
                     Repeater {
                         model: root.castActive ? [
+                            {label: qsTr("Status"), key: "status"},
                             {label: qsTr("Device"), key: "device"},
                             {label: qsTr("Protocol"), key: "protocol"},
                             {label: qsTr("Source"), key: "source"},
                             {label: qsTr("Video"), key: "video"},
                             {label: qsTr("Scale"), key: "scale"},
                             {label: qsTr("Audio"), key: "audio"},
+                            {label: qsTr("Port maximum"), key: "link"},
+                            {label: qsTr("HEVC limit"), key: "decoder"},
                             {label: qsTr("Throughput"), key: "speed"},
                             {label: qsTr("Encoder target"), key: "bitrate"}
                         ] : [
@@ -916,7 +920,7 @@ FocusScope {
         id: headerEdge
         parent: backdropScene
         z: 4
-        anchors.top: parent.top; width: parent.width; height: theme.dp(48)
+        anchors.top: parent.top; width: parent.width; height: Math.max(theme.dp(48), root.headerHeight)
         HoverHandler { enabled: root.fullscreenMenu; blocking: false }
     }
     Item {
@@ -932,7 +936,8 @@ FocusScope {
         parent: headerEdge
         objectName: "redesignHeader"
         anchors.top: parent.top; width: parent.width; height: root.headerHeight
-        color: root.chromeBackground
+        // A theme-colored overlay lifts the black level in letterboxed films.
+        color: root.fullscreen && !root.lightTheme ? Qt.rgba(0, 0, 0, root.chromeOpacity) : root.chromeBackground
         visible: !root.minimalView && (!root.fullscreen || root._headerRevealed || (!root.fullscreenMenu && header.activeFocus) || revealTimer.running || root.controlsLocked)
         Loader { anchors.fill: parent; active: !chromeLayout.editing; sourceComponent: root.titleBarDragContent }
         RowLayout {

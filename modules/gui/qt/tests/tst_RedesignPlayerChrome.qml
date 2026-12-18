@@ -70,6 +70,23 @@ TestCase {
         testCase.width = 1280
         tryCompare(row, "scale", 1)
     }
+    function test_nativeTitleResizeAndMaximize() {
+        player.showWindowButtons = false
+        for (let i = 0; i < 12; ++i) {
+            player.maximized = i % 2 === 0
+            testCase.width = player.maximized ? 1920 : 640 + i
+            testCase.height = player.maximized ? 1080 : 400 + i
+            const header = item("redesignHeader")
+            tryCompare(header, "width", testCase.width)
+            verify(!item("windowTitleBanner").visible)
+            verify(!item("windowCloseButton").visible)
+            const button = item("fullscreenButton")
+            tryVerify(() => button.visible && button.width > 0 &&
+                button.mapToItem(player, button.width, 0).x <= player.width)
+            mouseClick(button)
+            compare(fullscreenSpy.count, i + 1)
+        }
+    }
     function test_titleScrollsOnlyOnOverflow() {
         testCase.width = 497
         player.playerLayout = ""
@@ -123,6 +140,16 @@ TestCase {
             sender.sample = {protocol: "AirPlay 2", device: "Speaker", audio: "ALAC"}
             tryCompare(item("castMetric_audio"), "text", "ALAC", 2200)
             verify(!item("castMetric_video").visible)
+            sender.sample = {protocol: "AirPlay 2", device: "TV", status: "Connecting…",
+                             link: "Unknown", decoder: "80 Mbps"}
+            tryCompare(item("castMetric_status"), "text", "Connecting…", 2200)
+            compare(item("castMetric_decoder").text, "80 Mbps")
+            compare(item("castMetric_link").text, "Unknown")
+            mouseClick(item("closeQuality"))
+            verify(!panel.visible)
+            sender.sample = Object.assign({}, sender.sample, {status: "Disconnected"})
+            tryCompare(item("castMetric_status"), "text", "Disconnected", 2200)
+            verify(panel.visible)
             sender.sample = ({})
             sender.rendererManager.useRenderer = false
             tryVerify(() => !panel.visible)
@@ -311,9 +338,10 @@ TestCase {
         compare(header.opacity, 1); compare(toolbar.opacity, 1); compare(item("playButton").opacity, 1)
         wait(30)
         const image = testImages.grabWindow(player)
-        const video = Qt.color("#2d2b29"), chrome = player.theme.background
-        const expected = ["r", "g", "b"].map(channel => Math.round(255 * (video[channel] * (1 - alpha) + chrome[channel] * alpha)))
+        const video = Qt.color("#2d2b29")
         for (const y of [2, player.height - 2]) {
+            const chrome = y === 2 && !data.light ? Qt.color("black") : player.theme.background
+            const expected = ["r", "g", "b"].map(channel => Math.round(255 * (video[channel] * (1 - alpha) + chrome[channel] * alpha)))
             const p = image.point(player, 400, y)
             verify(Math.abs(image.red(p.x, p.y) - expected[0]) <= 2)
             verify(Math.abs(image.green(p.x, p.y) - expected[1]) <= 2)
@@ -451,6 +479,23 @@ TestCase {
         player.customMenuOpen = false
         player.discMenu = false
         verify(player.topVisible && player.bottomVisible)
+    }
+    function test_fullscreenHeaderReturnsToBlackAndHidesAtRest() {
+        player.controlsHideTimeout = 60
+        player.lightTheme = false
+        player.discMenu = false
+        for (let i = 0; i < 3; ++i) {
+            player.fullscreen = true
+            mouseMove(player, 450, 100); mouseMove(player, 450, 2)
+            const header = item("redesignHeader")
+            verify(header.visible)
+            compare(header.color.r + header.color.g + header.color.b, 0)
+            tryCompare(player, "topVisible", false)
+            mouseMove(player, 450, 2); wait(30)
+            verify(!header.visible)
+            player.fullscreen = false
+            verify(header.visible)
+        }
     }
     function test_editingKeepsFullscreenControlsVisible() {
         player.controlsHideTimeout = 30; player.fullscreen = true
