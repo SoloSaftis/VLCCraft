@@ -26,6 +26,8 @@
 #endif
 
 #include "dlna.hpp"
+#include <vlc_url.h>
+#include "../cast_preflight.h"
 
 #include <vector>
 #include <string>
@@ -241,7 +243,7 @@ sout_stream_sys_t::GetAcodecOption( sout_stream_t *p_stream, vlc_fourcc_t *p_cod
     fourcc[4] = '\0';
     ssout << fourcc << ',';
 
-    ssout << "aenc=avcodec{codec=aac},";
+    ssout << "aenc=avcodec{codec=aac},ab=" << var_GetInteger(p_stream, "cast-audio-kbps") << ",";
     return ssout.str();
 }
 
@@ -355,8 +357,10 @@ int sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
                 config_PutInt(RENDERER_CFG_PREFIX "show-perf-warning", 0 );
         }
 
-        const int i_quality = vlc_sout_renderer_ResolveConversionQuality(
+        int i_quality = vlc_sout_renderer_ResolveConversionQuality(
             var_InheritInteger( p_stream, SOUT_CFG_PREFIX "conversion-quality" ) );
+        if (i_quality == CONVERSION_QUALITY_UHD && var_GetInteger(p_stream, "cast-video-kbps") < 12000)
+            i_quality = CONVERSION_QUALITY_DEFAULT;
 
         /* TODO: provide audio samplerate and channels */
         ssout << "transcode{";
@@ -873,6 +877,12 @@ int OpenSout( vlc_object_t *p_this )
         goto error;
     }
 
+    {
+        vlc_url_t url;
+        vlc_UrlParse(&url, device_url.get());
+        cast_preflight(p_stream, url.psz_host, nullptr);
+        vlc_UrlClean(&url);
+    }
     try {
         p_sys = new sout_stream_sys_t(http_port, b_supports_video);
     }

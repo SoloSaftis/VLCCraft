@@ -1,0 +1,82 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Check only the selected renderer. Print UHD kb/s, audio kb/s and evidence."""
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+def run(args, timeout):
+    try:
+        return subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, timeout=timeout, text=True,
+                              env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"}).stdout
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return ""
+
+
+def budget(streamer, link, measured, cached, loss):
+    ceiling = 500000 if streamer else 200000
+    # A local port speed is an upper bound, never a receiver measurement.
+    if measured > 0:
+        rate, evidence = measured, "measured"
+    elif cached > 0:
+        rate, evidence = min(cached, 100000), "estimated"
+    else:
+        rate, evidence = 65000, "fallback"
+    if link > 0:
+        rate = min(rate, link)
+    if loss:
+        rate //= 2
+        evidence += "-loss"
+    # Reserve 20% and 2 Mb/s for stereo, control traffic and bursts.
+    video = min(ceiling, max(0, int(rate * 0.8) - 2000))
+    audio = 320 if rate >= 1000 else 192 if rate >= 512 else 128
+    return video, audio, evidence
+
+
+def check(host, model):
+    addr = ipaddress.ip_address(host)
+    if addr.is_multicast or addr.is_unspecified or addr.is_loopback:
+        return 50000, 320, "fallback"
+    host = str(addr)
+    route = run(["/usr/bin/ip", "-j", "route", "get", host], .15)
+    link = cached = measured = 0
+    try:
+        interface = json.loads(route)[0]["dev"]
+        if re.fullmatch(r"[\w.-]+", interface) and interface not in (".", ".."):
+            link = int((Path("/sys/class/net") / interface / "speed").read_text()) * 1000
+    except (ValueError, OSError, IndexError, KeyError, TypeError):
+        pass
+
+    # An ordinary TV does not run a speed-test server. Only contact an
+    # explicitly configured receiver running an iPerf3 service.
+    if host in os.getenv("VLCCRAFT_IPERF3_RECEIVERS", "").split(","):
+        data = run(["/usr/bin/iperf3", "-c", host, "-t", "1", "-J",
+                    "--connect-timeout", "250"], 1.7)
+        try:
+            measured = int(json.loads(data)["end"]["sum_received"]["bits_per_second"] / 1000)
+        except (ValueError, KeyError, TypeError, OverflowError):
+            pass
+
+    history = run(["/usr/bin/ip", "tcp_metrics", "show", host], .15)
+    vals = re.search(r"age ([\d.]+)sec .*?cwnd (\d+) .*?rtt (\d+)us", history)
+    if vals and float(vals[1]) < 600 and int(vals[3]) > 0:
+        mss = re.search(r"fo_mss (\d+)", history)
+        cached = int(vals[2]) * (int(mss[1]) if mss else 1400) * 8000 // int(vals[3])
+    # Echo is only a loss check. ICMP filtering is not a failed cast.
+    ping = run(["/usr/bin/ping", "-n", "-q", "-c", "3", "-i", "0.05",
+                "-W", "0.15", host], .4)
+    loss = re.search(r"3 packets transmitted, [12] received", ping) is not None
+    return budget("google tv streamer" in model.lower(), link, measured, cached, loss)
+
+
+if __name__ == "__main__":
+    try:
+        print(*check(*sys.argv[1:]))
+    except (ValueError, TypeError):
+        print(50000, 320, "fallback")

@@ -83,3 +83,57 @@
 +						sampleStart, sampleBytes, sampleFrames = time.Now(), 0, 0
 +					}
 +				}
+--- a/internal/airplay/capture_pipeline_linked.go
++++ b/internal/airplay/capture_pipeline_linked.go
+@@ -104 +104,4 @@
+-	if (playback) {
++	if (playback && !g_object_class_find_property(G_OBJECT_GET_CLASS(pipeline), "video-sink")) {
++        result->audio_sink = dt_find_sink(pipeline, "doubletake-audio-output");
++        gst_object_ref(video);
++    } else if (playback) {
+@@ -445 +448,13 @@
+-	video, err := linkedPipelineArguments(videoArgs, encoder.name)
++	direct := uri == "fd://0" && os.Getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST") == "1"
++	name := encoder.name
++	if direct {
++		// The VLC encoder already produced HEVC. Keep the parser and RTP framing.
++		for len(videoArgs) > 0 && videoArgs[0] != "h265parse" {
++			videoArgs = videoArgs[1:]
++		}
++		if len(videoArgs) == 0 {
++			return nil, nil, fmt.Errorf("native UHD requires negotiated HEVC")
++		}
++		name = ""
++	}
++	video, err := linkedPipelineArguments(videoArgs, name)
+@@ -453 +468,15 @@
+-	handle, err := openLinkedGStreamerGraph(mediaGraphArgs(uri, video, audio), true, true)
++	var args []string
++	if direct {
++		args = []string{"fdsrc", "fd=0", "!", "matroskademux", "name=demux", "demux.video_0", "!", "queue", "max-size-time=2000000000", "max-size-bytes=50331648", "!", "video/x-h265", "!"}
++		args = append(args, video...)
++		args = append(args, "demux.audio_0", "!", "audio/x-raw", "!")
++		args = append(args, audio...)
++		for i, token := range args {
++			if token == "ntp-offset=-1" {
++				args[i] = fmt.Sprintf("ntp-offset=%d", secondsFrom1900To1970*int64(time.Second))
++			}
++		}
++	} else {
++		args = mediaGraphArgs(uri, video, audio)
++	}
++	handle, err := openLinkedGStreamerGraph(args, true, true)
+@@ -457 +486 @@
+-	pipeline, pcm := startLinkedGraph(ctx, handle, encoder.name, true, nil)
++	pipeline, pcm := startLinkedGraph(ctx, handle, name, true, nil)
+--- a/internal/airplay/media_capture.go
++++ b/internal/airplay/media_capture.go
+@@ -191 +191,7 @@
+-	p.once.Do(func() { p.start = time.Now().Add(50 * time.Millisecond) })
++	p.once.Do(func() {
++		lead := 50 * time.Millisecond
++		if os.Getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST") == "1" {
++			lead = 500 * time.Millisecond
++		}
++		p.start = time.Now().Add(lead)
++	})

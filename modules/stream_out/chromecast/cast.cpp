@@ -43,6 +43,7 @@
 #include <cassert>
 
 #include "retry.hpp"
+#include "../cast_preflight.h"
 
 namespace {
 
@@ -59,6 +60,7 @@ class CastStats
     vlc_object_t *instance = nullptr;
     vlc_mutex_t lock;
     char *device = nullptr;
+    char *basis = nullptr;
     char video[128]{}, audio[128]{}, scale[80]{}, source[260]{};
     char speed[48]{}, bitrate[48]{}, sampled[32]{};
     unsigned width = 0, height = 0;
@@ -139,6 +141,7 @@ public:
         if (var_Create(root, variable, VLC_VAR_STRING) != VLC_SUCCESS)
             return;
         instance = root;
+        basis = var_GetString(out, "cast-rate-evidence");
         device = var_GetString(out, SOUT_CFG_PREFIX "device-name");
         for (char *p = device; p && *p; ++p)
             if (*p == '\n' || *p == '\r')
@@ -152,6 +155,7 @@ public:
             var_SetString(instance, variable, "");
             var_Destroy(instance, variable);
         }
+        free(basis);
         free(device);
     }
 
@@ -192,6 +196,10 @@ public:
             if (fmt.i_bitrate && (conversion & (hasVideo ? TRANSCODING_VIDEO : TRANSCODING_AUDIO)))
                 snprintf(bitrate, sizeof(bitrate), fmt.i_bitrate >= 1000000 ? "%.4g Mbps" : "%.4g kbps",
                          fmt.i_bitrate / (fmt.i_bitrate >= 1000000 ? 1e6 : 1e3));
+            if (basis && bitrate[0] && (conversion & TRANSCODING_UHD)) {
+                size_t len = strlen(bitrate);
+                snprintf(bitrate + len, sizeof(bitrate) - len, " · %s", basis);
+            }
         }
         publish();
     }
@@ -228,7 +236,7 @@ struct sout_access_out_sys_t
     void clear();
     void shutdown();
     void stop();
-    void prepare(sout_stream_t *p_stream, const std::string &mime);
+    void prepare(sout_stream_t *p_stream, const std::string &mime, bool uhd);
     int url_cb(httpd_client_t *cl, httpd_message_t *answer, const httpd_message_t *query);
     void fifo_put_back(block_t *);
     bool waitForClient(vlc_tick_t timeout, bool drained = false);
@@ -619,7 +627,7 @@ void sout_access_out_sys_t::stop()
     vlc_fifo_Signal(m_fifo);
 }
 
-void sout_access_out_sys_t::prepare(sout_stream_t *p_stream, const std::string &mime)
+void sout_access_out_sys_t::prepare(sout_stream_t *p_stream, const std::string &mime, bool uhd)
 {
     var_SetAddress(p_stream, SOUT_CFG_PREFIX "access-out-sys", this);
 
@@ -628,7 +636,7 @@ void sout_access_out_sys_t::prepare(sout_stream_t *p_stream, const std::string &
     m_intf->setPacing(false);
     m_mime = mime;
     const bool audio = mime.compare(0, 6, "audio/") == 0;
-    m_pace_bytes = cast_ahead(audio);
+    m_pace_bytes = cast_ahead(audio, uhd);
     m_chunk_bytes = cast_chunk(audio);
     msg_Dbg(p_stream, "Cast HTTP buffer: %zu B ahead, %zu B startup, %zu B chunks",
             m_pace_bytes, 4 * m_chunk_bytes, m_chunk_bytes);
@@ -794,7 +802,7 @@ ssize_t sout_access_out_sys_t::write(sout_access_out_t *p_access, block_t *p_blo
 
             m_intf->setPacing(true);
 
-            while (vlc_fifo_GetBytes(m_fifo) >= HTTPD_BUFFER_MAX)
+            while (vlc_fifo_GetBytes(m_fifo) >= (m_pace_bytes > HTTPD_BUFFER_MAX ? HTTPD_BUFFER_MAX + m_pace_bytes : HTTPD_BUFFER_MAX))
             {
                 block_t *p_drop = vlc_fifo_DequeueUnlocked(m_fifo);
                 msg_Warn(p_access, "httpd buffer full: dropping %zuB", p_drop->i_buffer);
@@ -1098,7 +1106,7 @@ bool sout_stream_sys_t::startSoutChain(sout_stream_t *p_stream,
             sourceAudio = &stream->fmt;
     }
     access_out_live.stats.begin(sourceVideo, sourceAudio, new_transcoding_state);
-    access_out_live.prepare( p_stream, mime );
+    access_out_live.prepare( p_stream, mime, (new_transcoding_state & TRANSCODING_UHD) != 0 );
 
     p_out = sout_StreamChainNew(VLC_OBJECT(p_stream), sout.c_str(), NULL);
     if (p_out == NULL) {
@@ -1193,7 +1201,7 @@ sout_stream_sys_t::GetAcodecOption( sout_stream_t *p_stream, vlc_fourcc_t *p_cod
         ssout << "aenc=vorbis{quality=4},";
     else if( *p_codec_audio == VLC_CODEC_MP3 )
     {
-        ssout << "ab=320,samplerate=" << castMp3Rate(p_aud->i_rate) << ',';
+        ssout << "ab=" << var_GetInteger(p_stream, "cast-audio-kbps") << ",samplerate=" << castMp3Rate(p_aud->i_rate) << ',';
         if( stereo || p_aud->i_channels > 2 )
             ssout << "channels=2,";
     }
@@ -1296,7 +1304,9 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
 
     int i_quality = vlc_sout_renderer_ResolveConversionQuality(
         var_InheritInteger(p_stream, SOUT_CFG_PREFIX "conversion-quality"));
-    if (i_quality == CONVERSION_QUALITY_UHD && (!p_original_video || (transcoding_state & TRANSCODING_UHD_FAILED)))
+    if (i_quality == CONVERSION_QUALITY_UHD &&
+        (!p_original_video || (transcoding_state & TRANSCODING_UHD_FAILED) ||
+         var_GetInteger(p_stream, "cast-video-kbps") < 12000))
         i_quality = CONVERSION_QUALITY_DEFAULT;
     // Explicit 4K applies even when the receiver can remux the source.
     const bool uhd = i_quality == CONVERSION_QUALITY_UHD;
@@ -1587,6 +1597,11 @@ static int Open(vlc_object_t *p_this)
         goto error;
     }
 
+    {
+        char *model = var_GetString(p_stream, SOUT_CFG_PREFIX "device-name");
+        cast_preflight(p_stream, psz_ip, model);
+        free(model);
+    }
     i_device_port = var_InheritInteger(p_stream, SOUT_CFG_PREFIX "port");
     i_local_server_port = var_InheritInteger(p_stream, SOUT_CFG_PREFIX "http-port");
 

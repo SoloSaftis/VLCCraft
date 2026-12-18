@@ -63,7 +63,10 @@ constexpr unsigned castMp3Rate(unsigned rate)
 // Separate the producer's high-water mark from HTTP response granularity.
 // A 512 KiB minimum stalled 128 kb/s audio for about 33 seconds.
 static constexpr size_t cast_chunk(bool audio) { return audio ? 4096 : 65536; }
-static constexpr size_t cast_ahead(bool audio) { return audio ? 256 * 1024 : 4 * 1024 * 1024; }
+static constexpr size_t cast_ahead(bool audio, bool uhd = false)
+{
+    return audio ? 256 * 1024 : (uhd ? 48 : 4) * 1024 * 1024;
+}
 static_assert(cast_chunk(true) * 4 < cast_ahead(true), "audio must start before pacing");
 static_assert(cast_chunk(false) * 4 < cast_ahead(false), "video must start before pacing");
 

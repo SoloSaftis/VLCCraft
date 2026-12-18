@@ -44,6 +44,8 @@ int main()
 
     // Model the HTTP reader receiving one packet at a time. A partial tail
     // must drain on EOF, and an old client must not hold up a new stream.
+    static_assert(cast_ahead(false, true) == 48 * 1024 * 1024, "UHD send queue");
+    static_assert(cast_ahead(true, true) == cast_ahead(true), "audio queue unchanged");
     constexpr size_t target = cast_target(cast_chunk(true), true);
     static_assert(target == 16384, "audio startup");
     static_assert(cast_target(cast_chunk(true), false) == 4096, "audio refill");

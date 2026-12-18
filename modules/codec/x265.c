@@ -180,8 +180,8 @@ static int  Open (vlc_object_t *p_this)
         param->lookaheadDepth = 0;
         param->bOpenGOP = 0;
         param->rc.rfConstant = 24;
-        param->rc.vbvMaxBitrate = 16000;
-        param->rc.vbvBufferSize = 16000;
+        param->rc.vbvMaxBitrate = p_enc->fmt_out.i_bitrate ? p_enc->fmt_out.i_bitrate / 1000 : 16000;
+        param->rc.vbvBufferSize = param->rc.vbvMaxBitrate;
         param->rc.cuTree = 0;
     } else {
         x265_param_default(param);

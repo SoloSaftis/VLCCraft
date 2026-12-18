@@ -10,6 +10,7 @@ app="$temp/vlccraft"
 mkdir -p "$app/bin" "$app/share"
 cp "$prefix/bin/vlccraft" "$app/bin/"
 cp -a "$prefix/lib" "$prefix/libexec" "$app/"
+install -m755 "$src/extras/package/cast-preflight" "$app/lib/vlc/cast-preflight"
 cp -a "$prefix/share/vlc" "$prefix/share/locale" "$app/share/"
 for part in share/vlccraft mcp; do
     if test -d "$prefix/$part"; then cp -a "$prefix/$part" "$app/$part"; fi

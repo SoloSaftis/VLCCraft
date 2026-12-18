@@ -305,7 +305,9 @@ fn send_audio(
     let local = channel.connection().local_ip();
     let data = UdpSocket::bind((local, 0))?;
 
-    let format = if std::env::var("VLCCRAFT_AIRPLAY2_PCM").as_deref() != Ok("0") {
+    let format = if std::env::var("VLCCRAFT_AIRPLAY2_PCM")
+        .map_or_else(|_| std::env::args().nth(3).as_deref() != Some("--alac"), |v| v != "0")
+    {
         eprintln!("AirPlay 2 using encrypted LPCM");
         StreamFormat::PCM_44100_16_STEREO
     } else {
@@ -496,7 +498,11 @@ fn send_audio(
 }
 
 fn main() -> Result<()> {
-    let target = endpoint(&std::env::args().skip(1).collect::<Vec<_>>())?;
+    let mut args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.len() == 3 && args[2] == "--alac" {
+        args.pop();
+    }
+    let target = endpoint(&args)?;
     let mut stage = "CONN!";
     let result = stream(target, &mut stage);
     // One fixed six-byte response, compatible with the original READY protocol.

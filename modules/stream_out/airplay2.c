@@ -9,6 +9,7 @@
 #include <vlc_sout.h>
 #include <vlc_configuration.h>
 #include <vlc_spawn.h>
+#include "cast_preflight.h"
 #include <vlc_network.h>
 #include <arpa/inet.h>
 #include <errno.h>
@@ -44,8 +45,12 @@ static void VideoStats(sout_access_out_t *access, struct sender *sys)
     const char *scale = !strcmp(mode, "quality") ? "LiveActionSR Quality" :
                         !strcmp(mode, "balanced") ? "LiveActionSR Balanced" : "";
     char text[512], rate[40] = "";
-    if (target)
-        snprintf(rate, sizeof rate, "%u.%02u Mbps", target/1000, target%1000/10);
+    if (target) {
+        char *basis = var_InheritString(access, "cast-rate-evidence");
+        snprintf(rate, sizeof rate, "%u.%02u Mbps%s%s", target/1000, target%1000/10,
+                 basis ? " · " : "", basis ? basis : "");
+        free(basis);
+    }
     snprintf(text, sizeof text,
              "AirPlay 2\n%u×%u · %s · %u.%u fps\n%s\n%s\n%u.%02u Mbps (video)\n%s\n\n%s\n%" PRId64,
              w, h, !strcmp(codec, "true") ? "HEVC" : "H.264", fps/10, fps%10,
@@ -90,7 +95,8 @@ static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
     if (vlc_socketpair(AF_UNIX, SOCK_STREAM, 0, sockets, false))
         return NULL;
     char *helper = config_GetSysPath(VLC_PKG_LIB_DIR, "vlccraft-airplay2");
-    const char *args[] = { helper, sys->host, sys->port, NULL };
+    const bool limited = var_InheritInteger(out, "cast-video-kbps") == 0;
+    const char *args[] = { helper, sys->host, sys->port, limited ? "--alac" : NULL, NULL };
     const int fds[] = { sockets[1], sockets[1], STDERR_FILENO, -1 };
     const struct timeval timeout = { .tv_sec = 4 };
     // Setup includes pairing, encrypted SETUP, an optional event connection
@@ -225,6 +231,7 @@ static int Open(vlc_object_t *obj)
         free(ip);
         return VLC_EGENERIC;
     }
+    cast_preflight(out, ip, NULL);
     struct sender *sys = vlc_obj_malloc(obj, sizeof(*sys));
     if (!sys) {
         free(ip);
@@ -248,7 +255,7 @@ static int Open(vlc_object_t *obj)
     return VLC_SUCCESS;
 }
 
-/* Feed the selected tracks as a single MPEG-TS stream. Start on first
+/* Feed the selected tracks as one synchronized stream. Start on first
  * write so a slow optical drive cannot time out an idle receiver. */
 static int StartVideo(sout_access_out_t *access, struct sender *sys)
 {
@@ -258,7 +265,9 @@ static int StartVideo(sout_access_out_t *access, struct sender *sys)
         free(helper);
         return VLC_EGENERIC;
     }
-    const char *args[] = { helper, sys->host, sys->port, NULL };
+    char kbps[16];
+    snprintf(kbps, sizeof(kbps), "%lld", (long long)var_InheritInteger(access, "cast-video-kbps"));
+    const char *args[] = { helper, sys->host, sys->port, kbps, NULL };
     int status[2] = {-1, -1};
     if (vlc_socketpair(AF_UNIX, SOCK_DGRAM, 0, status, false)) {
         close(pair[0]);
@@ -355,16 +364,62 @@ static int OpenVideoAccess(vlc_object_t *obj)
     return VLC_SUCCESS;
 }
 
+struct video_output {
+    sout_stream_t *stream;
+    vlc_tick_t offset, end;
+    bool reset;
+};
+
 static void *AddVideo(sout_stream_t *out, const es_format_t *fmt, const char *id)
 {
+    struct video_output *sys = out->p_sys;
     if (fmt->i_cat != AUDIO_ES && fmt->i_cat != VIDEO_ES)
         return NULL;
-    return sout_StreamIdAdd(out->p_sys, fmt, id);
+    return sout_StreamIdAdd(sys->stream, fmt, id);
+}
+
+static void DelVideo(sout_stream_t *out, void *id)
+{
+    struct video_output *sys = out->p_sys;
+    sout_StreamIdDel(sys->stream, id);
+}
+
+static void FlushVideo(sout_stream_t *out, void *id)
+{
+    struct video_output *sys = out->p_sys;
+    sout_StreamFlush(sys->stream, id);
+    sys->reset = sys->end != VLC_TICK_INVALID;
+}
+
+static int SendVideo(sout_stream_t *out, void *id, block_t *frame)
+{
+    struct video_output *sys = out->p_sys;
+    // Continue the same mux and AirPlay session across seeks. Apply one
+    // translation to both tracks so a jump never becomes a playback delay.
+    for (block_t *b = frame; b; b = b->p_next) {
+        vlc_tick_t stamp = b->i_dts != VLC_TICK_INVALID ? b->i_dts : b->i_pts;
+        if (stamp == VLC_TICK_INVALID)
+            continue;
+        if (sys->reset) {
+            sys->offset = sys->end - stamp;
+            sys->reset = false;
+            msg_Dbg(out, "Continuing AirPlay session after seek");
+        }
+        if (b->i_dts != VLC_TICK_INVALID)
+            b->i_dts += sys->offset;
+        if (b->i_pts != VLC_TICK_INVALID)
+            b->i_pts += sys->offset;
+        vlc_tick_t end = stamp + sys->offset + __MAX(b->i_length, VLC_TICK_FROM_MS(1));
+        if (sys->end == VLC_TICK_INVALID || end > sys->end)
+            sys->end = end;
+    }
+    return sout_StreamIdSend(sys->stream, id, frame);
 }
 
 static void CloseVideo(sout_stream_t *out)
 {
-    sout_StreamChainDelete(out->p_sys, NULL);
+    struct video_output *sys = out->p_sys;
+    sout_StreamChainDelete(sys->stream, NULL);
 }
 
 static int OpenVideo(vlc_object_t *obj)
@@ -380,18 +435,31 @@ static int OpenVideo(vlc_object_t *obj)
         return VLC_EGENERIC;
     }
     char *chain;
-    int len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
-                       "vb=8000,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
-                       ":std{access=airplayvideots,mux=ts,dst=%s:%u}", ip, (unsigned)port);
+    int len;
+    cast_preflight(out, ip, NULL);
+    const unsigned kbps = var_GetInteger(out, "cast-video-kbps");
+    const char *native = getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST");
+    if (native && !strcmp(native, "1"))
+        len = asprintf(&chain, "transcode{acodec=s16l,channels=2,samplerate=48000,vcodec=hevc,"
+                       "venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=%u}"
+                       ":std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", (kbps ? kbps : 1000) * 1000, ip, (unsigned)port);
+    else
+        len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
+                       "vb=%u,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
+                       ":std{access=airplayvideots,mux=ts,dst=%s:%u}", __MIN(8000u, kbps ? kbps : 1000), ip, (unsigned)port);
     free(ip);
     if (len < 0)
         return VLC_ENOMEM;
-    out->p_sys = sout_StreamChainNew(obj, chain, NULL);
-    free(chain);
-    if (!out->p_sys)
+    struct video_output *sys = vlc_obj_calloc(obj, 1, sizeof(*sys));
+    if (!sys || !(sys->stream = sout_StreamChainNew(obj, chain, NULL))) {
+        free(chain);
         return VLC_EGENERIC;
+    }
+    free(chain);
+    sys->end = VLC_TICK_INVALID;
+    out->p_sys = sys;
     static const struct sout_stream_operations ops = {
-        .add = AddVideo, .del = Del, .send = Send, .flush = Flush, .close = CloseVideo,
+        .add = AddVideo, .del = DelVideo, .send = SendVideo, .flush = FlushVideo, .close = CloseVideo,
     };
     out->ops = &ops;
     return VLC_SUCCESS;
