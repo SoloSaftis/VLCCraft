@@ -472,3 +472,34 @@ transitions from files and disc menus, including center double-click,
 Escape, title drag, edge resize, hide/reveal, menu clicks and Back.
 Capture the full top edge after auto-hide and check the letterbox region
 for a stale strip. A moving media clock alone cannot prove UI responsiveness.
+
+## Linux 1.0.0 release results, 18 December 2026
+
+[Published artifacts](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.0.0)
+and the installed desktop player report revision `9831941c39e`. These are
+staged results. The last commit updated documentation and the test linker
+path. The local playback and AirPlay runs started before the final Google
+Cast startup queue change. Google Cast was exercised again after that change.
+
+| Check | Result |
+| --- | --- |
+| Core player | All 23 executables passed, including EOF, A–B, timer, seeks, track and lifecycle tests |
+| GUI | 1,451 QML, 15 window geometry and 8 blocking rectangle checks passed |
+| Packaging unit tests | 118 passed, one skipped |
+| Local playback | First run 1,316 cycles in 7,261 s. Updated run 1,318 in 7,265 s. No failed cycles. Updated peak RSS 388,768 KiB |
+| AirPlay sender capture | One session per run, over two hours each. No backward timestamps. Updated maximum observed packet gap 114 ms |
+| Google Cast isolated receiver | 202 consecutive five-case rounds in 7,203 s. Separate control runs completed 269 and 224 rounds |
+| Physical episodic UHD | Both launch paths applied three names. Repeat One restarted the same playlist. Off advanced to the next. Four A–B returns followed by successful clear |
+| Private KDE session | File and disc each completed four fullscreen entry/exit cycles and 48 geometry changes |
+| Distribution | 448 private plugins, 463 ELF files checked. Clean Arch package install and relocated archive passed CLI, Qt playback, worker, GStreamer and AirPlay repeat checks. Additional packaged playback ran 22 cycles in 124 s |
+
+The installed developer prefix contains 447 plugins. The clean distribution
+build has its own plugin inventory and declares 237 host dependencies.
+A system VLC installation is unnecessary. The release is architecture and
+distribution specific. All four uploaded assets matched local SHA-256
+digests and the source archive commit matched the tag.
+
+The sender and mock tests do not measure TV lip sync or prove an actual
+receiver will keep a session open. Physical DVD and standard Blu-ray repeat
+combined with each receiver remain manual regression cases. The HDMI-CEC
+and receiver audio path is reserved for the TV PC.
