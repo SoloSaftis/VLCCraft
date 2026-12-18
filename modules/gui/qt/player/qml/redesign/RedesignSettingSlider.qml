@@ -136,8 +136,8 @@ ColumnLayout {
             let value
             if (event.key === Qt.Key_Home) value = root.from
             else if (event.key === Qt.Key_End) value = root.to
-            else if (event.key === Qt.Key_Left || event.key === Qt.Key_Down) value = root.currentValue - root.stepSize
-            else if (event.key === Qt.Key_Right || event.key === Qt.Key_Up) value = root.currentValue + root.stepSize
+            else if (event.key === (slider.mirrored ? Qt.Key_Right : Qt.Key_Left) || event.key === Qt.Key_Down) value = root.currentValue - root.stepSize
+            else if (event.key === (slider.mirrored ? Qt.Key_Left : Qt.Key_Right) || event.key === Qt.Key_Up) value = root.currentValue + root.stepSize
             else return
             root.moved(Math.max(root.from, Math.min(root.to, value)))
             event.accepted = true

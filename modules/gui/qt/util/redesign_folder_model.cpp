@@ -67,7 +67,7 @@ namespace {
 bool sameFiles(const QFileInfoList& a, const QFileInfoList& b)
 {
     if (a.size() != b.size()) return false;
-    const auto key = [](const QFileInfo& file) {
+    const auto key = [](const QFileInfo& file) -> QString {
         return file.absoluteFilePath() + QLatin1Char('\0') + (file.isDir() ? QLatin1Char('d') : QLatin1Char('f'))
             + QString::number(file.size()) + QLatin1Char(':') + QString::number(file.lastModified().toMSecsSinceEpoch());
     };
@@ -529,6 +529,9 @@ void RedesignFolderModel::scan()
             entries = directory.entryInfoList(filters,
                 QDir::AllEntries | QDir::AllDirs | QDir::Readable | QDir::NoDotAndDotDot,
                 QDir::NoSort);
+            // Snapshot metadata on the worker. A later size or timestamp lookup
+            // must not refresh the old entry after a file changes into a folder.
+            for (auto& file : entries) file.stat();
         }
         emit results->ready(serial, entries);
     });

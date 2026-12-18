@@ -544,6 +544,13 @@ private slots:
         QTRY_COMPARE(model.directoryCount(), 1);
         QCOMPARE(model.count(), 1);
         QVERIFY(changed.count() > 0);
+
+        changed.clear();
+        QVERIFY(dir.rmdir("entry"));
+        touch(dir.filePath("entry"));
+        QTRY_COMPARE(model.directoryCount(), 0);
+        QTRY_COMPARE(model.count(), 1);
+        QVERIFY(changed.count() > 0);
     }
 };
 QTEST_GUILESS_MAIN(TestRedesignFolderModel)

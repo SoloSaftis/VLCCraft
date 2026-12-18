@@ -130,6 +130,14 @@ char *config_GetInterfaceLanguage(int argc, const char *const argv[])
     return language;
 }
 
+#ifndef _WIN32
+static bool is_c_message_locale(const char *locale)
+{
+    return !locale || !strcmp(locale, "C") || !strcmp(locale, "POSIX")
+           || !strncmp(locale, "C.", 2);
+}
+#endif
+
 int config_ApplyInterfaceLanguage(int argc, const char *const argv[])
 {
     /* Preserve System before a standalone UI choice changes LANG/LANGUAGE. */
@@ -167,13 +175,13 @@ int config_ApplyInterfaceLanguage(int argc, const char *const argv[])
     free(old_lang);free(old_language);
     if (ret != 0) return VLC_ENOMEM;
 #ifndef _WIN32
-    /* GNU gettext ignores LANGUAGE in the plain C/POSIX message locale. Use
-     * an available UTF-8 message locale without changing numeric formatting. */
-    const char *messages = setlocale(LC_MESSAGES, NULL);
-    if (messages && (!strcmp(messages, "C") || !strcmp(messages, "POSIX")))
-        if (setlocale(LC_MESSAGES, "C.UTF-8") == NULL)
-            if (setlocale(LC_MESSAGES, "en_US.UTF-8") == NULL)
-                setlocale(LC_MESSAGES, "");
+    /* glibc also ignores LANGUAGE in C.UTF-8. An explicit language
+     * selection needs a non-C message locale. Leave numeric formatting
+     * and the user's system language (captured above) untouched. */
+    if (is_c_message_locale(setlocale(LC_MESSAGES, NULL)) &&
+        is_c_message_locale(setlocale(LC_MESSAGES, "")) &&
+        setlocale(LC_MESSAGES, "en_US.UTF-8") == NULL)
+        setlocale(LC_MESSAGES, "C.UTF-8");
 #endif
     return VLC_SUCCESS;
 }
