@@ -5,6 +5,7 @@
 Run python3 extras/package/test-cast-playback.py /path/to/installed/prefix
 as an ordinary user. Requires unshare with user namespaces, ip, OpenSSL,
 ffmpeg with libx264, ffprobe, cc and installed libVLC development files. No LAN, display, physical media or TV.
+The high10 and hevc cases additionally require 10-bit libx264 and libx265.
 """
 import argparse
 import http.client
@@ -98,6 +99,22 @@ def check_video(data, expected):
     return len(data)
 
 
+def check_conversion(data, case):
+    result = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+                             "stream=codec_type,codec_name,nb_read_frames", "-of", "json", "pipe:0"],
+                            input=data, stdout=subprocess.PIPE, check=True, timeout=10)
+    streams = {s["codec_type"]: s for s in json.loads(result.stdout)["streams"]}
+    video = streams["video"]
+    audio = streams["audio"]
+    expected = "hevc" if case == "hevc" else "h264"
+    # Allow startup until the second keyframe and a few delayed frames at EOF.
+    if (video["codec_name"] != expected or int(video["nb_read_frames"]) < 80
+            or int(audio["nb_read_frames"]) < 20):
+        raise RuntimeError(f"Incomplete {case} conversion: {streams}")
+    print(f"{case}: {video['nb_read_frames']} {expected} and "
+          f"{audio['nb_read_frames']} {audio['codec_name']} frames", flush=True)
+
+
 class Receiver:
     """Only a test double for the playback commands the player actually uses."""
 
@@ -136,7 +153,9 @@ class Receiver:
             self.session += 1
             self.media_status(message, "BUFFERING", 0, request_id)
             data = fetch(request["media"]["contentId"])
-            if self.repeat:
+            if self.case in ("high10", "hevc"):
+                check_conversion(data, self.case)
+            elif self.repeat:
                 expected = 48 if self.case == "queue" and self.session == 2 else 72
                 size = check_video(data, expected)
                 print(f"{self.case} load {self.session}: {size} bytes, {expected} decoded frames", flush=True)
@@ -188,7 +207,7 @@ class Receiver:
             length, = struct.unpack(">I", header)
             message = unpack(stream.read(length))
             self.handle(message)
-            if self.repeat and self.session == 3:
+            if self.repeat and self.session == (1 if self.case in ("high10", "hevc") else 3):
                 return
         if self.repeat or not self.buffered or "PAUSED" not in self.events:
             raise RuntimeError(f"Incomplete session: {self.session} loads, events {self.events}")
@@ -266,6 +285,19 @@ def test(prefix, case):
                    "-I", "rc", "--rc-fake-tty", "-vv", "--no-one-instance", "--no-media-library",
                    "--repeat", "--sout-keep", "--demux-filter=cc_demux",
                    "--sout=#chromecast{ip=127.0.0.1,port=8443,http-port=8810}", Path("clip.mp4").resolve()]
+        if case in ("high10", "hevc"):
+            # High10 forces a video conversion after the initial audio-only
+            # encoder drains. Open-GOP HEVC exercises reordered Matroska PTS.
+            codec = (["-c:v", "libx264", "-c:a", "ac3"] if case == "high10" else
+                     ["-c:v", "libx265", "-x265-params", "pools=2:log-level=error:open-gop=1",
+                      "-c:a", "eac3"])
+            subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
+                            "testsrc2=size=640x360:rate=24", "-f", "lavfi", "-i",
+                            "sine=frequency=300:sample_rate=48000", "-t", "4", "-threads", "2",
+                            "-g", "12", *codec, "-pix_fmt", "yuv420p10le", "-preset", "ultrafast",
+                            "conversion.mkv"], check=True)
+            command[-1:] = ["--no-hw-dec", "--sout-renderer-show-perf-warning=0",
+                            Path("conversion.mkv").resolve()]
         if case == "queue":
             # Distinct frame counts prove the queue wrapped to the first item.
             subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", "clip.mp4",
@@ -284,6 +316,8 @@ def test(prefix, case):
                 samples, _ = player.communicate(b"quit\n" if repeat else None, timeout=10)
                 if player.returncode:
                     raise RuntimeError(f"VLCCraft exited {player.returncode}")
+                if b"could not write frame" in Path("player.log").read_bytes():
+                    raise RuntimeError("Cast mux rejected a frame")
                 if not repeat:
                     check_clock(samples)
         except BaseException:
@@ -297,13 +331,13 @@ def test(prefix, case):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("prefix", type=Path)
-    parser.add_argument("--case", choices=("all", "repeat", "queue", "controls"), default="all")
+    parser.add_argument("--case", choices=("all", "repeat", "queue", "controls", "high10", "hevc"), default="all")
     parser.add_argument("--isolated", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.isolated:
         test(args.prefix.resolve(), args.case)
     else:
-        cases = ("repeat", "queue", "controls") if args.case == "all" else (args.case,)
+        cases = ("repeat", "queue", "controls", "high10", "hevc") if args.case == "all" else (args.case,)
         for case in cases:
             with tempfile.TemporaryDirectory() as folder:
                 subprocess.run(["unshare", "-Urn", "sh", "-ec",
