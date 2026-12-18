@@ -76,7 +76,8 @@ static void VideoStats(sout_access_out_t *access, struct sender *sys)
     }
     snprintf(text, sizeof text,
              "AirPlay 2\n%u×%u · %s · %u.%u fps\n%s\n%s\n%u.%02u Mbps (video)\n%s\n\n%s\n%" PRId64 "\n%u\n%u",
-             w, h, !strcmp(codec, "true") ? "HEVC" : "H.264", fps/10, fps%10,
+             w, h, !strcmp(codec, "true") ?
+             (active && var_InheritBool(access, "cast-hevc-main10") ? "HEVC Main 10" : "HEVC") : "H.264", fps/10, fps%10,
              audio == 2 ? "ALAC · 44.1 kHz · Stereo" :
              audio == 8 ? "AAC-ELD · 44.1 kHz · Stereo" : "",
              scale, speed/1000, speed%1000/10, rate, sys->host, vlc_tick_now(),
@@ -475,6 +476,10 @@ static int OpenVideo(vlc_object_t *obj)
     free(model);
     const unsigned kbps = var_GetInteger(out, "cast-video-kbps");
     const char *native = getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST");
+    const char *main10 = getenv("VLCCRAFT_AIRPLAY_MAIN10");
+    var_Create(out, "cast-hevc-main10", VLC_VAR_BOOL);
+    var_SetBool(out, "cast-hevc-main10", native && !strcmp(native, "1") &&
+                main10 && !strcmp(main10, "1"));
     if (native && !strcmp(native, "1"))
         len = asprintf(&chain, "transcode{acodec=s16l,channels=2,samplerate=48000,vcodec=hevc,"
                        "venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=%u}"

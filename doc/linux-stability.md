@@ -214,3 +214,19 @@ For future builds run the Qt input test in the AirPlay helper build script.
 It uses an offscreen clipboard and checks non-digit filtering, leading
 zeros, paste, Backspace and replacing a selected digit. Confirm rejection
 and cancellation leave no plaintext PIN in logs, files or process arguments.
+
+### Native 10-bit AirPlay comparison, December 18
+
+Use the same UHD chapter, TV picture preset and 64 Mbps target for both
+sessions. Toggle only `VLCCRAFT_AIRPLAY_MAIN10` in the native VAAPI test.
+Record actual target changes, start time, grain in shadows, gradients,
+skin tones, brightness, dialogue sync and seek recovery. Check the TV's
+HDR indication separately. Keep the original file and local playback settings.
+
+The six-second 24000/1001 fps marker clip passed through P010 upload and
+the sender parser. FFprobe reported HEVC Main 10, 3840×2160, yuv420p10le
+and 144 decoded frames. All five local marker offsets were within 0.56 ms.
+On Gladiator II playlist 00801 the Samsung session used saved pairing and
+the AMD encoder logged Main 10 Level 5.2. The first ten seconds buffered
+in 21.37 seconds versus 11.51 seconds in the preceding 8-bit session.
+One run per condition cannot isolate drive, pairing or encoder costs.
