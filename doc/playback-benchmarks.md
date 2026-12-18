@@ -1,5 +1,7 @@
 # Playback benchmarks
 
+See the [Linux stability checklist](linux-stability.md) for the desktop, disc, casting and release matrix.
+
 Run the same media on both builds. Keep the performance guard enabled.
 A useful comparison records the actual renderer mode throughout playback,
 including any interval after a fallback. See the
