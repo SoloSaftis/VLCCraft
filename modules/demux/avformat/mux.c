@@ -65,6 +65,15 @@ typedef struct
     bool     b_header_done;
 } sout_mux_sys_t;
 
+typedef struct
+{
+    int stream;
+    bool reorder;
+    int64_t recent_pts[16];
+    unsigned pos;
+    int64_t last_dts;
+} mux_input_t;
+
 /*****************************************************************************
  * Local prototypes
  *****************************************************************************/
@@ -235,11 +244,18 @@ static int AddStream( sout_mux_t *p_mux, sout_input_t *p_input )
     }
 
     /* */
-    p_input->p_sys = malloc( sizeof( int ) );
+    p_input->p_sys = malloc( sizeof( mux_input_t ) );
     if( unlikely(p_input->p_sys == NULL) )
         return VLC_ENOMEM;
 
-    *((int *)p_input->p_sys) = p_sys->oc->nb_streams;
+    mux_input_t *input = p_input->p_sys;
+    *input = (mux_input_t){
+        .stream = p_sys->oc->nb_streams,
+        .reorder = (fmt->i_codec == VLC_CODEC_HEVC || fmt->i_codec == VLC_CODEC_H264)
+                && !strcmp(p_mux->p_access->psz_access, "chromecast-http")
+                && !strcmp(p_sys->oc->oformat->name, "matroska"),
+        .last_dts = AV_NOPTS_VALUE,
+    };
 
     /* */
     AVStream *stream = avformat_new_stream( p_sys->oc, NULL);
@@ -374,7 +390,8 @@ static int MuxBlock( sout_mux_t *p_mux, sout_input_t *p_input )
 {
     sout_mux_sys_t *p_sys = p_mux->p_sys;
     block_t *p_data = block_FifoGet( p_input->p_fifo );
-    int i_stream = *((int *)p_input->p_sys);
+    mux_input_t *input = p_input->p_sys;
+    int i_stream = input->stream;
     AVStream *p_stream = p_sys->oc->streams[i_stream];
     AVPacket *pkt = av_packet_alloc();
     if( !pkt )
@@ -405,6 +422,23 @@ static int MuxBlock( sout_mux_t *p_mux, sout_input_t *p_input )
     if( p_data->i_dts >= VLC_TICK_0 )
         pkt->dts = av_rescale_q( p_data->i_dts - VLC_TICK_0,
                                 VLC_TIME_BASE_Q, p_stream->time_base );
+
+    /* A Matroska source can have PTS only. Its estimated DTS can go back
+     * across an open GOP, making avformat reject the following frames.
+     * Cast's Matroska output stores PTS and permits equal DTS. Generate a
+     * nondecreasing DTS after interleaving, using the H.264 / HEVC reorder
+     * window. This buffers timestamps only and leaves presentation intact. */
+    if( input->reorder && pkt->pts != AV_NOPTS_VALUE )
+    {
+        if( input->last_dts == AV_NOPTS_VALUE )
+            for( size_t i = 0; i < ARRAY_SIZE(input->recent_pts); ++i )
+                input->recent_pts[i] = pkt->pts;
+        input->recent_pts[input->pos++ % ARRAY_SIZE(input->recent_pts)] = pkt->pts;
+        int64_t min_pts = pkt->pts;
+        for( size_t i = 0; i < ARRAY_SIZE(input->recent_pts); ++i )
+            min_pts = __MIN(min_pts, input->recent_pts[i]);
+        pkt->dts = input->last_dts = __MAX(input->last_dts, min_pts);
+    }
 
     if( av_write_frame( p_sys->oc, pkt ) < 0 )
     {

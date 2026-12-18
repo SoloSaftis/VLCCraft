@@ -1002,7 +1002,7 @@ test_src_misc_log_observer_LDADD = $(LIBVLC) $(LIBVLCCORE)
 test_src_misc_file_logger_SOURCES = src/misc/file_logger.c
 test_src_misc_file_logger_LDADD = $(LIBVLC) $(LIBVLCCORE)
 
-test_src_player_timer_seek_length_SOURCES = src/player/timer_seek_length.c ../src/player/timer.c
+test_src_player_timer_seek_length_SOURCES = src/player/timer_seek_length.c ../src/player/timer.c ../src/player/addon_session_state.c
 test_src_player_timer_seek_length_CPPFLAGS = $(AM_CPPFLAGS) -I$(top_srcdir)/src
 test_src_player_timer_seek_length_LDADD = $(LIBVLCCORE) $(LIBM)
 
