@@ -1062,6 +1062,9 @@ void MainCtx::setVideoSurfaceProvider(VideoSurfaceProvider* videoSurfaceProvider
         connect(m_videoSurfaceProvider, &VideoSurfaceProvider::hasVideoEmbedChanged,
                 this, &MainCtx::hasEmbededVideoChanged,
                 Qt::QueuedConnection);
+        // moc retains the qreal alias while Qt registers its underlying
+        // double type. The queued connection needs the exact signal name.
+        qRegisterMetaType<std::optional<qreal>>("std::optional<qreal>");
         m_visualizationSizeConnection = connect(m_videoSurfaceProvider,
             &VideoSurfaceProvider::surfacePropertiesChanged, this,
             [instance](const std::optional<QSizeF>& size,

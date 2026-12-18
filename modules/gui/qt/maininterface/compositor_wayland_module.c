@@ -406,8 +406,11 @@ static void CommitSurface(struct qtwayland_t* obj)
     if (!sys->video_surface || !sys->interface_surface)
         return;
 
-    wl_surface_commit(sys->video_surface);
-    wl_surface_commit(sys->interface_surface);
+    /* Qt and the video backend each own their buffer submission. A
+     * wl_surface_commit here can race a Vulkan attach and submit before
+     * its explicit sync release point has been set. Send pending geometry
+     * requests now and let each renderer commit its own frame. */
+    wl_display_flush(sys->display);
 }
 
 static void Close(qtwayland_t* obj)
