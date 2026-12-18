@@ -450,7 +450,7 @@ static sout_stream_t *VideoChain(sout_stream_t *out, const es_format_t *fmt)
     else
         len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
                        "vb=%u,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
-                       ":std{access=airplayvideots,mux=ts,dst=%s:%u}", __MIN(8000u, kbps ? kbps : 1000), ip, (unsigned)port);
+                       ":gather:std{access=airplayvideots,mux=ts,dst=%s:%u}", __MIN(8000u, kbps ? kbps : 1000), ip, (unsigned)port);
     free(ip);
     if (len < 0)
         return NULL;
@@ -480,8 +480,14 @@ static void DelVideo(sout_stream_t *out, void *id)
     sout_StreamIdDel(sys->stream, id);
     /* Repeat replaces all tracks without a seek flush. Rebase the next
      * input once, preserving A/V offsets and the open sender session. */
-    if (--sys->tracks == 0)
-        sys->reset = sys->end != VLC_TICK_INVALID;
+    if (--sys->tracks == 0 && sys->end != VLC_TICK_INVALID) {
+        /* The TS chain drains and reopens its 48 kHz AAC-LC encoder.
+         * Reserve one packet each for end padding and encoder priming,
+         * shifting both tracks together. PCM and seeks need no guard. */
+        if (!var_GetBool(out, "cast-native-hevc"))
+            sys->end += vlc_tick_from_samples(2 * 1024, 48000);
+        sys->reset = true;
+    }
 }
 
 static void FlushVideo(sout_stream_t *out, void *id)
