@@ -80,3 +80,71 @@ constexpr bool cast_wait(bool current, size_t bytes, size_t target, bool eof)
     return current && bytes < target && !eof;
 }
 }
+
+// Compressed audio waiting for the first video keyframe. Keep the queue
+// intrusive so buffering does not allocate or copy packet payloads.
+template<class Block, void (*ReleaseChain)(Block *)>
+class CastPendingAudio
+{
+    Block *head = nullptr;
+    Block **tail = &head;
+    size_t bytes = 0;
+    unsigned count = 0;
+    void *id = nullptr;
+
+public:
+    CastPendingAudio() = default;
+    CastPendingAudio(const CastPendingAudio &) = delete;
+    CastPendingAudio &operator=(const CastPendingAudio &) = delete;
+    ~CastPendingAudio() { clear(); }
+
+    bool empty() const { return head == nullptr; }
+
+    void clear()
+    {
+        ReleaseChain(head);
+        head = nullptr;
+        tail = &head;
+        bytes = count = 0;
+        id = nullptr;
+    }
+
+    void push(void *stream, Block *chain)
+    {
+        if (id && id != stream)
+            clear();
+        id = stream;
+        while (chain)
+        {
+            if (count >= 256 || chain->i_buffer > 1024 * 1024 - bytes)
+            {
+                ReleaseChain(chain);
+                clear();
+                return;
+            }
+            bytes += chain->i_buffer;
+            ++count;
+            *tail = chain;
+            tail = &chain->p_next;
+            chain = chain->p_next;
+            // Release the prefix and the remainder separately on overflow.
+            *tail = nullptr;
+        }
+    }
+
+    // The sender consumes one detached packet even on error. A failed
+    // keyframe or audio send discards the remaining packets.
+    template<class Send>
+    int drain(int status, Send send)
+    {
+        while (head && status == 0)
+        {
+            Block *first = head;
+            head = first->p_next;
+            first->p_next = nullptr;
+            status = send(id, first);
+        }
+        clear();
+        return status;
+    }
+};
