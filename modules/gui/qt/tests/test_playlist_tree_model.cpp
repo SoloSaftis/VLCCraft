@@ -41,7 +41,7 @@ public:
 };
 
 static QVariantMap group(const QString& key,bool playlist=false) {
-    return {{"key",key},{"title","Group "+key},{"isPlaylist",playlist}};
+    return {{"key",key},{"title",QString("Group "+key)},{"isPlaylist",playlist}};
 }
 static QStringList visibleItems(const PlaylistTreeModel& model,const Source& source) {
     QStringList result;

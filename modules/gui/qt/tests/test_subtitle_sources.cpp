@@ -122,7 +122,7 @@ private slots:
         QVERIFY(m_applicationLifetime.handle().qtDrained());
         QVERIFY(vlc::addons::AddonStreamLifetime::unregisterApplication(m_applicationLifetime.handle()));
     }
-#ifdef HAKONE_METADATA_PREPARATION_WRAP
+#if defined(VLCCRAFT_METADATA_PREPARATION_WRAP) || defined(HAKONE_METADATA_PREPARATION_WRAP)
     void onlineEntryAndCancelRemainResponsiveDuringASlowProviderRead() {
         for (const bool cancel : {false, true}) {
             QTemporaryDir directory; Server server;

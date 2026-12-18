@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Test TLS transport only. Production address admission runs before this route.
 #pragma once
+#if !defined(VLCCRAFT_ATTEMPT_FIXTURE_DIR) && defined(HAKONE_ATTEMPT_FIXTURE_DIR)
+# define VLCCRAFT_ATTEMPT_FIXTURE_DIR HAKONE_ATTEMPT_FIXTURE_DIR
+#endif
 #include <QTcpServer>
 #include <QSslSocket>
 #include <QSslCertificate>
@@ -19,8 +22,8 @@ struct ReceiptTlsServer final : QTcpServer {
     unsigned requests=0,handshakes=0;
     bool keepOpen=false;
     ReceiptTlsServer() {
-        QFile cert(QStringLiteral(HAKONE_ATTEMPT_FIXTURE_DIR "/receipt-tls-cert.pem"));
-        QFile privateKey(QStringLiteral(HAKONE_ATTEMPT_FIXTURE_DIR "/receipt-tls-key.pem"));
+        QFile cert(QStringLiteral(VLCCRAFT_ATTEMPT_FIXTURE_DIR "/receipt-tls-cert.pem"));
+        QFile privateKey(QStringLiteral(VLCCRAFT_ATTEMPT_FIXTURE_DIR "/receipt-tls-key.pem"));
         if(cert.open(QIODevice::ReadOnly)) certificate=QSslCertificate(cert.readAll());
         if(privateKey.open(QIODevice::ReadOnly)) key=QSslKey(privateKey.readAll(),QSsl::Rsa);
     }
