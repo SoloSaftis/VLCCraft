@@ -426,6 +426,13 @@ void PlayerControllerPrivate::UpdateSpuOrder(vlc_es_id_t *es_id, enum vlc_vout_o
 
 int PlayerControllerPrivate::interpolateTime(vlc_tick_t system_now)
 {
+#ifdef Q_OS_LINUX
+    // The cast clock owns both the thumb and elapsed time while playing.
+    // Local timer points can still refer to the encoder's buffered input.
+    if (m_playing_status == PlayerController::PLAYING_STATE_PLAYING
+        && m_rendererManager.useRenderer())
+        return VLC_EGENERIC;
+#endif
     vlc_tick_t new_time;
     if (vlc_player_timer_point_Interpolate(&m_player_time, system_now,
                                            &new_time, &m_position) == VLC_SUCCESS)
@@ -1555,7 +1562,7 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
     // A renderer can keep playing without a local video clock or QML
     // animation ticks. Sample the player clock without inventing progress.
     auto *castClock = new QTimer(this);
-    castClock->setInterval(500);
+    castClock->setInterval(250);
     connect(castClock, &QTimer::timeout, this, [this, d] {
         if (d->m_playing_status == PLAYING_STATE_PLAYING && !d->m_seekDragItem) {
             vlc_tick_t time;
@@ -1565,10 +1572,13 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
                 if (!vlc_player_GetRenderer(d->m_player) || !d->isCurrentItemSynced())
                     return;
                 time = vlc_player_GetTime(d->m_player);
-                position = vlc_player_GetPosition(d->m_player);
+                const vlc_tick_t length = vlc_player_GetLength(d->m_player);
+                position = length > 0 && time >= 0
+                    ? std::min(1.0, double(time) / length)
+                    : vlc_player_GetPosition(d->m_player);
             }
             if (time >= 0 && position >= 0 && position <= 1 &&
-                (!d->m_time.valid() || std::abs(time - d->m_time.toVLCTick()) >= VLC_TICK_FROM_MS(250))) {
+                (time != d->m_time.toVLCTick() || position != d->m_position)) {
                 d->m_time = time;
                 d->m_position = position;
                 updatePosition();
@@ -1578,9 +1588,11 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
         emit castRefresh();
     });
     const auto syncCastClock = [this, d, castClock] {
-        if (d->m_rendererManager.useRenderer())
+        if (d->m_rendererManager.useRenderer()) {
+            d->m_position_timer.stop();
+            d->m_time_timer.stop();
             castClock->start();
-        else
+        } else
             castClock->stop();
         emit castRefresh();
     };

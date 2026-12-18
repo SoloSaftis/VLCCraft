@@ -375,3 +375,28 @@ Linux verification on 2026-12-18 covered 148 Qt cases, installed offscreen
 MP4 playback and a separate libVLC test with a 0.5–1.9 s segment on a
 synthetic clip. Two returns were observed and playback passed 3.6 s after
 reset. Disc, receiver and manual queue checks remain separate tests.
+
+### AirPlay repeat and Cast position (039)
+
+Run `extras/airplay2/test-repeat.sh "$HOME/.local/opt/vlccraft"` and
+`extras/airplay2/test-switch.sh "$HOME/.local/opt/vlccraft"` with FFmpeg,
+ffprobe and a C compiler available. Both substitute a local sender. The
+repeat test uses a three-second clip, requires three EOF events with one
+sender, and checks for increasing audio and video timestamps across inputs.
+The switch test changes renderers and returns to local playback.
+
+On 2026-12-18 the old TS capture jumped from 3.275 s to 0.400 s each pass.
+The installed build passed both scripts, the 447-plugin audit, offscreen
+MP4 playback and 148 QML checks. A separate staged 3840×2160 HEVC Main 10
+and PCM capture with the six-second HDR fixture reached 70.961 s on both
+tracks without a backwards PTS. These checks end at the sender boundary.
+
+For hardware verification, repeat a short video twice on Samsung AirPlay 2,
+then follow the disc matrix in 039. On Google Cast and AirPlay compare the
+thumb with elapsed time for 60 seconds of uninterrupted playback, pause,
+seek both ways, then switch back to the PC. Check that the thumb stays
+still when paused, follows playback without alternating positions and
+responds to manual seeks, A–B returns and repeat boundaries. Record
+receiver, source, codec and observed time jumps. The initial Google Cast
+report had steady MPRIS time despite visible thumb oscillation, so checking
+the clock alone is insufficient.

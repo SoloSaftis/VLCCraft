@@ -106,6 +106,7 @@ static void Close( sout_stream_t *p_stream )
     {
         sout_StreamIdDel( p_stream->p_next, id->id );
         es_format_Clean( &id->fmt );
+        free( id->es_id );
         free( id );
     }
 
@@ -157,6 +158,7 @@ Add( sout_stream_t *p_stream, const es_format_t *p_fmt, const char *es_id )
     vlc_list_foreach (id, &p_sys->ids, node)
         if( !id->b_used && id->fmt.i_cat == p_fmt->i_cat )
         {
+            vlc_list_remove( &id->node );
             sout_StreamIdDel( p_stream->p_next, id->id );
             es_format_Clean( &id->fmt );
             free( id->es_id );

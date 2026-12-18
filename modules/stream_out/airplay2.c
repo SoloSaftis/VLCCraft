@@ -402,6 +402,7 @@ static int OpenVideoAccess(vlc_object_t *obj)
 struct video_output {
     sout_stream_t *stream;
     vlc_tick_t offset, end;
+    unsigned tracks;
     bool reset;
 };
 
@@ -432,7 +433,8 @@ static sout_stream_t *VideoChain(sout_stream_t *out, const es_format_t *fmt)
         direct = false;
     }
     var_SetBool(out, "cast-native-hevc", direct);
-    /* Register the first audio stream before Matroska seals its header. */
+    /* Register audio before Matroska seals its header. Gather keeps the
+     * encoded tracks registered when repeat reopens the same media. */
     if (direct) {
         int64_t cache = var_InheritInteger(out, "sout-mux-caching");
         var_Create(out, "sout-mux-caching", VLC_VAR_INTEGER);
@@ -444,7 +446,7 @@ static sout_stream_t *VideoChain(sout_stream_t *out, const es_format_t *fmt)
     if (direct)
         len = asprintf(&chain, "transcode{acodec=s16l,channels=2,samplerate=48000,vcodec=hevc,"
                        "venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=%u}"
-                       ":std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", __MAX(1000u, (unsigned)var_GetInteger(out, "cast-uhd-kbps")) * 1000, ip, (unsigned)port);
+                       ":gather:std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", __MAX(1000u, (unsigned)var_GetInteger(out, "cast-uhd-kbps")) * 1000, ip, (unsigned)port);
     else
         len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
                        "vb=%u,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
@@ -466,13 +468,20 @@ static void *AddVideo(sout_stream_t *out, const es_format_t *fmt, const char *id
         var_SetInteger(out, "cast-fps10", 10LL * fmt->video.i_frame_rate / fmt->video.i_frame_rate_base);
     if (!sys->stream && !(sys->stream = VideoChain(out, fmt)))
         return NULL;
-    return sout_StreamIdAdd(sys->stream, fmt, id);
+    void *track = sout_StreamIdAdd(sys->stream, fmt, id);
+    if (track)
+        sys->tracks++;
+    return track;
 }
 
 static void DelVideo(sout_stream_t *out, void *id)
 {
     struct video_output *sys = out->p_sys;
     sout_StreamIdDel(sys->stream, id);
+    /* Repeat replaces all tracks without a seek flush. Rebase the next
+     * input once, preserving A/V offsets and the open sender session. */
+    if (--sys->tracks == 0)
+        sys->reset = sys->end != VLC_TICK_INVALID;
 }
 
 static void FlushVideo(sout_stream_t *out, void *id)
@@ -494,7 +503,7 @@ static int SendVideo(sout_stream_t *out, void *id, block_t *frame)
         if (sys->reset) {
             sys->offset = sys->end - stamp;
             sys->reset = false;
-            msg_Dbg(out, "Continuing AirPlay session after seek");
+            msg_Dbg(out, "Continuing AirPlay session after seek or input change");
         }
         if (b->i_dts != VLC_TICK_INVALID)
             b->i_dts += sys->offset;
