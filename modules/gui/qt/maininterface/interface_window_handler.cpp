@@ -86,11 +86,13 @@ InterfaceWindowHandler::InterfaceWindowHandler(qt_intf_t *_p_intf, MainCtx* main
             m_window->hide();
     }, Qt::QueuedConnection);
 
-    m_window->setTitle("");
+    m_window->setTitle(QGuiApplication::applicationDisplayName());
 
     if( var_InheritBool( p_intf, "qt-name-in-title" ) )
     {
-        connect( THEMIM, &PlayerController::nameChanged, m_window, &QWindow::setTitle );
+        connect(THEMIM, &PlayerController::nameChanged, this, [this](const QString &name) {
+            m_window->setTitle(name.isEmpty() ? QGuiApplication::applicationDisplayName() : name);
+        });
     }
 
     connect( m_window, &QWindow::screenChanged, m_mainCtx, &MainCtx::updateIntfScaleFactor );

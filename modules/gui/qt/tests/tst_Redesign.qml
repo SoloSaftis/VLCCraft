@@ -796,7 +796,7 @@ TestCase {
         mouseClick(button)
         tryCompare(trackPicker, "opened", true)
         compare(trackPicker.page, "subtitles")
-        compare(trackPicker.width, 400)
+        compare(trackPicker.width, 520)
         const popupPosition = trackPicker.contentItem.mapToItem(player, 0, 0)
         compare(popupPosition.x + trackPicker.width, player.width - 20)
         compare(popupPosition.y + trackPicker.height, player.height - 54 - 20)

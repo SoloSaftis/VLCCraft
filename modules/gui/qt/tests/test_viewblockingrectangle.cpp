@@ -41,6 +41,34 @@ class TestViewBlockingRectangle : public QObject
 {
     Q_OBJECT
 private slots:
+    void firstIdentityClearsStartupHeaderOffset()
+    {
+        QPointF origin(0, 44);
+        int updates = 0;
+        QSGTransformNode parent;
+        MatrixChangeObserverNode observer([&](const QMatrix4x4 &matrix) {
+            origin = matrix.map(QPointF());
+            ++updates;
+        });
+        observer.setFlag(QSGNode::OwnedByParent, false);
+        parent.appendChildNode(&observer);
+        observer.prepare();
+        QCOMPARE(origin, QPointF());
+        observer.prepare();
+        QCOMPARE(updates, 1);
+        QMatrix4x4 windowed;
+        windowed.translate(3, 30);
+        for (int i = 0; i < 12; ++i) {
+            parent.setMatrix(windowed);
+            observer.prepare();
+            QCOMPARE(origin, QPointF(3, 30));
+            parent.setMatrix(QMatrix4x4());
+            observer.prepare();
+            QCOMPARE(origin, QPointF());
+        }
+        QCOMPARE(updates, 25);
+    }
+
     void capturesKeepWindowCoordinates_data()
     {
         QTest::addColumn<bool>("nested");

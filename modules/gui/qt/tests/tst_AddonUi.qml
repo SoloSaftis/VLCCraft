@@ -255,6 +255,7 @@ TestCase {
         backend.settingsPathPicked("org.example.other", "folder", "handle:other", "Other")
         compare(settings.draftValues.folder, "handle:abc")
         verify(settings.save()); compare(backend.lastValues.folder, "handle:abc")
+        waitForPolish(field("addonPickClear_folder").parent)
         mouseClick(field("addonPickClear_folder"))
         compare(settings.draftValues.folder, "")
     }
@@ -264,6 +265,7 @@ TestCase {
         compare(backend.session.count, 7); verify(!Contract.own(backend.session, "enabled"))
         compare(backend.saveCount, 0); verify(!settings.dirty)
         verify(field("addonSettingsSessionNote").visible)
+        waitForPolish(field("addonSettingsStopSession").parent)
         mouseClick(field("addonSettingsStopSession"))
         compare(Object.keys(backend.session).length, 0)
         verify(!field("addonSettingsSessionNote").visible)

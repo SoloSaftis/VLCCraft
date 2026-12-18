@@ -38,7 +38,7 @@ Item {
                 return
 
             // handle left button click
-            if ((MainCtx.intfMainWindow.visibility & Window.Maximized) !== 0) {
+            if (MainCtx.intfMainWindow.visibility === Window.Maximized) {
                 MainCtx.requestInterfaceNormal()
             } else {
                 MainCtx.requestInterfaceMaximized()
@@ -56,7 +56,8 @@ Item {
 
     DragHandler {
         target: null
-        grabPermissions: TapHandler.CanTakeOverFromAnything
+        acceptedButtons: Qt.LeftButton
+        grabPermissions: PointerHandler.CanTakeOverFromHandlersOfSameType
         onActiveChanged: {
             if (active) {
                 MainCtx.intfMainWindow.startSystemMove();

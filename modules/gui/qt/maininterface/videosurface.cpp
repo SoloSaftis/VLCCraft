@@ -364,7 +364,9 @@ void VideoSurface::synchronize()
         }
     }
 
-    if (m_allDirty || m_dprDirty || m_oldRenderPosition != position)
+    // A native title bar changes the Wayland subsurface offset on resize
+    // even when the video item remains at the same scene coordinates.
+    if (newSize || m_allDirty || m_dprDirty || m_oldRenderPosition != position)
     {
         if (position.x() >= 0.0 && position.y() >= 0.0)
         {
