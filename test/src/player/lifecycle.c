@@ -33,6 +33,37 @@ test_delete_while_playback(vlc_object_t *obj, bool start)
     vlc_player_Delete(player);
 }
 
+static void *try_while_busy(void *opaque)
+{
+    vlc_player_t *player = opaque;
+    for (unsigned i = 0; i < 1000; ++i)
+        assert(!vlc_player_TryLock(player));
+    return NULL;
+}
+
+static void test_optional_poll(vlc_object_t *obj, enum vlc_player_lock_type type)
+{
+    vlc_player_t *player = vlc_player_New(obj, type);
+    assert(player);
+    assert(vlc_player_TryLock(player));
+    if (type == VLC_PLAYER_LOCK_REENTRANT)
+    {
+        assert(vlc_player_TryLock(player));
+        vlc_player_Unlock(player);
+    }
+
+    /* No sleep: hold the lock until every competing poll has returned.
+     * A blocking implementation will hit the test harness timeout. */
+    vlc_thread_t thread;
+    assert(vlc_clone(&thread, try_while_busy, player) == 0);
+    vlc_join(thread, NULL);
+    vlc_player_Unlock(player);
+
+    assert(vlc_player_TryLock(player));
+    vlc_player_Unlock(player);
+    vlc_player_Delete(player);
+}
+
 int
 main(void)
 {
@@ -44,6 +75,8 @@ main(void)
     test_delete_while_playback(VLC_OBJECT(dummy->p_libvlc_int), true);
     test_delete_while_playback(VLC_OBJECT(dummy->p_libvlc_int), false);
 
+    test_optional_poll(VLC_OBJECT(dummy->p_libvlc_int), VLC_PLAYER_LOCK_NORMAL);
+    test_optional_poll(VLC_OBJECT(dummy->p_libvlc_int), VLC_PLAYER_LOCK_REENTRANT);
     libvlc_release(dummy);
     return 0;
 }

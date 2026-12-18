@@ -1060,9 +1060,10 @@ vlc_player_SelectPrevChapter(vlc_player_t *player)
         vlc_player_osd_Message(player, _("Previous chapter"));
 }
 
-void
-vlc_player_Lock(vlc_player_t *player)
+static inline void
+player_assert_can_lock(vlc_player_t *player)
 {
+    (void) player;
     /* Metadata, Vout and aout locks should not be held, cf.
      * vlc_player_metadata_cbs, vlc_player_vout_cbs and vlc_player_aout_cbs
      * documentation */
@@ -1072,7 +1073,19 @@ vlc_player_Lock(vlc_player_t *player)
     /* The timer lock should not be held (possible lock-order-inversion), cf.
      * vlc_player_timer_cbs.on_update documentation */
     assert(!vlc_mutex_held(&player->timer.lock));
+}
 
+bool
+vlc_player_TryLock(vlc_player_t *player)
+{
+    player_assert_can_lock(player);
+    return vlc_mutex_trylock(&player->lock) == 0;
+}
+
+void
+vlc_player_Lock(vlc_player_t *player)
+{
+    player_assert_can_lock(player);
     vlc_mutex_lock(&player->lock);
 }
 

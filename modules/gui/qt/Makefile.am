@@ -3772,7 +3772,7 @@ test_qt_thumbnail_cache_SOURCES = tests/test_thumbnail_cache.cpp util/thumbnail_
 nodist_test_qt_thumbnail_cache_SOURCES = tests/test_thumbnail_cache.moc util/thumbnail_cache.moc.cpp
 BUILT_SOURCES += tests/test_thumbnail_cache.moc
 CLEANFILES += tests/test_thumbnail_cache.moc
-test_qt_thumbnail_cache_CPPFLAGS = $(QT_QTEST_COMMON_cppflags)
+test_qt_thumbnail_cache_CPPFLAGS = $(QT_QTEST_COMMON_cppflags) -DTOP_SRCDIR=\"$(abs_top_srcdir)\"
 test_qt_thumbnail_cache_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_qt_thumbnail_cache_LDADD = $(QT_QTEST_COMMON_ldadd)
 test_qt_thumbnail_cache_LDFLAGS = $(QT_QTEST_COMMON_ldflags)
@@ -3783,7 +3783,7 @@ test_seek_preview_image_provider_SOURCES = tests/test_seek_preview_image_provide
 nodist_test_seek_preview_image_provider_SOURCES = tests/test_seek_preview_image_provider.moc
 BUILT_SOURCES += tests/test_seek_preview_image_provider.moc
 CLEANFILES += tests/test_seek_preview_image_provider.moc
-test_seek_preview_image_provider_CPPFLAGS = $(QT_QTEST_COMMON_cppflags)
+test_seek_preview_image_provider_CPPFLAGS = $(QT_QTEST_COMMON_cppflags) -DTOP_SRCDIR=\"$(abs_top_srcdir)\"
 test_seek_preview_image_provider_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
 test_seek_preview_image_provider_LDADD = $(QT_QTEST_COMMON_ldadd)
 test_seek_preview_image_provider_LDFLAGS = $(QT_QTEST_COMMON_ldflags)
@@ -4043,6 +4043,19 @@ test_video_window_geometry_LDADD = $(QT_QTEST_COMMON_ldadd)
 test_video_window_geometry_LDFLAGS = $(QT_QTEST_COMMON_ldflags)
 check_PROGRAMS += test_video_window_geometry
 TESTS += test_video_window_geometry
+
+# test_lyric_timeline
+
+test_lyric_timeline_SOURCES = tests/test_lyric_timeline.cpp player/lyric_timeline.hpp
+nodist_test_lyric_timeline_SOURCES = tests/test_lyric_timeline.moc
+BUILT_SOURCES += tests/test_lyric_timeline.moc
+CLEANFILES += tests/test_lyric_timeline.moc
+test_lyric_timeline_CPPFLAGS = $(QT_QTEST_COMMON_cppflags)
+test_lyric_timeline_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
+test_lyric_timeline_LDADD = $(QT_QTEST_COMMON_ldadd)
+test_lyric_timeline_LDFLAGS = $(QT_QTEST_COMMON_ldflags)
+check_PROGRAMS += test_lyric_timeline
+TESTS += test_lyric_timeline
 
 # test_tray_notification_policy
 
