@@ -511,8 +511,8 @@ class RecoveryTests(unittest.TestCase):
                 recovery.main()
             check.assert_called_once_with(REPO, VERSION, NEW)
             args = tool.call_args.args[0]
-            self.assertEqual(args[:8], ['gh', 'release', 'create', VERSION, '--target', NEW,
-                                       '--draft', '--prerelease'])
+            self.assertEqual(args[:7], ['gh', 'release', 'create', VERSION, '--target', NEW, '--draft'])
+            self.assertEqual('--prerelease' in args, recovery.validate_tag(VERSION)['channel'] != 'stable')
             notes_index = args.index('--notes-file')
             self.assertEqual(args[notes_index + 1], str(output / 'RELEASE_NOTES.md'))
             self.assertEqual(set(args[notes_index + 2:]), {str(output / name) for name in expected})

@@ -28,6 +28,7 @@
 #include <vlc_vout_osd.h>
 #include "player.h"
 #include <vlc_rand.h>
+#include <vlc_renderer_discovery.h>
 #ifdef _WIN32
 # define VLCCRAFT_MONITOR
 # include "../win32/playback_monitor.h"
@@ -1178,7 +1179,13 @@ input_thread_Events(input_thread_t *input_thread,
                 input->time = event->times.time;
                 input->position = event->times.position;
                 vlc_player_input_SavePodcastProgress(input);
-                system_date = vlc_tick_now();
+                /* The Cast demux already interpolates its receiver clock.
+                 * Do not extrapolate that result again locally. Otherwise
+                 * the thumb and A–B timer keep advancing while the receiver
+                 * is buffering, then jump back when playback resumes. */
+                system_date = player->renderer &&
+                    !strcmp(vlc_renderer_item_type(player->renderer), "chromecast")
+                    ? VLC_TICK_MAX : vlc_tick_now();
                 changed = true;
                 vlc_player_SendEvent(player, on_position_changed,
                                      input->time, input->position);

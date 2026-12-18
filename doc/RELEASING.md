@@ -362,14 +362,14 @@ version and `configure.ac`'s `AC_INIT` / `VERSION_*` fields are the LibVLC and
 core version, kept in step with upstream VLC; LibVLC, its plugins, Lua's
 `vlc.misc.version()` and the engine's network user agents report it. Release
 tags, packages, the updater and the app's own version displays use vlccraft's
-version, and its codename is Jiji.
+version. Use the numeric version without a codename.
 
 Before tagging, update `vlccraft_version` in `meson.build` and `configure.ac`'s
 `HAKONE_VERSION` / `HAKONE_VERSION_*` fields together. Add
 `doc/releases/<version>.md`, then run:
 
 ```sh
-python3 extras/package/release/version.py 1.0.0-beta.1
+python3 extras/package/release/version.py 1.0.0
 python3 -m unittest discover -s extras/package/release/tests
 ```
 
