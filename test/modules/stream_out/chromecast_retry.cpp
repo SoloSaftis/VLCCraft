@@ -1,6 +1,116 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "../../../modules/stream_out/chromecast/retry.hpp"
 
+#ifdef NDEBUG
+# undef NDEBUG
+#endif
+#include <cassert>
+
+namespace {
+struct Packet
+{
+    size_t i_buffer = 0;
+    Packet *p_next = nullptr;
+    bool released = false;
+};
+
+void releasePackets(Packet *p)
+{
+    while (p)
+    {
+        assert(!p->released);
+        p->released = true;
+        p = p->p_next;
+    }
+}
+
+using PendingAudio = CastPendingAudio<Packet, releasePackets>;
+
+void checkPendingAudio()
+{
+    constexpr size_t limit = 1024 * 1024;
+    PendingAudio audio;
+    int stream, other;
+
+    // Exactly 256 packets and 1 MiB can drain, in order, one at a time.
+    Packet packets[256];
+    for (auto &packet : packets)
+    {
+        packet.i_buffer = limit / 256;
+        audio.push(&stream, &packet);
+    }
+    unsigned sent = 0;
+    int result = audio.drain(0, [&](void *id, Packet *p) {
+        assert(id == &stream && sent < 256 && p == &packets[sent]);
+        assert(!p->p_next);
+        ++sent;
+        releasePackets(p);
+        return 0;
+    });
+    assert(result == 0 && sent == 256 && audio.empty());
+
+    // Empty packets still consume slots. Overflow releases the whole queue.
+    Packet empty[257];
+    for (auto &packet : empty)
+        audio.push(&stream, &packet);
+    assert(audio.empty());
+    for (auto &packet : empty)
+        assert(packet.released);
+
+    // Reject one extra byte in the middle of an incoming chain. The prefix,
+    // offending packet and suffix each have exactly one owner.
+    Packet prior{limit - 1}, last, extra{1, &last}, fits{1, &extra};
+    audio.push(&stream, &prior);
+    audio.push(&stream, &fits);
+    assert(audio.empty() && prior.released && fits.released &&
+           extra.released && last.released);
+    Packet oversized{static_cast<size_t>(-1)};
+    audio.push(&stream, &oversized);
+    assert(audio.empty() && oversized.released);
+
+    // A failed keyframe sends nothing. A later audio failure consumes only
+    // the packets up to and including the failed send.
+    for (int failure = 0; failure <= 3; ++failure)
+    {
+        Packet chain[3];
+        chain[0].p_next = &chain[1];
+        chain[1].p_next = &chain[2];
+        audio.push(&stream, chain);
+        int calls = 0;
+        result = audio.drain(failure == 0 ? -7 : 0, [&](void *id, Packet *p) {
+            assert(id == &stream && p == &chain[calls] && !p->p_next);
+            releasePackets(p);
+            return ++calls == failure ? -7 : 0;
+        });
+        assert(result == -7 && calls == failure && audio.empty());
+        for (auto &packet : chain)
+            assert(packet.released);
+    }
+
+    Packet oldTrack{limit}, replacement{limit}, afterFlush{limit};
+    audio.push(&stream, &oldTrack);
+    audio.push(&other, &replacement);
+    assert(oldTrack.released && !replacement.released && !audio.empty());
+    audio.clear();
+    audio.clear();
+    assert(audio.empty() && replacement.released);
+    audio.push(&stream, &afterFlush);
+    result = audio.drain(0, [&](void *id, Packet *p) {
+        assert(id == &stream && p == &afterFlush);
+        releasePackets(p);
+        return 0;
+    });
+    assert(result == 0 && afterFlush.released && audio.empty());
+
+    Packet abandoned;
+    {
+        PendingAudio pending;
+        pending.push(&stream, &abandoned);
+    }
+    assert(abandoned.released);
+}
+}
+
 // Every available output format must converge in at most three changes:
 // UHD fallback, video conversion and audio conversion, in that order.
 static constexpr bool boundedRetries()
@@ -23,6 +133,7 @@ static constexpr bool boundedRetries()
 
 int main()
 {
+    checkPendingAudio();
     static_assert(boundedRetries(), "no cycle after queue or quality changes");
     constexpr int none = TRANSCODING_NONE;
     constexpr int video = TRANSCODING_VIDEO;

@@ -338,48 +338,7 @@ struct sout_stream_sys_t
 
     // When a software encoder delays the first keyframe, retain compressed
     // audio for that interval only. Bound both bytes and packet count.
-    struct PendingAudio
-    {
-        block_t *head = nullptr;
-        block_t **tail = &head;
-        size_t bytes = 0;
-        unsigned count = 0;
-        void *id = nullptr;
-
-        void clear()
-        {
-            block_ChainRelease(head);
-            head = nullptr;
-            tail = &head;
-            bytes = count = 0;
-            id = nullptr;
-        }
-        ~PendingAudio() { clear(); }
-
-        void push(void *stream, block_t *chain)
-        {
-            if (id && id != stream)
-                clear();
-            id = stream;
-            while (chain)
-            {
-                if (count >= 256 || chain->i_buffer > 1024 * 1024 - bytes)
-                {
-                    block_ChainRelease(chain);
-                    clear();
-                    return;
-                }
-                bytes += chain->i_buffer;
-                ++count;
-                *tail = chain;
-                tail = &chain->p_next;
-                chain = chain->p_next;
-                // On overflow the accepted prefix and remainder are
-                // released separately, so they must not share a link.
-                *tail = nullptr;
-            }
-        }
-    } pending_audio;
+    CastPendingAudio<block_t, block_ChainRelease> pending_audio;
 
     bool                               es_changed;
     bool                               cc_has_input;
@@ -562,17 +521,12 @@ static int ProxySend(sout_stream_t *p_stream, void *id, block_t *block)
         return VLC_SUCCESS;
     }
     int ret = ProxySendNow(p_stream, id, block);
-    if (audio.head && sys->first_video_keyframe_pts != -1)
+    if (sys->first_video_keyframe_pts != -1 && !audio.empty())
     {
         // Use the same timestamp gate as live audio for leading packets.
-        while (audio.head && ret == VLC_SUCCESS)
-        {
-            block_t *first = audio.head;
-            audio.head = first->p_next;
-            first->p_next = nullptr;
-            ret = ProxySendNow(p_stream, audio.id, first);
-        }
-        audio.clear();
+        return audio.drain(ret, [p_stream](void *stream, block_t *packet) {
+            return ProxySendNow(p_stream, stream, packet);
+        });
     }
     return ret;
 }

@@ -282,8 +282,17 @@ fn mapping(
     if lists.len() < 2 || lists.windows(2).any(|w| w[1].0 != w[0].0 + 1) {
         return None;
     }
+    // Uniform scheduled time slots are not disc runtimes. Check once per season.
+    let sources: Vec<_> = books
+        .iter()
+        .map(|book| {
+            let mut times = book.values().map(|(_, t)| *t).filter(|&t| t > 0);
+            let varied = times.next().is_some_and(|first| times.any(|t| t != first));
+            (book, varied)
+        })
+        .collect();
     let mut candidates = Vec::new();
-    for &start in base.keys() {
+    'candidate: for &start in base.keys() {
         if let Some(nums) = &menu {
             if nums.first() != Some(&start) {
                 continue;
@@ -291,52 +300,54 @@ fn mapping(
         } else if (disc == 1 && start != 1) || (disc > 1 && start == 1) {
             continue;
         }
-        let mut rows = Vec::new();
-        let mut score = 0;
-        let mut timings = 0;
-        for (i, &(id, seconds)) in lists.iter().enumerate() {
+        let (mut low, mut high) = (0, 0);
+        for (i, &(_, seconds)) in lists.iter().enumerate() {
             let n = start + i as u32;
             let Some((title, _)) = base.get(&n) else {
-                break;
+                continue 'candidate;
             };
-            let mut runtime = 0;
             let mut agree = 0;
-            for book in books {
+            let (mut nearest, mut farthest) = (u32::MAX, 0);
+            for &(book, varied) in &sources {
                 if let Some((other, t)) = book.get(&n) {
-                    if normalized(other) != normalized(title) {
-                        agree = 0;
-                        break;
+                    if title != other && normalized(other) != normalized(title) {
+                        continue 'candidate;
                     }
                     agree += 1;
-                    // Uniform scheduled time slots are not disc runtimes.
-                    if *t > 0 && book.values().any(|(_, s)| s != t && *s > 0) {
-                        runtime = *t
+                    if varied && *t > 0 {
+                        let diff = t.abs_diff(seconds);
+                        if diff > 120 {
+                            continue 'candidate;
+                        }
+                        nearest = nearest.min(diff);
+                        farthest = farthest.max(diff);
                     }
                 }
             }
-            if agree == 0 || (menu.is_none() && agree < 2) {
-                break;
+            if menu.is_none() && (agree < 2 || nearest == u32::MAX) {
+                continue 'candidate;
             }
-            if runtime > 0 {
-                let diff = runtime.abs_diff(seconds);
-                if diff > 120 {
-                    break;
-                }
-                score += diff;
-                timings += 1;
+            if nearest != u32::MAX {
+                low += nearest;
+                high += farthest;
             }
-            rows.push((id, n, title.clone()));
         }
-        if rows.len() == lists.len() && (menu.is_some() || timings == lists.len()) {
-            candidates.push((score, rows));
-        }
+        candidates.push((low, high, start));
     }
-    candidates.sort_by_key(|r| r.0);
-    let best = candidates.first()?;
-    if candidates.get(1).is_some_and(|other| other.0 < best.0 + 90) {
+    // Even the winner's worst score must beat every rival's best by 90 seconds.
+    candidates.sort_unstable();
+    let &(_, high, start) = candidates.first()?;
+    if candidates.get(1).is_some_and(|other| other.0 < high + 90) {
         return None;
     }
-    Some(best.1.clone())
+    lists
+        .into_iter()
+        .enumerate()
+        .map(|(i, (id, _))| {
+            let n = start + i as u32;
+            Some((id, n, base.get(&n)?.0.clone()))
+        })
+        .collect()
 }
 
 fn reviewed_extras(label: &str, lists: &[(u32, u32)]) -> BTreeMap<u32, String> {
@@ -593,6 +604,50 @@ mod tests {
             &[episode_book()]
         )
         .is_none());
+    }
+
+    #[test]
+    fn conflicting_runtimes_cannot_be_hidden_by_catalog_order() {
+        let mut conflicting = episode_book();
+        conflicting.get_mut(&3).unwrap().1 += 180;
+        let mut books = [conflicting, episode_book()];
+        for _ in 0..2 {
+            for menu in [None, Some(vec![3, 4])] {
+                assert!(mapping(vec![(800, 2520), (801, 2640)], menu, 2, &books).is_none());
+            }
+            books.reverse();
+        }
+    }
+
+    #[test]
+    fn near_ties_stay_unlabelled_in_both_catalog_orders() {
+        let mut first = episode_book();
+        first.get_mut(&2).unwrap().1 = 2520;
+        first.get_mut(&4).unwrap().1 = 2580;
+        let mut second = first.clone();
+        second.get_mut(&4).unwrap().1 = 2640;
+        let mut books = [first, second];
+        for _ in 0..2 {
+            assert!(mapping(vec![(800, 2520), (801, 2535)], None, 2, &books).is_none());
+            books.reverse();
+        }
+    }
+
+    #[test]
+    fn exact_margin_still_matches_with_a_uniform_schedule() {
+        let mut book = episode_book();
+        book.get_mut(&2).unwrap().1 = 2520;
+        let mut schedule = book.clone();
+        for (_, t) in schedule.values_mut() {
+            *t = 3600;
+        }
+        let mut books = [book, schedule];
+        for _ in 0..2 {
+            // E2–3 differs by 15 seconds and E3–4 by 105.
+            let rows = mapping(vec![(800, 2520), (801, 2535)], None, 2, &books).unwrap();
+            assert_eq!(rows[0].1, 2);
+            books.reverse();
+        }
     }
 
     #[test]
