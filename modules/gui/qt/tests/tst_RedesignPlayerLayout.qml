@@ -31,13 +31,20 @@ TestCase {
         previous.zones.headerLeft.push("favorite")
         compare(layout.decode(JSON.stringify(previous)), previous)
     }
+    function test_loopToolbarUpgrade() {
+        const old = layout.defaults()
+        old.zones.footerLeft = ["library", "audio", "settings", "discMenu"]
+        compare(layout.decode(JSON.stringify(old)), layout.defaults())
+        old.zones.footerRight.push("repeat")
+        compare(layout.decode(JSON.stringify(old)), old)
+    }
     function test_toolbarUpgrade() {
         const old = layout.defaults()
         old.zones.headerLeft = ["folder", "menu"]
         old.zones.footerLeft = ["audio", "subtitles", "bookmarks", "settings", "discMenu"]
         const updated = layout.decode(JSON.stringify(old))
         compare(updated.zones.headerLeft, ["menu"])
-        compare(updated.zones.footerLeft, ["library", "audio", "settings", "discMenu"])
+        compare(updated.zones.footerLeft, layout.defaults().zones.footerLeft)
         old.zones.headerLeft = ["home", "menu", "favorite"]
         const customized = layout.decode(JSON.stringify(old))
         compare(customized.zones.headerLeft, ["menu", "favorite"])

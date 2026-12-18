@@ -218,6 +218,7 @@ FocusScope {
             const seconds = Number(action.endsWith("10") ? 10 : 15) * (action.startsWith("backward") ? -1 : 1)
             Player.jumpSeconds(seconds)
         } else if (action === "stop") MainPlaylistController.stop()
+        else if (action === "abLoop") Player.toggleABloopState()
         else if (action === "repeat") MainPlaylistController.toggleRepeatMode()
         else if (action === "shuffle") MainPlaylistController.toggleRandom()
         else if (action === "record") Player.toggleRecord()
@@ -473,6 +474,11 @@ FocusScope {
             forward10: {enabled: view.seekable}, backward10: {enabled: view.seekable},
             forward15: {enabled: view.seekable}, backward15: {enabled: view.seekable},
             stop: {enabled: Player.isStarted},
+            abLoop: {enabled: view.seekable || Player.ABloopState !== Player.ABLOOP_STATE_NONE,
+                checked: Player.ABloopState !== Player.ABLOOP_STATE_NONE,
+                badge: Player.ABloopState === Player.ABLOOP_STATE_A ? "A" : "",
+                description: Player.ABloopState === Player.ABLOOP_STATE_A ? qsTr("A–B loop: set end point B")
+                    : Player.ABloopState === Player.ABLOOP_STATE_B ? qsTr("Clear A–B loop") : qsTr("A–B loop: set start point A")},
             repeat: {checked: MainPlaylistController.repeatMode !== PlaylistController.PLAYBACK_REPEAT_NONE,
                 badge: MainPlaylistController.repeatMode === PlaylistController.PLAYBACK_REPEAT_CURRENT ? "1" : "",
                 description: MainPlaylistController.repeatMode === PlaylistController.PLAYBACK_REPEAT_CURRENT ? qsTr("Repeat this item")

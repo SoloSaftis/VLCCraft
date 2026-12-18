@@ -15,6 +15,7 @@ QtObject {
         {id: "forward15", label: qsTr("Forward 15s"), icon: "forward-15-sec"},
         {id: "backward15", label: qsTr("Backward 15s"), icon: "backward-15-sec"},
         {id: "stop", label: qsTr("Stop"), icon: "stop"},
+        {id: "abLoop", label: qsTr("A–B loop"), icon: "ab-loop"},
         {id: "repeat", label: qsTr("Repeat"), icon: "repeat"},
         {id: "shuffle", label: qsTr("Shuffle"), icon: "shuffle", paletteIcon: "queue-shuffle"},
         {id: "record", label: qsTr("Record"), icon: "record"},

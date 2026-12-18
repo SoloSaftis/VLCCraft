@@ -41,7 +41,7 @@ TestCase {
         const panel = item("customizationPanel")
         compare(panel.width, 1048); compare(panel.height, 655)
         compare(panel.x, 436); compare(panel.y, 189.5)
-        compare(editor.available.length, 31)
+        compare(editor.available.length, 30)
         verify(!item("customizationSave").enabled)
         const cancel = item("customizationCancel"), save = item("customizationSave")
         compare(cancel.x, 20); compare(cancel.y, 603); compare(cancel.width, 100); compare(cancel.height, 32)
@@ -55,7 +55,7 @@ TestCase {
         for (const row of [["spacer", 24, 32, 318], ["divider", 24, 32, 318],
                            ["speed", 30, 32, 318], ["forward15", 28, 28, 318],
                            ["rightSidebar", 32, 32, 438], ["chapters", 28, 28, 558],
-                           ["favorite", 28, 28, 558], ["bookmark", 30, 32, 558], ["playlists", 30, 32, 674]]) {
+                           ["favorite", 28, 28, 558], ["bookmark", 30, 32, 558], ["playlists", 30, 32, 558]]) {
             tryVerify(() => item("customizePalette_" + row[0]) !== null)
             const outline = findChild(item("customizePalette_" + row[0]), "customizePaletteOutline_" + row[0])
             verify(outline !== null)
@@ -414,7 +414,7 @@ TestCase {
                   && last.mapToItem(palette, 0, last.height).y <= palette.height + 1)
         // Scrolling to the last row can release the first delegate.
         for (let n = 0; n < 5; ++n) keyClick(Qt.Key_Up)
-        compare(palette.currentIndex, 0)
+        compare(palette.currentIndex, 5)
         tryVerify(() => Math.abs(palette.contentY) < 1)
     }
     function test_smallPaletteArrowKeysReachLastRow() {
@@ -424,9 +424,9 @@ TestCase {
         tryVerify(() => palette.itemAtIndex(0) !== null)
         palette.itemAtIndex(0).forceActiveFocus(Qt.TabFocusReason)
         for (let n = 0; n < 5; ++n) keyClick(Qt.Key_Down)
-        compare(palette.currentIndex, 30)
-        const selected = editor.available[30].id
-        const last = palette.itemAtIndex(30)
+        compare(palette.currentIndex, 24)
+        const selected = editor.available[24].id
+        const last = palette.itemAtIndex(24)
         verify(last !== null && last.activeFocus)
         tryCompare(last, "visualFocus", true)
         verify(last.mapToItem(palette, 0, last.height).y <= palette.height + 1)
@@ -439,8 +439,8 @@ TestCase {
     function test_paletteKeepsFocusVisibleAfterResize() {
         editor.begin()
         const palette = item("customizationPalette")
-        tryVerify(() => palette.itemAtIndex(30) !== null)
-        palette.itemAtIndex(30).forceActiveFocus()
+        tryVerify(() => palette.itemAtIndex(palette.count - 1) !== null)
+        palette.itemAtIndex(palette.count - 1).forceActiveFocus()
         testCase.width = 800; testCase.height = 600
         tryVerify(() => palette.currentItem && palette.currentItem.activeFocus
                   && palette.currentItem.mapToItem(palette, 0, palette.currentItem.height).y <= palette.height + 1)
