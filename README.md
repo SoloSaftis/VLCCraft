@@ -1,21 +1,49 @@
+<div align="center">
+
 # VLCCraft
 
-A media player built on VLC 4, with a redesigned interface.
+**Play a disc at your desk. Send the next episode to the living room.**
 
-<a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Works with Google Cast" height="42"></a>
-[![Works with Apple AirPlay](doc/badges/airplay.svg)](#wireless-playback)
+A desktop media player built on VLC 4, with disc navigation, GPU upscaling and live playback statistics.
 
-*Unofficial integrations.*
+[Downloads](https://github.com/SoloSaftis/VLCCraft/releases) · [Casting](#wireless-playback) · [Playback quality](#playback-quality) · [Music visualizers](#audio-visualizations) · [Build on Linux](#building-on-arch-linux--cachyos)
 
-![VLCCraft with Open media centered over the mountain sunset](doc/screenshots/idle.png)
+<a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Google Cast" height="42"></a>
+&nbsp;&nbsp;
+<a href="#wireless-playback"><img src="doc/badges/airplay.svg" alt="Apple AirPlay 2" height="42"></a>
 
-[Download the Linux build](https://github.com/SoloSaftis/VLCCraft/releases) for x86-64 Arch Linux and CachyOS. Extract the archive and run `./vlccraft/vlccraft` from the directory where you extracted it. This build uses system libraries, including Qt 6.12 and FFmpeg.
+<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux. No endorsement or certification by Google or Apple.</sub>
 
-[Windows x64 development build](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.7) is available as a portable ZIP or a test-signed MSIX. See the release notes for certificate details and [MSIX packaging](extras/package/release/MSIX.md) for build instructions.
+</div>
 
-Open **AI & MCP** in the top row to check playback counters and [connect an MCP client](extras/mcp/README.md). The optional local server requires Node.js 22 or newer. On Windows, standalone players retain numeric playback counters for the latest 128 sessions. Set `VLCCRAFT_NO_DIAGNOSTICS=1` before launch to opt out. Automatic library discovery of network shares is off for standalone Windows launches. Use `--ml-network-discovery` to opt in.
+![VLCCraft opening screen with Open media centered over a mountain sunset](doc/screenshots/idle.png)
 
-Developers can follow the [Windows .11 handoff](doc/linux-handoff-2026.12.17.11.md) and the [Linux playback results and next steps](doc/linux-amd-2026-12-17.md) for platform-specific checks. Use the [Linux stability checklist](doc/linux-stability.md) and [playback benchmark guide](doc/playback-benchmarks.md) to verify each candidate.
+## Start watching
+
+| Platform | Get the player |
+| --- | --- |
+| **Linux · x86-64** | [Linux downloads and installation notes](https://github.com/SoloSaftis/VLCCraft/releases) for Arch Linux and CachyOS |
+| **Windows · x64** | [Windows development builds](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.11) and [HDR setup](#hdr-on-windows-11) |
+
+Choose **Open media** for a file or **Open Disc** for a DVD or Blu-ray. For a TV series, let the disc scan finish, then open **Episodes**. When a disc can be identified, VLCCraft adds episode names to the playlist numbers.
+
+Use **Repeat** on the bottom bar to cycle through the queue, one item and off. To practice a scene or replay a line, click **A–B** at the start and again at the end. Click a third time to clear the loop. Segment looping requires seekable media.
+
+### Wireless playback
+
+1. Put the player and receiver on the same network. Open **Cast** and wait for discovery to finish.
+2. Select the receiver, then choose **Google Cast** or **AirPlay 2**. The menu lists the modes advertised by each receiver. Enter any AirPlay pairing code in the player.
+3. For discs, choose the episode or feature locally. Check the upper-right panel for the outgoing format, encoder target and measured throughput. Select **This computer** to return to local playback.
+
+| Output | What to expect |
+| --- | --- |
+| **Google Cast** | Video and audio on a compatible TV or streamer, or audio on supported speakers and receivers |
+| **AirPlay 2** | [Video with audio or an audio-only connection](extras/airplay2/README.md#video-and-audio), depending on the receiver |
+| **4K UHD** | Choose **Recording, Casting & Streaming Out → Casting → Cast quality → 4K UHD (2160p)**. The PC can scale video and encode HEVC with stereo sound. Choose **Medium** for a less demanding stream. |
+
+A 4K stream can come from an upscaled source. The source resolution and the outgoing resolution are listed separately. Receiver support, network speed and available encoding hardware determine which modes work. See [disc compatibility](doc/bluray-playback.md#remote-playback-from-linux) and [Linux stability tests](doc/linux-stability.md).
+
+Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
 
 ## Inside the player
 
@@ -82,6 +110,12 @@ Choose **Orbit**, **Neon Horizon** or **Silk** directly under **Audio → Visual
 Animation follows the window’s render loop, including on 240 Hz displays. Frame delivery depends on the compositor and GPU load. Choose **Album art** for a still view.
 
 The scenes use Qt’s GPU renderer and analyze decoded audio locally. An adaptive classifier learns the balance of bass, mids and treble for color changes in Orbit and Silk. No model download, microphone, network service or ROCm installation is needed. Software rendering falls back to artwork. Reduced motion freezes the animation.
+
+## Setup and development
+
+- [AI & MCP setup](extras/mcp/README.md) for the optional local server, which requires Node.js 22 or newer
+- [Linux playback benchmarks](doc/playback-benchmarks.md) and [Linux testing notes](doc/linux-amd-2026-12-17.md)
+- [Windows handoff to Linux](doc/linux-handoff-2026.12.17.11.md) and [Linux handoff to Windows](doc/windows-handoff-2026.12.17.12.md)
 
 ## Credits
 
@@ -336,22 +370,6 @@ A video can still fill the screen with AI disabled. Use **AI & MCP →
 Video size → Original size (1:1)** for native sizing or **Fit inside
 window** to restore fitting. The playback badge distinguishes standard
 scaling, active enhancement and fallback.
-
-### Wireless playback
-
-On Linux, choose a receiver in **Cast**, then select **Google Cast** or [**AirPlay 2**](extras/airplay2/README.md#video-and-audio). Each receiver lists the video and audio options it advertises. The upper-right panel shows the outgoing format, measured throughput and encoder target when available. Close it with × and reopen it with the quality control.
-
-Google and Apple have not certified or endorsed these integrations. Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
-
-See the
-[disc streaming notes](doc/bluray-playback.md#remote-playback-from-linux)
-for conversion and compatibility limits.
-
-Choose **Recording, Casting & Streaming Out → Casting → Cast quality → 4K UHD (2160p)** before
-starting a movie on a compatible TV. VLCCraft scales the video on the PC
-and sends HEVC with stereo audio. This is a separate setting from the
-local AI upscaler. Use **Medium** for a less demanding stream.
-See the [Linux to Windows handoff](doc/windows-handoff-2026.12.17.12.md).
 
 ## UHD Blu-ray playback
 
