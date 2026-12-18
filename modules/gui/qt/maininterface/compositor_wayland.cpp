@@ -257,6 +257,9 @@ void CompositorWayland::commitSurface()
 {
     assert(m_waylandImpl);
     m_waylandImpl->commitSurface(m_waylandImpl);
+    // Subsurface positions take effect on the next parent frame. This
+    // callback can run on the render thread, including during a pause.
+    QMetaObject::invokeMethod(m_qmlView.get(), &QQuickWindow::update, Qt::QueuedConnection);
 }
 
 void CompositorWayland::onSurfacePositionChanged(const QPointF& position)

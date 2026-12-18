@@ -69,5 +69,9 @@ vlc_module_begin()
     add_shortcut("QtKWindowSystem")
     set_description("Provides window effects through KWindowSystem.")
     set_capability("qtwindoweffects", 10)
+    // Loading KWindowSystem during plugin discovery can register children
+    // of an existing QCoreApplication. Their destructors must remain mapped
+    // after libvlc_release(), even when Open was never called.
+    cannot_unload_broken_library()
     set_callback(Open)
 vlc_module_end()
