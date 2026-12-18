@@ -127,3 +127,23 @@ encoded video writes and negotiated audio over a private Unix socket.
 Windows needs its own helper IPC before enabling this panel for AirPlay.
 Keep 1080p as the default. The optional Linux 4K path uses Vulkan,
 LiveActionSR and HEVC. See the [benchmark notes](playback-benchmarks.md).
+
+### December 18 verification update
+
+Use the [Linux stability checklist and run record](linux-stability.md)
+to repeat fullscreen, disc and receiver checks. Windows should keep native
+caption controls. Check dark fullscreen letterboxing and menu hit testing
+on both SDR and HDR desktops after every maximize and restore transition.
+Test DVD GoUp inside authored menus and a recognized Blu-ray parent panel
+before requesting Top Menu. A disc can mask menu calls.
+
+Linux now reports port maximum and HEVC budget separately. The optional
+stats fields after the timestamp are port Mbps, decoder Mbps and connection
+state. Unknown limits are zero. Preserve compatibility with shorter records.
+AirPlay uses an isolated Linux pairing dialog. Do not ship the test profile.
+
+The VAAPI feedback path ran on Linux only. Windows needs an encoder-specific
+rate change implementation and continuity checks before claiming parity.
+Repeat the 1,296-frame synthetic test, then verify recovery and sync with
+a real receiver. The HEVC target allows headroom below known limits.
+Never interpret a device's port specification as measured throughput.

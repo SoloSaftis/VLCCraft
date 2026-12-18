@@ -15,7 +15,7 @@ A media player built on VLC 4, with a redesigned interface.
 
 Open **AI & MCP** in the top row to check playback counters and [connect an MCP client](extras/mcp/README.md). The optional local server requires Node.js 22 or newer. On Windows, standalone players retain numeric playback counters for the latest 128 sessions. Set `VLCCRAFT_NO_DIAGNOSTICS=1` before launch to opt out. Automatic library discovery of network shares is off for standalone Windows launches. Use `--ml-network-discovery` to opt in.
 
-Developers can follow the [Windows .11 handoff](doc/linux-handoff-2026.12.17.11.md) and the [Linux playback results and next steps](doc/linux-amd-2026-12-17.md) for platform-specific checks. See the [playback benchmark guide](doc/playback-benchmarks.md) for repeatable tests.
+Developers can follow the [Windows .11 handoff](doc/linux-handoff-2026.12.17.11.md) and the [Linux playback results and next steps](doc/linux-amd-2026-12-17.md) for platform-specific checks. Use the [Linux stability checklist](doc/linux-stability.md) and [playback benchmark guide](doc/playback-benchmarks.md) to verify each candidate.
 
 ## Inside the player
 
