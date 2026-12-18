@@ -84,7 +84,7 @@ private slots:
         QTemporaryDir base;
         QList<QUrl> urls;
         for (const auto* name : {"Show.S01E01.mkv", "Show.S01E01.1080p.mkv", "Show.S02E01.mkv"}) {
-            const auto path = base.path() + '/' + name;
+            const QString path = base.path() + '/' + name;
             QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));
             urls.append(QUrl::fromLocalFile(path));
         }
@@ -125,7 +125,7 @@ private slots:
     void refreshRetriesPartialScansWithTheLargerScope() {
         QTemporaryDir base;
         const auto current = QUrl::fromLocalFile(base.path() + "/Show.S01E01.mkv");
-        const auto deep = base.path() + "/a/b/c/d/e/Show.S01E02.mkv";
+        const QString deep = base.path() + "/a/b/c/d/e/Show.S01E02.mkv";
         QVERIFY(QDir().mkpath(QFileInfo(deep).absolutePath()));
         for (const auto& path : {current.toLocalFile(), deep}) {
             QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));

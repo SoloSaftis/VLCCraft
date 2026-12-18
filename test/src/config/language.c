@@ -54,6 +54,14 @@ static void scenario(const char *name)
     setenv("LANG", "C.UTF-8", 1);
     setenv("LANGUAGE", "en", 1);
     setlocale(LC_ALL, "C");
+#ifndef _WIN32
+    if (!strcmp(name, "utf8-messages"))
+    {
+        /* GNU gettext ignores LANGUAGE even when the C locale uses UTF-8. */
+        setenv("LC_MESSAGES", "C.UTF-8", 1);
+        setlocale(LC_MESSAGES, "C.UTF-8");
+    }
+#endif
     char file[] = "interface-language-XXXXXX";
     int fd = vlc_mkstemp(file);
     assert(fd >= 0);
@@ -148,6 +156,9 @@ int main(int argc, char **argv)
     test_init();
     if (argc == 2) { scenario(argv[1]); return 0; }
     const char *cases[] = {"getter", "profile", "system", "ignore", "reset", "embedded", "saved-extra", "override", "recovery",
+#ifndef _WIN32
+        "utf8-messages",
+#endif
         "snapshot-list", "snapshot-c", "snapshot-platform"};
     for (size_t i = 0; i < ARRAY_SIZE(cases); ++i) {
         const char *args[] = {argv[0], cases[i], NULL};

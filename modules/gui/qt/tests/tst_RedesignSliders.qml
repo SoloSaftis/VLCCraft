@@ -153,6 +153,21 @@ TestCase {
             verify(Math.abs(store.gain + step) < 0.00001)
         }
     }
+    function test_mirroredKeyboardDirection() {
+        mirrored = true
+        const slider = findChild(setting, "settingSlider")
+        verify(slider.mirrored)
+        slider.forceActiveFocus()
+        keyClick(Qt.Key_Right)
+        compare(store.gain, -slider.stepSize)
+        verify(slider.visualPosition > 0.5)
+        keyClick(Qt.Key_Left)
+        compare(store.gain, 0)
+        keyClick(Qt.Key_Up)
+        compare(store.gain, slider.stepSize)
+        keyClick(Qt.Key_Down)
+        compare(store.gain, 0)
+    }
     function test_sourceTickPaint_data() {
         return [
             {tag: "positive", gain: 15, rtl: false},
