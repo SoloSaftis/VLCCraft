@@ -22,7 +22,7 @@ A desktop media player built on VLC 4, with disc navigation, GPU upscaling and l
 
 | Platform | Get the player |
 | --- | --- |
-| **Linux · x86-64** | [VLCCraft 1.0.0 and installation notes](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.0.0) for Arch Linux and CachyOS |
+| **Linux · x86-64** | [VLCCraft 1.0.1 and installation notes](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.0.1) for Arch Linux and CachyOS |
 | **Windows · x64** | [Windows development builds](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.11) and [HDR setup](#hdr-on-windows-11) |
 
 Choose **Open media** for a file or **Open Disc** for a DVD or Blu-ray. For a TV series, let the disc scan finish, then open **Episodes**. When a disc can be identified, VLCCraft adds episode names to the playlist numbers.
@@ -115,7 +115,7 @@ The scenes use Qt’s GPU renderer and analyze decoded audio locally. An adaptiv
 
 - [AI & MCP setup](extras/mcp/README.md) for the optional local server, which requires Node.js 22 or newer
 - [Linux playback benchmarks](doc/playback-benchmarks.md) and [Linux testing notes](doc/linux-amd-2026-12-17.md)
-- [Windows handoff to Linux](doc/linux-handoff-2026.12.17.11.md) and [Linux handoff to Windows](doc/windows-handoff-2026.12.17.12.md)
+- [Windows handoff to Linux](doc/linux-handoff-2026.12.17.11.md) and [Linux handoff to Windows](doc/windows-handoff-1.0.1.md)
 - [Licenses, attribution and upstream sources](CREDITS.md)
 
 ## Building on Arch Linux / CachyOS
