@@ -356,3 +356,22 @@ Keep casting disconnected during the HDMI baseline. Test PC → Onkyo
 TX-RZ70 → Samsung S90D. Record the selected audio track, HDMI output
 profile and the receiver's displayed input format. Check CEC detection
 and remote playback controls separately from audio and lip sync.
+
+### Bottom playback bar loops (038)
+
+Run the offscreen Qt suites RedesignPlayerChrome, RedesignPlayerLayout,
+RedesignCustomizationControls and RedesignCustomizationEditor. Check that
+previous stock layouts gain Repeat and A–B once, custom layouts stay intact,
+and keyboard navigation still reaches the final palette row.
+
+For a manual regression, queue two short files. Cycle Repeat through all
+(queue wraps), one (orange with 1, current file restarts), then off (queue
+ends normally). Check that L and the queue button show the same state.
+On seekable media click A–B at two different times in increasing order.
+Watch two returns to A, click again and verify playback passes B. Check that
+changing media clears the segment and unseekable live input disables it.
+
+Linux verification on 2026-12-18 covered 148 Qt cases, installed offscreen
+MP4 playback and a separate libVLC test with a 0.5–1.9 s segment on a
+synthetic clip. Two returns were observed and playback passed 3.6 s after
+reset. Disc, receiver and manual queue checks remain separate tests.

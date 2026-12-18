@@ -46,6 +46,24 @@ TestCase {
         playSpy.clear(); volumeSpy.clear(); fullscreenSpy.clear(); closeSpy.clear()
         settledDefault()
     }
+    SignalSpy { id: actionSpy; target: player; signalName: "customActionRequested" }
+    function test_bottomLoops() {
+        actionSpy.clear()
+        player.playerLayout = ""; player.layoutModel.reload()
+        tryVerify(() => player.layoutReady && item("customButton_repeat").visible)
+        verify(waitForRendering(player))
+        for (const id of ["repeat", "abLoop"]) {
+            const button = item("customButton_" + id)
+            verify(button.visible)
+            verify(button.mapToItem(player, 0, 0).y > player.height - 80)
+            mouseClick(button)
+            compare(actionSpy.signalArguments[actionSpy.count - 1][0], id)
+        }
+        player.customControlStates = {abLoop: {enabled: false}, repeat: {checked: true, badge: "1"}}
+        tryCompare(item("customButton_abLoop"), "enabled", false)
+        compare(item("customButton_repeat").selected, true)
+        player.customControlStates = ({})
+    }
     function test_narrowVideoTimeline() {
         testCase.width = 517
         testCase.height = 617

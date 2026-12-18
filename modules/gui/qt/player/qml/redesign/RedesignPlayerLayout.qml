@@ -17,7 +17,7 @@ QtObject {
     readonly property var zones: ["headerLeft", "headerCenter", "headerRight", "footerLeft", "footerCenter", "footerRight", "above"]
     readonly property var controls: ["menu", "library", "folder", "title", "minimize", "maximize", "fullscreen", "close",
         "previous", "play", "next", "timeline", "mute", "volume", "audio", "subtitles", "settings", "queue",
-        "speed", "forward10", "backward10", "forward15", "backward15", "stop", "repeat", "shuffle", "record",
+        "speed", "forward10", "backward10", "forward15", "backward15", "stop", "repeat", "abLoop", "shuffle", "record",
         "snapshot", "pip", "hdr", "zoom", "rightSidebar", "quit", "preferences", "thumbnail",
         "fileName", "artist", "folderName", "playlistName", "properties", "replay", "chapters", "favorite",
         "bookmark", "bookmarks", "playlists", "chapterPrevious", "chapterNext", "discMenu", "cast"]
@@ -31,7 +31,7 @@ QtObject {
         return {version: 1, zones: {
             headerLeft: ["menu"],
             headerCenter: [], headerRight: ["minimize", "maximize", "close"],
-            footerLeft: ["library", "audio", "settings", "discMenu"],
+            footerLeft: ["library", "audio", "settings", "repeat", "abLoop", "discMenu"],
             footerCenter: ["chapterPrevious", "backward10", "previous", "play", "next", "forward10", "chapterNext"],
             footerRight: ["mute", "volume", "cast", episodesPanel, "queue", "fullscreen"], above: ["timeline"]
         }}
@@ -78,14 +78,16 @@ QtObject {
                         value.zones[zone] = value.zones[zone].filter(id => id !== "home")
                             .map(id => id === "episodes" ? episodesPanel : id)
             if (!valid(value)) return null
-            // Upgrade both previous stock toolbars without resetting custom layouts.
+            // Upgrade previous stock toolbars without resetting custom layouts.
             const old = defaults()
             const matchesOld = () => zones.every(zone => JSON.stringify(value.zones[zone]) === JSON.stringify(old.zones[zone]))
+            old.zones.footerLeft = ["library", "audio", "settings", "discMenu"]
+            const beforeLoops = matchesOld()
             old.zones.footerLeft = ["library", "audio", "bookmarks", "settings", "discMenu"]
             const hadBookmarksShortcut = matchesOld()
             old.zones.headerLeft = ["folder", "menu"]
             old.zones.footerLeft = ["audio", "subtitles", "bookmarks", "settings", "discMenu"]
-            if (hadBookmarksShortcut || matchesOld())
+            if (beforeLoops || hadBookmarksShortcut || matchesOld())
                 value.zones = defaults().zones
             const normalized = {version: 1, zones: {}}
             for (const zone of zones) normalized.zones[zone] = value.zones[zone].slice()
