@@ -2300,6 +2300,7 @@ vlc_player_New(vlc_object_t *parent, enum vlc_player_lock_type lock_type)
 } while(0)
 
     /* player variables */
+    VAR_CREATE("repeat-disc-title", VLC_VAR_BOOL);
     VAR_CREATE("rate", VLC_VAR_FLOAT | VLC_VAR_DOINHERIT);
     VAR_CREATE("sub-fps", VLC_VAR_FLOAT | VLC_VAR_DOINHERIT);
     VAR_CREATE("sub-text-scale", VLC_VAR_INTEGER | VLC_VAR_DOINHERIT);

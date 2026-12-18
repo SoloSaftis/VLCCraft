@@ -28,6 +28,7 @@
 #include "notify.h"
 #include "playlist.h"
 #include "player.h"
+#include "../libvlc.h"
 
 static void
 vlc_playlist_PlaybackOrderChanged(vlc_playlist_t *playlist)
@@ -133,6 +134,9 @@ vlc_playlist_SetPlaybackRepeat(vlc_playlist_t *playlist,
         return;
 
     playlist->repeat = repeat;
+    /* A disc can advance to another episode without ending the input. */
+    var_SetBool(vlc_player_GetObject(playlist->player), "repeat-disc-title",
+                repeat == VLC_PLAYLIST_PLAYBACK_REPEAT_CURRENT);
     vlc_playlist_PlaybackRepeatChanged(playlist);
 }
 

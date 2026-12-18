@@ -51,6 +51,29 @@ TestCase {
         setup.shortcuts = setup.defaultShortcuts
         finished.clear(); dismissed.clear(); onboarding.width = 1090; onboarding.height = 759
     }
+    function test_metadataOptOutSurvivesBackAndSaveRetry() {
+        const checkbox = item("onboardingMetadata")
+        mouseClick(checkbox)
+        compare(checkbox.checked, false)
+        mouseClick(item("onboardingNext"))
+        mouseClick(item("onboardingBack"))
+        compare(checkbox.checked, false)
+        checkbox.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        compare(onboarding.onlineMetadata, true)
+        keyClick(Qt.Key_Space)
+        compare(onboarding.onlineMetadata, false)
+        mouseClick(item("onboardingNext"))
+        mouseClick(item("onboardingNext"))
+        setup.saveFails = true
+        mouseClick(item("onboardingNext"))
+        compare(finished.count, 0)
+        compare(onboarding.onlineMetadata, false)
+        setup.saveFails = false
+        mouseClick(item("onboardingNext"))
+        compare(finished.count, 1)
+        compare(setup.saved.network, false)
+    }
     function test_navigationUsesThreePagesAndRetainsEdits() {
         onboarding.folder = "/media/Music"; onboarding.next(); compare(onboarding.page, 1)
         mouseClick(item("onboardingScheme_1")); mouseClick(item("onboardingAccent_5"))

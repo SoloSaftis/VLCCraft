@@ -3,7 +3,43 @@
 #define VLC_BLURAY_MENU_H
 
 #include <stdint.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <string.h>
+
+/* Menu mode inserts Top Menu before the playlists and navigation
+ * entries after them. A direct open exposes a zero-based list instead.
+ * Use exactly the same range to request and apply episode names. */
+struct bluray_playlist_range { unsigned first, end; };
+
+static inline struct bluray_playlist_range
+blurayPlaylistRange(bool menus, unsigned playlists, unsigned titles)
+{
+    struct bluray_playlist_range range = { menus && titles ? 1u : 0u, titles };
+    if (menus && playlists < titles)
+        range.end = playlists + 1;
+    return range;
+}
+
+/* Direct titles may carry a translated edition label before the ID. */
+static inline const char *episodePlaylistId(const char *name)
+{
+    if (!name || strlen(name) < 10)
+        return NULL;
+    const char *suffix = strstr(name + 5, ".mpls");
+    if (!suffix)
+        return NULL;
+    const char *id = suffix - 5;
+    return strspn(id, "0123456789") == 5 ? id : NULL;
+}
+
+/* In menu mode, index zero is Top Menu. BD-J titles after the playlist
+ * range include first play, menus and other navigation instructions. */
+static inline bool blurayRepeatPlaylist(bool repeat, bool menus, unsigned title,
+                                      unsigned playlist_count, unsigned title_count)
+{
+    return repeat && menus && title > 0 && title <= playlist_count && title < title_count;
+}
 
 enum bluray_panel_action {
     PANEL_ABSENT, PANEL_UNKNOWN, PANEL_UP, PANEL_LEFT,

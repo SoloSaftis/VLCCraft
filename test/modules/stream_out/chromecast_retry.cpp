@@ -1,8 +1,29 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "../../../modules/stream_out/chromecast/retry.hpp"
 
+// Every available output format must converge in at most three changes:
+// UHD fallback, video conversion and audio conversion, in that order.
+static constexpr bool boundedRetries()
+{
+    for (int tracks = 0; tracks < 4; ++tracks)
+        for (int converted = 0; converted < 4; ++converted)
+            for (int uhd = 0; uhd <= 1; ++uhd)
+            {
+                int state = converted | (uhd ? TRANSCODING_UHD : 0);
+                for (int i = 0; i < 3; ++i)
+                    state = castNextConversion(state, tracks & TRANSCODING_VIDEO,
+                                               tracks & TRANSCODING_AUDIO);
+                const int expected = converted | tracks | (uhd ? TRANSCODING_UHD_FAILED : 0);
+                if (state != expected || castNextConversion(state, tracks & TRANSCODING_VIDEO,
+                                                            tracks & TRANSCODING_AUDIO) != state)
+                    return false;
+            }
+    return true;
+}
+
 int main()
 {
+    static_assert(boundedRetries(), "no cycle after queue or quality changes");
     constexpr int none = TRANSCODING_NONE;
     constexpr int video = TRANSCODING_VIDEO;
     constexpr int audio = TRANSCODING_AUDIO;
@@ -41,6 +62,15 @@ int main()
     static_assert(castMp3Rate(44100) == 44100, "preserve CD audio rate");
     static_assert(castMp3Rate(192000) == 48000, "resample high-resolution music");
     static_assert(castMp3Rate(8000) == 48000, "resample voice clips");
+
+    static_assert(castDiscVideo(true, 0x1011, 1920, true, 0x11ff), "last disc PID");
+    static_assert(!castDiscVideo(true, 0x1011, 1920, true, 0x1200), "outside disc PID range");
+    static_assert(!castStereoAudio(true, 0x10ff, true, false), "below disc audio range");
+    static_assert(!castStereoAudio(true, 0x1200, true, false), "above disc audio range");
+    static_assert(castAvcCompatible(-1, 1920, 1088), "unknown AVC profile gets a trial");
+    static_assert(!castAvcCompatible(100, 1920, 1089), "oversized AVC height");
+    static_assert(!castAvcCompatible(122, 1920, 1080), "High 4:2:2 AVC");
+    static_assert(!castAvcCompatible(244, 1920, 1080), "High 4:4:4 AVC");
 
     // Model the HTTP reader receiving one packet at a time. A partial tail
     // must drain on EOF, and an old client must not hold up a new stream.

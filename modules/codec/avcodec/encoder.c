@@ -1532,13 +1532,6 @@ static block_t *handle_delay_buffer( encoder_t *p_enc, encoder_sys_t *p_sys, uns
         p_aout_buf->i_nb_samples -= leftover_samples;
         memcpy( p_sys->p_buffer+buffer_delay, p_aout_buf->p_buffer, leftover );
 
-        // We need to deinterleave from p_aout_buf to p_buffer the leftover bytes
-        if( p_sys->b_planar )
-            aout_Deinterleave( p_sys->p_interleave_buf, p_sys->p_buffer,
-                p_sys->i_frame_size, p_enc->fmt_out.audio.i_channels, p_enc->fmt_in.i_codec );
-        else
-            memcpy( p_sys->p_buffer + buffer_delay, p_aout_buf->p_buffer, leftover);
-
         p_aout_buf->p_buffer     += leftover;
         p_aout_buf->i_buffer     -= leftover;
         p_aout_buf->i_pts         = date_Get( &p_sys->buffer_date );
@@ -1550,12 +1543,20 @@ static block_t *handle_delay_buffer( encoder_t *p_enc, encoder_sys_t *p_sys, uns
         msg_Dbg( p_enc, "No small last frame support, padding");
         size_t padding_size = p_sys->i_buffer_out - (leftover+buffer_delay);
         memset( p_sys->p_buffer + (leftover+buffer_delay), 0, padding_size );
-        buffer_delay += padding_size;
+        p_sys->frame->nb_samples = p_sys->i_frame_size;
     }
+
+    /* A drain supplies no new block. Convert the pending samples even then,
+     * using the actual final frame length for the planar channel stride. */
+    if( p_sys->b_planar )
+        aout_Deinterleave( p_sys->p_interleave_buf, p_sys->p_buffer,
+                           p_sys->frame->nb_samples, p_enc->fmt_out.audio.i_channels,
+                           p_enc->fmt_in.i_codec );
+
     if( avcodec_fill_audio_frame( p_sys->frame, p_enc->fmt_out.audio.i_channels,
             p_sys->p_context->sample_fmt, p_sys->b_planar ? p_sys->p_interleave_buf : p_sys->p_buffer,
             p_sys->i_buffer_out,
-            DEFAULT_ALIGN) < 0 )
+            1) < 0 )
     {
         msg_Err( p_enc, "filling error on fillup" );
         p_sys->frame->nb_samples = 0;
@@ -1616,8 +1617,6 @@ static block_t *EncodeAudio( encoder_t *p_enc, block_t *p_aout_buf )
     {
         p_chain = handle_delay_buffer( p_enc, p_sys, buffer_delay, p_aout_buf, leftover_samples );
         buffer_delay = 0;
-        if( unlikely( !p_chain ) )
-            return NULL;
     }
 
     if( unlikely( !p_aout_buf ) )

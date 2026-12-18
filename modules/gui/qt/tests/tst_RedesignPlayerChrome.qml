@@ -131,6 +131,115 @@ TestCase {
         property var sample: ({})
         function castStats() { return sample }
     }
+    SignalSpy { id: dragFinishSpy; target: player; signalName: "seekDragFinished" }
+    function test_castRefreshDuringSeek_data() {
+        return [{tag: "Cast", protocol: "Google Cast"}, {tag: "AirPlay", protocol: "AirPlay 2"}]
+    }
+    function test_castRefreshDuringSeek(data) {
+        const seek = item("seekBar")
+        dragFinishSpy.clear()
+        try {
+            player.playerLayout = ""; player.layoutModel.reload()
+            player.hasVideo = false
+            player.castController = sender
+            sender.rendererManager.useRenderer = true
+            sender.sample = {protocol: data.protocol, device: "TV", video: "HEVC"}
+            player.position = 0.15
+            tryVerify(() => player.layoutReady && player.controlsHeight === 90 && seek.value === 0.15)
+            verify(waitForRendering(player))
+            mousePress(seek, seek.width / 2, seek.height / 2)
+            mouseMove(seek, seek.width * 0.75, seek.height / 2)
+            verify(seek.dragActive)
+            const target = seek.value
+            fuzzyCompare(target, 0.75, 0.02)
+            // The receiver reports progress from before the seek until release.
+            for (let tick = 1; tick <= 4; ++tick) {
+                player.position = 0.15 + tick / 100
+                sender.sample = Object.assign({}, sender.sample, {speed: tick + " Mbps"})
+                tryCompare(item("castMetric_speed"), "text", tick + " Mbps")
+                compare(seek.value, target)
+                compare(dragFinishSpy.count, 0)
+            }
+            mouseRelease(seek, seek.width * 0.75, seek.height / 2)
+            tryCompare(dragFinishSpy, "count", 1)
+            compare(dragFinishSpy.signalArguments[0][1], true)
+            fuzzyCompare(dragFinishSpy.signalArguments[0][0], target, 0.002)
+            // Normal progress and intentional backward jumps must both get through.
+            for (const position of [target, 0.8, 0, 0.01, 0.15, 0.08]) {
+                player.position = position
+                sender.castRefresh()
+                tryCompare(seek, "value", position)
+            }
+            compare(dragFinishSpy.count, 1)
+        } finally {
+            if (seek.pressed) mouseRelease(seek)
+            player.position = 0
+            sender.sample = ({})
+            sender.rendererManager.useRenderer = false
+            player.castController = null
+            player.hasVideo = true
+        }
+    }
+    function test_castControlsAcrossWindowChanges() {
+        try {
+            player.playerLayout = ""; player.layoutModel.reload()
+            player.castController = sender
+            tryVerify(() => player.layoutReady && item("customButton_repeat").visible)
+            actionSpy.clear()
+            for (let i = 0; i < 9; ++i) {
+                const protocol = ["AirPlay 2", "Google Cast", ""][i % 3]
+                player.hasVideo = !protocol
+                sender.rendererManager.useRenderer = !!protocol
+                sender.sample = protocol ? {protocol: protocol, device: "Room", video: "HEVC"} : ({})
+                sender.castRefresh()
+                player.maximized = i % 2 === 0
+                testCase.width = player.maximized ? 1920 : 630
+                testCase.height = player.maximized ? 1080 : 440
+                player.timeText = "00:00:0" + i
+                tryCompare(item("elapsedTimeLabel"), "text", player.timeText)
+                tryCompare(item("playbackQualityOverlay"), "visible", !!protocol)
+                if (protocol) compare(player.castMetrics.protocol, protocol)
+                const repeat = item("customButton_repeat")
+                tryVerify(() => repeat.visible && repeat.mapToItem(player, 0, 0).y > player.height - 90)
+                verify(waitForRendering(player))
+                mouseClick(repeat)
+                compare(actionSpy.count, i + 1)
+                compare(actionSpy.signalArguments[i][0], "repeat")
+                mouseClick(item("playButton"))
+                compare(playSpy.count, i + 1)
+            }
+        } finally {
+            player.timeText = "00:02:10"
+            sender.sample = ({})
+            sender.rendererManager.useRenderer = false
+            player.castController = null
+            player.hasVideo = true
+        }
+    }
+    SignalSpy { id: metricsSpy; target: player; signalName: "castMetricsChanged" }
+    function test_castRefreshOnlyPublishesChanges() {
+        try {
+            player.castController = sender
+            sender.rendererManager.useRenderer = true
+            sender.sample = {protocol: "AirPlay 2", device: "TV", speed: "12 Mbps"}
+            tryCompare(item("castMetric_speed"), "text", "12 Mbps")
+            metricsSpy.clear()
+            for (let n = 0; n < 10; ++n)
+                sender.castRefresh()
+            sender.sample = {device: "TV", speed: "12 Mbps", protocol: "AirPlay 2"}
+            compare(metricsSpy.count, 0)
+            sender.sample = {protocol: "AirPlay 2", device: "TV", speed: "14 Mbps"}
+            compare(metricsSpy.count, 1)
+            tryCompare(item("castMetric_speed"), "text", "14 Mbps")
+            sender.sample = {protocol: "AirPlay 2", device: "TV"}
+            compare(metricsSpy.count, 2)
+            verify(!item("castMetric_speed").visible)
+        } finally {
+            sender.sample = ({})
+            sender.rendererManager.useRenderer = false
+            player.castController = null
+        }
+    }
     function test_castStatsWithoutLocalVideo() {
         const panel = item("playbackQualityOverlay")
         try {
