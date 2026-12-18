@@ -192,20 +192,21 @@ struct demux_cc
         if( m_start_time < 0 )
             return -1;
 
-        vlc_tick_t time = m_start_time;
-        vlc_tick_t cc_time = getCCTime();
-
-        if( cc_time != VLC_TICK_INVALID )
-            time += cc_time;
-        m_last_time = time;
-        return time;
+        // Loading and reconnects have no receiver timestamp. Preserve the
+        // most recent sample for the timeline and the return to local playback.
+        const vlc_tick_t cc_time = getCCTime();
+        if (cc_time != VLC_TICK_INVALID)
+            m_last_time = m_start_time + cc_time;
+        return m_last_time;
     }
 
     double getPosition()
     {
         if( m_length > 0 && m_start_pos >= 0 )
         {
-            m_last_pos = ( getCCTime() / double( m_length ) ) + m_start_pos;
+            const vlc_tick_t cc_time = getCCTime();
+            if (cc_time != VLC_TICK_INVALID)
+                m_last_pos = __MIN(1.0, m_start_pos + cc_time / double(m_length));
             return m_last_pos;
         }
         else

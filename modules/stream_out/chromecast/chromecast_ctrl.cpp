@@ -579,6 +579,11 @@ void intf_sys_t::sendInputEvent(enum cc_input_event event, union cc_input_arg ar
         switch (event)
         {
             case CC_INPUT_EVENT_EOF:
+                // A retained renderer outlives the demuxer. A repeat, next
+                // item or seek must be allowed to feed the first packet
+                // before setHasInput() can request a new receiver session.
+                if (!arg.eof)
+                    m_cc_eof = false;
                 if (m_input_eof != arg.eof)
                     m_input_eof = arg.eof;
                 else
@@ -920,8 +925,9 @@ void intf_sys_t::processMediaMessage( const castchannel::CastMessage& msg , cons
         const std::string_view newPlayerState = json_get_str_view(&status->array.entries[0].object,"playerState");
         const std::string_view idleReason = json_get_str_view(&status->array.entries[0].object,"idleReason");
 
-        msg_Dbg(m_module, "Player state: %s sessionId: %" PRId64,
-                newPlayerState.data(), sessionId);
+        msg_Dbg(m_module, "Player state: %s sessionId: %" PRId64 " idleReason: %s",
+                newPlayerState.empty() ? "unknown" : newPlayerState.data(), sessionId,
+                idleReason.empty() ? "none" : idleReason.data());
 
         if (sessionId != 0 && m_mediaSessionId != 0 && m_mediaSessionId != sessionId)
         {
@@ -1271,9 +1277,7 @@ vlc_tick_t intf_sys_t::getPlaybackTimestamp()
     {
         case Buffering:
         case Paused:
-            if( !m_played_once )
-                return VLC_TICK_INVALID;
-            /* fallthrough */
+            return m_played_once ? m_cc_time : VLC_TICK_INVALID;
         case Playing:
         {
             assert( m_communication );
@@ -1299,6 +1303,10 @@ void intf_sys_t::setState( States state )
 #ifndef NDEBUG
         msg_Dbg( m_module, "Switching from state %s to %s", StateToStr( m_state ), StateToStr( state ) );
 #endif
+        // Account for the last playing interval exactly once. The receiver
+        // clock is stationary during buffering or a pause.
+        if (m_state == Playing && (state == Paused || state == Buffering))
+            m_cc_time += vlc_tick_now() - m_cc_time_date;
         m_state = state;
 
         switch( m_state )
