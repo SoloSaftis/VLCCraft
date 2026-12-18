@@ -338,3 +338,21 @@ and always run the base class cleanup. In a private KWin Wayland session
 with a generated H.264 file, exit once during playback and twice after
 Stop. All three post-fix processes exited cleanly. Repeat with a physical
 disc and receiver before closing the issue.
+
+### Open failure after seeking on UHD Google Cast
+
+The viewer reported that the TV continued playing after the seek while the
+GUI stopped updating, followed by a crash. Treat this as a failed test.
+The 02:38 CET core dump belongs to the earlier shutdown (PID 1185322).
+The later episode 9 log (PID 1195635) shows session 20 going idle and
+the disc input reporting EOF. No second core was listed at 02:42.
+The shutdown fix has not been shown to fix this failure. On the next
+reproduction, compare the seek destination to the episode duration,
+record whether the GUI responds and correlate receiver time, input EOF,
+player PID and exit status. Do not count PLAYING alone as recovery.
+
+Next hardware session (ToDoBoard 002) uses local playback on the TV PC.
+Keep casting disconnected during the HDMI baseline. Test PC → Onkyo
+TX-RZ70 → Samsung S90D. Record the selected audio track, HDMI output
+profile and the receiver's displayed input format. Check CEC detection
+and remote playback controls separately from audio and lip sync.
