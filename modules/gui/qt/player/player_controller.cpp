@@ -22,6 +22,8 @@
 
 #include "dialogs/extensions/extensions_manager.hpp"
 #include "player_controller.hpp"
+#include <QScopeGuard>
+#include "lyric_timeline.hpp"
 #include <vlc_renderer_discovery.h>
 #include "player_controller_p.hpp"
 #include "music_analysis.hpp"
@@ -301,7 +303,7 @@ void PlayerControllerPrivate::UpdateMeta( input_item_t *p_item )
             if (!psz_sylt_data)
                 psz_sylt_data = vlc_meta_GetExtra( p_item->p_meta, "uslt-data" );
 
-            if (psz_sylt_data != NULL)
+            if (psz_sylt_data && *psz_sylt_data)
             {
                 QByteArray newRaw( psz_sylt_data );
                 const auto hash = qHash(newRaw);
@@ -322,33 +324,18 @@ void PlayerControllerPrivate::UpdateMeta( input_item_t *p_item )
     emit q->currentMetaChanged( p_item  );
 }
 
-QList<TimedText>
+const QList<TimedText> &
 PlayerControllerPrivate::syltLyrics() const
 {
-    if (!m_syltLyrics.has_value())
+    if (!m_syltLyrics)
     {
-        QList<TimedText> lyrics;
-
         if (m_syltRaw)
         {
-            assert(!m_syltRaw->first.isEmpty());
-            const QString sylt = QString::fromUtf8(m_syltRaw->first);
+            m_syltLyrics = LyricTimeline::parse<TimedText>(m_syltRaw->first);
             m_syltRaw->first.clear();
-
-            const auto entries = QStringView( sylt ).split( QChar( 0x1E ), Qt::SkipEmptyParts );
-
-            for (const QStringView &entry : entries)
-            {
-                const qsizetype sep = entry.indexOf( QChar( 0x1F ) );
-                if (sep <= 0)
-                    continue;
-
-                const vlc_tick_t time =
-                    VLC_TICK_FROM_MS( entry.first( sep ).toLongLong() );
-                lyrics.push_back( TimedText( entry.sliced( sep + 1 ).toString(), VLCTime( time ) ) );
-            }
-            m_syltLyrics = std::move( lyrics );
         }
+        else
+            m_syltLyrics.emplace();
     }
     return *m_syltLyrics;
 }
@@ -1568,7 +1555,11 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
             vlc_tick_t time;
             double position;
             {
-                vlc_player_locker lock{d->m_player};
+                // A seek or renderer switch may own the player. Leave the
+                // last good sample visible until the next timer tick.
+                if (!vlc_player_TryLock(d->m_player))
+                    return;
+                const auto unlock = qScopeGuard([d] { vlc_player_Unlock(d->m_player); });
                 if (!vlc_player_GetRenderer(d->m_player) || !d->isCurrentItemSynced())
                     return;
                 time = vlc_player_GetTime(d->m_player);
@@ -1702,9 +1693,10 @@ QVariantMap PlayerController::castStats() const
         return {};
     if (fields.size() > 8 && vlc_tick_now() - fields[8].toLongLong() > VLC_TICK_FROM_SEC(4))
         fields[4].clear();
-    if (fields[6].isEmpty()) {
-        vlc_player_locker lock{getPlayer()};
-        const auto *track = vlc_player_GetSelectedTrack(getPlayer(), VIDEO_ES);
+    auto *player = getPlayer();
+    if (fields[6].isEmpty() && vlc_player_TryLock(player)) {
+        const auto unlock = qScopeGuard([player] { vlc_player_Unlock(player); });
+        const auto *track = vlc_player_GetSelectedTrack(player, VIDEO_ES);
         if (track && track->fmt.video.i_visible_width)
             fields[6] = QStringLiteral("%1×%2").arg(track->fmt.video.i_visible_width)
                                                .arg(track->fmt.video.i_visible_height);
@@ -3210,15 +3202,7 @@ void PlayerController::updateTime(vlc_tick_t system_now, bool forceUpdate)
     if (d->m_syltRaw.has_value() && d->m_time.valid())
     {
         const auto& lyrics = d->syltLyrics();
-        int currentIndex = -1;
-        const vlc_tick_t currentTime = d->m_time.toVLCTick();
-
-        for (int i = 0; i < lyrics.size(); ++i)
-        {
-            if ((lyrics[i].time().toVLCTick() - 1) > currentTime)
-                break;
-            currentIndex = i;
-        }
+        const int currentIndex = LyricTimeline::indexAt(lyrics, d->m_time.toVLCTick());
 
         if (currentIndex != d->m_currentLyricIndex)
         {

@@ -982,6 +982,7 @@ vlc_player_IsTeletextEnabled
 vlc_player_IsTeletextTransparent
 vlc_player_IsTrackCategoryEnabled
 vlc_player_Lock
+vlc_player_TryLock
 vlc_player_Navigate
 vlc_player_New
 vlc_player_NextVideoFrame

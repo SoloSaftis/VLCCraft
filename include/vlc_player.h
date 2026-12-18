@@ -126,6 +126,15 @@ VLC_API void
 vlc_player_Lock(vlc_player_t *player);
 
 /**
+ * Attempt to lock the player without waiting, for optional UI samples.
+ *
+ * The lock ordering rules are the same as for vlc_player_Lock().
+ * @return true if acquired (call vlc_player_Unlock() once), false if busy
+ */
+VLC_API bool
+vlc_player_TryLock(vlc_player_t *player) VLC_USED;
+
+/**
  * Unlock the player
  *
  * @param player locked player instance

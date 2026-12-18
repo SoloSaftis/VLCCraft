@@ -87,7 +87,7 @@ public:
     // Lazily reads m_syltRaw (the raw sylt-data buffer captured during
     // UpdateMeta) into a list of TimedText entries. The cache is
     // invalidated when m_syltRaw changes.
-    QList<TimedText> syltLyrics() const;
+    const QList<TimedText> &syltLyrics() const;
     void onArtFetchEnded(input_item_t *result, input_item_t *target,
                         bool automatic, quint64 generation, const QStringList &before);
     void requestAutoMetadata();

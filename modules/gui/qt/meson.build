@@ -2518,6 +2518,7 @@ if qt6_dep.found()
         }
         vlc_tests += {
             'name': 'test_qt_thumbnail_cache',
+            'cpp_args': ['-DTOP_SRCDIR="' + meson.project_source_root() + '"'],
             'sources': files('tests/test_thumbnail_cache.cpp', 'util/thumbnail_cache.cpp'),
             'moc_sources': files('tests/test_thumbnail_cache.cpp'),
             'moc_headers': files('util/thumbnail_cache.hpp'),
@@ -2529,6 +2530,7 @@ if qt6_dep.found()
         }
         vlc_tests += {
             'name': 'test_qt_seek_preview_image_provider',
+            'cpp_args': ['-DTOP_SRCDIR="' + meson.project_source_root() + '"'],
             'sources': files('tests/test_seek_preview_image_provider.cpp'),
             'moc_sources': files('tests/test_seek_preview_image_provider.cpp'),
             'suite': ['qt'],
@@ -2853,6 +2855,16 @@ if qt6_dep.found()
             'name': 'test_qt_video_window_geometry',
             'sources': files('tests/test_video_window_geometry.cpp'),
             'moc_sources': files('tests/test_video_window_geometry.cpp'),
+            'suite': ['qt'],
+            'include_directories': qt_include_dir,
+            'link_args': qt_link_args,
+            'dependencies': [qt6_dep, qtest_qt6_dep],
+        }
+
+        vlc_tests += {
+            'name': 'test_qt_lyric_timeline',
+            'sources': files('tests/test_lyric_timeline.cpp'),
+            'moc_sources': files('tests/test_lyric_timeline.cpp'),
             'suite': ['qt'],
             'include_directories': qt_include_dir,
             'link_args': qt_link_args,
