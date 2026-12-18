@@ -22,9 +22,16 @@ fn series(label: &str) -> Option<(String, u32, u32)> {
         return None;
     }
     let clean = label.replace(['_', '.', '-'], " ");
-    let re=Regex::new(r"(?i)^(.+?)\s+(?:season|series|sesong|staffel|saison|temporada|s)\s*([0-9]{1,3})(?:\s*(?:disc|disk|bd|plate|d)\s*([0-9]{1,3}))?(?:\s+(?:uhd|blu ray|4k))*\s*$").ok()?;
+    let re=Regex::new(r"(?i)^(.+?)\s+(?:season|series|sesong|staffel|saison|temporada|s)\s*([0-9]{1,3})(?:\s*(?:disc|disk|bd|plate|d)\s*([0-9]{1,3}))?(?:\s+(?:uhd|blu ray|4k|b[0-9]{1,3}))*\s*$").ok()?;
     let m = re.captures(clean.trim())?;
     let title = m[1].split_whitespace().collect::<Vec<_>>().join(" ");
+    // Match MKVCraft's abbreviated volume ID. The trailing B number
+    // identifies a release, never an episode offset.
+    let title = if title.eq_ignore_ascii_case("GOTUHD") {
+        "Game of Thrones".to_owned()
+    } else {
+        title
+    };
     let season = m[2].parse().ok()?;
     let disc = m.get(3).map_or(Some(0), |n| n.as_str().parse().ok())?;
     (season > 0 && !title.is_empty()).then_some((title, season, disc))
@@ -361,6 +368,24 @@ fn reviewed_extras(label: &str, lists: &[(u32, u32)]) -> BTreeMap<u32, String> {
     names
 }
 
+// A reviewed disc signature is also usable without network metadata.
+// Match the complete episode set, independent of libbluray title order.
+// Durations include the eight-second lead-ins on this UHD edition.
+fn reviewed_season(title: &str, season: u32, disc: u32, lists: &List) -> Option<Vec<(u32, u32, String)>> {
+    if !title.eq_ignore_ascii_case("Game of Thrones") || (season, disc) != (1, 3) {
+        return None;
+    }
+    let rows = [
+        (800, 3470, 7, "You Win or You Die"),
+        (801, 3491, 8, "The Pointy End"),
+        (802, 3379, 9, "Baelor"),
+    ];
+    if !rows.iter().all(|&(id, seconds, _, _)| lists.contains(&(id, seconds))) {
+        return None;
+    }
+    Some(rows.into_iter().map(|(id, _, n, text)| (id, n, text.to_owned())).collect())
+}
+
 fn resolve() -> Option<()> {
     let mut args = env::args().skip(1).peekable();
     let offline = args.peek().is_some_and(|v| v == "--player-offline");
@@ -397,6 +422,12 @@ fn resolve() -> Option<()> {
         return Some(());
     };
     lists.retain(|(_, len)| *len >= 600);
+    if let Some(rows) = reviewed_season(&title, season, disc, &lists) {
+        for (id, n, name) in rows {
+            println!("{id:05}\tS{season:02}E{n:02} · {name}");
+        }
+        return Some(());
+    }
     if offline || !(2..=32).contains(&lists.len()) {
         return None;
     }
@@ -463,6 +494,18 @@ mod tests {
     }
 
     #[test]
+    fn disc_three_requires_all_three_matching_playlists() {
+        let mut ids = vec![(801, 3491), (22, 130), (802, 3379), (800, 3470)];
+        let rows = reviewed_season("Game of Thrones", 1, 3, &ids).unwrap();
+        assert_eq!(rows[0], (800, 7, "You Win or You Die".into()));
+        assert_eq!(rows[2].1, 9);
+        assert!(reviewed_season("Game of Thrones", 1, 2, &ids).is_none());
+        assert!(reviewed_season("Other", 1, 3, &ids).is_none());
+        ids[0].1 += 1;
+        assert!(reviewed_season("Game of Thrones", 1, 3, &ids).is_none());
+    }
+
+    #[test]
     fn parse_disc_labels_without_paths() {
         for title in [
             "Example S02D03",
@@ -471,6 +514,9 @@ mod tests {
         ] {
             assert_eq!(series(title), Some(("Example".into(), 2, 3)));
         }
+        assert_eq!(series("GOTUHD_S1_D3_B5"), Some(("Game of Thrones".into(), 1, 3)));
+        assert_eq!(series("Example_S02D03_B12"), Some(("Example".into(), 2, 3)));
+        assert!(series("GOTUHD_S1_D3_BAD").is_none());
         for title in ["Movie", "Disc 1", "Example S0D1", "E:/Private/Example S1D2"] {
             assert!(series(title).is_none());
         }

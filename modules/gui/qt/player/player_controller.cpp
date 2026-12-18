@@ -22,6 +22,7 @@
 
 #include "dialogs/extensions/extensions_manager.hpp"
 #include "player_controller.hpp"
+#include <vlc_renderer_discovery.h>
 #include "player_controller_p.hpp"
 #include "music_analysis.hpp"
 #include <QSettings>
@@ -232,6 +233,14 @@ void PlayerControllerPrivate::selectOpeningAudio()
 
     vlc_player_locker lock{m_player};
     if (!m_currentItem || !isCurrentItemSynced() || !vlc_player_GetVideoTrackCount(m_player))
+        return;
+
+    // The AirPlay video mux commits its audio stream at startup. A late
+    // automatic replacement can leave the receiver without any audio.
+    const auto* renderer = vlc_player_GetRenderer(m_player);
+    const auto output = vlc::wrap_cptr(var_InheritString(p_intf, "sout"));
+    const char* chain = renderer ? vlc_renderer_item_sout(renderer) : output.get();
+    if (chain && QByteArrayView(chain).sliced(*chain == '#').startsWith("airplayvideo{"))
         return;
 
     // Item-specific track IDs and language overrides take precedence.
@@ -1542,6 +1551,42 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
         d_ptr->updateSeekSampling();
     });
     auto* d = d_ptr.data();
+#ifdef Q_OS_LINUX
+    // A renderer can keep playing without a local video clock or QML
+    // animation ticks. Sample the player clock without inventing progress.
+    auto *castClock = new QTimer(this);
+    castClock->setInterval(500);
+    connect(castClock, &QTimer::timeout, this, [this, d] {
+        if (d->m_playing_status == PLAYING_STATE_PLAYING && !d->m_seekDragItem) {
+            vlc_tick_t time;
+            double position;
+            {
+                vlc_player_locker lock{d->m_player};
+                if (!vlc_player_GetRenderer(d->m_player) || !d->isCurrentItemSynced())
+                    return;
+                time = vlc_player_GetTime(d->m_player);
+                position = vlc_player_GetPosition(d->m_player);
+            }
+            if (time >= 0 && position >= 0 && position <= 1 &&
+                (!d->m_time.valid() || std::abs(time - d->m_time.toVLCTick()) >= VLC_TICK_FROM_MS(250))) {
+                d->m_time = time;
+                d->m_position = position;
+                updatePosition();
+                updateTime(VLC_TICK_INVALID, false);
+            }
+        }
+        emit castRefresh();
+    });
+    const auto syncCastClock = [this, d, castClock] {
+        if (d->m_rendererManager.useRenderer())
+            castClock->start();
+        else
+            castClock->stop();
+        emit castRefresh();
+    };
+    connect(&d->m_rendererManager, &RendererManager::useRendererChanged, this, syncCastClock);
+    syncCastClock();
+#endif
     d->m_seekSampleTimer.setSingleShot(true);
     connect(&d->m_seekSampleTimer, &QTimer::timeout, this, [d] { d->sampleSeekPreview(); });
     const auto updateSamples = [d] { d->updateSeekSampling(); };

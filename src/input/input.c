@@ -856,9 +856,7 @@ static int InitSout( input_thread_t * p_input )
         priv->p_sout  = input_resource_RequestSout( priv->p_resource, psz );
         if( priv->p_sout == NULL )
         {
-            input_ChangeState( p_input, ERROR_S, VLC_TICK_INVALID );
-            msg_Err( p_input, "cannot start stream output instance, " \
-                              "aborting" );
+            msg_Err( p_input, "cannot start stream output instance" );
             free( psz );
             return VLC_EGENERIC;
         }
@@ -1433,32 +1431,9 @@ static int Init( input_thread_t * p_input )
     if( master == NULL )
         goto error;
     char *master_uri = input_item_GetURI(priv->p_item);
-    /* Cast receivers cannot operate the disc's interactive menus. Rewrite
-     * only the playback copy, preserving explicit title selections. */
-    if (master_uri && priv->p_renderer &&
-        (vlc_renderer_item_flags(priv->p_renderer) & VLC_RENDERER_CAN_VIDEO) &&
-        (!strcmp(vlc_renderer_item_type(priv->p_renderer), "chromecast") ||
-         !strcmp(vlc_renderer_item_type(priv->p_renderer), "airplay-video")) &&
-        !strpbrk(master_uri, "?#@"))
-    {
-        char *feature = NULL;
-        if (!strncasecmp(master_uri, "dvd://", 6) ||
-            !strncasecmp(master_uri, "dvdnav://", 9))
-        {
-            if (asprintf(&feature, "dvdsimple%s", strchr(master_uri, ':')) < 0)
-                feature = NULL;
-        }
-        else if (!strncasecmp(master_uri, "bluray://", 9))
-        {
-            if (asprintf(&feature, "%s?play=main", master_uri) < 0)
-                feature = NULL;
-        }
-        if (feature)
-        {
-            free(master_uri);
-            master_uri = feature;
-        }
-    }
+    /* Keep the requested disc mode through detection, including when a
+     * renderer is already selected. Only explicit main-title requests
+     * (dvdsimple or ?play=main) may bypass the menu and playlist scan. */
     int ret = master_uri != NULL ? InputSourceInit(master, p_input, master_uri, NULL, false) : VLC_ENOMEM;
     free(master_uri);
     if( ret != VLC_SUCCESS )
@@ -1638,6 +1613,7 @@ static size_t ControlGetReducedIndexLocked( input_thread_t *p_input,
              i_ct == INPUT_CONTROL_SET_POSITION ||
              i_ct == INPUT_CONTROL_SET_TIME ||
              i_ct == INPUT_CONTROL_SET_PROGRAM ||
+             i_ct == INPUT_CONTROL_SET_RENDERER ||
              i_ct == INPUT_CONTROL_SET_TITLE ||
              i_ct == INPUT_CONTROL_SET_SEEKPOINT ||
              i_ct == INPUT_CONTROL_SET_VIEWPOINT )
@@ -2024,24 +2000,6 @@ static void ControlNav( input_thread_t *p_input, int i_type )
         .type = INPUT_EVENT_NAV_FAILED,
         .nav_type = i_type,
     });
-}
-
-static void ControlUpdateRenderer( input_thread_t *p_input, bool b_enable )
-{
-    if( b_enable )
-    {
-        if( InitSout( p_input ) != VLC_SUCCESS )
-        {
-            msg_Err( p_input, "Failed to start sout" );
-            return;
-        }
-    }
-    else
-    {
-        input_resource_PutSout( input_priv(p_input)->p_resource,
-                                input_priv(p_input)->p_sout );
-        input_priv(p_input)->p_sout = NULL;
-    }
 }
 
 static void ControlInsertDemuxFilter( input_thread_t* p_input, const char* psz_demux_chain )
@@ -2858,36 +2816,78 @@ static bool Control(input_thread_t *p_input, int i_type, input_control_param_t p
         {
             vlc_renderer_item_t *p_item = param.val.p_address;
             input_thread_private_t *p_priv = input_priv( p_input );
-            // We do not support switching from a renderer to another for now
-            if ( p_item == NULL && p_priv->p_renderer == NULL )
-                break;
-
-            vlc_es_id_t **context;
-            if( es_out_StopAllEs( priv->p_es_out_display, &context ) != VLC_SUCCESS )
-                break;
-
-            if ( p_priv->p_renderer )
+            /* A duplicate request must not restart the decoder or sender.
+             * Also recognize a direct Cast launch with no renderer object. */
+            const char *old_filter = NULL;
+            if (p_priv->p_renderer)
             {
-                ControlUpdateRenderer( p_input, false );
-                demux_FilterDisable( p_priv->master->p_demux,
-                        vlc_renderer_item_demux_filter( p_priv->p_renderer ) );
-                vlc_renderer_item_release( p_priv->p_renderer );
-                p_priv->p_renderer = NULL;
-                /* Returning to local playback bypasses InitSout(). Release the
-                 * cached output after detaching the renderer filter so its
-                 * sender, sockets and cast statistics cannot outlive the cast. */
-                if( p_item == NULL )
-                    input_resource_TerminateSout( priv->p_resource );
+                if (p_priv->p_renderer == p_item)
+                    break;
+                old_filter = vlc_renderer_item_demux_filter(p_priv->p_renderer);
             }
-            if( p_item != NULL )
+            else if (priv->p_sout)
             {
-                p_priv->p_renderer = vlc_renderer_item_hold( p_item );
-                ControlUpdateRenderer( p_input, true );
-                if( !demux_FilterEnable( p_priv->master->p_demux,
-                                vlc_renderer_item_demux_filter( p_priv->p_renderer ) ) )
+                char *chain = var_GetNonEmptyString(p_input, "sout");
+                bool google = chain && !strncmp(chain, "#chromecast{", 12);
+                bool airplay = chain && (!strncmp(chain, "#airplayvideo{", 14) ||
+                                         !strncmp(chain, "#airplay2{", 10));
+                free(chain);
+                if (!google && !airplay)
+                    break; /* Never take over a recording or file export. */
+                if (google)
+                    old_filter = "cc_demux";
+            }
+            else if (!p_item)
+                break;
+
+            /* New decoders need a random access point. Only seek local files.
+             * The Cast demux filter already restores its receiver position. */
+            vlc_tick_t resume = -1;
+            if (!old_filter && priv->master->b_can_seek && !priv->b_recording &&
+                !strncasecmp(priv->p_item->psz_uri, "file://", 7) &&
+                demux_Control(priv->master->p_demux, DEMUX_GET_TIME, &resume))
+                resume = -1;
+            vlc_es_id_t **context;
+            if (es_out_StopAllEs(priv->p_es_out_display, &context) != VLC_SUCCESS)
+                break;
+
+            /* The demux filter uses the old sender to recover playback time.
+             * Detach it before releasing the sender, even on device changes. */
+            if (old_filter)
+                demux_FilterDisable(priv->master->p_demux, old_filter);
+            if (priv->p_sout)
+            {
+                input_resource_PutSout(priv->p_resource, priv->p_sout);
+                priv->p_sout = NULL;
+                input_resource_TerminateSout(priv->p_resource);
+            }
+            if (priv->p_renderer)
+                vlc_renderer_item_release(priv->p_renderer);
+            priv->p_renderer = NULL;
+            priv->b_out_pace_control = false;
+            if (resume >= priv->i_start && resume >= 0)
+            {
+                es_out_Control(&priv->p_es_out->out, ES_OUT_RESET_PCR);
+                ResetFramePrevious(p_input);
+                priv->next_frame_need_data = false;
+                b_force_update = ControlSetTime(p_input, resume - priv->i_start, false) == VLC_SUCCESS;
+            }
+
+            if (p_item)
+            {
+                priv->p_renderer = vlc_renderer_item_hold(p_item);
+                if (InitSout(p_input) == VLC_SUCCESS && priv->p_sout)
                 {
-                    ControlInsertDemuxFilter( p_input,
-                                        vlc_renderer_item_demux_filter( p_item ) );
+                    priv->b_out_pace_control = sout_StreamIsSynchronous(priv->p_sout);
+                    const char *filter = vlc_renderer_item_demux_filter(p_item);
+                    if (filter && *filter && !demux_FilterEnable(priv->master->p_demux, filter))
+                        ControlInsertDemuxFilter(p_input, filter);
+                }
+                else
+                {
+                    vlc_renderer_item_release(priv->p_renderer);
+                    priv->p_renderer = NULL;
+                    msg_Warn(p_input, "Receiver unavailable, resuming local playback");
                 }
             }
             es_out_StartAllEs( priv->p_es_out_display, context );

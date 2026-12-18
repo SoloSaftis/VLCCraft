@@ -31,6 +31,17 @@ stage="$work/stage$prefix"
 CARGO_TARGET_DIR="$work/episodes" cargo build --release --locked \
     --manifest-path "$src/modules/access/bluray-episodes/Cargo.toml"
 install -m755 "$work/episodes/release/vlccraft-bluray-episodes" "$stage/libexec/vlc/"
+# When the native build omits the optional file Episodes panel, stage it too.
+if [[ ! -x "$stage/bin/hakone-addon-worker" || ! -s "$stage/share/vlc/addons/reference/episodes/dist/addon.wasm" ]]; then
+    qt="$src/modules/gui/qt"
+    CARGO_TARGET_DIR="$work/worker" cargo build --locked --release --manifest-path "$qt/addons/worker/Cargo.toml"
+    install -m755 "$work/worker/release/hakone-addon-worker" "$stage/bin/"
+    python3 "$qt/scripts/build-bundled-addon.py" build --cargo "$(command -v cargo)" \
+        --package "$src/contrib-addons/episodes" --output "$work/bundled/episodes" \
+        --target-dir "$work/wasm" --stamp "$work/bundled/episodes.stamp"
+    python3 "$qt/scripts/build-bundled-addon.py" install --staged "$work/bundled" \
+        --destination "$stage/share/vlc/addons/reference" episodes
+fi
 (cd "$src/extras/mcp" && npm ci --ignore-scripts && npm run build)
 cp -a "$src/extras/mcp/dist" "$stage/mcp"
 "$runtime" bundle "$stage" "$work/deps"

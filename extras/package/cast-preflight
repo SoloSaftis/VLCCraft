@@ -132,7 +132,7 @@ def lookup(model):
         section = pages[1].split('id="google_tv_streamer"')[-1].split("</ul>")[0]
         if 'id="google_tv_streamer"' in pages[1] and "HEVC" in section and "level 5.1" in section:
             link = 1000 if re.search(r"10/100/1,000\s*Mbps", pages[0]) else None
-            return ("Google", link, 40)
+            return ("Google", link, None, "Main10" in section)
     elif keys[0] == "onkyo":
         if "TX-RZ70" in pages[0].upper() and "AIRPLAY" in pages[0].upper():
             return ("Onkyo", None, None)
@@ -150,7 +150,7 @@ def lookup(model):
                 text = " ".join(re.sub("<[^>]+>", " ", spec.split("</tr>")[0]).split())
                 found = re.search(r"HEVC .*? (?:4096|3840)x2160 \d+ (\d{2,3})\b", text)
                 if found and 10 <= int(found[1]) <= 500:
-                    return ("Samsung", None, int(found[1]))
+                    return ("Samsung", None, int(found[1]), bool(re.search(r"\bMain\s*10\b", text, re.I)))
     return None
 
 
@@ -159,11 +159,21 @@ def select(host, model):
         profile = pool.submit(lookup, model)
         video, audio, basis = check(host, model)
         device = profile.result()
-    vendor, port, hevc = device or (None, None, None)
+    vendor, port, hevc, *profiles = device or (None, None, None)
+    # S90D was also verified over AirPlay with a real 4K Main 10 stream.
+    if "S90D" in re.findall(r"[A-Z0-9]+", model.upper()):
+        vendor, hevc, profiles = "Samsung", hevc or 80, [True]
+    streamer = "GOOGLE TV STREAMER" in model.upper()
+    if streamer and not device:
+        # Known Cast profile, even when the public specs are offline.
+        vendor, profiles = "Google", [True]
     if port:
         video = min(video, port * 800 - 2000)
     uhd = min(video, hevc * 800) if hevc else video
-    return video, audio, vendor or basis, uhd, port or 0, hevc or 0
+    if streamer:
+        # Trial budget, not an advertised decoder or Ethernet limit.
+        uhd = min(uhd, 64000)
+    return video, audio, vendor or basis, uhd, port or 0, hevc or 0, int(any(profiles))
 
 
 if __name__ == "__main__":

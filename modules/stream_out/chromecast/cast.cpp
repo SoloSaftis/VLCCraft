@@ -1318,13 +1318,13 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
 
     out_force_reload = false;
 
-    int i_quality = vlc_sout_renderer_ResolveConversionQuality(
-        var_InheritInteger(p_stream, SOUT_CFG_PREFIX "conversion-quality"));
-    if (i_quality == CONVERSION_QUALITY_UHD &&
-        (!p_original_video || (transcoding_state & TRANSCODING_UHD_FAILED) ||
-         var_GetInteger(p_stream, "cast-uhd-kbps") < 12000))
-        i_quality = CONVERSION_QUALITY_DEFAULT;
-    // Explicit 4K applies even when the receiver can remux the source.
+    const int requested = var_InheritInteger(p_stream, SOUT_CFG_PREFIX "conversion-quality");
+    const bool nativeUhd = p_original_video &&
+        p_original_video->video.i_visible_width == 3840 &&
+        p_original_video->video.i_visible_height == 2160;
+    int i_quality = vlccraft_CastQuality(requested, var_GetBool(p_stream, "cast-device-main10"),
+        nativeUhd, var_GetInteger(p_stream, "cast-uhd-kbps"),
+        !p_original_video || (transcoding_state & TRANSCODING_UHD_FAILED));
     const bool uhd = i_quality == CONVERSION_QUALITY_UHD;
     if (uhd)
     {
@@ -1354,7 +1354,7 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
     {
         // The audio and video ES can arrive in either order. Decide only
         // after selecting both, so a video-only HEVC source can still remux.
-        msg_Dbg(p_stream, "Using H.264 and stereo MP3 for UHD HEVC with TrueHD");
+        msg_Dbg(p_stream, "Using %s and stereo MP3 for UHD disc", uhd ? "HEVC" : "H.264");
         canRemux = false;
         i_codec_video = 0;
     }

@@ -10,6 +10,7 @@
 #include <vlc_configuration.h>
 #include <vlc_spawn.h>
 #include "cast_preflight.h"
+#include "cast_vaapi.h"
 #include <vlc_network.h>
 #include <arpa/inet.h>
 #include <errno.h>
@@ -295,7 +296,8 @@ static int StartVideo(sout_access_out_t *access, struct sender *sys)
     }
     char kbps[16];
     snprintf(kbps, sizeof(kbps), "%lld", (long long)var_InheritInteger(access, "cast-uhd-kbps"));
-    const char *args[] = { helper, sys->host, sys->port, kbps, NULL };
+    const char *args[] = { helper, sys->host, sys->port, kbps,
+        var_InheritBool(access, "cast-native-hevc") ? "native" : NULL, NULL };
     int status[2] = {-1, -1};
     if (vlc_socketpair(AF_UNIX, SOCK_DGRAM, 0, status, false)) {
         close(pair[0]);
@@ -403,6 +405,58 @@ struct video_output {
     bool reset;
 };
 
+static sout_stream_t *VideoChain(sout_stream_t *out, const es_format_t *fmt)
+{
+    char *ip = var_GetString(out, "sout-airplayvideo-ip");
+    if (!ip)
+        return NULL;
+    unsigned port = var_GetInteger(out, "sout-airplayvideo-port");
+    char *chain;
+    int len;
+    const unsigned kbps = var_GetInteger(out, "cast-video-kbps");
+    const unsigned uhd = var_GetInteger(out, "cast-uhd-kbps");
+    const char *native = getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST");
+    const char *main10 = getenv("VLCCRAFT_AIRPLAY_MAIN10");
+    const video_format_t *v = &fmt->video;
+    bool forced = native && !strcmp(native, "1");
+    bool film = fmt->i_cat == VIDEO_ES && v->i_visible_width == 3840 &&
+        v->i_visible_height == 2160 && v->i_frame_rate_base &&
+        /* Matroska timestamps can round 24000/1001 to 250000/10427. */
+        v->i_frame_rate * 1000ULL >= 23970ULL * v->i_frame_rate_base &&
+        v->i_frame_rate * 1000ULL <= 24005ULL * v->i_frame_rate_base;
+    bool ten = main10 ? !strcmp(main10, "1") : var_GetBool(out, "cast-device-main10");
+    bool direct = forced || (!native && film && ten && uhd >= 1000);
+    var_SetBool(out, "cast-hevc-main10", direct && ten);
+    if (direct && !forced && !CanEncodeUhdVaapi(out, uhd * 1000, VLC_CODEC_P010)) {
+        var_SetBool(out, "cast-hevc-main10", false);
+        direct = false;
+    }
+    var_SetBool(out, "cast-native-hevc", direct);
+    /* Register the first audio stream before Matroska seals its header. */
+    if (direct) {
+        int64_t cache = var_InheritInteger(out, "sout-mux-caching");
+        var_Create(out, "sout-mux-caching", VLC_VAR_INTEGER);
+        var_SetInteger(out, "sout-mux-caching", __MAX(2000, cache));
+    }
+    msg_Dbg(out, "AirPlay input %ux%u %u/%u, native=%d Main10=%d",
+            v->i_visible_width, v->i_visible_height, v->i_frame_rate,
+            v->i_frame_rate_base, direct, direct && ten);
+    if (direct)
+        len = asprintf(&chain, "transcode{acodec=s16l,channels=2,samplerate=48000,vcodec=hevc,"
+                       "venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=%u}"
+                       ":std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", __MAX(1000u, (unsigned)var_GetInteger(out, "cast-uhd-kbps")) * 1000, ip, (unsigned)port);
+    else
+        len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
+                       "vb=%u,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
+                       ":std{access=airplayvideots,mux=ts,dst=%s:%u}", __MIN(8000u, kbps ? kbps : 1000), ip, (unsigned)port);
+    free(ip);
+    if (len < 0)
+        return NULL;
+    sout_stream_t *stream = sout_StreamChainNew(VLC_OBJECT(out), chain, NULL);
+    free(chain);
+    return stream;
+}
+
 static void *AddVideo(sout_stream_t *out, const es_format_t *fmt, const char *id)
 {
     struct video_output *sys = out->p_sys;
@@ -410,6 +464,8 @@ static void *AddVideo(sout_stream_t *out, const es_format_t *fmt, const char *id
         return NULL;
     if (fmt->i_cat == VIDEO_ES && fmt->video.i_frame_rate_base)
         var_SetInteger(out, "cast-fps10", 10LL * fmt->video.i_frame_rate / fmt->video.i_frame_rate_base);
+    if (!sys->stream && !(sys->stream = VideoChain(out, fmt)))
+        return NULL;
     return sout_StreamIdAdd(sys->stream, fmt, id);
 }
 
@@ -454,7 +510,8 @@ static int SendVideo(sout_stream_t *out, void *id, block_t *frame)
 static void CloseVideo(sout_stream_t *out)
 {
     struct video_output *sys = out->p_sys;
-    sout_StreamChainDelete(sys->stream, NULL);
+    if (sys->stream)
+        sout_StreamChainDelete(sys->stream, NULL);
 }
 
 static int OpenVideo(vlc_object_t *obj)
@@ -469,34 +526,15 @@ static int OpenVideo(vlc_object_t *obj)
         free(ip);
         return VLC_EGENERIC;
     }
-    char *chain;
-    int len;
     char *model = var_GetString(out, "sout-airplayvideo-device-name");
     cast_preflight(out, ip, model);
     free(model);
-    const unsigned kbps = var_GetInteger(out, "cast-video-kbps");
-    const char *native = getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST");
-    const char *main10 = getenv("VLCCRAFT_AIRPLAY_MAIN10");
-    var_Create(out, "cast-hevc-main10", VLC_VAR_BOOL);
-    var_SetBool(out, "cast-hevc-main10", native && !strcmp(native, "1") &&
-                main10 && !strcmp(main10, "1"));
-    if (native && !strcmp(native, "1"))
-        len = asprintf(&chain, "transcode{acodec=s16l,channels=2,samplerate=48000,vcodec=hevc,"
-                       "venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=%u}"
-                       ":std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", __MAX(1000u, (unsigned)var_GetInteger(out, "cast-uhd-kbps")) * 1000, ip, (unsigned)port);
-    else
-        len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
-                       "vb=%u,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
-                       ":std{access=airplayvideots,mux=ts,dst=%s:%u}", __MIN(8000u, kbps ? kbps : 1000), ip, (unsigned)port);
     free(ip);
-    if (len < 0)
-        return VLC_ENOMEM;
+    var_Create(out, "cast-hevc-main10", VLC_VAR_BOOL);
+    var_Create(out, "cast-native-hevc", VLC_VAR_BOOL);
     struct video_output *sys = vlc_obj_calloc(obj, 1, sizeof(*sys));
-    if (!sys || !(sys->stream = sout_StreamChainNew(obj, chain, NULL))) {
-        free(chain);
-        return VLC_EGENERIC;
-    }
-    free(chain);
+    if (!sys)
+        return VLC_ENOMEM;
     sys->end = VLC_TICK_INVALID;
     out->p_sys = sys;
     static const struct sout_stream_operations ops = {

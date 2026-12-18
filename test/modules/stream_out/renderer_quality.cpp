@@ -140,6 +140,12 @@ int main(void)
         rate = cast_rate_sample(&feedback, rate, 64000, true, false);
     assert(rate == 8000);
 
+    assert(vlccraft_CastQuality(-1, true, true, 64000, false) == CONVERSION_QUALITY_UHD);
+    assert(vlccraft_CastQuality(-1, false, true, 64000, false) == CONVERSION_QUALITY_DEFAULT);
+    assert(vlccraft_CastQuality(-1, true, false, 64000, false) == CONVERSION_QUALITY_DEFAULT);
+    assert(vlccraft_CastQuality(-1, true, true, 11000, false) == CONVERSION_QUALITY_DEFAULT);
+    assert(vlccraft_CastQuality(-1, true, true, 64000, true) == CONVERSION_QUALITY_DEFAULT);
+    assert(vlccraft_CastQuality(1, true, true, 64000, false) == 1);
     test_init();
     const char *args[] = {"--ignore-config", "--no-plugins-cache", "--no-media-library"};
     auto *instance = libvlc_new(ARRAY_SIZE(args), args);
@@ -188,7 +194,7 @@ int main(void)
                             "vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},";
     assert(Profile(stream, dvd, CONVERSION_QUALITY_UHD) == uhd);
     assert(Profile(stream, videos[1], CONVERSION_QUALITY_UHD) == uhd);
-    assert(Profile(stream, videos[2], CONVERSION_QUALITY_UHD) == uhd + "fps=24,");
+    assert(Profile(stream, videos[2], CONVERSION_QUALITY_UHD) == "vcodec=hevc,venc=x265{live-uhd},vb=64000000,fps=24,");
     for (bool missing_filter : {true, false}) {
         canvas = !missing_filter;
         backend = missing_filter ? "x265" : "qsv";
@@ -202,6 +208,6 @@ int main(void)
         video_format_Clean(&video);
     vlc_object_delete(stream);
     libvlc_release(instance);
-    puts("Cast quality: 32 manual profiles unchanged; 8 Automatic profiles use the platform default; 4K requires canvas and x265; no encoder opened");
+    puts("Cast quality: 32 manual profiles unchanged; 8 Automatic profiles use the platform default; native 4K skips canvas; no encoder opened");
     return 0;
 }
