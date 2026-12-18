@@ -111,8 +111,8 @@ The integrated Linux picker lists the protocol and media types for each
 receiver. A live discovery check found Cast video and audio on Google TV
 and Samsung, Cast audio on Onkyo, AirPlay audio on Samsung and Onkyo,
 and AirPlay 2 Video + Audio on Samsung. An isolated renderer test produced
-H.264 and AAC. The interactive PIN dialog and selection from the new menu
-still require a live test. Never copy pairing files into a build.
+H.264 and AAC. The initial PIN dialog and selection from the new menu
+were pending at that stage. See the December 18 update. Never package pairing files.
 Windows needs a native dialog and a dedicated helper build before enabling
 this option. Keep the Linux media-only input requirement on Windows.
 
@@ -147,3 +147,9 @@ rate change implementation and continuity checks before claiming parity.
 Repeat the 1,296-frame synthetic test, then verify recovery and sync with
 a real receiver. The HEVC target allows headroom below known limits.
 Never interpret a device's port specification as measured throughput.
+
+The December 18 Samsung retest accepted the four-cell Qt PIN dialog in
+pairing-only mode and reconnected automatically for native UHD playback.
+See the [test results](linux-stability.md). The Linux build installs
+`vlccraft-airplay-pin` beside the sender. Preserve masked entry, leading
+zeros and cancellation when integrating Windows credential storage.

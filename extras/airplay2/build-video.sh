@@ -19,6 +19,9 @@ patch -p1 < "$base/doubletake.patch"
 cp "$base/dialog_test.go" cmd/doubletake/vlccraft_dialog_test.go
 go test -tags fdk_aac ./cmd/doubletake -run '^TestVLCCraft'
 make doubletake VERSION=v0.7.0-vlccraft
+c++ -std=c++17 -fPIC -O2 "$base/pin-dialog.cpp" -o pin-dialog $(pkg-config --cflags --libs Qt6Widgets)
+c++ -std=c++17 -fPIC "$base/test-pin-dialog.cpp" -o test-pin-dialog $(pkg-config --cflags --libs Qt6Widgets Qt6Test)
+QT_QPA_PLATFORM=offscreen ./test-pin-dialog
 dest="$prefix/lib/vlc"
 if pkg-config --exists libplacebo && command -v cc >/dev/null; then
     headers="$base/../../modules/video_output"
@@ -30,6 +33,8 @@ if pkg-config --exists libplacebo && command -v cc >/dev/null; then
         mv -f "$dest/$mode.hook.new" "$dest/$mode.hook"
     done
 fi
+install -m755 pin-dialog "$dest/vlccraft-airplay-pin.new"
+mv -f "$dest/vlccraft-airplay-pin.new" "$dest/vlccraft-airplay-pin"
 install -m755 bin/doubletake "$dest/vlccraft-doubletake.new"
 mv -f "$dest/vlccraft-doubletake.new" "$dest/vlccraft-doubletake"
 install -m755 "$base/video-helper" "$dest/vlccraft-airplay-video.new"

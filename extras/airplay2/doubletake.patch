@@ -2,10 +2,14 @@
 +++ b/cmd/doubletake/main.go
 @@ -13,0 +14 @@
 +	"os/exec"
-@@ -208 +209 @@
+@@ -14,0 +16 @@
++	"path/filepath"
+@@ -125,0 +128 @@
++	pairOnly := flag.Bool("pair-only", false, "Verify and save a receiver pairing without opening a media session")
+@@ -208 +211 @@
 -		if *videoSource == "-" {
 +		if *videoSource == "-" && os.Getenv("VLCCRAFT_AIRPLAY_DIALOG") != "1" {
-@@ -351,0 +353,16 @@
+@@ -351,0 +355,16 @@
 +	// A receiver may still be releasing the previous session. Retry only
 +	// this read-only probe, before pairing or consuming any movie data.
 +	if errors.Is(err, syscall.ECONNRESET) && os.Getenv("VLCCRAFT_AIRPLAY_DIALOG") == "1" {
@@ -22,10 +26,56 @@
 +			info, err = client.GetInfo()
 +		}
 +	}
-@@ -883,0 +901,20 @@
+@@ -387 +406 @@
+-	needFullPair := *forcePair
++	needFullPair := *forcePair || *pairOnly
+@@ -475 +494,2 @@
+-			log.Fatalf("pairing failed: %v", err)
++			_ = client.Close()
++			pairingFailed(err)
+@@ -500 +520,2 @@
+-			log.Fatalf("pairing failed: %v", err)
++			_ = client.Close()
++			pairingFailed(err)
+@@ -558,0 +580,7 @@
++	if *pairOnly {
++		if !credStore.Lookup(info.DeviceID).HasPairingCredentials() {
++			log.Fatal("receiver pairing was not saved")
++		}
++		_ = client.Close()
++		return
++	}
+@@ -883,0 +912,47 @@
++func pairingFailed(err error) {
++	log.Printf("pairing failed: %v", err)
++	if os.Getenv("VLCCRAFT_AIRPLAY_DIALOG") == "1" {
++		_ = exec.Command("zenity", "--error", "--no-markup", "--timeout=15",
++			"--title=VLCCraft · AirPlay pairing", "--text=AirPlay pairing failed. Dismiss the code on the TV before trying again. Your saved pairings are unchanged.").Run()
++	}
++	os.Exit(1)
++}
++
 +// Use a dedicated pipe for the dialog. Standard input carries the movie.
 +func promptDialog(prompt string) (string, error) {
 +	pin := strings.HasPrefix(prompt, "Enter the PIN")
++	if pin {
++		exe, err := os.Executable()
++		if err != nil {
++			return "", err
++		}
++		helper := filepath.Join(filepath.Dir(exe), "vlccraft-airplay-pin")
++		if _, err := os.Stat(helper); err == nil {
++			result, err := exec.Command(helper).Output()
++			if err != nil {
++				return "", err
++			}
++			value := strings.TrimRight(string(result), "\r\n")
++			if len(value) != 4 || strings.Trim(value, "0123456789") != "" {
++				return "", fmt.Errorf("invalid AirPlay PIN response")
++			}
++			return value, nil
++		}
++	}
 +	message := strings.TrimSpace(prompt)
 +	for {
 +		result, err := exec.Command("zenity", "--entry", "--hide-text", "--title=VLCCraft · AirPlay pairing", "--no-markup", "--text="+message, "--ok-label=Pair", "--cancel-label=Cancel").Output()
@@ -43,11 +93,11 @@
 +	}
 +}
 +
-@@ -884,0 +922,7 @@
+@@ -884,0 +960,7 @@
 +	if os.Getenv("VLCCRAFT_AIRPLAY_DIALOG") == "1" {
 +		value, err := promptDialog(prompt)
 +		if err != nil {
-+			log.Fatal("AirPlay pairing cancelled or Zenity unavailable")
++			log.Fatal("AirPlay pairing cancelled or dialog unavailable")
 +		}
 +		return value
 +	}

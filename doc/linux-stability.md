@@ -145,7 +145,7 @@ Mesa 26.3.2. Development build, no release tag.
 | Navigation | Backspace reached libbluray. Gladiator II masked the menu call and a Java panel had no recognized parent. Retest the new parent-first order and physical DVD GoUp. |
 | Automated | 1,437 Qt Quick checks, 15 geometry checks, 8 scene graph checks, DVD mouse and Blu-ray panel tests, Cast profile and retry tests, preflight fixtures, audio pipe and four media conversion cases passed. Installed plugin audit counted 447. |
 | VAAPI | 64 → 48 → 52 → 56.333 Mbps on synthetic feedback. All 1,296 frames decoded without errors or gaps. |
-| Receiver | Previous 100 Mbps Samsung session disconnected with stale timestamps. Fresh GUI pairing, sustained adaptive UHD playback, seek and sync remain pending. |
+| Receiver | Previous 100 Mbps Samsung session disconnected with stale timestamps. Fresh four-digit GUI pairing and automatic reconnect passed in the subsequent run below. |
 | Desktop | Confirm actual KDE theme transparency and fullscreen black level visually. Repeat on real secondary displays. |
 
 ### Regression check for a grey strip above fullscreen video
@@ -186,3 +186,26 @@ video subsurface moved from (3, 30) to (0, 0) and back. This was an
 isolated 1600×900 KWin run. Verify the physical 4K display separately.
 The 1,437 QML checks ran before the last native positioning change.
 The eight scene graph tests and six compositor cycles covered that change.
+
+
+### Samsung S90D pairing and native UHD retest, December 18
+
+The TV continued showing a code after the sender had exited. Three setup
+attempts failed with M4 error 2, including a test that delayed the prompt.
+The owner dismissed the old TV screen. A [pairing-only run](../extras/airplay2/README.md)
+with a fresh local profile and four masked Qt cells then succeeded. The TV
+did not require a full reset. These changes occurred together, so the test
+cannot isolate which one resolved the failure.
+
+The next session verified the saved pairing without prompting, then sent
+Gladiator II playlist 00801 as 3840×2160 HEVC using the Linux native VAAPI
+test mode. Sender logs recorded two seek continuations with the same helper
+process. Ten seconds of input buffered in 11.51 seconds at startup and
+9.83 seconds after seeking. The encoder target moved from 64 to 48 Mbps
+and recovered through 52, 56.333 and 61.027 to 64 Mbps. Verify motion,
+dialogue sync and the visible overlay separately with the viewer.
+
+For future builds run the Qt input test in the AirPlay helper build script.
+It uses an offscreen clipboard and checks non-digit filtering, leading
+zeros, paste, Backspace and replacing a selected digit. Confirm rejection
+and cancellation leave no plaintext PIN in logs, files or process arguments.

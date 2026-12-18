@@ -19,7 +19,7 @@ cp "$src/COPYING" "$src/COPYING.LIB" "$src/AUTHORS" "$src/THANKS" "$app/"
 if test -x "$app/lib/vlc/vlccraft-airplay2"; then
     air="$app/share/vlccraft/airplay2"
     mkdir -p "$air"
-    for entry in COPYING README.md Cargo.lock Cargo.toml src test-pipe.sh video.sh video-helper test-video.sh build-video.sh export-shader.c doubletake.patch dialog_test.go; do
+    for entry in COPYING README.md Cargo.lock Cargo.toml src test-pipe.sh video.sh video-helper test-video.sh build-video.sh export-shader.c doubletake.patch dialog_test.go pin-dialog.cpp test-pin-dialog.cpp test-adaptive.sh; do
         cp -R "$src/extras/airplay2/$entry" "$air/"
     done
     mkdir -p "$air/weights/libplacebo"

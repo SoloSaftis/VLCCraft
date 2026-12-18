@@ -71,14 +71,29 @@ The sender has no desktop or system audio capture input in this mode.
 It downloads and checksum-verifies [Doubletake 0.7.0](https://github.com/omarroth/doubletake/releases/tag/v0.7.0),
 applies the local dialog and timing patch, runs the dialog tests and
 installs the helper with its licenses. Use Go 1.25+, make, patch, curl,
-Zenity, FDK-AAC and GStreamer development packages. Install the base, good,
+Zenity, Qt 6 Widgets and Test, a C++17 compiler, FDK-AAC and GStreamer development packages. Install the base, good,
 bad, ugly, libav and optional VA plugins. No daemon is needed.
 
-On first use enter the PIN shown by the TV in the masked Zenity window.
-The sender accepts four digits including leading zeros. It stores pairing
-credentials under the current user's Doubletake configuration directory.
-Cancelling stops setup. A standalone terminal run of upstream Doubletake
-does not include this GUI change.
+Enter the current TV code in the four masked Qt cells. Paste and leading
+zeros work. Click a digit to replace it, press Backspace to correct it or
+Escape to cancel. Pair activates only after all four digits are present.
+Zenity handles passwords and serves as a fallback on older installations.
+Pairing keys are saved privately under the user's Doubletake configuration.
+
+To isolate pairing from disc startup, run the installed sender with an
+explicit receiver address. This requests a fresh pairing even if a saved
+one exists. Use a separate XDG configuration directory for regression tests.
+No movie, microphone or desktop capture is needed.
+
+```bash
+VLCCRAFT_AIRPLAY_DIALOG=1 "$prefix/lib/vlc/vlccraft-doubletake" \
+  -pair-only -target "$receiver" -port 7000 -video-source - </dev/null
+```
+
+Check for saved credentials and a clean exit. Reconnect normally with the
+same profile. If the receiver still shows a code after the sender has quit,
+dismiss it on the TV before trying again. Do not reset all paired devices.
+Never paste pairing codes into logs or include keys in a build.
 
 The S90D advertised PTP but omitted its clock ID. The launcher defaults
 to NTP. Set VLCCRAFT_AIRPLAY_TIMING=auto to restore upstream negotiation.
