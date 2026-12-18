@@ -30,6 +30,7 @@
 # include "config.h"
 #endif
 
+#include <algorithm>
 #include "../renderer_common.hpp"
 #include "chromecast.h"
 #include <vlc_configuration.h>
@@ -335,6 +336,51 @@ struct sout_stream_sys_t
     sout_stream_id_sys_t *             video_proxy_id;
     vlc_tick_t                         first_video_keyframe_pts;
 
+    // When a software encoder delays the first keyframe, retain compressed
+    // audio for that interval only. Bound both bytes and packet count.
+    struct PendingAudio
+    {
+        block_t *head = nullptr;
+        block_t **tail = &head;
+        size_t bytes = 0;
+        unsigned count = 0;
+        void *id = nullptr;
+
+        void clear()
+        {
+            block_ChainRelease(head);
+            head = nullptr;
+            tail = &head;
+            bytes = count = 0;
+            id = nullptr;
+        }
+        ~PendingAudio() { clear(); }
+
+        void push(void *stream, block_t *chain)
+        {
+            if (id && id != stream)
+                clear();
+            id = stream;
+            while (chain)
+            {
+                if (count >= 256 || chain->i_buffer > 1024 * 1024 - bytes)
+                {
+                    block_ChainRelease(chain);
+                    clear();
+                    return;
+                }
+                bytes += chain->i_buffer;
+                ++count;
+                *tail = chain;
+                tail = &chain->p_next;
+                chain = chain->p_next;
+                // On overflow the accepted prefix and remainder are
+                // released separately, so they must not share a link.
+                *tail = nullptr;
+            }
+        }
+    } pending_audio;
+
     bool                               es_changed;
     bool                               cc_has_input;
     bool                               cc_flushing;
@@ -452,13 +498,14 @@ static void ProxyDel(sout_stream_t *p_stream, void *_id)
 {
     sout_stream_sys_t *p_sys = reinterpret_cast<sout_stream_sys_t *>( p_stream->p_sys );
     sout_stream_id_sys_t *id = reinterpret_cast<sout_stream_id_sys_t *>( _id );
+    p_sys->pending_audio.clear();
     p_sys->out_streams_added--;
     if (id == p_sys->video_proxy_id)
         p_sys->video_proxy_id = NULL;
     return sout_StreamIdDel(p_stream->p_next, id);
 }
 
-static int ProxySend(sout_stream_t *p_stream, void *_id, block_t *p_buffer)
+static int ProxySendNow(sout_stream_t *p_stream, void *_id, block_t *p_buffer)
 {
     sout_stream_sys_t *p_sys = reinterpret_cast<sout_stream_sys_t *>( p_stream->p_sys );
     sout_stream_id_sys_t *id = reinterpret_cast<sout_stream_id_sys_t *>( _id );
@@ -502,8 +549,37 @@ static int ProxySend(sout_stream_t *p_stream, void *_id, block_t *p_buffer)
     }
 }
 
+static int ProxySend(sout_stream_t *p_stream, void *id, block_t *block)
+{
+    auto *sys = static_cast<sout_stream_sys_t *>(p_stream->p_sys);
+    auto &audio = sys->pending_audio;
+    if (sys->has_video && id != sys->video_proxy_id &&
+        (sys->transcoding_state & TRANSCODING_VIDEO) &&
+        !(sys->transcoding_state & TRANSCODING_UHD) &&
+        sys->first_video_keyframe_pts == -1)
+    {
+        audio.push(id, block);
+        return VLC_SUCCESS;
+    }
+    int ret = ProxySendNow(p_stream, id, block);
+    if (audio.head && sys->first_video_keyframe_pts != -1)
+    {
+        // Use the same timestamp gate as live audio for leading packets.
+        while (audio.head && ret == VLC_SUCCESS)
+        {
+            block_t *first = audio.head;
+            audio.head = first->p_next;
+            first->p_next = nullptr;
+            ret = ProxySendNow(p_stream, audio.id, first);
+        }
+        audio.clear();
+    }
+    return ret;
+}
+
 static void ProxyFlush(sout_stream_t *p_stream, void *id)
 {
+    static_cast<sout_stream_sys_t *>(p_stream->p_sys)->pending_audio.clear();
     sout_StreamFlush(p_stream->p_next, id);
 }
 
@@ -1085,6 +1161,16 @@ void sout_stream_sys_t::stopSoutChain(sout_stream_t *p_stream)
 
     if ( unlikely( p_out != NULL ) )
     {
+        // Drain delayed video while the mux still has access to its audio
+        // FIFO. Removing audio first discards the encoder lookahead interval.
+        if (cc_eof && (transcoding_state & TRANSCODING_VIDEO) &&
+            !(transcoding_state & TRANSCODING_UHD))
+        {
+            auto video = std::find_if(out_streams.begin(), out_streams.end(),
+                                      [](const auto *id) { return id->fmt.i_cat == VIDEO_ES; });
+            if (video != out_streams.end())
+                std::iter_swap(out_streams.begin(), video);
+        }
         for ( size_t i = 0; i < out_streams.size(); i++ )
         {
             if ( out_streams[i]->p_sub_id != NULL )
