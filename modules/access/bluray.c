@@ -3381,23 +3381,23 @@ static int blurayControl(demux_t *p_demux, int query, va_list args)
         return sendKeyEvent(p_sys, BD_VK_POPUP);
     case DEMUX_NAV_MENU:
         if (p_sys->b_menu) {
+            enum bluray_panel_action panel = blurayParentKey(p_sys);
+            if (panel == PANEL_UP || panel == PANEL_LEFT) {
+                unsigned key = panel == PANEL_UP ? BD_VK_UP : BD_VK_LEFT;
+                msg_Dbg(p_demux, "BD-J parent panel via %s",
+                        key == BD_VK_UP ? "Up" : "Left");
+                return sendKeyEvent(p_sys, key);
+            }
             if (blurayReturnToMenu(p_demux) == 1) {
                 p_sys->direct_title = 0;
                 p_sys->updates |= INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
                 return VLC_SUCCESS;
             }
-            enum bluray_panel_action panel = blurayParentKey(p_sys);
             if (panel == PANEL_UNKNOWN) {
                 /* A popup is a separate command. Do not toggle it when the
                  * visible Java menu has no identifiable parent. */
                 msg_Dbg(p_demux, "BD-J parent panel unavailable");
                 return VLC_EGENERIC;
-            }
-            if (panel != PANEL_ABSENT) {
-                unsigned key = panel == PANEL_UP ? BD_VK_UP : BD_VK_LEFT;
-                msg_Dbg(p_demux, "BD-J parent panel via %s",
-                        key == BD_VK_UP ? "Up" : "Left");
-                return sendKeyEvent(p_sys, key);
             }
             msg_Dbg(p_demux, "Top Menu unavailable, trying popup");
             return sendKeyEvent(p_sys, BD_VK_POPUP);
