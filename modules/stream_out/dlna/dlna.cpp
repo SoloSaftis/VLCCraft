@@ -44,7 +44,7 @@ static const char* AV_TRANSPORT_SERVICE_TYPE = "urn:schemas-upnp-org:service:AVT
 static const char* CONNECTION_MANAGER_SERVICE_TYPE = "urn:schemas-upnp-org:service:ConnectionManager:1";
 
 static const char *const ppsz_sout_options[] = {
-    "ip", "port", "http-port", "video", "base_url", "url", nullptr
+    "ip", "port", "http-port", "video", "base_url", "url", "device-name", nullptr
 };
 
 namespace DLNA
@@ -359,9 +359,9 @@ int sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
 
         int i_quality = vlc_sout_renderer_ResolveConversionQuality(
             var_InheritInteger( p_stream, SOUT_CFG_PREFIX "conversion-quality" ) );
-        if (i_quality == CONVERSION_QUALITY_UHD && var_GetInteger(p_stream, "cast-video-kbps") < 12000)
-            i_quality = CONVERSION_QUALITY_DEFAULT;
 
+        if (i_quality == CONVERSION_QUALITY_UHD && var_GetInteger(p_stream, "cast-uhd-kbps") < 12000)
+            i_quality = CONVERSION_QUALITY_DEFAULT;
         /* TODO: provide audio samplerate and channels */
         ssout << "transcode{";
         if ( i_codec_audio == 0 && p_original_audio )
@@ -880,7 +880,8 @@ int OpenSout( vlc_object_t *p_this )
     {
         vlc_url_t url;
         vlc_UrlParse(&url, device_url.get());
-        cast_preflight(p_stream, url.psz_host, nullptr);
+        auto model = vlc::wrap_cptr(var_GetNonEmptyString(p_stream, SOUT_CFG_PREFIX "device-name"));
+        cast_preflight(p_stream, url.psz_host, model.get());
         vlc_UrlClean(&url);
     }
     try {

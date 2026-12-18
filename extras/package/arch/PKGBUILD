@@ -9,7 +9,7 @@ license=(GPL-2.0-or-later)
 options=('!strip' '!debug')
 source=("vlccraft-linux-$CARCH.tar.gz")
 sha256sums=("$(awk 'NR == 1 && $1 ~ /^[[:xdigit:]]{64}$/ {print $1}' "${source[0]}.sha256")")
-depends=(bash coreutils glibc python iproute2 iputils)
+depends=(bash coreutils glibc python iproute2 iputils curl)
 optdepends=('zenity: AirPlay video pairing dialog'
             'iperf3: optional receiver-assisted throughput checks'
             'gst-plugins-base: AirPlay video processing' 'gst-plugins-good: AirPlay video processing'

@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Check only the selected renderer. Print UHD kb/s, audio kb/s and evidence."""
+"""Check only the selected renderer. Print video budget, audio kb/s, evidence and UHD target in kb/s, then port and HEVC limits in Mbps."""
 import ipaddress
 import json
 import os
@@ -8,6 +8,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 
 def run(args, timeout):
@@ -27,7 +30,7 @@ def budget(streamer, link, measured, cached, loss):
     elif cached > 0:
         rate, evidence = min(cached, 100000), "estimated"
     else:
-        rate, evidence = 65000, "fallback"
+        rate, evidence = 100000, "fallback"
     if link > 0:
         rate = min(rate, link)
     if loss:
@@ -42,7 +45,7 @@ def budget(streamer, link, measured, cached, loss):
 def check(host, model):
     addr = ipaddress.ip_address(host)
     if addr.is_multicast or addr.is_unspecified or addr.is_loopback:
-        return 50000, 320, "fallback"
+        return 78000, 320, "fallback"
     host = str(addr)
     route = run(["/usr/bin/ip", "-j", "route", "get", host], .15)
     link = cached = measured = 0
@@ -75,8 +78,96 @@ def check(host, model):
     return budget("google tv streamer" in model.lower(), link, measured, cached, loss)
 
 
+# Download public tables only. Receiver names and IPs never leave the LAN.
+SAMSUNG = "https://developer.samsung.com/smarttv/develop/specifications/"
+SOURCES = {
+    "groups": SAMSUNG + "tv-model-groups.html",
+    "uhd": SAMSUNG + "media-specifications/2024-tv-video-specifications.html",
+    "google": "https://store.google.com/gb/product/google_tv_streamer_specs?hl=en-GB",
+    "cast": "https://developers.google.com/cast/docs/media",
+    "onkyo": "https://onkyo.com/receivers/av-receivers/tx-rz70",
+}
+
+
+def page(key):
+    folder = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "vlccraft" / "receivers"
+    path = folder / (key + ".html")
+    old = ""
+    try:
+        if path.stat().st_size <= 3000000:
+            old = path.read_text()
+            if time.time() - path.stat().st_mtime < 7 * 86400:
+                return old
+    except (OSError, ValueError):
+        pass
+    if os.getenv("VLCCRAFT_CAST_OFFLINE") == "1":
+        return old
+    data = run(["/usr/bin/curl", "-q", "-fsS", "--proto", "=https",
+                "--max-filesize", "3000000", "--max-time", "2.0", SOURCES[key]], 2.15)
+    if not data or "</html>" not in data.lower():
+        return old
+    try:
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False) as f:
+            f.write(data)
+        os.replace(f.name, path)
+    except OSError:
+        pass
+    return data
+
+
+def lookup(model):
+    name = model.upper()
+    if "GOOGLE TV STREAMER" in name:
+        keys = ["google", "cast"]
+    elif "TX-RZ70" in name:
+        keys = ["onkyo"]
+    elif "SAMSUNG" in name or re.search(r"\b(?:S\d\d|Q[N]?\d+|DU\d+)D?\b", name):
+        keys = ["groups", "uhd"]
+    else:
+        return None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pages = list(pool.map(page, keys))
+    if keys[0] == "google":
+        section = pages[1].split('id="google_tv_streamer"')[-1].split("</ul>")[0]
+        if 'id="google_tv_streamer"' in pages[1] and "HEVC" in section and "level 5.1" in section:
+            link = 1000 if re.search(r"10/100/1,000\s*Mbps", pages[0]) else None
+            return ("Google", link, 40)
+    elif keys[0] == "onkyo":
+        if "TX-RZ70" in pages[0].upper() and "AIRPLAY" in pages[0].upper():
+            return ("Onkyo", None, None)
+    else:
+        tokens = set(re.findall(r"[A-Z0-9]+", name))
+        for row in pages[0].split("<tr>"):
+            cells = re.sub("<[^>]+>", " ", row.split("</tr>")[0]).split()
+            group = next((c for c in cells if c.startswith("24TV_")), None)
+            if not group or not tokens.intersection(c.strip(",") for c in cells if any(x.isdigit() for x in c)):
+                continue
+            sections = pages[1].split('<h2 id="' + group + '-(', 1)
+            if len(sections) != 2 or not sections[1].startswith('UHD)'):
+                continue
+            for spec in sections[1].split("</table>")[0].split("<tr>"):
+                text = " ".join(re.sub("<[^>]+>", " ", spec.split("</tr>")[0]).split())
+                found = re.search(r"HEVC .*? (?:4096|3840)x2160 \d+ (\d{2,3})\b", text)
+                if found and 10 <= int(found[1]) <= 500:
+                    return ("Samsung", None, int(found[1]))
+    return None
+
+
+def select(host, model):
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        profile = pool.submit(lookup, model)
+        video, audio, basis = check(host, model)
+        device = profile.result()
+    vendor, port, hevc = device or (None, None, None)
+    if port:
+        video = min(video, port * 800 - 2000)
+    uhd = min(video, hevc * 800) if hevc else video
+    return video, audio, vendor or basis, uhd, port or 0, hevc or 0
+
+
 if __name__ == "__main__":
     try:
-        print(*check(*sys.argv[1:]))
+        print(*select(*sys.argv[1:]))
     except (ValueError, TypeError):
-        print(50000, 320, "fallback")
+        print(50000, 320, "fallback", 50000, 0, 0)

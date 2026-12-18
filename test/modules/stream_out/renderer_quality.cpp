@@ -8,6 +8,7 @@
 #include <vlc_modules.h>
 #include "../../../modules/stream_out/renderer_common.hpp"
 #include "renderer_quality_profiles.h"
+#include "../../../modules/stream_out/cast_rate.h"
 
 const char vlc_module_name[] = MODULE_STRING;
 
@@ -122,6 +123,23 @@ static void Configuration(libvlc_instance_t *instance)
 
 int main(void)
 {
+    cast_rate feedback{};
+    unsigned rate = 64000;
+    assert(cast_rate_sample(&feedback, rate, 64000, true, false) == rate);
+    assert(cast_rate_sample(&feedback, rate, 64000, false, false) == rate);
+    for (int i = 0; i < 2; ++i)
+        rate = cast_rate_sample(&feedback, rate, 64000, true, false);
+    assert(rate == 48000);
+    for (int i = 0; i < 10; ++i)
+        rate = cast_rate_sample(&feedback, rate, 64000, false, true);
+    assert(rate == 52000);
+    for (int i = 0; i < 100; ++i)
+        rate = cast_rate_sample(&feedback, rate, 64000, false, true);
+    assert(rate == 64000);
+    for (int i = 0; i < 100; ++i)
+        rate = cast_rate_sample(&feedback, rate, 64000, true, false);
+    assert(rate == 8000);
+
     test_init();
     const char *args[] = {"--ignore-config", "--no-plugins-cache", "--no-media-library"};
     auto *instance = libvlc_new(ARRAY_SIZE(args), args);
@@ -164,8 +182,8 @@ int main(void)
     video_format_Setup(&dvd, VLC_CODEC_I420, 720, 576, 720, 576, 64, 45);
     dvd.i_frame_rate = 25;
     dvd.i_frame_rate_base = 1;
-    var_Create(stream, "cast-video-kbps", VLC_VAR_INTEGER);
-    var_SetInteger(stream, "cast-video-kbps", 64000);
+    var_Create(stream, "cast-uhd-kbps", VLC_VAR_INTEGER);
+    var_SetInteger(stream, "cast-uhd-kbps", 64000);
     const std::string uhd = "vcodec=hevc,venc=x265{live-uhd},vb=64000000,"
                             "vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},";
     assert(Profile(stream, dvd, CONVERSION_QUALITY_UHD) == uhd);

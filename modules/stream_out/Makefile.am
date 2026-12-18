@@ -168,6 +168,6 @@ endif
 endif
 
 if HAVE_LINUX
-libstream_out_airplay2_plugin_la_SOURCES = stream_out/airplay2.c
+libstream_out_airplay2_plugin_la_SOURCES = stream_out/airplay2.c stream_out/cast_preflight.h stream_out/cast_rate.h
 sout_PLUGINS += libstream_out_airplay2_plugin.la
 endif

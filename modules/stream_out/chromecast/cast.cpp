@@ -60,6 +60,9 @@ class CastStats
     vlc_object_t *instance = nullptr;
     vlc_mutex_t lock;
     char *device = nullptr;
+    sout_stream_t *owner = nullptr;
+    cast_rate feedback{};
+    unsigned port = 0, decoder = 0;
     char *basis = nullptr;
     char video[128]{}, audio[128]{}, scale[80]{}, source[260]{};
     char speed[48]{}, bitrate[48]{}, sampled[32]{};
@@ -125,8 +128,8 @@ class CastStats
         if (!instance)
             return;
         char *value;
-        if (asprintf(&value, "Google Cast\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s",
-                     video, audio, scale, speed, bitrate, source, device ? device : "", sampled) < 0)
+        if (asprintf(&value, "Google Cast\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%u\n%u",
+                     video, audio, scale, speed, bitrate, source, device ? device : "", sampled, port, decoder) < 0)
             return;
         var_SetString(instance, variable, value);
         free(value);
@@ -141,6 +144,9 @@ public:
         if (var_Create(root, variable, VLC_VAR_STRING) != VLC_SUCCESS)
             return;
         instance = root;
+        owner = out;
+        port = var_GetInteger(out, "cast-link-mbps");
+        decoder = var_GetInteger(out, "cast-decoder-mbps");
         basis = var_GetString(out, "cast-rate-evidence");
         device = var_GetString(out, SOUT_CFG_PREFIX "device-name");
         for (char *p = device; p && *p; ++p)
@@ -206,19 +212,28 @@ public:
 
     // HTTP payload supplied to the client, including container overhead and
     // retries. This is neither network capacity nor decoder playback speed.
-    void served(size_t size)
+    void served(size_t size, bool queued)
     {
         vlc_mutex_locker guard(&lock);
         const vlc_tick_t now = vlc_tick_now();
         const vlc_tick_t elapsed = now - start;
         if (start == VLC_TICK_INVALID || elapsed > VLC_TICK_FROM_SEC(4)) {
             start = now;
+            feedback = {};
             bytes = 0;
             return;
         }
         bytes += size;
         if (elapsed < VLC_TICK_FROM_SEC(2))
             return;
+        if (owner && (conversion & TRANSCODING_UHD)) {
+            const double delivered = bytes * 8. * CLOCK_FREQ / elapsed / 1000.;
+            const auto current = var_GetInteger(owner, "cast-applied-kbps");
+            unsigned active = cast_feedback(owner, &feedback, queued && delivered < current * .94,
+                                            delivered >= current * .98);
+            if (active)
+                snprintf(bitrate, sizeof(bitrate), "%.2f Mbps · Auto", active / 1000.);
+        }
         snprintf(speed, sizeof(speed), "%.2f Mbps", bytes * 8. * CLOCK_FREQ / elapsed / 1e6);
         snprintf(sampled, sizeof(sampled), "%" PRId64, now);
         start = now;
@@ -751,9 +766,10 @@ int sout_access_out_sys_t::url_cb(httpd_client_t *cl, httpd_message_t *answer,
     if (!answer->i_body)
         httpd_MsgAdd(answer, "Connection", "close");
 
+    const bool queued = vlc_fifo_GetBytes(m_fifo) >= m_pace_bytes / 2;
     vlc_fifo_Unlock(m_fifo);
     if (answer->i_body)
-        stats.served(answer->i_body);
+        stats.served(answer->i_body, queued);
     return VLC_SUCCESS;
 }
 
@@ -1306,7 +1322,7 @@ bool sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
         var_InheritInteger(p_stream, SOUT_CFG_PREFIX "conversion-quality"));
     if (i_quality == CONVERSION_QUALITY_UHD &&
         (!p_original_video || (transcoding_state & TRANSCODING_UHD_FAILED) ||
-         var_GetInteger(p_stream, "cast-video-kbps") < 12000))
+         var_GetInteger(p_stream, "cast-uhd-kbps") < 12000))
         i_quality = CONVERSION_QUALITY_DEFAULT;
     // Explicit 4K applies even when the receiver can remux the source.
     const bool uhd = i_quality == CONVERSION_QUALITY_UHD;

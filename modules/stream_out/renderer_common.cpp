@@ -210,7 +210,7 @@ vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
         if (!module_exists("canvas"))
             throw std::domain_error("4K casting requires the canvas video filter");
         *out_codec = VLC_CODEC_HEVC;
-        const unsigned bitrate = var_GetInteger(p_stream, "cast-video-kbps") * 1000;
+        const unsigned bitrate = var_GetInteger(p_stream, "cast-uhd-kbps") * 1000;
         if (CanEncodeUhdVaapi(p_stream, bitrate))
             ssout << "vcodec=hevc,venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=" << bitrate << ",";
         else if (module_exists("x265"))
