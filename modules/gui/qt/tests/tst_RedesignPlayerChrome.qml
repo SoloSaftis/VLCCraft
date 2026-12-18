@@ -107,6 +107,8 @@ TestCase {
     }
     QtObject {
         id: sender
+        signal castRefresh()
+        onSampleChanged: if (rendererManager.useRenderer) castRefresh()
         property QtObject rendererManager: QtObject { property bool useRenderer: false }
         property var sample: ({})
         function castStats() { return sample }
@@ -121,6 +123,7 @@ TestCase {
                              speed: "12 Mb/s", bitrate: "16 Mb/s"}
             verify(!panel.visible)
             sender.rendererManager.useRenderer = true
+            sender.castRefresh()
             tryVerify(() => panel.visible)
             verify(panel.x + panel.width <= player.width && panel.x > player.width / 2)
             compare(item("castMetric_device").text, "<b>Room</b>")

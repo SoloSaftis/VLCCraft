@@ -24,7 +24,7 @@ import socket
 import sys
 import time
 
-assert sys.argv[1:] == ["127.0.0.1", "7000", "64000"]
+assert sys.argv[1:] == ["127.0.0.1", "7000", "64000", "native"]
 sock = socket.socket(fileno=3)
 start = time.monotonic()
 count = 0

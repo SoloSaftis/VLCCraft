@@ -131,23 +131,19 @@ transport overhead. The status panel separates throughput from the encoder targe
 The audio label identifies the negotiated output codec. These are sender
 measurements and do not confirm what the display or speakers reproduce.
 
-### Native 4K VAAPI test
+### Automatic native 4K on Linux
 
-For a native 3840×2160 film at 23.976 or 24 fps with audio, use a matching
-player plugin and video helper built from this checkout. Start a separate
-player with `VLCCRAFT_AIRPLAY_VAAPI_TEST=1 vlccraft --no-one-instance`.
-This profile takes precedence over LiveActionSR. It sends HEVC from the
-VAAPI encoder directly to the AirPlay packetizer. Stereo PCM shares the
-video timeline until conversion to the negotiated AirPlay audio codec.
-A 200 Mbps target can cause the encoder to signal HEVC Level 6.2.
-Verify decoder support separately from network bandwidth.
+With matching plugins and helper installed, native 3840×2160 film at
+23.976 or 24 fps can use direct HEVC Main 10. The first stream must
+identify the video and the receiver profile must indicate Main 10.
+The VAAPI probe opens a 4K P010 encoder before committing. Unknown
+receivers, audio-first inputs or a failed probe keep the standard path.
+The helper feeds encoded HEVC and stereo PCM to the packetizer.
+Bit depth alone cannot establish HDR display mode.
 
-To compare native 10-bit input against the default 8-bit upload, set
-`VLCCRAFT_AIRPLAY_MAIN10=1` alongside `VLCCRAFT_AIRPLAY_VAAPI_TEST=1`
-in that test process. Use an encoder with P010 and HEVC Main 10 support.
-Verify the negotiated VAAPI profile in the log. Main 10 describes bit
-depth and does not establish that the TV switched to HDR. Leave the
-extra flag unset for receivers without Main 10 support.
+For an isolated A/B test, set `VLCCRAFT_AIRPLAY_VAAPI_TEST=1` with
+`VLCCRAFT_AIRPLAY_MAIN10=0` or `1`. Never use those overrides in a
+normal disc detection or automatic quality test.
 
 For a seek test, note the sender PID and connection, skip forward to dialogue
 and then back. Verify the same connection stays open, both tracks resume
@@ -189,7 +185,9 @@ and [Google TV Streamer Ethernet specifications](https://store.google.com/gb/pro
 It also checks Onkyo TX-RZ70 product information when available.
 These pages describe device capabilities and do not certify AirPlay speeds.
 The Streamer has a 1,000 Mbps Ethernet interface and a 500 Mbps network
-budget ceiling. Its conservative HEVC Level 5.1 Main-tier budget is 40 Mbps.
+budget ceiling. The Google TV Streamer target is at most 64 Mbps and is reduced by the
+network budget. Its decoder bitrate limit is unknown. Do not infer one
+from the advertised HEVC level.
 Port speed is a specification, not a measurement of a Wi-Fi link.
 
 Only fixed public pages are downloaded. No receiver address, name or media

@@ -648,6 +648,11 @@ int InitVideoEnc( vlc_object_t *p_this )
             p_sys->cast_owner = var_InheritAddress(p_enc, "cast-live-owner");
             msg_Dbg(p_enc, "Cast feedback enabled: %d", p_sys->cast_owner != NULL);
             const bool main10 = p_sys->cast_owner && var_InheritBool(p_enc, "cast-hevc-main10");
+            /* UHD PQ material uses the non-constant luminance matrix.
+             * VLC collapses both BT.2020 matrix IDs on decode. */
+            if( p_sys->cast_owner && p_context->colorspace == AVCOL_SPC_BT2020_CL &&
+                p_context->color_trc == AVCOL_TRC_SMPTE2084 )
+                p_context->colorspace = AVCOL_SPC_BT2020_NCL;
             int err = InitVaapiUpload( p_context, main10 );
             if( err < 0 )
             {

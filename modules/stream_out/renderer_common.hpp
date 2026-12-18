@@ -90,6 +90,16 @@ static inline int vlc_sout_renderer_ResolveConversionQuality(int quality)
     return quality == CONVERSION_QUALITY_AUTO ? CONVERSION_QUALITY_DEFAULT : quality;
 }
 
+static inline int vlccraft_CastQuality(int requested, bool capable, bool nativeUhd,
+                                        unsigned kbps, bool failed)
+{
+    if (requested == CONVERSION_QUALITY_AUTO && capable && nativeUhd)
+        requested = CONVERSION_QUALITY_UHD;
+    if (requested == CONVERSION_QUALITY_UHD && (failed || kbps < 12000))
+        return CONVERSION_QUALITY_DEFAULT;
+    return vlc_sout_renderer_ResolveConversionQuality(requested);
+}
+
 std::string
 vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
         std::vector<vlc_fourcc_t> codecs,

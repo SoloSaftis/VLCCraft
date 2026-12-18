@@ -499,6 +499,7 @@ signals:
     void bufferingChanged( float );
     void rateChanged( float );
 
+    void castRefresh();
     void timeChanged( VLCTime );
     void remainingTimeChanged( VLCTime );
     void positionChanged( double );

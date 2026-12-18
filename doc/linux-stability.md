@@ -230,3 +230,111 @@ On Gladiator II playlist 00801 the Samsung session used saved pairing and
 the AMD encoder logged Main 10 Level 5.2. The first ten seconds buffered
 in 21.37 seconds versus 11.51 seconds in the preceding 8-bit session.
 One run per condition cannot isolate drive, pairing or encoder costs.
+
+## Normal optical playback and casting, 2026-12-18
+
+1. Use one drive owner. Compare the current disc label and mount with
+   `lsblk -no LABEL,MOUNTPOINT /dev/sr0`. A stale Gladiator II UDF mount
+   survived a disc swap and caused invalid playlists. Close the reader
+   before unmounting and remounting the correct disc read-only.
+2. Select **Disc → Play Blu-ray with menus** or **Play DVD with menus**.
+   A scripted Linux equivalent hands the same menu-enabled URI to the GUI,
+   for example `vlccraft -vv --bluray-menu bluray:///dev/sr0` or
+   `vlccraft -vv dvd:///dev/sr0`. Leave renderer, quality, tracks and
+   cache at their normal values. Confirm playlist scan, menu and episode
+   detection before selecting Cast. Direct-title launches, forced stream
+   output and individual MKVs do not qualify for this test.
+3. Confirm Episodes opens disc titles, including language and chapter
+   details where available. Select two episodes, then start Google Cast
+   from the current episode. Switch to another receiver and back to This
+   computer. Verify the old socket and badge clear, the same episode and
+   tracks resume, time advances, and the controls remain responsive.
+4. For a 20-minute run, start timing after first receiver playback. Log
+   source, actual encoded size, profile, target, measured throughput,
+   buffering, reconnects, lip sync, and dropped frames. Restart the timer
+   after a deliberate pause, device switch or episode change. Check TV HDR
+   indication separately. Do not count idle, connecting or paused time.
+5. On the TV PC, test local HDMI through the Onkyo to Samsung. Record
+   the active output, advertised channels and bitstream support, selected
+   soundtrack, receiver's decoded format and CEC controls independently.
+   Compare stereo, 5.1 and lossless surround where available.
+
+### Evidence and remaining checks
+
+* The Samsung AirPlay file check used the WDRed S01E01 MKV. The viewer
+  confirmed sync and smooth playback. The 64 Mbps session transferred
+  continuously for 271 sampled seconds before switching tests. A local
+  receiver captured Main 10 PQ, BT.2020 non-constant luminance and stereo
+  PCM before AirPlay packetization. Mastering and content light metadata
+  were absent in that capture. TV HDR activation remains unverified.
+* The first MKV attempt sealed the Matroska header before audio was ready.
+  The new native path allows two seconds of mux startup and avoids late
+  automatic audio replacement. A GUI loopback retry without pinned audio
+  contained both video and PCM. Embedded PGS output remains unsupported
+  on this AirPlay path.
+* A separate forced Google TV test on the physical UHD disc selected
+  00801 then 00800. The receiver reported playback with 64 Mbps Main 10.
+  This was a trial above the previous 32 Mbps target. Google publishes
+  [HEVC Main and Main10 support](https://developers.google.com/cast/docs/media)
+  without a fixed Mbps ceiling. Automatic now uses up to 64 Mbps on the
+  Streamer, subject to preflight and adaptation. Lower manual settings
+  remain available. Confirm actual display output on the receiver.
+* The normal full menu run on GOTUHD_S1_D3_B5 found four playlists,
+  applied three names and reached the top menu in 32.7 s. The Episodes
+  panel reported four entries. Selection of 00800 was logged. MKVCraft's
+  saved Season 1 Disc 3 scan and the mounted playlist durations agree on
+  00800, 00801 and 00802 at 3470, 3491 and 3379 seconds respectively.
+  The offline helper requires the series, season, disc and all three
+  ID/runtime pairs. Other editions retain the catalog and menu matcher.
+* Run `extras/airplay2/test-switch.sh "$HOME/.local/opt/vlccraft"` on Linux
+  with development headers, FFmpeg, a C compiler and Python. Two loopback
+  senders check duplicate selection, teardown order and advancing local
+  playback. Restarting H.264 between reference frames caused VAAPI errors.
+  Three repeat runs after seeking back to a valid decode point passed.
+  The file-only seek excludes disc menus and the Cast demux filter.
+* Recheck `extras/package/test-cast-preflight.py`, the renderer quality
+  and Chromecast retry tests, `node --test modules/gui/qt/tests/test_linux_disc.mjs`,
+  and the Rust test suites under `modules/access/bluray-episodes` and
+  `contrib-addons/episodes`. The six portable Episodes worker tests also
+  require the staged Wasm package and hakone-addon-worker.
+
+### GUI seek regression on Google TV
+
+After selecting episode 7, the normal automatic Google TV path confirmed
+3840×2160 P010, VAAPI HEVC Main 10 and an initial 55,019 kbps target.
+The viewer confirmed 4K with audio. After seeking, the visible clock and
+upper-right metrics stopped updating while the receiver stayed in PLAYING.
+The Linux MPRIS Position value still advanced. The sender also reduced its
+target while sending continuously, so inspect the live rate as well as
+the initial target.
+
+For each retest, open through the disc menu, then select the renderer in
+the GUI. Drag forward to dialogue, drag backward and seek twice in quick
+succession. Compare the elapsed time, thumb and Cast panel against the TV
+and MPRIS Position for at least 10 seconds after each seek. Check paused
+seeks remain paused and resumed playback advances. Close and reopen the
+panel and return to This computer. Keep seek testing separate from the
+uninterrupted 20-minute run. Record expected buffering separately from
+freezes. The Linux Qt timer samples the player clock every 500 ms during
+a renderer session and skips time correction during a drag or pause.
+
+Run the project's Qt qml_test runner on tst_RedesignPlayerChrome.qml with
+QT_QPA_PLATFORM=offscreen and QT_QUICK_BACKEND=software. The generic
+qmltestrunner lacks the project's testImages helper. The project runner
+passed all 41 checks, including the upper-right overlay without local
+video. The renderer manager model also passed 18 checks.
+
+In the second normal run the full scan again applied three titles. The
+viewer selected 00802 (episode 9) and Google TV started at 64 Mbps.
+Receiver sessions 17 through 20 each reached PLAYING. These logs confirm
+receiver recovery only. Check the physical GUI separately. A seek interrupted
+the previous monitoring interval at 291 seconds. Neither run qualifies as
+an uninterrupted twenty minutes.
+
+The preceding exit after local video and Cast triggered a native fault in
+CompositorWayland::windowDestroy. The return path tried to use the platform
+module after its surface had unloaded. Serialize teardown and module release,
+and always run the base class cleanup. In a private KWin Wayland session
+with a generated H.264 file, exit once during playback and twice after
+Stop. All three post-fix processes exited cleanly. Repeat with a physical
+disc and receiver before closing the issue.

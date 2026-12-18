@@ -289,6 +289,11 @@ vlc_player_mainloop_Thread(void *data)
         if (inputs_changed)
         {
             const bool started = player->started;
+            /* Keep the sender across a playlist transition, never across
+             * a full stop. Otherwise an idle receiver still owns the stats,
+             * HTTP server and timing sockets when users change devices. */
+            if (!started && player->renderer)
+                keep_sout = false;
             /* Window teardown can wait for the UI. Keep new inputs deferred
              * while the resource lock is held without the player lock. */
             player->mainloop.cleaning_resources = true;

@@ -62,18 +62,26 @@ FocusScope {
             castDismissed = false
         }
     }
+    function refreshCast() {
+        if (!pollCast) return
+        const next = castController.castStats()
+        if (next.protocol !== castMetrics.protocol || next.device !== castMetrics.device
+                || (next.status && next.status !== castMetrics.status))
+            castDismissed = false
+        castMetrics = next
+    }
+    Connections {
+        target: root.castController
+        ignoreUnknownSignals: true
+        function onCastRefresh() { root.refreshCast() }
+    }
     Timer {
         interval: 1000
         repeat: true
         triggeredOnStart: true
-        running: root.pollCast
-        onTriggered: {
-            const next = root.castController.castStats()
-            if (next.protocol !== root.castMetrics.protocol || next.device !== root.castMetrics.device
-                    || (next.status && next.status !== root.castMetrics.status))
-                root.castDismissed = false
-            root.castMetrics = next
-        }
+        // Direct stream-output launches have no selected renderer.
+        running: root.pollCast && !root.castController.rendererManager.useRenderer
+        onTriggered: root.refreshCast()
     }
     property var videoQuality: []
     property var audioQuality: []
@@ -166,6 +174,7 @@ FocusScope {
         if (!libraryOpen) libraryExpanded = false
         else if (rightPanel.settingsOnLeft) settingsPage = ""
     }
+    property bool discEpisodes: false
     property bool queueOpen: false
     onQueueOpenChanged: if (queueOpen) panelOpen = ""
     // Player panels from add-ons (AddonUiRegistry.panels). One side panel at
@@ -355,6 +364,18 @@ FocusScope {
             event.accepted = false
     }
     function togglePanel(id) {
+        if (discEpisodes && id === chromeLayout.episodesPanel.slice(6)) {
+            if (queueOpen && queueItem && queueItem.tab === 3) {
+                queueOpen = false
+                return
+            }
+            if (trackPopup) trackPopup.close()
+            settingsPage = ""
+            panelOpen = ""
+            queueOpen = true
+            if (queueItem) queueItem.tab = 3
+            return
+        }
         if (panelOpen !== id && !panelShown(id)) return
         if (trackPopup) trackPopup.close()
         queueOpen = false; settingsPage = ""
@@ -1514,10 +1535,10 @@ FocusScope {
                 objectName: "episodesButton"
                 readonly property string panelId: chromeLayout.episodesPanel.slice(6)
                 readonly property var entry: root.panel(panelId)
-                visible: root.panelShown(panelId)
+                visible: root.discEpisodes || root.panelShown(panelId)
                 scaleFactor: root.scaleFactor; lightTheme: root.lightTheme; accentColor: root.accentColor
                 iconName: "episodes"; iconMarkup: entry ? entry.iconMarkup || "" : ""
-                text: entry ? entry.label || entry.name : qsTr("Episodes"); selected: root.panelOpen === panelId
+                text: entry ? entry.label || entry.name : qsTr("Episodes"); selected: root.discEpisodes ? root.queueOpen && !!root.queueItem && root.queueItem.tab === 3 : root.panelOpen === panelId
                 onClicked: root.togglePanel(panelId)
             }
             ChromeButton {

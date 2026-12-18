@@ -215,7 +215,8 @@ QQuickItem * CompositorWayland::activeFocusItem() const
 
 bool CompositorWayland::setupVoutWindow(vlc_window_t* p_wnd, VoutDestroyCb destroyCb)
 {
-    if (m_wnd)
+    QMutexLocker guard(&m_waylandLifetime);
+    if (m_wnd || !m_waylandImpl)
         return false;
 
     int ret = m_waylandImpl->setupVoutWindow(m_waylandImpl, p_wnd);
@@ -229,7 +230,13 @@ bool CompositorWayland::setupVoutWindow(vlc_window_t* p_wnd, VoutDestroyCb destr
 
 void CompositorWayland::windowDestroy()
 {
-    m_waylandImpl->teardownVoutWindow(m_waylandImpl);
+    // A cached local vout may be released from the player thread after
+    // Qt has already unloaded the platform surface during cast shutdown.
+    {
+        QMutexLocker guard(&m_waylandLifetime);
+        if (m_waylandImpl)
+            m_waylandImpl->teardownVoutWindow(m_waylandImpl);
+    }
     CompositorVideo::windowDestroy();
 }
 
@@ -293,6 +300,7 @@ void CompositorWayland::onSurfaceScaleChanged(qreal dpr)
 
 bool CompositorWayland::unloadWaylandModule()
 {
+    QMutexLocker guard(&m_waylandLifetime);
     if (m_waylandImpl)
     {
         if (m_waylandImpl->p_module)

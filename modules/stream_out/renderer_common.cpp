@@ -33,6 +33,7 @@
 #include <stdexcept>
 
 #include "renderer_common.hpp"
+#include "cast_vaapi.h"
 #include <vlc_modules.h>
 #include <vlc_codec.h>
 #include <vlc_configuration.h>
@@ -156,45 +157,6 @@ GetVencOption( sout_stream_t *p_stream, std::vector<vlc_fourcc_t> codecs,
     throw std::domain_error("No configured encoder found");
 }
 
-// StreamIdAdd does not open the actual hardware encoder. Probe the
-// requested output size before committing the receiver to a video stream.
-static bool CanEncodeUhdVaapi(sout_stream_t *stream, unsigned bitrate)
-{
-#ifdef __linux__
-    if (!module_exists("avcodec"))
-        return false;
-    encoder_t *enc = sout_EncoderCreate(stream, sizeof(encoder_t));
-    if (!enc)
-        return false;
-    es_format_Init(&enc->fmt_in, VIDEO_ES, VLC_CODEC_NV12);
-    video_format_Setup(&enc->fmt_in.video, VLC_CODEC_NV12, 3840, 2160,
-                       3840, 2160, 1, 1);
-    enc->fmt_in.video.i_frame_rate = 25;
-    enc->fmt_in.video.i_frame_rate_base = 1;
-    es_format_Init(&enc->fmt_out, VIDEO_ES, VLC_CODEC_HEVC);
-    enc->fmt_out.video = enc->fmt_in.video;
-    enc->fmt_out.i_bitrate = bitrate;
-    char *name = nullptr;
-    config_chain_t *cfg = nullptr;
-    free(config_ChainCreate(&name, &cfg, "avcodec{codec=hevc_vaapi,keyint=50,bframes=0}"));
-    enc->p_cfg = cfg;
-    bool available = false;
-    if (name && cfg)
-    {
-        enc->p_module = module_need(enc, "video encoder", name, true);
-        available = enc->p_module && enc->fmt_in.i_codec == VLC_CODEC_NV12;
-    }
-    vlc_encoder_Destroy(enc);
-    config_ChainDestroy(cfg);
-    free(name);
-    return available;
-#else
-    (void) stream;
-    (void) bitrate;
-    return false;
-#endif
-}
-
 std::string
 vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
         std::vector<vlc_fourcc_t> codecs,
@@ -205,13 +167,23 @@ vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
     static const char video_maxres_hd[] = "maxwidth=1920,maxheight=1080";
     static const char video_maxres_720p[] = "maxwidth=1280,maxheight=720";
 
+    const bool nativeUhd = p_vid && p_vid->i_visible_width == 3840 &&
+        p_vid->i_visible_height == 2160 && p_vid->i_sar_num == p_vid->i_sar_den;
     if (i_quality == CONVERSION_QUALITY_UHD)
     {
-        if (!module_exists("canvas"))
+        if (!nativeUhd && !module_exists("canvas"))
             throw std::domain_error("4K casting requires the canvas video filter");
         *out_codec = VLC_CODEC_HEVC;
         const unsigned bitrate = var_GetInteger(p_stream, "cast-uhd-kbps") * 1000;
-        if (CanEncodeUhdVaapi(p_stream, bitrate))
+        var_Create(p_stream, "cast-hevc-main10", VLC_VAR_BOOL);
+        bool ten = nativeUhd && var_GetBool(p_stream, "cast-device-main10");
+        var_SetBool(p_stream, "cast-hevc-main10", ten);
+        if (ten && !CanEncodeUhdVaapi(p_stream, bitrate, VLC_CODEC_P010))
+        {
+            ten = false;
+            var_SetBool(p_stream, "cast-hevc-main10", false);
+        }
+        if (ten || CanEncodeUhdVaapi(p_stream, bitrate, VLC_CODEC_NV12))
             ssout << "vcodec=hevc,venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=" << bitrate << ",";
         else if (module_exists("x265"))
             ssout << "vcodec=hevc,venc=x265{live-uhd},vb=" << bitrate << ",";
@@ -226,7 +198,8 @@ vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
         case CONVERSION_QUALITY_UHD:
             // Width and height alone retain the source pixel aspect ratio.
             // Canvas fits decoded anamorphic DVDs into a square-pixel UHD frame.
-            ssout << "vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},";
+            if (!nativeUhd)
+                ssout << "vfilter=canvas{width=3840,height=2160,aspect=16:9,tight},";
             break;
         case CONVERSION_QUALITY_HIGH:
         case CONVERSION_QUALITY_MEDIUM:

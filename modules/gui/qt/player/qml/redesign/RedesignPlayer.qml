@@ -451,6 +451,15 @@ FocusScope {
     RedesignPlayerView {
         id: view
         objectName: "redesignPlayer"
+        // The file add-on scans sibling files. Disc titles live in the
+        // player model and must be selected on the existing input.
+        discEpisodes: {
+            const titles = Player.titles
+            for (let i = 0; i < titles.count; ++i)
+                if (/^(?:.+? · )?[0-9]{5}\.mpls\b/i.test(titles.data(titles.index(i, 0), Qt.DisplayRole)))
+                    return true
+            return false
+        }
         anchors.fill: parent
         focus: true
         scaleFactor: VLCStyle.scale

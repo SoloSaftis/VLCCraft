@@ -29,6 +29,8 @@
 #define QT_WAYLAND_HAS_CUSTOM_MARGIN_SUPPORT
 #endif
 
+#include <QMutex>
+
 class MainCtx;
 class QQuickView;
 class InterfaceWindowHandler;
@@ -95,6 +97,7 @@ protected slots:
 
 protected:
     std::unique_ptr<QQuickView> m_qmlView;
+    QMutex m_waylandLifetime;
     qtwayland_t* m_waylandImpl = nullptr;
 
 private:
