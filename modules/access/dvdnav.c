@@ -1013,6 +1013,17 @@ static int Control( demux_t *p_demux, int i_query, va_list args )
         case DEMUX_NAV_MENU:
         {
             DvdMouseDiscard( &p_sys->mouse );
+            /* A DVD may author a parent chain for a submenu. Only use
+             * GoUp in menu domains, never to jump out of a movie. */
+            if( (dvdnav_is_domain_vmgm(p_sys->dvdnav) == 1 ||
+                 dvdnav_is_domain_vtsm(p_sys->dvdnav) == 1) &&
+                dvdnav_go_up(p_sys->dvdnav) == DVDNAV_STATUS_OK )
+            {
+                StillReset(p_sys);
+                RandomAccessCleanup(p_sys);
+                p_sys->updates |= INPUT_UPDATE_TITLE | INPUT_UPDATE_SEEKPOINT;
+                break;
+            }
             if( CallRootTitleMenu( p_sys->dvdnav, &p_sys->cur_title,
                                                   &p_sys->cur_seekpoint ) )
             {
