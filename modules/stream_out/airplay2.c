@@ -23,11 +23,22 @@ struct sender {
     char port[6];
     int fd, stats;
     pid_t pid;
+    struct cast_rate feedback;
+    vlc_tick_t last_sample;
     bool ready;
     bool failed;
 };
 
 #define CAST_STATS "vlccraft-cast-stats"
+
+static void VideoStatus(sout_access_out_t *access, struct sender *sys, const char *state)
+{
+    char text[180];
+    snprintf(text, sizeof(text), "AirPlay 2\n\n\n\n\n\n\n%s\n0\n%u\n%u\n%s",
+             sys->host, (unsigned)var_InheritInteger(access, "cast-link-mbps"),
+             (unsigned)var_InheritInteger(access, "cast-decoder-mbps"), state);
+    var_SetString(vlc_object_instance(access), CAST_STATS, text);
+}
 
 /* The media pipe runs before the final encoder. Only the sender knows
  * its negotiated format and the bytes actually written to the receiver. */
@@ -42,6 +53,18 @@ static void VideoStats(sout_access_out_t *access, struct sender *sys)
     if (sscanf(packet, "%u %u %5s %u %u %u %u %15s", &w, &h, codec, &audio,
                &target, &speed, &fps, mode) < 7 || !w || !h)
         return;
+    const vlc_tick_t now = vlc_tick_now();
+    const vlc_tick_t interval = now - sys->last_sample;
+    sys->last_sample = now;
+    unsigned nominal = var_InheritInteger(access, "cast-fps10");
+    if (!nominal)
+        nominal = 240;
+    bool regular = interval >= VLC_TICK_FROM_MS(700) && interval < VLC_TICK_FROM_SEC(3);
+    unsigned active = cast_feedback(var_InheritAddress(access, "cast-live-owner"),
+                                    &sys->feedback, regular && fps * 100 < nominal * 94,
+                                    regular && fps * 100 >= nominal * 98);
+    if (active)
+        target = active;
     const char *scale = !strcmp(mode, "quality") ? "LiveActionSR Quality" :
                         !strcmp(mode, "balanced") ? "LiveActionSR Balanced" : "";
     char text[512], rate[40] = "";
@@ -52,11 +75,13 @@ static void VideoStats(sout_access_out_t *access, struct sender *sys)
         free(basis);
     }
     snprintf(text, sizeof text,
-             "AirPlay 2\n%u×%u · %s · %u.%u fps\n%s\n%s\n%u.%02u Mbps (video)\n%s\n\n%s\n%" PRId64,
+             "AirPlay 2\n%u×%u · %s · %u.%u fps\n%s\n%s\n%u.%02u Mbps (video)\n%s\n\n%s\n%" PRId64 "\n%u\n%u",
              w, h, !strcmp(codec, "true") ? "HEVC" : "H.264", fps/10, fps%10,
              audio == 2 ? "ALAC · 44.1 kHz · Stereo" :
              audio == 8 ? "AAC-ELD · 44.1 kHz · Stereo" : "",
-             scale, speed/1000, speed%1000/10, rate, sys->host, vlc_tick_now());
+             scale, speed/1000, speed%1000/10, rate, sys->host, vlc_tick_now(),
+             (unsigned)var_InheritInteger(access, "cast-link-mbps"),
+             (unsigned)var_InheritInteger(access, "cast-decoder-mbps"));
     var_SetString(vlc_object_instance(access), CAST_STATS, text);
 }
 
@@ -221,7 +246,7 @@ static void Close(sout_stream_t *out)
 static int Open(vlc_object_t *obj)
 {
     sout_stream_t *out = (sout_stream_t *)obj;
-    static const char *const options[] = { "ip", "port", NULL };
+    static const char *const options[] = { "ip", "port", "device-name", NULL };
     config_ChainParse(out, "sout-airplay2-", options, out->p_cfg);
     char *ip = var_GetString(out, "sout-airplay2-ip");
     int64_t port = var_GetInteger(out, "sout-airplay2-port");
@@ -231,7 +256,9 @@ static int Open(vlc_object_t *obj)
         free(ip);
         return VLC_EGENERIC;
     }
-    cast_preflight(out, ip, NULL);
+    char *model = var_GetString(out, "sout-airplay2-device-name");
+    cast_preflight(out, ip, model);
+    free(model);
     struct sender *sys = vlc_obj_malloc(obj, sizeof(*sys));
     if (!sys) {
         free(ip);
@@ -266,7 +293,7 @@ static int StartVideo(sout_access_out_t *access, struct sender *sys)
         return VLC_EGENERIC;
     }
     char kbps[16];
-    snprintf(kbps, sizeof(kbps), "%lld", (long long)var_InheritInteger(access, "cast-video-kbps"));
+    snprintf(kbps, sizeof(kbps), "%lld", (long long)var_InheritInteger(access, "cast-uhd-kbps"));
     const char *args[] = { helper, sys->host, sys->port, kbps, NULL };
     int status[2] = {-1, -1};
     if (vlc_socketpair(AF_UNIX, SOCK_DGRAM, 0, status, false)) {
@@ -295,7 +322,11 @@ static ssize_t WriteVideo(sout_access_out_t *access, block_t *block)
 {
     struct sender *sys = access->p_sys;
     ssize_t total = 0;
-    if (sys->failed || (sys->fd < 0 && StartVideo(access, sys)))
+    if (sys->failed) {
+        block_ChainRelease(block);
+        return -1;
+    }
+    if (sys->fd < 0 && StartVideo(access, sys))
         goto fail;
     VideoStats(access, sys);
     while (block) {
@@ -327,7 +358,7 @@ fail:
     if (!sys->failed)
         msg_Err(access, "AirPlay video sender unavailable or disconnected");
     sys->failed = true; /* Do not prompt again for this output. */
-    var_SetString(vlc_object_instance(access), CAST_STATS, "");
+    VideoStatus(access, sys, "disconnected");
     Stop(sys);
     return -1;
 }
@@ -361,6 +392,7 @@ static int OpenVideoAccess(vlc_object_t *obj)
     snprintf(sys->port, sizeof(sys->port), "%u", port);
     access->p_sys = sys;
     access->pf_write = WriteVideo;
+    VideoStatus(access, sys, "connecting");
     return VLC_SUCCESS;
 }
 
@@ -375,6 +407,8 @@ static void *AddVideo(sout_stream_t *out, const es_format_t *fmt, const char *id
     struct video_output *sys = out->p_sys;
     if (fmt->i_cat != AUDIO_ES && fmt->i_cat != VIDEO_ES)
         return NULL;
+    if (fmt->i_cat == VIDEO_ES && fmt->video.i_frame_rate_base)
+        var_SetInteger(out, "cast-fps10", 10LL * fmt->video.i_frame_rate / fmt->video.i_frame_rate_base);
     return sout_StreamIdAdd(sys->stream, fmt, id);
 }
 
@@ -425,7 +459,7 @@ static void CloseVideo(sout_stream_t *out)
 static int OpenVideo(vlc_object_t *obj)
 {
     sout_stream_t *out = (sout_stream_t *)obj;
-    static const char *const options[] = { "ip", "port", NULL };
+    static const char *const options[] = { "ip", "port", "device-name", NULL };
     config_ChainParse(out, "sout-airplayvideo-", options, out->p_cfg);
     char *ip = var_GetString(out, "sout-airplayvideo-ip");
     int64_t port = var_GetInteger(out, "sout-airplayvideo-port");
@@ -436,13 +470,15 @@ static int OpenVideo(vlc_object_t *obj)
     }
     char *chain;
     int len;
-    cast_preflight(out, ip, NULL);
+    char *model = var_GetString(out, "sout-airplayvideo-device-name");
+    cast_preflight(out, ip, model);
+    free(model);
     const unsigned kbps = var_GetInteger(out, "cast-video-kbps");
     const char *native = getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST");
     if (native && !strcmp(native, "1"))
         len = asprintf(&chain, "transcode{acodec=s16l,channels=2,samplerate=48000,vcodec=hevc,"
                        "venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=%u}"
-                       ":std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", (kbps ? kbps : 1000) * 1000, ip, (unsigned)port);
+                       ":std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", __MAX(1000u, (unsigned)var_GetInteger(out, "cast-uhd-kbps")) * 1000, ip, (unsigned)port);
     else
         len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
                        "vb=%u,acodec=mp4a,aenc=avcodec{strict=-2},ab=192,channels=2,samplerate=48000}"
@@ -470,6 +506,8 @@ vlc_module_begin()
     set_capability("sout output", 0)
     set_subcategory(SUBCAT_SOUT_STREAM)
     add_shortcut("airplay2")
+    add_string("sout-airplay2-device-name", NULL, NULL, NULL)
+        change_private()
     add_string("sout-airplay2-ip", NULL, NULL, NULL)
         change_private()
     add_integer("sout-airplay2-port", 0, NULL, NULL)
@@ -482,6 +520,8 @@ vlc_module_begin()
     add_submodule()
         set_capability("sout output", 0)
         add_shortcut("airplayvideo")
+        add_string("sout-airplayvideo-device-name", NULL, NULL, NULL)
+            change_private()
         add_string("sout-airplayvideo-ip", NULL, NULL, NULL)
             change_private()
         add_integer("sout-airplayvideo-port", 0, NULL, NULL)

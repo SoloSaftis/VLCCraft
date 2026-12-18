@@ -2,6 +2,7 @@
 #ifndef VLCCRAFT_CAST_PREFLIGHT_H
 #define VLCCRAFT_CAST_PREFLIGHT_H
 #include <vlc_configuration.h>
+#include "cast_rate.h"
 #ifdef __linux__
 #include <vlc_spawn.h>
 #include <vlc_interrupt.h>
@@ -14,7 +15,7 @@
 /* Once per output, before opening the receiver or encoder. Do not repeat on seek. */
 static inline void cast_preflight(sout_stream_t *out, const char *host, const char *model)
 {
-    unsigned video = 50000, audio = 320;
+    unsigned video = 50000, audio = 320, uhd = 50000, port = 0, decoder = 0;
     char evidence[32] = "fallback";
 #ifdef __linux__
     char *path = config_GetSysPath(VLC_PKG_LIB_DIR, "cast-preflight");
@@ -29,13 +30,17 @@ static inline void cast_preflight(sout_stream_t *out, const char *host, const ch
             struct pollfd pfd = { pair[0], POLLIN, 0 };
             if (vlc_poll_i11e(&pfd, 1, 2700) > 0) {
                 char buf[100], label[32];
-                unsigned v, a;
+                unsigned v, a, u, l, d;
                 ssize_t n = recv(pair[0], buf, sizeof(buf)-1, MSG_DONTWAIT);
                 if (n > 0) {
                     buf[n] = 0;
-                    if (sscanf(buf, "%u %u %31s", &v, &a, label) == 3 &&
+                    if (sscanf(buf, "%u %u %31s %u %u %u", &v, &a, label, &u, &l, &d) == 6 &&
+                        u <= v && l <= 100000 && d <= 500 &&
                         v <= 500000 && (a == 128 || a == 192 || a == 320)) {
                         video = v;
+                        uhd = u;
+                        port = l;
+                        decoder = d;
                         audio = a;
                         strcpy(evidence, label);
                     }
@@ -51,18 +56,38 @@ static inline void cast_preflight(sout_stream_t *out, const char *host, const ch
     (void)host;
     (void)model;
 #endif
-    // The Google TV Streamer advertises HEVC through level 5.1. The
-    // Main-tier VAAPI encoder changes to 5.2 above 40 Mbps on this path.
-    if (model && strstr(model, "Google TV Streamer") && video > 40000) {
-        msg_Dbg(out, "Cast network budget %u kbps, limiting HEVC to Level 5.1", video);
-        video = 40000;
-    }
+    var_Create(out, "cast-live-owner", VLC_VAR_ADDRESS);
+    var_SetAddress(out, "cast-live-owner", out);
+    var_Create(out, "cast-request-kbps", VLC_VAR_INTEGER);
+    var_Create(out, "cast-applied-kbps", VLC_VAR_INTEGER);
+    var_Create(out, "cast-fps10", VLC_VAR_INTEGER);
+    var_Create(out, "cast-link-mbps", VLC_VAR_INTEGER);
+    var_SetInteger(out, "cast-link-mbps", port);
+    var_Create(out, "cast-decoder-mbps", VLC_VAR_INTEGER);
+    var_SetInteger(out, "cast-decoder-mbps", decoder);
+    var_Create(out, "cast-uhd-kbps", VLC_VAR_INTEGER);
+    var_SetInteger(out, "cast-uhd-kbps", uhd);
     var_Create(out, "cast-video-kbps", VLC_VAR_INTEGER);
     var_SetInteger(out, "cast-video-kbps", video);
     var_Create(out, "cast-audio-kbps", VLC_VAR_INTEGER);
     var_SetInteger(out, "cast-audio-kbps", audio);
     var_Create(out, "cast-rate-evidence", VLC_VAR_STRING);
     var_SetString(out, "cast-rate-evidence", evidence);
-    msg_Dbg(out, "Cast preflight (%s): video budget %u kbps, MP3 %u kbps", evidence, video, audio);
+    msg_Dbg(out, "Cast preflight (%s): 4K target %u kbps, audio %u kbps", evidence, uhd, audio);
+}
+
+static inline unsigned cast_feedback(sout_stream_t *out, struct cast_rate *state,
+                                     bool slow, bool healthy)
+{
+    if (!out)
+        return 0;
+    unsigned active = var_GetInteger(out, "cast-applied-kbps");
+    if (active && active == var_GetInteger(out, "cast-request-kbps")) {
+        unsigned ceiling = var_GetInteger(out, "cast-uhd-kbps");
+        unsigned next = cast_rate_sample(state, active, ceiling, slow, healthy);
+        if (next != active)
+            var_SetInteger(out, "cast-request-kbps", next);
+    }
+    return active;
 }
 #endif

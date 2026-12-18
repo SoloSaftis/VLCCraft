@@ -112,7 +112,7 @@ The extra raw frames stay on the PC. Only encoded media goes over the LAN.
 
 The player reads sender statistics on a local datagram socket. Throughput
 counts encoded video payload bytes written per second, excluding audio and
-transport overhead. The 4K profile uses the selected network budget up to 200 Mbps.
+transport overhead. The status panel separates throughput from the encoder target and known hardware limits.
 The audio label identifies the negotiated output codec. These are sender
 measurements and do not confirm what the display or speakers reproduce.
 
@@ -145,13 +145,33 @@ the basis of the network budget. Audio-only output also runs this check.
 * **Estimated** uses the recent Linux TCP congestion window and round-trip
   time for that address. It can underestimate short or application-limited
   transfers. Estimated capacity is capped at 100 Mbps.
-* **Fallback** uses a 50 Mbps video budget when data is missing or stale.
+* **Fallback** assumes a 100 Mbps network when data is missing or stale.
   Missing echo replies alone never block playback.
 
-The check reserves 20 percent plus 2 Mbps for overhead and audio. A Google
-TV Streamer can have a network budget up to 500 Mbps, subject to a separate
-40 Mbps HEVC Main-tier encoder cap for Level 5.1. Other 4K profiles allow
-up to 200 Mbps. Bandwidth alone does not establish decoder compatibility.
-Existing audio passthrough stays intact. Constrained connections can use
-lower MP3 or AAC targets, or lossless ALAC for AirPlay audio. The explicit
-`VLCCRAFT_AIRPLAY2_PCM` setting takes precedence.
+The network estimate reserves 20 percent plus 2 Mbps for overhead and audio.
+For HEVC, cap the target at 80 percent of the known decoder budget.
+For example, an S90D with sufficient bandwidth starts at 64 Mbps.
+The native VAAPI path lowers the target by 25 percent after two slow
+delivery windows and probes upward after ten healthy windows. AirPlay
+uses delivered frame rate. Google Cast uses HTTP delivery with a queued
+backlog. The encoder drains pending frames and starts a new keyframe
+without reopening the receiver connection. Pauses, seeks, disc read
+stalls and a disconnected receiver can still interrupt playback.
+The sender reports connection failures in the player until output closes.
+
+On Linux the helper matches advertised names locally against cached
+[Samsung model groups](https://developer.samsung.com/smarttv/develop/specifications/tv-model-groups.html)
+and [2024 UHD decoder tables](https://developer.samsung.com/smarttv/develop/specifications/media-specifications/2024-tv-video-specifications.html),
+[Google Cast codec support](https://developers.google.com/cast/docs/media)
+and [Google TV Streamer Ethernet specifications](https://store.google.com/gb/product/google_tv_streamer_specs?hl=en-GB).
+It also checks Onkyo TX-RZ70 product information when available.
+These pages describe device capabilities and do not certify AirPlay speeds.
+The Streamer has a 1,000 Mbps Ethernet interface and a 500 Mbps network
+budget ceiling. Its conservative HEVC Level 5.1 Main-tier budget is 40 Mbps.
+Port speed is a specification, not a measurement of a Wi-Fi link.
+
+Only fixed public pages are downloaded. No receiver address, name or media
+title is included in those requests. Pages are cached for a week. Set
+`VLCCRAFT_CAST_OFFLINE=1` to use only cached pages and local checks.
+Unknown models use the network budget alone. Audio and HD use separate
+profiles. Passthrough stays intact.

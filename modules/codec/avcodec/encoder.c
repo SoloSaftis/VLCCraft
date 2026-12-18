@@ -134,6 +134,7 @@ typedef struct
     int        i_qmin;
     int        i_qmax;
     int        i_hq;
+    vlc_object_t *cast_owner;
     int        i_rc_buffer_size;
     float      f_rc_buffer_aggressivity;
     bool       b_pre_me;
@@ -640,6 +641,8 @@ int InitVideoEnc( vlc_object_t *p_this )
 
         if( vaapi_upload )
         {
+            p_sys->cast_owner = var_InheritAddress(p_enc, "cast-live-owner");
+            msg_Dbg(p_enc, "Cast feedback enabled: %d", p_sys->cast_owner != NULL);
             int err = InitVaapiUpload( p_context );
             if( err < 0 )
             {
@@ -1312,6 +1315,64 @@ static block_t *encode_avframe( encoder_t *p_enc, encoder_sys_t *p_sys, AVFrame 
     return p_block;
 }
 
+/* VAAPI rate control is initialized when the encoder opens. Prepare the
+ * replacement first, sharing the upload pool. Drain pending frames before
+ * the new IDR so the muxer and receiver keep one continuous timeline. */
+static block_t *UpdateCastRate(encoder_t *enc, encoder_sys_t *sys)
+{
+    vlc_object_t *owner = sys->cast_owner;
+    AVCodecContext *old = sys->p_context;
+    unsigned current = old->bit_rate / 1000;
+    unsigned kbps = var_GetInteger(owner, "cast-request-kbps");
+    if (!kbps) {
+        var_SetInteger(owner, "cast-request-kbps", current);
+        var_SetInteger(owner, "cast-applied-kbps", current);
+        return NULL;
+    }
+    if (kbps == current || kbps > 500000 || kbps < 1000)
+        return NULL;
+
+    AVCodecContext *next = avcodec_alloc_context3(old->codec);
+    if (!next)
+        goto fail;
+    next->width = old->width;
+    next->height = old->height;
+    next->time_base = old->time_base;
+    next->framerate = old->framerate;
+    next->sample_aspect_ratio = old->sample_aspect_ratio;
+    next->pix_fmt = old->pix_fmt;
+    next->color_range = old->color_range;
+    next->color_primaries = old->color_primaries;
+    next->color_trc = old->color_trc;
+    next->colorspace = old->colorspace;
+    next->chroma_sample_location = old->chroma_sample_location;
+    next->flags = old->flags;
+    next->gop_size = old->gop_size;
+    next->max_b_frames = 0;
+    next->profile = old->profile;
+    next->level = old->level;
+    next->bit_rate = next->rc_min_rate = next->rc_max_rate = kbps * 1000;
+    next->rc_buffer_size = old->rc_buffer_size;
+    next->rc_initial_buffer_occupancy = old->rc_initial_buffer_occupancy;
+    next->hw_frames_ctx = av_buffer_ref(old->hw_frames_ctx);
+    if (!next->hw_frames_ctx || avcodec_open2(next, old->codec, NULL) < 0)
+        goto fail;
+
+    block_t *pending = NULL, **tail = &pending, *packet;
+    while ((packet = encode_avframe(enc, sys, NULL)) != NULL)
+        block_ChainLastAppend(&tail, packet);
+    avcodec_free_context(&sys->p_context);
+    sys->p_context = next;
+    var_SetInteger(owner, "cast-applied-kbps", kbps);
+    msg_Dbg(enc, "Cast VAAPI target %u -> %u kbps", current, kbps);
+    return pending;
+fail:
+    avcodec_free_context(&next);
+    var_SetInteger(owner, "cast-request-kbps", current);
+    msg_Warn(enc, "Keeping current VAAPI rate of %u kbps", current);
+    return NULL;
+}
+
 /****************************************************************************
  * EncodeVideo: the whole thing
  ****************************************************************************/
@@ -1390,7 +1451,13 @@ static block_t *EncodeVideo( encoder_t *p_enc, picture_t *p_pict )
                 frame->pts = p_sys->i_last_pts == VLC_TICK_INVALID ? 0 :
                              TO_AV_TS(p_sys->i_last_pts) + duration;
             p_sys->i_last_pts = FROM_AV_TS(frame->pts);
-            return encode_avframe( p_enc, p_sys, frame );
+            block_t *pending = p_sys->cast_owner ? UpdateCastRate(p_enc, p_sys) : NULL;
+            block_t *p_block = encode_avframe( p_enc, p_sys, frame );
+            if (pending) {
+                block_ChainAppend(&pending, p_block);
+                return pending;
+            }
+            return p_block;
         }
 
         if ( p_sys->b_hurry_up && frame->pts != AV_NOPTS_VALUE )
@@ -1418,9 +1485,7 @@ static block_t *EncodeVideo( encoder_t *p_enc, picture_t *p_pict )
         frame->quality = p_sys->i_quality;
     }
 
-    block_t *p_block = encode_avframe( p_enc, p_sys, frame );
-
-    return p_block;
+    return encode_avframe( p_enc, p_sys, frame );
 }
 
 static block_t *handle_delay_buffer( encoder_t *p_enc, encoder_sys_t *p_sys, unsigned int buffer_delay,
