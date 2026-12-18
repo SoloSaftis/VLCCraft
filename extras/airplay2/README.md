@@ -142,6 +142,13 @@ video timeline until conversion to the negotiated AirPlay audio codec.
 A 200 Mbps target can cause the encoder to signal HEVC Level 6.2.
 Verify decoder support separately from network bandwidth.
 
+To compare native 10-bit input against the default 8-bit upload, set
+`VLCCRAFT_AIRPLAY_MAIN10=1` alongside `VLCCRAFT_AIRPLAY_VAAPI_TEST=1`
+in that test process. Use an encoder with P010 and HEVC Main 10 support.
+Verify the negotiated VAAPI profile in the log. Main 10 describes bit
+depth and does not establish that the TV switched to HDR. Leave the
+extra flag unset for receivers without Main 10 support.
+
 For a seek test, note the sender PID and connection, skip forward to dialogue
 and then back. Verify the same connection stays open, both tracks resume
 and the sender log shows `Continuing AirPlay session after seek` without

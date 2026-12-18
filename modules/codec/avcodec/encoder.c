@@ -281,8 +281,8 @@ static void add_av_option_float( encoder_t *p_enc, AVDictionary** pp_dict, const
 }
 
 /* hevc_vaapi accepts surfaces only. Keep VLC's filter chain in ordinary
- * NV12 and let libavcodec own the upload pool and its device reference. */
-static int InitVaapiUpload( AVCodecContext *ctx )
+ * NV12 or P010 and let libavcodec own the upload pool and its device reference. */
+static int InitVaapiUpload( AVCodecContext *ctx, bool main10 )
 {
     if( (ctx->width | ctx->height) & 1 )
         return AVERROR(EINVAL);
@@ -299,7 +299,7 @@ static int InitVaapiUpload( AVCodecContext *ctx )
 
     AVHWFramesContext *pool = (void *)ctx->hw_frames_ctx->data;
     pool->format = ctx->pix_fmt = AV_PIX_FMT_VAAPI;
-    pool->sw_format = AV_PIX_FMT_NV12;
+    pool->sw_format = main10 ? AV_PIX_FMT_P010LE : AV_PIX_FMT_NV12;
     pool->width = ctx->width;
     pool->height = ctx->height;
     /* The transcode capability probe does not supply a frame rate. */
@@ -313,7 +313,11 @@ static int InitVaapiUpload( AVCodecContext *ctx )
 static int UploadVaapiFrame( AVCodecContext *ctx, AVFrame *dst, picture_t *pic )
 {
     const video_format_t *fmt = &pic->format;
-    if( fmt->i_chroma != VLC_CODEC_NV12 || pic->i_planes != 2 ||
+    const AVHWFramesContext *pool = (const void *)ctx->hw_frames_ctx->data;
+    const bool main10 = pool->sw_format == AV_PIX_FMT_P010LE;
+    const unsigned bytes = main10 ? 2 : 1;
+    const size_t row = (size_t)ctx->width * bytes;
+    if( fmt->i_chroma != (main10 ? VLC_CODEC_P010 : VLC_CODEC_NV12) || pic->i_planes != 2 ||
         ((fmt->i_x_offset | fmt->i_y_offset) & 1) ||
         fmt->i_visible_width != (unsigned)ctx->width ||
         fmt->i_visible_height != (unsigned)ctx->height )
@@ -322,22 +326,22 @@ static int UploadVaapiFrame( AVCodecContext *ctx, AVFrame *dst, picture_t *pic )
     AVFrame *src = av_frame_alloc();
     if( !src )
         return AVERROR(ENOMEM);
-    src->format = AV_PIX_FMT_NV12;
+    src->format = pool->sw_format;
     src->width = ctx->width;
     src->height = ctx->height;
     for( unsigned i = 0; i < 2; ++i )
     {
         const plane_t *plane = &pic->p[i];
-        if( !plane->p_pixels || plane->i_pitch < ctx->width ||
+        if( !plane->p_pixels || plane->i_pitch <= 0 || (size_t)plane->i_pitch < row ||
             plane->i_lines < (ctx->height >> i) ||
-            fmt->i_x_offset > (unsigned)(plane->i_pitch - ctx->width) ||
+            fmt->i_x_offset > ((size_t)plane->i_pitch - row) / bytes ||
             (fmt->i_y_offset >> i) > (unsigned)(plane->i_lines - (ctx->height >> i)) )
         {
             av_frame_free( &src );
             return AVERROR(EINVAL);
         }
         src->linesize[i] = plane->i_pitch;
-        src->data[i] = plane->p_pixels + fmt->i_x_offset
+        src->data[i] = plane->p_pixels + (size_t)fmt->i_x_offset * bytes
                      + (size_t)(fmt->i_y_offset >> i) * plane->i_pitch;
     }
     int ret = av_hwframe_get_buffer( ctx->hw_frames_ctx, dst, 0 );
@@ -643,7 +647,8 @@ int InitVideoEnc( vlc_object_t *p_this )
         {
             p_sys->cast_owner = var_InheritAddress(p_enc, "cast-live-owner");
             msg_Dbg(p_enc, "Cast feedback enabled: %d", p_sys->cast_owner != NULL);
-            int err = InitVaapiUpload( p_context );
+            const bool main10 = p_sys->cast_owner && var_InheritBool(p_enc, "cast-hevc-main10");
+            int err = InitVaapiUpload( p_context, main10 );
             if( err < 0 )
             {
                 msg_Err( p_enc, "cannot initialize HEVC VAAPI upload: %s", av_err2str(err) );
@@ -652,8 +657,10 @@ int InitVideoEnc( vlc_object_t *p_this )
                 free( p_sys );
                 return VLC_EGENERIC;
             }
-            p_enc->fmt_in.i_codec = p_enc->fmt_in.video.i_chroma = VLC_CODEC_NV12;
-            msg_Dbg( p_enc, "HEVC VAAPI NV12 upload %dx%d", p_context->width, p_context->height );
+            p_enc->fmt_in.i_codec = p_enc->fmt_in.video.i_chroma =
+                main10 ? VLC_CODEC_P010 : VLC_CODEC_NV12;
+            msg_Dbg( p_enc, "HEVC VAAPI %s upload %dx%d", main10 ? "P010" : "NV12",
+                     p_context->width, p_context->height );
         }
         else if( pix_fmts )
         {
