@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #ifdef HAVE_CONFIG_H
 # include <config.h>
+/* Included implementation files must not reapply release NDEBUG and
+ * remove the fixture setup calls inside assert(). */
+# undef HAVE_CONFIG_H
 #endif
 #undef NDEBUG
 #include <vlc_common.h>

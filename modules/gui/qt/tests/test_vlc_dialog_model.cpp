@@ -77,6 +77,7 @@ private slots:
         m_progressSpy.reset();
         m_progressUpdatedSpy.reset();
         m_canceledSpy.reset();
+        DialogErrorModel::killInstance();
         VLCDialogModel* model = VLCDialogModel::getInstance();
         if (model) {
             model->setProvider(nullptr);
@@ -205,7 +206,7 @@ private slots:
     }
 
     void testWarningsOffByDefault() {
-        DialogErrorModel errors(m_intf);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
         QSignalSpy notices(&errors, &DialogErrorModel::notificationRequested);
         msg_Warn(m_intf, "Hidden minor warning");
         QTest::qWait(300);
@@ -217,7 +218,7 @@ private slots:
     void testWarningBatchAndIndependentPreference() {
         var_SetBool(m_intf, "qt-minor-warnings", true);
         var_SetBool(m_intf, "qt-error-dialogs", false);
-        DialogErrorModel errors(m_intf);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
         QSignalSpy notices(&errors, &DialogErrorModel::notificationRequested);
         for (int i = 0; i < 3000; ++i) msg_Warn(m_intf, "Late frame %d", i);
         QCOMPARE(errors.count(), 0);
@@ -240,7 +241,7 @@ private slots:
 
     void testWarningPriorityAndHistory() {
         var_SetBool(m_intf, "qt-minor-warnings", true);
-        DialogErrorModel errors(m_intf);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
         QSignalSpy notices(&errors, &DialogErrorModel::notificationRequested);
         errors.pushError("Cannot open media", "Error details");
         QCOMPARE(notices.count(), 1);
@@ -262,7 +263,7 @@ private slots:
     }
 
     void testWarningDisableDropsPendingBatch() {
-        DialogErrorModel errors(m_intf);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
         var_SetBool(m_intf, "qt-minor-warnings", true);
         errors.refreshNotificationPreference();
         msg_Warn(m_intf, "Pending warning");
@@ -282,19 +283,19 @@ private slots:
 
     void testWarningObserverShutdownDuringLogging() {
         var_SetBool(m_intf, "qt-minor-warnings", true);
-        auto errors = std::make_unique<DialogErrorModel>(m_intf);
+        DialogErrorModel::createInstance(m_intf);
         std::atomic<bool> running{true};
         auto producer = std::thread([&] {
             while (running.load()) msg_Warn(m_intf, "Shutdown warning");
         });
         QTest::qWait(10);
-        errors.reset();
+        DialogErrorModel::killInstance();
         running.store(false);
         producer.join();
     }
 
     void testErrorHistoryWithNotificationsOff() {
-        DialogErrorModel errors(m_intf);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
         QSignalSpy preferences(&errors, &DialogErrorModel::notificationsEnabledChanged);
         var_SetBool(m_intf, "qt-error-dialogs", false);
         errors.refreshNotificationPreference();
@@ -320,7 +321,7 @@ private slots:
     void testNotificationContextAndCopy() {
         const QString saved = QGuiApplication::clipboard()->text();
         const auto restore = qScopeGuard([saved] { QGuiApplication::clipboard()->setText(saved); });
-        DialogErrorModel errors(m_intf);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
         errors.pushError("Cannot open <fixture>", "First file & full details");
         QCOMPARE(errors.notificationTitle(), "Cannot open <fixture>");
         QCOMPARE(errors.notificationDetails(), "First file & full details");
@@ -351,7 +352,7 @@ private slots:
         const QString saved = QGuiApplication::clipboard()->text();
         const auto restore = qScopeGuard([saved] { QGuiApplication::clipboard()->setText(saved); });
         var_SetBool(m_intf, "qt-minor-warnings", true);
-        DialogErrorModel errors(m_intf);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
         msg_Warn(m_intf, "First <literal> warning");
         msg_Warn(m_intf, "Second warning");
         QVERIFY(QMetaObject::invokeMethod(&errors, "flushWarnings"));
@@ -697,7 +698,7 @@ private slots:
         m_dialog->dismiss(oldHandle);
         vlc_dialog_release(m_intf, first);
         VLCDialogModel::killInstance();
-        VLCDialogModel::getInstance(m_intf)->setProvider(m_dialog);
+        VLCDialogModel::createInstance(m_intf)->setProvider(m_dialog);
         auto *second = vlc_dialog_display_progress(m_intf, false, 0.5f,
                                                    "Cancel", "After restart", "Work");
         QVERIFY(second);

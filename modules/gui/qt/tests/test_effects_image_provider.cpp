@@ -13,7 +13,6 @@
 class CountingEffectsProvider final : public EffectsImageProvider
 {
 public:
-    using EffectsImageProvider::EffectsImageProvider;
     QAtomicInt requests{0};
     QAtomicInt requestedWidth{0};
     QAtomicInt requestedHeight{0};
@@ -42,7 +41,8 @@ private slots:
     void initTestCase()
     {
         QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
-        qmlRegisterSingletonType<EffectsImageProvider>("VLC.Util", 1, 0, "Effects", &EffectsImageProvider::instance);
+        qmlRegisterSingletonType<Effects>("VLC.Util", 1, 0, "Effects",
+            [](QQmlEngine*, QJSEngine*) -> QObject* { return new Effects; });
     }
     void keepsTranslucentSurfaceClear_data()
     {
@@ -53,13 +53,12 @@ private slots:
     void keepsTranslucentSurfaceClear()
     {
         QFETCH(int, density);
-        QQmlEngine engine;
-        auto* provider = new EffectsImageProvider(&engine);
+        EffectsImageProvider provider;
         auto settings = properties();
         auto render = [&] {
-            const auto url = EffectsImageProvider::url(EffectsImageProvider::RoundedRectDropShadow, settings);
+            const auto url = Effects::url(Effects::RoundedRectDropShadow, settings);
             QSize size;
-            return provider->requestImage(url.toString().mid(QStringLiteral("image://effects/").length()), &size, QSize(222, 182) * density);
+            return provider.requestImage(url.toString().mid(QStringLiteral("image://effects/").length()), &size, QSize(222, 182) * density);
         };
         const auto image = render();
         QVERIFY(!image.isNull());
@@ -77,14 +76,15 @@ private slots:
     void rendersInSoftware()
     {
         QQuickView view;
-        auto* provider = new CountingEffectsProvider(view.engine());
+        auto* provider = new CountingEffectsProvider;
+        view.engine()->addImageProvider(EffectsImageProvider::providerId, provider);
         QQmlComponent component(view.engine());
         component.setData("import QtQuick\nimport \".\" as Redesign\n"
             "Rectangle { width: 400; height: 300; color: \"white\"; property bool shadowOpen: true\n"
             "Loader { x: 80; y: 50; width: 160; height: 120; active: parent.shadowOpen\n"
             "sourceComponent: Component { Redesign.RedesignSoftwareShadow { cornerRadius: 10 } } }\n"
             "Rectangle { x: 80; y: 50; width: 160; height: 120; radius: 10; color: \"#80191919\" }\n}",
-            QUrl::fromLocalFile(QStringLiteral(TOP_SRCDIR "/modules/gui/qt/player/qml/redesign/")));
+            QUrl::fromLocalFile(QFINDTESTDATA("../player/qml/redesign/RedesignSoftwareShadow.qml")));
         QVERIFY2(!component.isError(), qPrintable(component.errorString()));
         auto* root = qobject_cast<QQuickItem*>(component.create());
         QVERIFY2(root, qPrintable(component.errorString()));
@@ -126,13 +126,12 @@ private slots:
         painter.fillRect(100, 0, 100, 100, Qt::blue);
         painter.end();
         QVERIFY(source.save(path));
-        QQmlEngine engine;
-        auto* provider = new EffectsImageProvider(&engine);
+        EffectsImageProvider provider;
         auto render = [&](QVariantMap settings, QSize requested) {
             settings.insert("source", QUrl::fromLocalFile(path));
-            const auto url = EffectsImageProvider::url(EffectsImageProvider::Artwork, settings);
+            const auto url = Effects::url(Effects::Artwork, settings);
             QSize size;
-            return provider->requestImage(url.toString().mid(QStringLiteral("image://effects/").length()), &size, requested);
+            return provider.requestImage(url.toString().mid(QStringLiteral("image://effects/").length()), &size, requested);
         };
         const auto rounded = render({{"radius", .1}}, QSize(400, 400));
         QCOMPARE(rounded.size(), QSize(400, 200));
@@ -147,12 +146,11 @@ private slots:
     }
     void artworkRejectsMissingAndNonlocalSources()
     {
-        QQmlEngine engine;
-        auto* provider = new EffectsImageProvider(&engine);
+        EffectsImageProvider provider;
         for (const auto& source : {"file:///missing-cover.png", "https://127.0.0.1:9/cover.png", "file://server/share/cover.png"}) {
-            const auto url = EffectsImageProvider::url(EffectsImageProvider::Artwork, {{"source", QUrl(source)}});
+            const auto url = Effects::url(Effects::Artwork, {{"source", QUrl(source)}});
             QSize size;
-            QVERIFY(provider->requestImage(url.toString().mid(QStringLiteral("image://effects/").length()), &size, QSize(512, 512)).isNull());
+            QVERIFY(provider.requestImage(url.toString().mid(QStringLiteral("image://effects/").length()), &size, QSize(512, 512)).isNull());
             QVERIFY(size.isEmpty());
         }
     }

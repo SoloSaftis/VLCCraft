@@ -3,6 +3,12 @@
 #ifdef HAVE_CONFIG_H
 # include <config.h>
 #endif
+// The standalone CMake contract suite still passes the original fixture names.
+#ifdef HAKONE_PREPARED_PROCESS_FIXTURE
+# define VLCCRAFT_PREPARED_PROCESS_FIXTURE HAKONE_PREPARED_PROCESS_FIXTURE
+# define VLCCRAFT_PREPARED_RUST_WORKER HAKONE_PREPARED_RUST_WORKER
+# define VLCCRAFT_PREPARED_FRENCH_TV_WASM HAKONE_PREPARED_FRENCH_TV_WASM
+#endif
 #include <QTest>
 #include <QTemporaryDir>
 #include <QSignalSpy>
@@ -27,7 +33,7 @@
 #include <thread>
 #include <vector>
 using namespace vlc::addons;
-#ifdef HAKONE_PREPARED_OWNER_WRAP
+#if defined(VLCCRAFT_PREPARED_OWNER_WRAP) || defined(HAKONE_PREPARED_OWNER_WRAP)
 namespace { QPointer<AddonWorker> observedPreparedWorker; }
 extern "C" void __real__ZN3vlc6addons11AddonWorker23enablePreparedLifecycleEv(AddonWorker*);
 extern "C" void __wrap__ZN3vlc6addons11AddonWorker23enablePreparedLifecycleEv(AddonWorker* worker)
@@ -36,7 +42,7 @@ extern "C" void __wrap__ZN3vlc6addons11AddonWorker23enablePreparedLifecycleEv(Ad
     observedPreparedWorker = worker;
 }
 #endif
-#ifdef HAKONE_ARTWORK_READ_WRAP
+#if defined(VLCCRAFT_ARTWORK_READ_WRAP) || defined(HAKONE_ARTWORK_READ_WRAP)
 namespace { std::shared_ptr<metadataPreparationTest::Probe> artworkRead; }
 extern "C" QImage __real__ZN12QImageReader4readEv(QImageReader*);
 extern "C" QImage __wrap__ZN12QImageReader4readEv(QImageReader* reader)
@@ -105,7 +111,7 @@ struct Fixture {
                                  : QFile::copy(module, package.filePath(QStringLiteral("dist/addon.wasm"))))) return;
         manager = transport ? AddonManager::withNetworkTransport(store.path(), *transport) : std::make_unique<AddonManager>(store.path());
         if (!manager) return;
-        manager->setWorkerExecutable(executable.isEmpty() ? QStringLiteral(HAKONE_PREPARED_PROCESS_FIXTURE) : executable);
+        manager->setWorkerExecutable(executable.isEmpty() ? QStringLiteral(VLCCRAFT_PREPARED_PROCESS_FIXTURE) : executable);
         if (!manager->installLocalPackage(package.path(), true)) { error = manager->errorMessage(); return; }
         if (secret && !manager->saveAddonSettings(packageId, {{"language", "en"}}, {{"apiKey", QVariantMap{
                 {"operation", "replace"}, {"value", "unit-prepared-key"}, {"sessionOnly", true}}}})) { error = manager->errorMessage(); return; }
@@ -205,7 +211,7 @@ private slots:
         QCOMPARE(state->destroyed, 1u);
         QTRY_VERIFY(fixture.lifetime.handle().qtDrained()); QTest::qWait(10); QCOMPARE(completed, 0);
     }
-#ifdef HAKONE_METADATA_PREPARATION_WRAP
+#if defined(VLCCRAFT_METADATA_PREPARATION_WRAP) || defined(HAKONE_METADATA_PREPARATION_WRAP)
     void artworkAuthorityPreparationKeepsTheOwnerResponsive_data() {
         QTest::addColumn<bool>("destroy");QTest::newRow("cancel")<<false;QTest::newRow("retire Manager")<<true;
     }
@@ -221,7 +227,7 @@ private slots:
         elapsed.restart();if(destroy) fixture.manager.reset();else assets.cancel(id);QVERIFY(elapsed.elapsed()<100);
         probe->release();QTRY_VERIFY(fixture.lifetime.handle().qtDrained());QTest::qWait(10);QCOMPARE(done,0);
     }
-#ifdef HAKONE_ARTWORK_READ_WRAP
+#if defined(VLCCRAFT_ARTWORK_READ_WRAP) || defined(HAKONE_ARTWORK_READ_WRAP)
     void preparedArtworkUsesRealBrokerAndJoinedImageWork_data() {
         QTest::addColumn<int>("mode");QTest::newRow("download")<<0;QTest::newRow("cached image")<<1;
         QTest::newRow("cancel decode")<<2;QTest::newRow("disable during decode")<<3;
@@ -368,7 +374,7 @@ private slots:
         QTRY_VERIFY(done); QVERIFY(fixture.manager->builtinMetadataProvider(builtin).isEmpty());
     }
     void ordinaryPreparedCallsUseTheRealRustWorker() {
-        Fixture fixture(QStringLiteral("zero"), false, nullptr, QStringLiteral(HAKONE_PREPARED_FRENCH_TV_WASM), QStringLiteral(HAKONE_PREPARED_RUST_WORKER));
+        Fixture fixture(QStringLiteral("zero"), false, nullptr, QStringLiteral(VLCCRAFT_PREPARED_FRENCH_TV_WASM), QStringLiteral(VLCCRAFT_PREPARED_RUST_WORKER));
         QVERIFY2(fixture.valid, qPrintable(fixture.error)); QSignalSpy result(fixture.manager.get(), &AddonManager::operationFinished);
         const auto request = fixture.manager->invokeMetadata(contributionId, "enrich", fixture.plan->attempts.first().projectedContext.toVariantMap());
         QVERIFY(!request.isEmpty()); QTRY_COMPARE(result.size(), 1); QCOMPARE(result.first()[0].toString(), request);
@@ -407,7 +413,7 @@ private slots:
         fixture.manager->cancel(request); QVERIFY(!receipt->current()); QVERIFY(!gate->current());
     }
     void actualRustWorkerAndWasmUseThePreparedPath() {
-        Fixture fixture(QStringLiteral("zero"), false, nullptr, QStringLiteral(HAKONE_PREPARED_FRENCH_TV_WASM), QStringLiteral(HAKONE_PREPARED_RUST_WORKER));
+        Fixture fixture(QStringLiteral("zero"), false, nullptr, QStringLiteral(VLCCRAFT_PREPARED_FRENCH_TV_WASM), QStringLiteral(VLCCRAFT_PREPARED_RUST_WORKER));
         QVERIFY2(fixture.valid, qPrintable(fixture.error)); auto recipe = fixture.recipe(); QVERIFY2(recipe, qPrintable(fixture.error));
         auto gate = std::make_shared<Gate>(); auto attempt = fixture.attempt(gate); QVERIFY(attempt);
         QSignalSpy result(fixture.manager.get(), &AddonManager::operationFinished);
@@ -462,7 +468,7 @@ private slots:
     }
     void anotherManagerCannotUseTheRecipe() {
         Fixture fixture; QVERIFY(fixture.valid); auto recipe = fixture.recipe(); QVERIFY(recipe);
-        AddonManager other(fixture.store.path()); other.setWorkerExecutable(QStringLiteral(HAKONE_PREPARED_PROCESS_FIXTURE));
+        AddonManager other(fixture.store.path()); other.setWorkerExecutable(QStringLiteral(VLCCRAFT_PREPARED_PROCESS_FIXTURE));
         auto gate = std::make_shared<Gate>(); auto attempt = fixture.attempt(gate); QVERIFY(attempt);
         QVERIFY(other.invokePreparedMetadata(std::move(recipe), {}, attempt).isEmpty()); QVERIFY(!attempt->take());
     }
@@ -561,7 +567,7 @@ private slots:
         fixture.manager.reset(); QVERIFY(!gate->current());
         QTRY_COMPARE(PreparedMetadataInvocation::processCount(), 0u); QVERIFY(!attempt->take());
     }
-#ifdef HAKONE_PREPARED_OWNER_WRAP
+#if defined(VLCCRAFT_PREPARED_OWNER_WRAP) || defined(HAKONE_PREPARED_OWNER_WRAP)
     void cleanupDuringManagerMemberDestructionUsesTheClosedOwnerFlag() {
         Fixture fixture; QVERIFY(fixture.valid); auto recipe = fixture.recipe(); QVERIFY(recipe);
         auto gate = std::make_shared<Gate>(); auto attempt = fixture.attempt(gate); QVERIFY(attempt);

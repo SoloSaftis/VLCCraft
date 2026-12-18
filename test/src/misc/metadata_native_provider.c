@@ -13,7 +13,7 @@
 #include <vlc_input_policy.h>
 #include <vlc_metadata_backend.h>
 #include <vlc_threads.h>
-#include "lib/libvlc_internal.h"
+#include "../../../lib/libvlc_internal.h"
 #include "preparser/fetcher.h"
 #include "preparser/metadata_native_provider.h"
 #include "preparser/metadata_artwork_outcome.h"

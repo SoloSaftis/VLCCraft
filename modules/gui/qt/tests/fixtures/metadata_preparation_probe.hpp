@@ -2,7 +2,7 @@
 #pragma once
 // Linux link wrapping holds real saved-state readers before their first I/O.
 // The app has no runtime reader setter or test-only preparation backend.
-#ifdef HAKONE_METADATA_PREPARATION_WRAP
+#if defined(VLCCRAFT_METADATA_PREPARATION_WRAP) || defined(HAKONE_METADATA_PREPARATION_WRAP)
 #include <atomic>
 #include <condition_variable>
 #include <mutex>

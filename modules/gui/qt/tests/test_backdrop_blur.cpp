@@ -21,6 +21,11 @@ class BackdropContext : public QObject
     Q_OBJECT
 public:
     using QObject::QObject;
+    Q_INVOKABLE unsigned int qtVersion() const { return QT_VERSION; }
+    Q_INVOKABLE unsigned int qtVersionCheck(int major, int minor, int patch) const
+    {
+        return QT_VERSION_CHECK(major, minor, patch);
+    }
     Q_INVOKABLE qreal effectiveDevicePixelRatio(QWindow *window) const
     {
         auto *quick = qobject_cast<QQuickWindow *>(window);
@@ -40,6 +45,8 @@ private:
     std::unique_ptr<QObject> root;
     QQuickWindow *window = nullptr;
     QQuickItem *surface = nullptr;
+    const QString sourceRoot = qEnvironmentVariable("VLC_TEST_SOURCE_ROOT", QStringLiteral(TOP_SRCDIR));
+    const QUrl path = QUrl::fromLocalFile(QDir(sourceRoot).filePath("modules/gui/qt/widgets/qml/"));
 
     QColor pixel(const QImage &image, qreal x, qreal y) const
     {
@@ -66,6 +73,9 @@ private slots:
     {
         if (expectedApi == QSGRendererInterface::Null)
             QSKIP("Pixel checks require an explicit renderer; select software, opengl or d3d11.");
+        // Use the production QML fallback so this fixture needs no Qt private headers.
+        for (const auto *type : {"ShaderEffectExt", "DefaultShaderEffect"})
+            qmlRegisterType(path.resolved(QUrl(QString::fromLatin1(type) + ".qml")), "VLC.Widgets", 1, 0, type);
     }
 
     void init()
@@ -73,8 +83,6 @@ private slots:
         engine = std::make_unique<QQmlEngine>();
         engine->rootContext()->setContextProperty("testAlphaWindow",
             QByteArray(QTest::currentTestFunction()).startsWith("transparent"));
-        const QString sourceRoot = qEnvironmentVariable("VLC_TEST_SOURCE_ROOT", QStringLiteral(TOP_SRCDIR));
-        const auto path = QUrl::fromLocalFile(QDir(sourceRoot).filePath("modules/gui/qt/widgets/qml"));
         QQmlComponent component(engine.get());
         component.setData(QStringLiteral(R"(
 import QtQuick
