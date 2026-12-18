@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
+import QtQuick.Controls.Basic as C
 import QtTest
 import "../player/qml/redesign"
 
@@ -431,6 +432,35 @@ TestCase {
         dialog.submit(); compare(saveSpy.count,2)
         compare(saveSpy.signalArguments[1][0].length,1)
         compare(saveSpy.signalArguments[1][0][0].url,second)
+    }
+    function test_folderCheckboxClearsOnlySelectedEpisode() {
+        dialog.selectScope(1)
+        const items = rows()
+        items[0].baseline = [english]
+        items[1].baseline = [spanish]
+        load(items)
+        const list = findChild(dialog, "trackAssignmentList")
+        tryVerify(() => !!list.itemAtIndex(0) && !!list.itemAtIndex(1))
+        const checkbox = index => list.itemAtIndex(index).contentItem.children
+            .find(child => child instanceof C.CheckBox)
+        const clear = findChild(dialog, "trackAssignmentClearSelected")
+        verify(!clear.visible)
+        mouseClick(checkbox(0))
+        tryCompare(clear, "visible", true)
+        mouseClick(checkbox(1))
+        checkbox(0).forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        compare(checkbox(0).checked, false)
+        compare(checkbox(1).checked, true)
+        mouseClick(clear)
+        compare(dialog.tracks(first), [english])
+        compare(dialog.tracks(second), [])
+        compare(dialog.changedRows.length, 1)
+        compare(dialog.changedRows[0].url, second)
+        mouseClick(findChild(dialog, "trackAssignmentCancel"))
+        tryCompare(dialog, "visible", false)
+        compare(saveSpy.count, 0)
+        compare(Object.keys(dialog.selectedRows).length, 0)
     }
     function test_initialFolderKeepsScopeLabel() {
         dialog.reject(); tryCompare(dialog,"visible",false)

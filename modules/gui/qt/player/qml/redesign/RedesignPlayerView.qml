@@ -68,6 +68,12 @@ FocusScope {
         if (next.protocol !== castMetrics.protocol || next.device !== castMetrics.device
                 || (next.status && next.status !== castMetrics.status))
             castDismissed = false
+        // Each poll returns a fresh map. Avoid invalidating the entire
+        // overlay when all displayed values stayed the same.
+        const keys = Object.keys(next)
+        if (keys.length === Object.keys(castMetrics).length
+                && keys.every(key => next[key] === castMetrics[key]))
+            return
         castMetrics = next
     }
     Connections {

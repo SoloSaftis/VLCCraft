@@ -550,18 +550,6 @@ static void episodeStop(demux_sys_t *sys)
     sys->lookup = NULL;
 }
 
-/* Direct titles may carry a translated edition label before the ID. */
-static const char *episodePlaylistId(const char *name)
-{
-    if (!name)
-        return NULL;
-    const char *suffix = strstr(name, ".mpls");
-    if (!suffix || suffix - name < 5)
-        return NULL;
-    const char *id = suffix - 5;
-    return strspn(id, "0123456789") == 5 ? id : NULL;
-}
-
 static void episodeStart(demux_t *demux)
 {
     demux_sys_t *sys = demux->p_sys;
@@ -590,9 +578,9 @@ static void episodeStart(demux_t *demux)
     const char *argv[4 + ARRAY_SIZE(entries) + 1] = { exe, online ? "--player" : "--player-offline", title, dir };
     unsigned count = 0;
     bool missing = false;
-    unsigned first = sys->b_menu ? 1 : 0;
-    unsigned end = sys->b_menu ? 1 + sys->playlist_count : sys->i_title;
-    for (unsigned i = first; i < end; ++i) {
+    const struct bluray_playlist_range range =
+        blurayPlaylistRange(sys->b_menu, sys->playlist_count, sys->i_title);
+    for (unsigned i = range.first; i < range.end; ++i) {
         input_title_t *t = sys->pp_title[i];
         const char *id = episodePlaylistId(t->psz_name);
         if (t->i_length < VLC_TICK_FROM_SEC(60) || !id)
@@ -650,6 +638,8 @@ static void episodePoll(demux_t *demux)
     if (!job || !atomic_load(&job->ready))
         return;
 
+    const struct bluray_playlist_range range =
+        blurayPlaylistRange(sys->b_menu, sys->playlist_count, sys->i_title);
     unsigned applied = 0;
     char *next;
     for (char *line = job->labels; (next = strchr(line, '\n')); line = next + 1) {
@@ -657,8 +647,7 @@ static void episodePoll(demux_t *demux)
         if (strlen(line) < 7 || line[5] != '\t' || strpbrk(line + 6, "\r\t") ||
             strlen(line + 6) > 240 || !IsUTF8(line + 6))
             continue;
-        unsigned end = sys->b_menu ? 1 + sys->playlist_count : sys->i_title;
-        for (unsigned i = sys->b_menu ? 1 : 0; i < end; i++) {
+        for (unsigned i = range.first; i < range.end; i++) {
             input_title_t *t = sys->pp_title[i];
             const char *id = episodePlaylistId(t->psz_name);
             if (!id || strncmp(id, line, 5) || strstr(t->psz_name, " | "))
@@ -3920,6 +3909,17 @@ static int blurayDemux(demux_t *p_demux)
                 msg_Warn(p_demux, "Menu drain timed out, resetting PCR");
             es_out_Control(p_sys->p_out, ES_OUT_RESET_PCR);
             p_sys->b_draining = false;
+            /* Check the current mode after draining so switching Repeat off
+             * or selecting another title during the last seconds wins. */
+            if (blurayRepeatPlaylist(var_InheritBool(p_demux, "repeat-disc-title"),
+                                     p_sys->b_menu, p_sys->cur_title,
+                                     p_sys->playlist_count, p_sys->i_title)
+             && bluraySetTitle(p_demux, p_sys->cur_title) == VLC_SUCCESS)
+            {
+                msg_Dbg(p_demux, "Repeating Blu-ray playlist at title %u", p_sys->cur_title);
+                es_out_Control(p_sys->p_out, BLURAY_ES_OUT_CONTROL_FLAG_DISCONTINUITY);
+                return VLC_DEMUXER_SUCCESS;
+            }
         }
         else
         {

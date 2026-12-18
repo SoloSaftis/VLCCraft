@@ -928,6 +928,54 @@ TestCase {
         tryCompare(button, "enabled", true)
         compare(button.caption, "Open")
     }
+    function test_checkboxReopensFromStore_data() {
+        return [
+            {tag: "appearance", page: "general", option: "qt-backdrop-blur"},
+            {tag: "fullscreen controls", page: "interface", option: "qt-fs-controller"},
+            {tag: "precise seek", page: "playback", option: "input-fast-seek", inverted: true},
+            {tag: "fullscreen startup", page: "video", option: "fullscreen"},
+            {tag: "audio", page: "audio", option: "audio"},
+            {tag: "subtitles", page: "subtitles", option: "spu"},
+            {tag: "stream subtitles", page: "recording", option: "sout-spu"}
+        ]
+    }
+    function test_checkboxReopensFromStore(data) {
+        const entry = catalog.sections[data.page].reduce((rows, section) => rows.concat(section.rows), [])
+            .find(row => row[0] === data.option)
+        verify(!!entry)
+        const properties = {optionName: data.option, label: entry[1], presentation: entry[2] || ({})}
+        store.stage(data.option, false)
+        const initial = !!data.inverted
+        const row = createTemporaryObject(policyToggleRow, testCase, properties)
+        const toggle = findChild(row, "preferenceToggleEditor")
+        compare(toggle.checked, initial)
+        const before = store.revision
+        mouseClick(toggle)
+        compare(store.revision, before + 1)
+        compare(store.value(data.option), true)
+        compare(toggle.checked, !initial)
+        row.visible = false
+        // Recreate the editor at compact width, as when returning to this page.
+        const reopened = createTemporaryObject(policyToggleRow, testCase,
+            Object.assign({}, properties, {width: 380}))
+        const next = findChild(reopened, "preferenceToggleEditor")
+        compare(next.checked, !initial)
+        compare(store.revision, before + 1)
+        next.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        compare(store.value(data.option), false)
+        compare(store.revision, before + 2)
+        compare(next.checked, initial)
+        mouseClick(next)
+        compare(store.value(data.option), true)
+        mouseMove(reopened, 12, reopened.height / 2)
+        const reset = findChild(reopened, "preferenceResetButton")
+        tryCompare(reset, "visible", true)
+        mouseClick(reset)
+        compare(store.value(data.option), false)
+        compare(next.checked, initial)
+        compare(store.revision, before + 4)
+    }
     function test_accessibleSwitchUpdatesTheSetting() {
         const button = findChild(seekRow, "preferenceToggleEditor")
         compare(button.Accessible.role, Accessible.CheckBox)

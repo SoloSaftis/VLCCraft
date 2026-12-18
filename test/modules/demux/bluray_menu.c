@@ -44,8 +44,45 @@ static void check(unsigned offset)
     assert(blurayPanelBack(a, PITCH, WIDTH, HEIGHT) == PANEL_UNKNOWN);
 }
 
+static void checkEpisodeNames(void)
+{
+    const char *titles[] = { "Top Menu", "00800.mpls", "Edition 2 - 00801.mpls",
+                             "00802.mpls | S01E03", "First Play" };
+    for (int menus = 0; menus <= 1; ++menus)
+    {
+        struct bluray_playlist_range range =
+            blurayPlaylistRange(menus, menus ? 3 : 0, menus ? 5 : 3);
+        assert(range.first == (unsigned)menus && range.end == range.first + 3);
+        for (unsigned i = range.first; i < range.end; ++i)
+        {
+            const char *id = episodePlaylistId(titles[i + !menus]);
+            assert(id && !strncmp(id, "0080", 4));
+            assert(id[4] == (char)('0' + i - range.first));
+        }
+    }
+    assert(blurayPlaylistRange(true, 0, 0).end == 0);
+    assert(blurayPlaylistRange(true, 0, 5).end == 1);
+    assert(blurayPlaylistRange(true, UINT32_MAX, 2).end == 2);
+    assert(blurayPlaylistRange(false, 0, 1).first == 0);
+    assert(!episodePlaylistId(NULL));
+    assert(!episodePlaylistId("Top Menu"));
+    assert(!episodePlaylistId("0800.mpls"));
+    assert(!episodePlaylistId("08A01.mpls"));
+    assert(!episodePlaylistId("00001.m2ts"));
+}
+
 int main(void)
 {
+    checkEpisodeNames();
+    assert(!blurayRepeatPlaylist(false, true, 2, 4, 10));
+    assert(!blurayRepeatPlaylist(true, false, 2, 4, 10));
+    assert(!blurayRepeatPlaylist(true, true, 0, 4, 10));
+    assert(!blurayRepeatPlaylist(true, true, 1, 0, 10));
+    assert(!blurayRepeatPlaylist(true, true, 5, 4, 10));
+    assert(!blurayRepeatPlaylist(true, true, 4, 4, 4));
+    assert(!blurayRepeatPlaylist(true, true, UINT32_MAX, 4, 10));
+    for (unsigned title = 1; title <= 4; ++title)
+        assert(blurayRepeatPlaylist(true, true, title, 4, 10));
     check(0);
     check(3);
 }
