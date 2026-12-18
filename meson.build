@@ -8,7 +8,6 @@ vlc_version_codename = 'Otto Chriek'
 # The project version above is the LibVLC and core version, kept in step with
 # upstream VLC. vlccraft's own version, codename and update generation follow.
 vlccraft_version = '1.0.0'
-vlccraft_version_codename = 'Jiji'
 vlc_update_generation = 1
 
 # LibVLC library (ABI) version
@@ -1045,7 +1044,7 @@ cdata.set('PACKAGE_UPDATE_GENERATION', vlc_update_generation)
 cdata.set_quoted('VERSION_MESSAGE', f'@vlc_version@ @vlc_version_codename@')
 
 cdata.set_quoted('HAKONE_VERSION', vlccraft_version)
-cdata.set_quoted('HAKONE_VERSION_MESSAGE', f'@vlccraft_version@ @vlccraft_version_codename@')
+cdata.set_quoted('HAKONE_VERSION_MESSAGE', vlccraft_version)
 cdata.set('HAKONE_VERSION_MAJOR',    vlccraft_version_major)
 cdata.set('HAKONE_VERSION_MINOR',    vlccraft_version_minor)
 cdata.set('HAKONE_VERSION_REVISION', vlccraft_version_revision)
