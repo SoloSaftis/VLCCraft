@@ -87,7 +87,12 @@ ColumnLayout {
                 if (root.suffix && input.endsWith(root.suffix)) input = input.slice(0, -root.suffix.length).trim()
                 let number = NaN
                 try { if (input.length) number = Number.fromLocaleString(locale, input) }
-                catch (error) { return value }
+                catch (error) { number = NaN }
+                // Decimal keyboards and pasted timestamps may use a period
+                // even when the UI uses a comma. Keep valid native grouping.
+                if ((!Number.isFinite(number) || number < root.inputFrom || number > root.inputTo)
+                        && /^[+-]?[0-9]*[.][0-9]+$/.test(input))
+                    number = Number(input)
                 const scaled = Math.round(number * factor)
                 return Number.isFinite(number) && number >= root.inputFrom && number <= root.inputTo ? scaled : value
             }

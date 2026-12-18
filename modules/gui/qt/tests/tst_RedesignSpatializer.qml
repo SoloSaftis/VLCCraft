@@ -90,7 +90,7 @@ TestCase {
         verify(!slider("spatializer-wet").enabled)
         mouseClick(slider("spatializer-wet"), 300, 12)
         compare(store.edits.length, 0); compare(store.value("spatializer-wet"), 0.4)
-        compare(item("spatializer-wet").valueLabel, "4.0")
+        compare(item("spatializer-wet").valueLabel, Number(4.0).toLocaleString(Qt.locale(), 'f', 1))
     }
     function test_keyboardChangesUseNativeUnitsAndEachControlsRange() {
         store.stage("filter:audio-filter:spatializer", true)
@@ -114,14 +114,14 @@ TestCase {
         mouseClick(expander)
         const wet = findChild(settingsRow, "spatializer-wet")
         verify(findChild(wet, "settingSlider").enabled)
-        compare(wet.valueLabel, "4.0")
+        compare(wet.valueLabel, Number(4.0).toLocaleString(Qt.locale(), 'f', 1))
     }
     function test_externalValuesAndThemeChangesUpdateWithoutEditing() {
         effect.expanded = true
         store.stage("spatializer-roomsize", 0.8); store.stage("spatializer-width", 0.3)
         store.edits = []
-        compare(item("spatializer-roomsize").valueLabel, "8.0")
-        compare(item("spatializer-width").valueLabel, "3.0")
+        compare(item("spatializer-roomsize").valueLabel, Number(8.0).toLocaleString(Qt.locale(), 'f', 1))
+        compare(item("spatializer-width").valueLabel, Number(3.0).toLocaleString(Qt.locale(), 'f', 1))
         effect.accentColor = "#19a234"; effect.lightTheme = true
         compare(item("spatializer-width").accentColor, "#19a234")
         verify(item("spatializer-width").lightTheme)
