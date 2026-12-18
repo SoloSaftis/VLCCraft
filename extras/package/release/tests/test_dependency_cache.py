@@ -147,6 +147,10 @@ class DependencyCacheTests(unittest.TestCase):
             upstream = root / 'extras/package/win32/build.sh'
             release.mkdir(parents=True)
             upstream.parent.mkdir(parents=True)
+            notices = root / 'extras/dvd-sr'
+            notices.mkdir()
+            for name in ('LICENSE.LiveActionSR', 'NOTICE.md'):
+                shutil.copy2(SCRIPT.parents[2] / 'dvd-sr' / name, notices / name)
             for name in ('dependency-cache.py', 'build-windows.sh', 'setup-addon-rust.sh', 'addon-rust-version.txt'):
                 shutil.copy2(SCRIPT.parent / name, release / name)
             (release / 'version.py').write_text("print('4.0.0-beta.4')\n")
