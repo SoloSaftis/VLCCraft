@@ -101,7 +101,7 @@ def check_video(data, expected):
 
 def check_conversion(data, case):
     result = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
-                             "stream=codec_type,codec_name,nb_read_frames", "-of", "json", "pipe:0"],
+                             "stream=codec_type,codec_name,nb_read_frames,start_time", "-of", "json", "pipe:0"],
                             input=data, stdout=subprocess.PIPE, check=True, timeout=10)
     streams = {s["codec_type"]: s for s in json.loads(result.stdout)["streams"]}
     video = streams["video"]
@@ -109,7 +109,8 @@ def check_conversion(data, case):
     expected = "hevc" if case == "hevc" else "h264"
     # Allow startup until the second keyframe and a few delayed frames at EOF.
     if (video["codec_name"] != expected or int(video["nb_read_frames"]) < 80
-            or int(audio["nb_read_frames"]) < 20):
+            or int(audio["nb_read_frames"]) < 140
+            or abs(float(audio["start_time"]) - float(video["start_time"])) > 0.1):
         raise RuntimeError(f"Incomplete {case} conversion: {streams}")
     print(f"{case}: {video['nb_read_frames']} {expected} and "
           f"{audio['nb_read_frames']} {audio['codec_name']} frames", flush=True)
