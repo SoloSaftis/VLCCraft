@@ -185,7 +185,7 @@ TestCase {
         const toggle = findChild(field("reverseSetting"), "settingSwitch")
         mouseClick(toggle)
         compare(rateValue, -1.5)
-        compare(field("settingValueField").displayText, "1.5x")
+        compare(field("settingValueField").displayText, Number(1.5).toLocaleString(Qt.locale(), 'f', 1) + "x")
         editRate("1.25")
         compare(rateValue, -1.25)
         mouseClick(toggle)
@@ -207,16 +207,16 @@ TestCase {
         compare(field("settingSlider").value, 2)
         editRate("3.25")
         compare(rateValue, 3.25)
-        compare(field("settingValueField").displayText, "3.25x")
+        compare(field("settingValueField").displayText, Number(3.25).toLocaleString(Qt.locale(), 'f', 2) + "x")
         rateValue = 1.25
-        compare(field("settingValueField").contentItem.text, "1.25x")
-        compare(field("settingTick_0").text, "0.25")
+        compare(field("settingValueField").contentItem.text, Number(1.25).toLocaleString(Qt.locale(), 'f', 2) + "x")
+        compare(field("settingTick_0").text, Number(0.25).toLocaleString(Qt.locale(), 'f', 2))
         compare(field("settingTick_3").text, "1")
         compare(field("settingTick_7").text, "2")
     }
     function test_speedFieldShowsTheNativeMinimumWithoutRoundingIt() {
         rateValue = 0.03125
-        compare(field("settingValueField").displayText, "0.03125x")
+        compare(field("settingValueField").displayText, Number(0.03125).toLocaleString(Qt.locale(), 'f', 5) + "x")
         editRate("0.03125")
         compare(rateValue, 0.03125)
     }

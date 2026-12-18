@@ -1341,7 +1341,7 @@ TestCase {
         verify(row !== null); store.stage("timeout", 0); wait(20)
         const slider = findChild(row, "preferenceSliderEditor")
         compare(slider.position, .5)
-        compare(findChild(row, "preferenceSliderTick_0").text, "-5 s")
+        compare(findChild(row, "preferenceSliderTick_0").text, Number(-5).toLocaleString(Qt.locale(), 'f', 0) + " s")
         compare(findChild(row, "preferenceSliderTick_1").text, "0 s")
         compare(findChild(row, "preferenceSliderTick_2").text, "+5 s")
         slider.forceActiveFocus(); keyClick(Qt.Key_Home); compare(store.value("timeout"), -5000)
@@ -1359,7 +1359,7 @@ TestCase {
         verify(row.editorEnabled)
         const slider = findChild(row, "preferenceSliderEditor")
         fuzzyCompare(slider.value, 2.75, .000001)
-        compare(findChild(row, "preferenceSliderTick_0").text, "0.5 s")
+        compare(findChild(row, "preferenceSliderTick_0").text, Number(0.5).toLocaleString(Qt.locale(), 'f', 1) + " s")
         compare(findChild(row, "preferenceSliderTick_1").text, "5 s")
         slider.forceActiveFocus(); keyClick(Qt.Key_Home); compare(store.value("timeout"), 500)
         keyClick(Qt.Key_End); compare(store.value("timeout"), 5000)
@@ -1369,7 +1369,8 @@ TestCase {
         const spec = catalog.sections.playback.reduce((rows, section) => rows.concat(section.rows), []).find(row => row[0] === "rate")[2]
         const row = createTemporaryObject(inlineSliderRow, testCase, {presentation: spec})
         verify(row !== null); wait(20)
-        const expected = ["0.25", "0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"]
+        const expected = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(
+            v => Number(v).toLocaleString(Qt.locale(), "f", Number.isInteger(v) ? 0 : Number.isInteger(v * 2) ? 1 : 2))
         for (let index = 0; index < expected.length; ++index) {
             const label = findChild(row, "preferenceSliderTick_" + index)
             compare(label.text, expected[index])
@@ -1379,7 +1380,7 @@ TestCase {
             }
         }
         row.width = 244; wait(20)
-        compare(findChild(row, "preferenceSliderTick_0").text, "0.25")
+        compare(findChild(row, "preferenceSliderTick_0").text, Number(0.25).toLocaleString(Qt.locale(), 'f', 2))
         compare(findChild(row, "preferenceSliderTick_1").text, "1")
         compare(findChild(row, "preferenceSliderTick_2").text, "2")
         verify(findChild(row, "preferenceSliderTick_3") === null)

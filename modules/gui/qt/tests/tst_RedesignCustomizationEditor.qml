@@ -120,7 +120,9 @@ TestCase {
         try {
             outline.visible = false
             reference = sceneOutlineReference.createObject(scene, {width: scene.width, height: scene.height,
-                source: "data:image/svg+xml;utf8," + encodeURIComponent(svg)})
+                // The reference already requests physical pixels. A generic MIME type
+                // prevents Qt 6.12 from scaling the SVG by the display ratio again.
+                source: "data:application/octet-stream," + encodeURIComponent(svg)})
             verify(reference !== null)
             tryCompare(reference, "status", Image.Ready)
             const expected = stableGrab(scene, origin, outline.width, outline.height)

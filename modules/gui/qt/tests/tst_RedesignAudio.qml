@@ -167,9 +167,19 @@ TestCase {
         stereoChoices.clear()
         verify(!field.enabled)
     }
+    function test_delayUsesNativeOrKeyboardDecimal() {
+        const field = findChild(item("audioDelaySetting"), "settingValueField")
+        const locale = Qt.locale("nb_NO")
+        compare(field.valueFromText("0,375 s", locale), 375)
+        compare(field.valueFromText("0.375 s", locale), 375)
+        compare(field.valueFromText("-3.975", locale), -3975)
+        compare(field.valueFromText("3.9.75", locale), field.value)
+        compare(field.valueFromText("0,3.75", locale), field.value)
+        compare(field.valueFromText("1e999", locale), field.value)
+    }
     function test_delayHasSecondsTicksAndKeepsNativePrecision() {
         const delay = item("audioDelaySetting")
-        compare(findChild(delay, "settingTick_0").text, "-10 s")
+        compare(findChild(delay, "settingTick_0").text, Number(-10).toLocaleString(Qt.locale(), 'f', 0) + " s")
         compare(findChild(delay, "settingTick_1").text, "0 s")
         compare(findChild(delay, "settingTick_2").text, "10 s")
         const field = findChild(delay, "settingValueField")
@@ -178,7 +188,7 @@ TestCase {
         keyClick(Qt.Key_Return)
         compare(store.lastOption, "audio-desync"); compare(store.lastValue, 375)
         delaySeconds = 20.125
-        compare(field.displayText, "20.125 s")
+        compare(field.displayText, Number(20.125).toLocaleString(Qt.locale(), 'f', 3) + " s")
         compare(findChild(delay, "settingSlider").value, 10)
     }
     function test_presetChoiceStagesEffectAndShowsExternalChanges() {
