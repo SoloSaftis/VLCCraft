@@ -153,3 +153,20 @@ pairing-only mode and reconnected automatically for native UHD playback.
 See the [test results](linux-stability.md). The Linux build installs
 `vlccraft-airplay-pin` beside the sender. Preserve masked entry, leading
 zeros and cancellation when integrating Windows credential storage.
+
+## Linux 1.0.0 published on 18 December
+
+The Linux release tag is [1.0.0](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.0.0).
+Read the [release test results](linux-stability.md#linux-100-release-results-18-december-2026)
+before merging. Windows has no new artifact in this release.
+
+- Exercise both Blu-ray launch paths with the episode helper installed.
+  Check first and last entries, direct playback and Repeat One at title end.
+- Recheck the shared Qt controls with mouse and keyboard. Unchanged Cast
+  samples no longer trigger a new overlay map. Check a receiver switch,
+  removed fields, pause, buffering and seeking on Windows.
+- Test the FFmpeg planar audio drain with a short final block. Check
+  High10/AC3 startup audio and reordered HEVC/EAC3 passthrough on Cast.
+  Preserve the existing Windows GPU output and FIFO safeguards.
+- Run the player timer test with the add-on session state implementation
+  linked. Keep the Linux-only sender and namespace tests on Linux.
