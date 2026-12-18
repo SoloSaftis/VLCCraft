@@ -503,3 +503,103 @@ The sender and mock tests do not measure TV lip sync or prove an actual
 receiver will keep a session open. Physical DVD and standard Blu-ray repeat
 combined with each receiver remain manual regression cases. The HDMI-CEC
 and receiver audio path is reserved for the TV PC.
+
+## Follow-up 041 · 18 December 2026
+
+Development build `3de76a090bd` follows the Linux 1.0.0 release. Test on an
+isolated profile. Keep an installed player and its matching core and Qt
+plugins together, since the new controller calls `vlc_player_TryLock`.
+
+### Repeatable local checks
+
+Build the Qt plugin and its test targets, including the generated test moc
+files. Use a build with Qt Quick Test and the matching libVLC development
+headers and libraries. Supply a new path for the matrix logs each time.
+
+```sh
+extras/package/release/linux/test-gui-matrix.sh "$BUILD" "$PWD/gui-results"
+timeout -k 10 900 extras/package/release/linux/test-kwin-resize.sh "$PLAYER" 25
+VLCCRAFT_SOAK_SEED=20261218 extras/package/release/linux/playback-soak.sh "$PREFIX" 4550
+```
+
+- The matrix uses the current desktop locale, English and Norwegian Bokmål
+  at 100%, 125%, 150% and 200%. It requires the en_US and nb_NO UTF-8
+  locales. Check both process exits and Qt totals. Record a command's
+  status before running a timestamp command that could replace it.
+- The KWin script requires Plasma 6, KWaylandClient, Qt 6, a C++ compiler,
+  pkg-config, FFmpeg, Wayland client headers, qdbus6, dbus-run-session,
+  dbus-monitor and busctl. It uses a private bus, compositor socket,
+  temporary configuration and generated media. A round checks pause and
+  play, two seeks, four center double-clicks, and a sequence of 48 move,
+  resize, maximize and restore requests. Repeat with QT_SCALE_FACTOR set
+  to 1.25, 1.5 and 2. Any missing fullscreen transition, player exit,
+  queued-argument warning or explicit sync error fails the run.
+- In mixed mode each START line records the seed and fixture. Ten seeded
+  commands exercise pause, resume, seeks, rate changes and A–B before a
+  clock progression check and stop. Replay from the original seed to
+  preserve player history. For an isolated reproduction pass the failing
+  iteration's seed and only its fixture to the compiled C helper. The
+  command sequence is deterministic, decoder and scheduler timing vary.
+  Leave the variable unset for the fixed sequence and memory measurements.
+
+### Issues reproduced and fixed
+
+| Area | Finding and verification |
+| --- | --- |
+| KDE and Wayland | Rapid resize closed the player with a missing explicit sync release point. Removed manual commits on buffers owned by Qt and the video renderer. Registered the queued scale type. The playing and paused 1600×900 letterbox captures both had visible video from y=117 through y=782 and fully black top 44 rows. |
+| Shutdown | Two native tests printed successful totals then exited 139. Keeping KWindowSystem mapped through Qt teardown gave six clean exits per binary. |
+| Cast | Optional clock and source-size reads skip a busy player lock. A competing thread returned from 1,000 polls for each lock mode before the owner unlocked. Startup audio queue tests cover FIFO order, packet and byte limits, failed sends, reuse, track change and teardown. They passed sanitizers and caught six deliberate mutations. |
+| Controls | Fixed mirrored horizontal slider keys and decimal point entry on a Norwegian desktop. Preserved native decimal commas, units and precision. Checked 180 actual Repeat clicks against the MPRIS state. Added 23 dispatcher tests alongside seven disc and scaling checks. |
+| Files and rendering | Snapshot file types on the worker so replacing a file with a directory at the same path updates the view. Corrected standalone SVG preview scaling and the test image reference. Kept pixel thresholds unchanged. |
+| Language | GNU gettext ignored selected messages in C.UTF-8. The fallback changes only the message category. French and Arabic fixture catalogs passed, including startup and embedded-player checks. |
+| Episode names | The Rust matcher checks conflicting catalog durations, rejects an ambiguous 90-second margin and avoids rescanning uniform schedules for each candidate. Fourteen offline tests passed. |
+| Lyrics | Avoid reading an empty optional cache. Reject invalid and overflowing timestamps, stable-sort disordered records once, and use binary search for the active line. Tested empty text, Unicode, simultaneous lines, backwards seeks and 50,000 lines. |
+| Test infrastructure | Fixed release builds omitting setup inside assertions, a missing header path, outdated fixture APIs, source paths, build flags, singleton lifetimes and locale-sensitive reference strings. The optional prepared metadata target was linked separately with both macro conventions and two Rust workers. All three runs passed 55 cases each. |
+
+### Measurements and scope
+
+The original and indexed lyric lookups produced identical index checksums
+over 20,000 queries. The median of three optimized synthetic runs fell
+from 1.16 ms to 0.099 ms at 500 lines and from 92.7 ms to 1.19 ms at
+50,000 lines. The isolated Rust matcher rejected the same synthetic
+uniform schedule in about 0.6 ms for 20 calls, previously about 1.1 s.
+These measure specific functions, not video frame rates or physical disc
+load times.
+
+The native checks covered 23 player programs, 25 additional metadata and
+input programs, 55 media and rendering programs, and 41 Linux Qt programs.
+Use the build tree's mock plugin for the two filter tests. The optional
+UNC audio fixture was unavailable. The GPU shadow check used Mesa OpenGL
+under Xvfb because the headless software backend cannot draw that effect.
+The offscreen OpenGL backend alone did not give a reliable image.
+
+The final QML matrix completed 1,453 checks in each of 12 runs, with
+zero failures or skips. The final private prefix passed the 447-plugin
+runtime audit, 16 playback and casting checks and 118 packaging tests
+with one skip. The adaptive 4K case recorded 1,296 frames and no timestamp
+gaps. The wireless checks exercised local sender captures and a loopback
+receiver. No television, receiver, real disc or HDMI-CEC hardware was
+used for this follow-up.
+
+### Endurance log · 09:45–11:47 UTC
+
+Runs overlapped. The installed 1.0.0 baseline started first. The private
+candidate repeated the media and Cast checks after the initial fixes.
+The translation and decimal-entry fixes landed later. The final build
+was separately verified with the full GUI matrix, KDE, short Cast and
+AirPlay tests. The full two hours did not run on the final revision alone.
+
+| Run | Elapsed | Result |
+| --- | ---: | --- |
+| Baseline playback | 7,263 s | 1,317 passes, peak RSS 333,624 KiB |
+| Candidate playback | 6,325 s | 1,146 passes, peak RSS 343,108 KiB, stable from cycle 150 onward |
+| Seeded mixed controls | 4,552 s | 1,368 passes, 13,680 command choices, seed 20261218 |
+| Baseline Google Cast | 7,205 s | 202 complete five-case rounds |
+| Candidate Google Cast | 6,347 s | 178 complete five-case rounds |
+| Baseline AirPlay | 7,252 s | One sender session, zero backward timestamps, largest measured packet gap 114 ms |
+| Final KDE run | 100 rounds | 25 per scale, 4,800 window requests, 400 double-click transitions |
+
+All endurance runners completed with zero failed cycles. The desktop
+tests exercised an isolated KWin compositor and generated files. The
+results do not guarantee that all devices or input combinations are free
+of stalls. Keep the hardware receiver and HDMI tests separate.
