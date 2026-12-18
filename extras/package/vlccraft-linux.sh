@@ -9,6 +9,7 @@ trap 'rm -rf "$temp"' EXIT
 app="$temp/vlccraft"
 mkdir -p "$app/bin" "$app/share"
 cp "$prefix/bin/vlccraft" "$app/bin/"
+if test -x "$prefix/bin/hakone-addon-worker"; then cp "$prefix/bin/hakone-addon-worker" "$app/bin/"; fi
 cp -a "$prefix/lib" "$prefix/libexec" "$app/"
 install -m755 "$src/extras/package/cast-preflight" "$app/lib/vlc/cast-preflight"
 cp -a "$prefix/share/vlc" "$prefix/share/locale" "$app/share/"
@@ -19,7 +20,7 @@ cp "$src/COPYING" "$src/COPYING.LIB" "$src/AUTHORS" "$src/THANKS" "$app/"
 if test -x "$app/lib/vlc/vlccraft-airplay2"; then
     air="$app/share/vlccraft/airplay2"
     mkdir -p "$air"
-    for entry in COPYING README.md Cargo.lock Cargo.toml src test-pipe.sh video.sh video-helper test-video.sh build-video.sh export-shader.c doubletake.patch dialog_test.go pin-dialog.cpp test-pin-dialog.cpp test-adaptive.sh; do
+    for entry in COPYING README.md Cargo.lock Cargo.toml src test-pipe.sh video.sh video-helper test-video.sh build-video.sh export-shader.c doubletake.patch dialog_test.go pin-dialog.cpp test-pin-dialog.cpp test-adaptive.sh test-switch.sh test-repeat.sh; do
         cp -R "$src/extras/airplay2/$entry" "$air/"
     done
     mkdir -p "$air/weights/libplacebo"
@@ -28,7 +29,7 @@ if test -x "$app/lib/vlc/vlccraft-airplay2"; then
 fi
 rm -rf "$app/lib/pkgconfig"
 find "$app/lib" -type f \( -name '*.la' -o -name '*.a' -o -name plugins.dat \) -delete
-find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name 'vlccraft*' ! -name vlccraft-airplay-video -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
+find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name hakone-addon-worker -o -name 'vlccraft*' ! -name vlccraft-airplay-video -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
 "$src/extras/package/arch/runtime.sh" relocate "$app"
 "$src/extras/package/arch/runtime.sh" audit "$app"
 cat > "$app/vlccraft" <<'LAUNCH'
