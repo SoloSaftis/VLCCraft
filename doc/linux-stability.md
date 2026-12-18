@@ -400,3 +400,75 @@ responds to manual seeks, A–B returns and repeat boundaries. Record
 receiver, source, codec and observed time jumps. The initial Google Cast
 report had steady MPRIS time despite visible thumb oscillation, so checking
 the clock alone is insufficient.
+
+## 1.0.0 regression procedure
+
+Run from the checkout on Linux. Use a private XDG profile and a virtual
+compositor for input automation. Never inject test events into the owner's
+desktop. Set PREFIX to the absolute player prefix and BUILD to the configured
+build directory. Use the installed binary from that same revision.
+
+```sh
+python3 -m unittest discover -s extras/package/release/tests
+node --test modules/gui/qt/tests/test_linux_disc.mjs
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+  "$BUILD/modules/gui/qt/qml_test" -input modules/gui/qt/tests
+make -C "$BUILD/test" test_modules_demux_bluray_menu test_modules_stream_out_chromecast_retry
+"$BUILD/test/test_modules_demux_bluray_menu"
+"$BUILD/test/test_modules_stream_out_chromecast_retry"
+python3 extras/package/test-cast-playback.py "$PREFIX"
+for part in pipe video repeat switch
+do
+    bash "extras/airplay2/test-$part.sh" "$PREFIX" || exit 1
+done
+bash extras/package/release/linux/playback-soak.sh "$PREFIX" 7260 >cycles.log
+```
+
+The Cast mock requires Linux user and network namespaces, OpenSSL, a compiler,
+the matching libVLC headers, FFmpeg and ffprobe. It decodes the actual output
+in a private network. The AirPlay tests intercept the sender input. Check
+receiver pairing, lip sync, image quality and actual HDMI audio separately.
+
+The soak generates five clips with FFmpeg, reuses one libVLC player and
+checks pause, resume, two seek directions, decode counters and bounded stop.
+AVC also has two A–B returns and a reset. Each line gives elapsed seconds,
+cycle, verdict, file, four positions in microseconds, loop returns, video
+frames, audio blocks and peak process RSS in KiB. Require a zero exit, the
+requested elapsed time and no FAIL rows. Inspect the peak over time. A
+watchdog timeout, crash or stuck window needs investigation even when
+decoding continues.
+
+### Disc entry points
+
+Reserve the optical drive exclusively. For an episodic disc with three
+known offline labels use the following command, adjusting the device and
+expected count. This opens the same disc twice and quits through RC.
+
+```sh
+extras/package/release/linux/test-disc-launch.sh "$PREFIX/bin/vlccraft" /dev/sr0 3
+```
+
+Require both normal menu playback and the direct movie shortcut to start
+the lookup, apply the names and enter an active title. Inspect Episodes in
+the GUI for missing first or last entries and duplicate bonuses. Start an
+episode through the menu, cycle Repeat to Track, seek near the end and
+check the same playlist restarts. Switch Repeat off and check the authored
+next title. Set and clear A–B, then confirm playback crosses B. Repeat on
+DVD, Blu-ray, UHD and each physical receiver available, recording each
+combination separately.
+
+### Interaction checks
+
+Run the whole QML suite. Exercise checkbox clicks and keyboard input,
+restore settings after reopening the editor, simulate save failure and
+retry, and change per-episode track selection. Verify a real profile
+restart separately from tests using an in-memory settings store. For Cast,
+change device, switch back to local, seek backward and forward, pause and
+buffer. Watch both the elapsed time and the status overlay. An unchanged
+sample must leave bindings alone. Removed fields must disappear.
+
+In a private KDE session repeat windowed, maximized and fullscreen
+transitions from files and disc menus, including center double-click,
+Escape, title drag, edge resize, hide/reveal, menu clicks and Back.
+Capture the full top edge after auto-hide and check the letterbox region
+for a stale strip. A moving media clock alone cannot prove UI responsiveness.
