@@ -9,7 +9,7 @@ license=(GPL-2.0-or-later)
 options=('!strip' '!debug')
 source=("vlccraft-linux-$CARCH.tar.gz")
 sha256sums=("$(awk 'NR == 1 && $1 ~ /^[[:xdigit:]]{64}$/ {print $1}' "${source[0]}.sha256")")
-depends=(bash coreutils glibc python iproute2 iputils curl)
+depends=(bash coreutils glibc python iproute2 iputils curl ffmpeg)
 optdepends=('zenity: AirPlay video pairing dialog'
             'iperf3: optional receiver-assisted throughput checks'
             'gst-plugins-base: AirPlay video processing' 'gst-plugins-good: AirPlay video processing'
@@ -31,7 +31,7 @@ prepare() {
             paths+=("$file")
         fi
     done < <(find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
-        \( -name '*.so*' -o -name 'vlc-*' -o -name 'vlccraft*' \) -print0)
+        \( -name '*.so*' -o -name 'vlc-*' -o -name hakone-addon-worker -o -name 'vlccraft*' \) -print0)
     if (( ${#paths[@]} )); then
         command -v patchelf >/dev/null || { echo 'Legacy archive needs patchelf on PATH' >&2; return 1; }
         patchelf --set-rpath '' "${paths[@]}"
@@ -55,7 +55,7 @@ package() {
     # Only the read-only dependency scan runs outside fakeroot. Keep the
     # LD_PRELOAD/LD_LIBRARY_PATH pair intact for all packaging operations.
     find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
-        \( -name '*.so*' -o -name 'vlc-*' -o -name 'vlccraft*' \) ! -name vlccraft-airplay-video -print0 >"$srcdir/binaries"
+        \( -name '*.so*' -o -name 'vlc-*' -o -name hakone-addon-worker -o -name 'vlccraft*' \) ! -name vlccraft-airplay-video -print0 >"$srcdir/binaries"
     env -u LD_PRELOAD LD_LIBRARY_PATH="$app/lib:$app/lib/vlc" \
         xargs -0 -n32 ldd <"$srcdir/binaries" >"$srcdir/links" || return 1
     if grep 'not found' "$srcdir/links"; then return 1; fi
