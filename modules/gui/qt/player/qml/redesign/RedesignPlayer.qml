@@ -1302,7 +1302,7 @@ FocusScope {
                         {id: "ai-upscale", text: rootPlayer.upscaleOn ? qsTr("Turn AI upscaling off") : qsTr("Turn AI upscaling on")},
                         {text: qsTr("AI sources"), children: [
                             {id: "dvd-upscale", text: qsTr("DVD video"), checked: rootPlayer.dvdUpscale},
-                            {id: "video-upscale", text: qsTr("Other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale}
+                            {id: "video-upscale", text: Qt.platform.os === "windows" ? qsTr("Other video") : qsTr("Other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale}
                         ]},
                         {text: qsTr("Preferred AI mode"), children: [
                             {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod) && !(rootPlayer.amdAvailable && rootPlayer.upscaleMethod === "amd") && !(rootPlayer.nvidiaAvailable && rootPlayer.upscaleMethod === "nvidia")},
