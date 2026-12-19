@@ -1093,6 +1093,7 @@ FocusScope {
     onScaleCommandChanged: MainCtx.sendVLCHotkey(scaleCommand)
     function discActions() {
         const actions = [{id: "open-disc", text: qsTr("Open Disc…")},
+                         {id: "bluray-help", text: qsTr("Blu-ray playback help…")},
                          {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: upscaleEnabled && dvdUpscale},
                          {id: "dvd-film", text: qsTr("DVD film mode (source fps on next open)"), checked: dvdFilmRate}]
         if (Qt.platform.os === "linux") {
@@ -1341,6 +1342,7 @@ FocusScope {
         }
         onCustomActionTriggered: id => {
             if (id === "open-disc") rootPlayer.showDiscDialog()
+            else if (id === "bluray-help") DialogsProvider.blurayPlaybackHelp()
             else if (id.startsWith("linux-")) rootPlayer.linuxDiscAction(id)
             else if (/^dvd:[A-Z]$/.test(id)) rootPlayer.playDisc(id.slice(-1), "dvd", false)
             else if (/^movie:[A-Z]$/.test(id) && !rootPlayer.pendingEject)

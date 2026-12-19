@@ -62,6 +62,7 @@
 #include "dialogs/playlists/playlists.hpp"
 #include "medialibrary/medialib.hpp"
 #include "util/redesign_widget_theme.hpp"
+#include "dialogs/dialogs/dialogmodel.hpp"
 #include "util/interface_translator.hpp"
 #include "util/colorizedsvgicon.hpp"
 #include "util/color_scheme_model.hpp"
@@ -536,10 +537,14 @@ DialogsProvider::DialogsProvider( qt_intf_t *_p_intf )
 
 {
     b_isDying = false;
+    if (auto *errors = DialogErrorModel::getInstance())
+        connect(errors, &DialogErrorModel::blurayConfigurationMissing, this,
+                [this] { showBlurayHelp(true); });
 }
 
 DialogsProvider::~DialogsProvider()
 {
+    delete m_blurayHelp.data();
     m_openDialog.reset();
     m_discOpenDialog.reset();
     m_captureOpenDialog.reset();
@@ -869,6 +874,40 @@ void DialogsProvider::synchroDialog()
         m_extendedDialog->showTab( 2 );
     else
         m_extendedDialog->hide();
+}
+
+void DialogsProvider::blurayPlaybackHelp()
+{
+    showBlurayHelp(false);
+}
+
+void DialogsProvider::showBlurayHelp(bool missing)
+{
+    if (b_isDying) return;
+    if (!m_blurayHelp)
+    {
+        auto *box = new QMessageBox;
+        m_blurayHelp = box;
+        box->setObjectName(QStringLiteral("blurayPlaybackHelp"));
+        box->setAttribute(Qt::WA_DeleteOnClose);
+        box->setWindowTitle(qtr("Blu-ray playback help"));
+        box->setTextFormat(Qt::PlainText);
+        box->setInformativeText(qtr("Protected Blu-rays require authorized playback support. "
+            "Java runs interactive menus and cannot provide disc authorization. "
+            "If this disc cannot open, use a licensed Blu-ray player that supports its format."));
+        box->setStandardButtons(QMessageBox::Close);
+        auto *details = box->addButton(qtr("View errors"), QMessageBox::ActionRole);
+        connect(details, &QPushButton::clicked, this, [this] { messagesDialog(1); });
+        QVLCDialog::setWindowTransientParent(box, nullptr, p_intf);
+        applyRedesignWidgetTheme(box, p_intf->p_mi);
+    }
+    if (missing || !m_blurayHelp->isVisible())
+        m_blurayHelp->setText(missing
+            ? qtr("VLCCraft detected the disc, but the AACS configuration is missing.")
+            : qtr("Blu-ray menus and protected playback"));
+    m_blurayHelp->show();
+    m_blurayHelp->raise();
+    m_blurayHelp->activateWindow();
 }
 
 void DialogsProvider::messagesDialog(int page)

@@ -173,6 +173,8 @@ private:
     std::unique_ptr<QMenu> audioPopupMenu;
     std::unique_ptr<QMenu> miscPopupMenu;
 
+    void showBlurayHelp(bool missing);
+    QPointer<QMessageBox> m_blurayHelp;
     QPointer<PrefsDialog> m_prefsDialog;
 
     std::unique_ptr<OpenDialog> m_openDialog;
@@ -234,6 +236,7 @@ public slots:
     Q_INVOKABLE void dismissFirstRunDialog();
     void extendedDialog();
     void synchroDialog();
+    void blurayPlaybackHelp();
     void messagesDialog( int page = 0 );
     void sendKey( int key );
 #ifdef ENABLE_VLM

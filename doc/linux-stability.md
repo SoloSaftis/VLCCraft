@@ -6,6 +6,31 @@ HDR, subtitle, disc, GPU, quality and timing measurements. Use the
 [AirPlay setup](../extras/airplay2/README.md) for helper prerequisites.
 Keep local media, receiver identifiers, pairing material and logs private.
 
+## First run and disc errors
+
+1. Install the candidate in a disposable profile. Keep existing user settings
+   intact. Run the welcome flow once on KDE Plasma and once on GNOME.
+2. Choose System and check the welcome window, main window, Media and Audio
+   dropdowns, submenus, right-click menu and Messages. Check dark, light and
+   default appearance, then change the desktop preference while the player
+   stays open. Explicit Day and Night choices should remain unchanged.
+3. In windowed mode, verify the title bar and the controls enabled by the
+   desktop. Record the compositor and session type. Mark virtual display
+   checks separately from physical Wayland checks.
+4. With error notifications enabled and no AACS configuration in the test
+   profile, try a protected Blu-ray. When the drive reports missing
+   configuration, expect one persistent playback help dialog. View errors
+   must show both the specific error and the subsequent media error with
+   readable text. Close it and reopen Disc → Blu-ray playback help.
+5. Repeat with error notifications disabled. Check that history still records
+   the failure, manual help remains available and no automatic dialog opens.
+   An unrelated input error should follow the normal notification setting.
+6. Run the Qt dialog model, onboarding, menu and theme suites. Run the
+   installed candidate for at least one hour with repeated playback, seeks,
+   disc menu transitions, crop and aspect changes. Record crashes, stalls,
+   incorrect titles, memory and descriptor counts. Verify protected playback,
+   HDR and receiver audio separately on supported hardware.
+
 ## Record each run
 
 Copy this table into the local project board for every candidate. Keep an
