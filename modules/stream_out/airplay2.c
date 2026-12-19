@@ -334,12 +334,22 @@ static int Open(vlc_object_t *obj)
 #ifdef _WIN32
 static int StartVideo(sout_access_out_t *access, struct sender *sys)
 {
-    /* Same sender and arguments as the standard path of the Linux launcher.
-     * The input is always the selected movie, never the screen. */
-    const char *args[] = { "vlccraft-doubletake.exe", "-target", sys->host, "-port", sys->port,
+    /* Same sender and arguments as the Linux launcher. The input is always
+     * the selected movie, never the screen. Native 4K arrives as HEVC that
+     * the player already encoded, with lossless PCM. */
+    const bool native = var_InheritBool(access, "cast-native-hevc");
+    char kbps[16];
+    snprintf(kbps, sizeof(kbps), "%u",
+             __MAX(1000u, (unsigned)var_InheritInteger(access, "cast-uhd-kbps")));
+    const char *standard[] = { "vlccraft-doubletake.exe", "-target", sys->host, "-port", sys->port,
         "-video-source", "-", "-video-codec", "h264", "-s", "1920x1080@30",
         "-port-range", "8011-8013", NULL };
+    const char *direct[] = { "vlccraft-doubletake.exe", "-target", sys->host, "-port", sys->port,
+        "-video-source", "-", "-video-codec", "hevc", "-s", "3840x2160@24", "-bitrate", kbps,
+        "-port-range", "8011-8013", NULL };
+    const char **args = native ? direct : standard;
     WinVideoEnvironment();
+    SetEnvironmentVariableW(L"VLCCRAFT_AIRPLAY_VAAPI_TEST", native ? L"1" : NULL);
     if (WinStart(VLC_OBJECT(access), sys, AIRPLAY_VIDEO_SENDER, args, 1 << 20)) {
         Stop(sys);
         return VLC_EGENERIC;
@@ -489,9 +499,6 @@ static sout_stream_t *VideoChain(sout_stream_t *out, const es_format_t *fmt)
     const char *native = getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST");
     const char *main10 = getenv("VLCCRAFT_AIRPLAY_MAIN10");
     const video_format_t *v = &fmt->video;
-#ifdef _WIN32
-    native = NULL; /* The pre-encoded path needs the Linux VAAPI encoder. */
-#endif
     bool forced = native && !strcmp(native, "1");
     bool film = fmt->i_cat == VIDEO_ES && v->i_visible_width == 3840 &&
         v->i_visible_height == 2160 && v->i_frame_rate_base &&
@@ -518,7 +525,7 @@ static sout_stream_t *VideoChain(sout_stream_t *out, const es_format_t *fmt)
             v->i_frame_rate_base, direct, direct && ten);
     if (direct)
         len = asprintf(&chain, "transcode{acodec=s16l,channels=2,samplerate=48000,vcodec=hevc,"
-                       "venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=%u}"
+                       "venc=" CAST_HEVC_VENC ",vb=%u}"
                        ":gather:std{access=airplayvideots,mux=avformat{mux=matroska,options={live=1},reset-ts},dst=%s:%u}", __MAX(1000u, (unsigned)var_GetInteger(out, "cast-uhd-kbps")) * 1000, ip, (unsigned)port);
     else
         len = asprintf(&chain, "transcode{vcodec=h264,venc=x264{preset=veryfast,tune=zerolatency},"
