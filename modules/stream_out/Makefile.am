@@ -171,3 +171,8 @@ if HAVE_LINUX
 libstream_out_airplay2_plugin_la_SOURCES = stream_out/airplay2.c stream_out/cast_vaapi.h stream_out/cast_preflight.h stream_out/cast_rate.h
 sout_PLUGINS += libstream_out_airplay2_plugin.la
 endif
+if HAVE_WIN32
+libstream_out_airplay2_plugin_la_SOURCES = stream_out/airplay2.c stream_out/airplay2_win32.h stream_out/cast_vaapi.h stream_out/cast_preflight.h stream_out/cast_rate.h
+libstream_out_airplay2_plugin_la_LIBADD = $(SOCKET_LIBS)
+sout_PLUGINS += libstream_out_airplay2_plugin.la
+endif

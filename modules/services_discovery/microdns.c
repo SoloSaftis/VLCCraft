@@ -87,6 +87,10 @@ static const struct
     { "webdavs", "_webdavs._tcp.local", ITEM_TYPE_DIRECTORY, false, 0 },
     { "rtsp", "_rtsp._tcp.local", ITEM_TYPE_DIRECTORY, false, 0 },
     { "chromecast", "_googlecast._tcp.local", ITEM_TYPE_DIRECTORY, true, VLC_RENDERER_CAN_AUDIO },
+#ifdef _WIN32
+    /* Linux discovers AirPlay receivers through Avahi with the same rules. */
+    { "airplay2", "_airplay._tcp.local", ITEM_TYPE_DIRECTORY, true, 0 },
+#endif
     { "ndi", "_ndi._tcp.local", ITEM_TYPE_STREAM, false, 0 },
 };
 
@@ -99,6 +103,8 @@ struct discovery_sys
     const char *        ppsz_service_names[ARRAY_SIZE(protocols)];
     unsigned int        i_nb_service_names;
     vlc_array_t         items;
+    bool                b_airplay_audio; /* sender installed */
+    bool                b_airplay_video;
 };
 
 struct item
@@ -121,8 +127,65 @@ struct srv
         char *      psz_model;
         char *      psz_icon;
         int         i_renderer_flags;
+        bool        b_airplay_audio; /* features bit 9 */
+        bool        b_airplay_video; /* features bits 7 and 9 */
     } renderer;
 };
+
+#ifdef _WIN32
+#include <sys/stat.h>
+#include <errno.h>
+#include <limits.h>
+#include <vlc_modules.h>
+#include <vlc_configuration.h>
+#include <vlc_charset.h>
+#include <vlc_fs.h>
+
+/* The output module and its separate sender must both be installed. */
+static bool airplay_available( const char *psz_shortcut, const char *psz_helper )
+{
+    module_t **pp_modules = NULL;
+    ssize_t i_matches = vlc_module_match( "sout output", psz_shortcut, true,
+                                          &pp_modules, NULL );
+    free( pp_modules );
+    if( i_matches <= 0 )
+        return false;
+    char *psz_path = config_GetSysPath( VLC_PKG_LIBEXEC_DIR, psz_helper );
+    if( psz_path == NULL )
+        return false;
+    struct stat st;
+    bool b_available = vlc_stat( psz_path, &st ) == 0 && S_ISREG( st.st_mode );
+    free( psz_path );
+    return b_available;
+}
+
+/* AirPlay advertises a single integer or low,high 32-bit words. Audio
+ * (bit 9) and screen mirroring (bit 7) are independent of URL playback. */
+static bool airplay_supports( const char *psz_value, bool b_mirror )
+{
+    const unsigned required = (1u << 9) | (b_mirror ? (1u << 7) : 0);
+    const char *p = psz_value;
+    for( unsigned word = 0; word < 2; ++word )
+    {
+        if( *p < '0' || *p > '9' )
+            break;
+        int base = p[0] == '0' && (p[1] == 'x' || p[1] == 'X') ? 16 : 10;
+        char *end;
+        errno = 0;
+        unsigned long long n = strtoull( p, &end, base );
+        if( errno || ((word || *end) && n > UINT32_MAX) )
+            break;
+        if( !word && (n & required) != required )
+            break;
+        if( !*end )
+            return true;
+        if( *end != ',' )
+            break;
+        p = end + 1;
+    }
+    return false;
+}
+#endif
 
 static const char *const ppsz_options[] = {
     NULL
@@ -188,16 +251,17 @@ static int
 items_add_renderer( struct discovery_sys *p_sys, vlc_renderer_discovery_t *p_rd,
                     const char *psz_name, char *psz_uri,
                     const char *psz_demux_filter, const char *psz_icon_uri,
-                    int i_flags )
+                    int i_flags, const char *psz_type )
 {
     struct item *p_item = malloc( sizeof(struct item) );
     if( p_item == NULL )
         return VLC_ENOMEM;
 
-    const char *psz_extra_uri = i_flags & VLC_RENDERER_CAN_VIDEO ? NULL : "no-video";
+    const char *psz_extra_uri = i_flags & VLC_RENDERER_CAN_VIDEO
+                             || strcmp( psz_type, "chromecast" ) ? NULL : "no-video";
 
     vlc_renderer_item_t *p_renderer_item =
-        vlc_renderer_item_new( "chromecast", psz_name, psz_uri, psz_extra_uri,
+        vlc_renderer_item_new( psz_type, psz_name, psz_uri, psz_extra_uri,
                                psz_demux_filter, psz_icon_uri, i_flags );
     if( p_renderer_item == NULL )
     {
@@ -345,8 +409,13 @@ parse_entries( const struct rr_entry *p_entries, bool b_renderer,
                 }
             }
         }
-        else if( p_entry->type == RR_A && psz_ip == NULL )
+        /* Prefer IPv4: an answer may list a link-local IPv6 address first,
+         * which cannot be reached without its interface scope. */
+        else if( p_entry->type == RR_A && ( psz_ip == NULL || *p_ipv6 ) )
+        {
             psz_ip = p_entry->data.A.addr_str;
+            *p_ipv6 = false;
+        }
         else if( p_entry->type == RR_AAAA && psz_ip == NULL )
         {
             psz_ip = p_entry->data.AAAA.addr_str;
@@ -388,6 +457,21 @@ parse_entries( const struct rr_entry *p_entries, bool b_renderer,
                         p_srv->renderer.psz_icon = strdup( p_txt->txt + 3 );
                     }
                 }
+#ifdef _WIN32
+                else if( !strcmp( p_srv->psz_protocol, "airplay2" ) )
+                {
+                    if( !strncmp( "features=", p_txt->txt, 9 ) )
+                    {
+                        p_srv->renderer.b_airplay_audio = airplay_supports( p_txt->txt + 9, false );
+                        p_srv->renderer.b_airplay_video = airplay_supports( p_txt->txt + 9, true );
+                    }
+                    else if( !strncmp( "model=", p_txt->txt, 6 ) )
+                    {
+                        free( p_srv->renderer.psz_model );
+                        p_srv->renderer.psz_model = strdup( p_txt->txt + 6 );
+                    }
+                }
+#endif
             }
         }
     }
@@ -490,6 +574,61 @@ RunSD( void *p_this )
     return NULL;
 }
 
+#ifdef _WIN32
+/* One receiver can offer two outputs: audio through the native sender and
+ * video with audio through the media sender. Both follow the Linux rules. */
+static void
+add_airplay( struct discovery_sys *p_sys, vlc_renderer_discovery_t *p_rd,
+             const struct srv *p_srv, const char *psz_ip, bool b_ipv6 )
+{
+    /* The senders take a plain address. Wait for an answer with IPv4
+     * instead of offering a link-local address without its scope. */
+    if( p_srv->i_port == 0 || ( b_ipv6 && !strncasecmp( psz_ip, "fe80:", 5 ) ) )
+        return;
+    for( int mirror = 0; mirror < 2; ++mirror )
+    {
+        if( mirror ? !p_srv->renderer.b_airplay_video || b_ipv6 || !p_sys->b_airplay_video
+                   : !p_srv->renderer.b_airplay_audio || !p_sys->b_airplay_audio )
+            continue;
+        char *psz_uri = create_uri( mirror ? "airplayvideo" : "airplay2", psz_ip,
+                                    b_ipv6, p_srv->i_port );
+        if( psz_uri == NULL )
+            return;
+        if( items_exists( p_sys, psz_uri ) )
+        {
+            free( psz_uri );
+            continue;
+        }
+        const char *psz_model = p_srv->renderer.psz_model;
+        const bool b_model = psz_model != NULL && *psz_model && IsUTF8( psz_model )
+                          && !strstr( p_srv->psz_device_name, psz_model );
+        char *psz_name;
+        if( asprintf( &psz_name, "%s • %s%s%s%s", mirror ? "AirPlay Video" : "AirPlay 2",
+                      p_srv->psz_device_name, b_model ? " (" : "",
+                      b_model ? psz_model : "", b_model ? ")" : "" ) < 0 )
+        {
+            free( psz_uri );
+            return;
+        }
+        /* The renderer core also interpolates the display label into its sout
+         * chain as device-name. Never allow DNS labels to supply chain syntax. */
+        if( !IsUTF8( psz_name ) )
+        {
+            free( psz_name );
+            free( psz_uri );
+            return;
+        }
+        for( unsigned char *c = (unsigned char *)psz_name; *c; ++c )
+            if( *c < 0x20 || *c == 0x7f || strchr( ",{}:=\\\"'", *c ) )
+                *c = '_';
+        items_add_renderer( p_sys, p_rd, psz_name, psz_uri, NULL, NULL,
+                            VLC_RENDERER_CAN_AUDIO | (mirror ? VLC_RENDERER_CAN_VIDEO : 0),
+                            mirror ? "airplay-video" : "airplay2" );
+        free( psz_name );
+    }
+}
+#endif
+
 static void
 new_entries_rd_cb( void *p_this, int i_status, const struct rr_entry *p_entries )
 {
@@ -514,6 +653,13 @@ new_entries_rd_cb( void *p_this, int i_status, const struct rr_entry *p_entries 
     {
         struct srv *p_srv = &p_srvs[i];
         char *psz_icon_uri = NULL;
+#ifdef _WIN32
+        if( !strcmp( p_srv->psz_protocol, "airplay2" ) )
+        {
+            add_airplay( p_sys, p_rd, p_srv, psz_ip, b_ipv6 );
+            continue;
+        }
+#endif
         char *psz_uri = create_uri( p_srv->psz_protocol, psz_ip, b_ipv6,
                                     p_srv->i_port );
         const char *psz_demux_filter = NULL;
@@ -550,7 +696,7 @@ new_entries_rd_cb( void *p_this, int i_status, const struct rr_entry *p_entries 
 
         items_add_renderer( p_sys, p_rd, p_srv->psz_device_name, psz_uri,
                             psz_demux_filter, psz_icon_uri,
-                            p_srv->renderer.i_renderer_flags );
+                            p_srv->renderer.i_renderer_flags, "chromecast" );
         free(psz_icon_uri);
     }
 
@@ -602,6 +748,15 @@ OpenCommon( vlc_object_t *p_obj, struct discovery_sys *p_sys, bool b_renderer )
     /* Listen to protocols that are handled by VLC */
     for (size_t i = 0; i < ARRAY_SIZE(protocols); ++i)
     {
+#ifdef _WIN32
+        if( b_renderer && !strcmp( protocols[i].psz_protocol, "airplay2" ) )
+        {
+            p_sys->b_airplay_audio = airplay_available( "airplay2", "vlccraft-airplay2.exe" );
+            p_sys->b_airplay_video = airplay_available( "airplayvideo", "airplay\\bin\\vlccraft-doubletake.exe" );
+            if( !p_sys->b_airplay_audio && !p_sys->b_airplay_video )
+                continue;
+        }
+#endif
         if( protocols[i].b_renderer == b_renderer )
             p_sys->ppsz_service_names[p_sys->i_nb_service_names++] =
                 protocols[i].psz_service_name;

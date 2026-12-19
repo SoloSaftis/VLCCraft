@@ -1672,6 +1672,14 @@ if qt6_dep.found()
                     output: 'vlccraft-disc-match.exe',
                     command: addon_worker_command + ['--binary', 'vlccraft-disc-match'],
                     build_by_default: true, install: true, install_dir: bindir_path)
+                # The AirPlay 2 audio sender is the same separate program as on Linux.
+                custom_target('vlccraft-airplay2',
+                    input: files('../../../extras/airplay2/Cargo.toml',
+                                 '../../../extras/airplay2/Cargo.lock',
+                                 '../../../extras/airplay2/src/main.rs'),
+                    output: 'vlccraft-airplay2.exe',
+                    command: addon_worker_command + ['--binary', 'vlccraft-airplay2'],
+                    build_by_default: true, install: true, install_dir: bindir_path)
             endif
             addon_worker_target = custom_target('hakone-addon-worker',
                 input: files('addons/worker/Cargo.toml', 'addons/worker/Cargo.lock', 'addons/worker/src/main.rs'),

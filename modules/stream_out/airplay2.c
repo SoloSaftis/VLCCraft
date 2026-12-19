@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later
- * Linux audio renderer. Only the optional sender speaks AirPlay on the wire. */
+ * AirPlay 2 renderer for Linux and Windows. Only the optional senders speak
+ * AirPlay on the wire. */
 #ifdef HAVE_CONFIG_H
 # include "config.h"
 #endif
@@ -12,12 +13,14 @@
 #include "cast_preflight.h"
 #include "cast_vaapi.h"
 #include <vlc_network.h>
-#include <arpa/inet.h>
 #include <errno.h>
-#include <poll.h>
 #include <vlc_interrupt.h>
-#include <signal.h>
-#include <sys/wait.h>
+#ifndef _WIN32
+# include <arpa/inet.h>
+# include <poll.h>
+# include <signal.h>
+# include <sys/wait.h>
+#endif
 
 struct sender {
     char host[INET6_ADDRSTRLEN];
@@ -28,7 +31,16 @@ struct sender {
     vlc_tick_t last_sample;
     bool ready;
     bool failed;
+#ifdef _WIN32
+    void *pipe, *reply, *process, *done, *wake; /* Windows handles */
+    char line[256];
+    size_t pending;
+#endif
 };
+
+#ifdef _WIN32
+# include "airplay2_win32.h"
+#endif
 
 #define CAST_STATS "vlccraft-cast-stats"
 
@@ -46,7 +58,11 @@ static void VideoStatus(sout_access_out_t *access, struct sender *sys, const cha
 static void VideoStats(sout_access_out_t *access, struct sender *sys)
 {
     char packet[160], codec[6], mode[16] = "";
+#ifdef _WIN32
+    ssize_t n = sys->fd >= 0 ? WinStats(sys, packet, sizeof(packet)) : 0;
+#else
     ssize_t n = recv(sys->stats, packet, sizeof(packet)-1, MSG_DONTWAIT);
+#endif
     if (n <= 0)
         return;
     packet[n] = 0;
@@ -87,6 +103,7 @@ static void VideoStats(sout_access_out_t *access, struct sender *sys)
     var_SetString(vlc_object_instance(access), CAST_STATS, text);
 }
 
+#ifndef _WIN32
 static void Stop(struct sender *sys)
 {
     if (sys->fd < 0)
@@ -110,6 +127,7 @@ static void Stop(struct sender *sys)
     kill(sys->pid, SIGKILL);
     vlc_waitpid(sys->pid);
 }
+#endif
 
 static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
 {
@@ -118,6 +136,22 @@ static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
     if (sys->fd >= 0 || fmt->i_cat != AUDIO_ES || fmt->i_codec != VLC_CODEC_S16L ||
         fmt->audio.i_channels != 2 || fmt->audio.i_rate != 44100)
         return NULL;
+#ifdef _WIN32
+    const bool limited = var_InheritInteger(out, "cast-video-kbps") == 0;
+    const char *args[] = { "vlccraft-airplay2.exe", sys->host, sys->port,
+                           limited ? "--alac" : NULL, NULL };
+    /* Bound buffered PCM so the final queued samples fit the shutdown grace. */
+    if (WinStart(VLC_OBJECT(out), sys, args[0], args, 16384)) {
+        msg_Err(out, "Cannot start the AirPlay 2 audio sender");
+        Stop(sys);
+        return NULL;
+    }
+    /* Setup includes pairing, encrypted SETUP, an optional event connection
+     * and RECORD. Do not accept audio before the session exists. */
+    char ack[6];
+    ssize_t n = WinReadAll(sys, ack, sizeof(ack), 8000);
+    const bool timed_out = n < 0;
+#else
     int sockets[2];
     if (vlc_socketpair(AF_UNIX, SOCK_STREAM, 0, sockets, false))
         return NULL;
@@ -149,8 +183,10 @@ static void *AddPCM(sout_stream_t *out, const es_format_t *fmt, const char *id)
     // Do not accept audio before the receiver has established a session.
     char ack[6];
     ssize_t n = recv(sys->fd, ack, sizeof(ack), MSG_WAITALL);
+    const bool timed_out = n < 0 && errno == EAGAIN;
+#endif
     if (n != sizeof(ack) || memcmp(ack, "READY\n", sizeof(ack))) {
-        if (n < 0 && errno == EAGAIN)
+        if (timed_out)
             msg_Err(out, "AirPlay 2 setup timed out. Check receiver availability and network filtering.");
         else if (n != sizeof(ack))
             msg_Err(out, "AirPlay 2 sender exited before setup completed");
@@ -189,9 +225,14 @@ static int SendPCM(sout_stream_t *out, void *id, block_t *frame)
     struct sender *sys = id;
     size_t done = 0;
     while (sys->fd >= 0 && done < frame->i_buffer) {
+#ifdef _WIN32
+        /* A stalled sender must not hold the player for more than four seconds. */
+        ssize_t n = WinWrite(sys, frame->p_buffer + done, frame->i_buffer - done, 4000, false);
+#else
         ssize_t n = send(sys->fd, frame->p_buffer + done, frame->i_buffer - done, MSG_NOSIGNAL);
         if (n < 0 && errno == EINTR)
             continue;
+#endif
         if (n <= 0) {
             msg_Err(out, "AirPlay 2 audio sender disconnected or stalled");
             Stop(sys);
@@ -248,6 +289,10 @@ static void Close(sout_stream_t *out)
 static int Open(vlc_object_t *obj)
 {
     sout_stream_t *out = (sout_stream_t *)obj;
+    /* Every entry of this plugin also answers to the plugin name. Serve
+     * only the chain that was asked for, whatever the probing order. */
+    if (out->psz_name && strcmp(out->psz_name, "airplay2"))
+        return VLC_EGENERIC;
     static const char *const options[] = { "ip", "port", "device-name", NULL };
     config_ChainParse(out, "sout-airplay2-", options, out->p_cfg);
     char *ip = var_GetString(out, "sout-airplay2-ip");
@@ -286,6 +331,23 @@ static int Open(vlc_object_t *obj)
 
 /* Feed the selected tracks as one synchronized stream. Start on first
  * write so a slow optical drive cannot time out an idle receiver. */
+#ifdef _WIN32
+static int StartVideo(sout_access_out_t *access, struct sender *sys)
+{
+    /* Same sender and arguments as the standard path of the Linux launcher.
+     * The input is always the selected movie, never the screen. */
+    const char *args[] = { "vlccraft-doubletake.exe", "-target", sys->host, "-port", sys->port,
+        "-video-source", "-", "-video-codec", "h264", "-s", "1920x1080@30",
+        "-port-range", "8011-8013", NULL };
+    WinVideoEnvironment();
+    if (WinStart(VLC_OBJECT(access), sys, AIRPLAY_VIDEO_SENDER, args, 1 << 20)) {
+        Stop(sys);
+        return VLC_EGENERIC;
+    }
+    msg_Dbg(access, "Started AirPlay media sender");
+    return VLC_SUCCESS;
+}
+#else
 static int StartVideo(sout_access_out_t *access, struct sender *sys)
 {
     char *helper = config_GetSysPath(VLC_PKG_LIB_DIR, "vlccraft-airplay-video");
@@ -320,6 +382,7 @@ static int StartVideo(sout_access_out_t *access, struct sender *sys)
     msg_Dbg(access, "Started AirPlay media sender");
     return VLC_SUCCESS;
 }
+#endif
 
 static ssize_t WriteVideo(sout_access_out_t *access, block_t *block)
 {
@@ -335,6 +398,12 @@ static ssize_t WriteVideo(sout_access_out_t *access, block_t *block)
     while (block) {
         size_t offset = 0;
         while (offset < block->i_buffer) {
+#ifdef _WIN32
+            /* Allow time for the first PIN prompt. Input cancellation
+             * interrupts the wait even while the TV is pairing. */
+            ssize_t n = WinWrite(sys, block->p_buffer + offset,
+                                 block->i_buffer - offset, 60000, true);
+#else
             ssize_t n = send(sys->fd, block->p_buffer + offset,
                              block->i_buffer - offset, MSG_NOSIGNAL | MSG_DONTWAIT);
             if (n < 0 && errno == EINTR)
@@ -346,6 +415,7 @@ static ssize_t WriteVideo(sout_access_out_t *access, block_t *block)
                 if (vlc_poll_i11e(&pfd, 1, 60000) > 0 && (pfd.revents & POLLOUT))
                     continue;
             }
+#endif
             if (n <= 0)
                 goto fail;
             offset += n;
@@ -419,6 +489,9 @@ static sout_stream_t *VideoChain(sout_stream_t *out, const es_format_t *fmt)
     const char *native = getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST");
     const char *main10 = getenv("VLCCRAFT_AIRPLAY_MAIN10");
     const video_format_t *v = &fmt->video;
+#ifdef _WIN32
+    native = NULL; /* The pre-encoded path needs the Linux VAAPI encoder. */
+#endif
     bool forced = native && !strcmp(native, "1");
     bool film = fmt->i_cat == VIDEO_ES && v->i_visible_width == 3840 &&
         v->i_visible_height == 2160 && v->i_frame_rate_base &&
@@ -532,6 +605,8 @@ static void CloseVideo(sout_stream_t *out)
 static int OpenVideo(vlc_object_t *obj)
 {
     sout_stream_t *out = (sout_stream_t *)obj;
+    if (out->psz_name && strcmp(out->psz_name, "airplayvideo"))
+        return VLC_EGENERIC;
     static const char *const options[] = { "ip", "port", "device-name", NULL };
     config_ChainParse(out, "sout-airplayvideo-", options, out->p_cfg);
     char *ip = var_GetString(out, "sout-airplayvideo-ip");

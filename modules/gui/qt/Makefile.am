@@ -441,6 +441,15 @@ vlccraft-disc-match$(EXEEXT): $(srcdir)/../../access/disc-match/Cargo.toml $(src
 		--manifest "$(abs_srcdir)/../../access/disc-match/Cargo.toml" \
 		--output "$@" --target "$(ADDON_RUST_TARGET)" --linker "$(ADDON_RUST_LINKER)" \
 		--system "$(ADDON_RUNTIME_HOST_OS)" --cpu "$(ADDON_RUNTIME_HOST_CPU)" $(ADDON_RUNTIME_CROSS)
+# The AirPlay 2 audio sender is the same separate program as on Linux.
+bin_SCRIPTS += vlccraft-airplay2$(EXEEXT)
+CLEANFILES += vlccraft-airplay2$(EXEEXT)
+vlccraft-airplay2$(EXEEXT): $(top_srcdir)/extras/airplay2/Cargo.toml $(top_srcdir)/extras/airplay2/Cargo.lock $(top_srcdir)/extras/airplay2/src/main.rs $(srcdir)/scripts/build-addon-worker.py
+	$(AM_V_GEN)$(PYTHON3) $(srcdir)/scripts/build-addon-worker.py \
+		--binary vlccraft-airplay2 --cargo "$(ADDON_CARGO)" \
+		--manifest "$(abs_top_srcdir)/extras/airplay2/Cargo.toml" \
+		--output "$@" --target "$(ADDON_RUST_TARGET)" --linker "$(ADDON_RUST_LINKER)" \
+		--system "$(ADDON_RUNTIME_HOST_OS)" --cpu "$(ADDON_RUNTIME_HOST_CPU)" $(ADDON_RUNTIME_CROSS)
 else
 pkglibexec_SCRIPTS = vlccraft-bluray-episodes$(EXEEXT)
 endif
