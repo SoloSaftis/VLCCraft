@@ -1,0 +1,21 @@
+From: VLCCraft
+Subject: [PATCH] mmc: stop on Windows too when the drive has no active AACS
+
+A drive that reports no active AACS feature for the loaded disc, such as
+a UHD drive with a UHD disc, cannot do the bus encryption handshake.
+Other systems stop here and decrypt with the disc keys alone. Windows
+went on, read the drive certificate and failed the whole disc.
+---
+--- a/src/libaacs/mmc.c	2026-12-19 22:53:45.662253344 +0000
++++ b/src/libaacs/mmc.c	2026-12-19 22:53:45.759664230 +0000
+@@ -392,10 +392,8 @@
+ 
+     if (!_mmc_check_aacs(mmc)) {
+         BD_DEBUG(DBG_MMC | DBG_CRIT, "AACS not active or supported by the drive\n");
+-#ifndef _WIN32
+         mmc_close (mmc);
+         return NULL;
+-#endif
+     }
+ 
+     if (mmc->aacs_version > 1) {
