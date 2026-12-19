@@ -22,6 +22,7 @@ $(TARBALLS)/libaacs-$(AACS_VERSION).tar.bz2:
 
 aacs: libaacs-$(AACS_VERSION).tar.bz2 .sum-aacs
 	$(UNPACK)
+	$(APPLY) $(SRC)/aacs/0001-mmc-stop-on-Windows-too-when-AACS-is-not-active.patch
 	$(MOVE)
 
 # The package has no separate compiler runtime libraries, so they are linked in.

@@ -1071,6 +1071,8 @@ static void reopenDiscEdition(demux_t *demux, const char *keydb)
         msg_Dbg(demux, "Verified local Blu-ray edition and reopened disc");
         return;
     }
+    msg_Dbg(demux, "Edition row did not open the disc (AACS error %d)",
+            matched ? matched->aacs_error_code : -1);
     if (retry)
         bd_close(retry);
     sys->bluray = original;
@@ -1199,10 +1201,24 @@ static void retryDiscEdition(demux_t *demux, const char *database)
         const char *base = end;
         while (base > root && base[-1] != '/' && base[-1] != '\\' && base[-1] != ':')
             --base;
-        if (end == base || (size_t)(end - base) >= sizeof(label_buffer))
-            return;
-        memcpy(label_buffer, base, end - base);
-        label_buffer[end - base] = 0;
+        if (end == base) {
+            /* A drive root: libbluray reads the disc through Windows and so
+             * has no volume name. Ask Windows for it. */
+            wchar_t drive[4] = { (wchar_t)(unsigned char)root[0], L':', L'\\', 0 };
+            wchar_t name[MAX_PATH + 1];
+            if (end - root != 2 || root[1] != ':' ||
+                !GetVolumeInformationW(drive, name, ARRAY_SIZE(name), NULL, NULL, NULL, NULL, 0) ||
+                !WideCharToMultiByte(CP_UTF8, 0, name, -1, label_buffer, sizeof(label_buffer), NULL, NULL) ||
+                !label_buffer[0]) {
+                msg_Dbg(demux, "No volume name for the edition helper");
+                return;
+            }
+        } else {
+            if ((size_t)(end - base) >= sizeof(label_buffer))
+                return;
+            memcpy(label_buffer, base, end - base);
+            label_buffer[end - base] = 0;
+        }
         label = label_buffer;
     }
 
@@ -1245,7 +1261,12 @@ static void retryDiscEdition(demux_t *demux, const char *database)
         free(row);
         return;
     }
-    if (vlc_waitpid(pid) != 0 || used == 0 || used > MAX_ROW) {
+    /* The pipe closed, so the helper has ended and its process may already
+     * be gone: then there is no exit code to read (-1). The row counts only
+     * if it really opens the disc below. */
+    const int status = vlc_waitpid(pid);
+    if ((status != 0 && status != -1) || used == 0 || used > MAX_ROW) {
+        msg_Dbg(demux, "Edition helper found no row (status %d, %zu bytes)", status, used);
         free(row);
         return;
     }
@@ -1280,7 +1301,8 @@ static void retryDiscEdition(demux_t *demux, const char *database)
         free(keydb);
         CloseHandle(file);
         DeleteFileW(path);
-    }
+    } else
+        msg_Dbg(demux, "Edition row file not created (error %lu)", GetLastError());
     free(row);
 }
 #endif
