@@ -36,16 +36,22 @@ No keys are shipped with the player.
   (`discActions`). Check that the Disc menu and this entry are shown on
   Windows and that the entry opens the dialog.
 
-### Port: the downloader needs Python on Windows
+### Port: replace the Python downloader
 
 The dialog runs the embedded script `:/disc/keydb_update.py` with
 `python3 -I -c <source> <root> <code>`. Windows usually has no `python3`
 on the path, so the button ends at "Python 3 is required to download a
-database". Choose one and note it in the release notes:
+database".
 
-1. Try `py -3` and `python` before giving up, or
-2. ship a private Python with the installer, or
-3. reimplement the download in C++ with Qt Network.
+**Recommended: rewrite the download in C++ with Qt Network.** Qt is
+already linked and uses the Windows TLS stack, so nothing new ships. The
+archive holds one stored or deflated entry, which the bundled zlib can
+unpack. Use the same code on Linux afterwards so the dialog no longer
+needs Python on either system.
+
+Not recommended: trying `py -3` or `python` only helps users who already
+installed Python, and a private Python adds roughly 15 to 30 MB to the
+installer for two short scripts.
 
 Whatever replaces it must keep these rules from `keydb_update.py`:
 
@@ -82,14 +88,17 @@ so on Windows the retry is silently skipped. It depends on:
 - `signal.alarm` for the 25 second limit,
 - a mounted disc root. Linux mounts the disc read-only for this.
 
-A Windows version needs a drive-letter root, `libaacs.dll`, a result
-handoff that other processes cannot read or replace (for example an
-inherited anonymous pipe, or a file created with delete-on-close and no
-sharing), and its own timeout. Keep the safety rules: an exact disc ID in
-the database always wins, no partial title matches, at most 32 candidates,
-and a candidate counts only after real decryption succeeds. A small native
-helper beside the Rust episode helper would avoid the Python dependency.
-The installer must then ship it at the Windows `VLC_PKG_LIBEXEC_DIR`.
+**Recommended: a small native helper in Rust**, built and shipped like
+the existing Blu-ray episode helper, installed at the Windows
+`VLC_PKG_LIBEXEC_DIR`. Keep it a separate process. It loads libaacs and
+must be killable on a timeout without taking the player down.
+
+It needs a drive-letter root, `libaacs.dll`, a result handoff that other
+processes cannot read or replace (for example an inherited anonymous
+pipe, or a file created with delete-on-close and no sharing), and its own
+timeout. Keep the safety rules: an exact disc ID in the database always
+wins, no partial title matches, at most 32 candidates, and a candidate
+counts only after real decryption succeeds.
 
 ### Tests
 
