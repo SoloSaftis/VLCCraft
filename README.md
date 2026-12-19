@@ -12,7 +12,7 @@ A desktop media player built on VLC 4, with disc navigation, GPU upscaling and l
 &nbsp;&nbsp;
 <a href="#wireless-playback"><img src="doc/badges/airplay.svg" alt="Apple AirPlay 2" height="42"></a>
 
-<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux. No endorsement or certification by Google or Apple.</sub>
+<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux and Windows. No endorsement or certification by Google or Apple.</sub>
 
 </div>
 

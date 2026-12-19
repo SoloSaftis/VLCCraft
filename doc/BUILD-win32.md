@@ -83,6 +83,24 @@ Run its tests with `cargo test --locked --manifest-path modules/access/disc-matc
 The Disc keys dialog downloads and checks a database with Qt itself, so no
 Python is needed on the user's computer.
 
+# AirPlay senders
+
+The AirPlay 2 output starts separate sender programs. The audio sender,
+`vlccraft-airplay2.exe`, is built from `extras/airplay2` with the same Rust
+toolchain and installs beside `vlccraft.exe`.
+
+The video sender is optional and is added to a finished package by
+`extras/airplay2/build-video-win32.sh`. It needs Go 1.25 or newer, the
+MinGW cross compiler and the unpacked official GStreamer 1.24 MinGW runtime
+and development packages. See [the AirPlay notes](../extras/airplay2/README.md#vlccraft-on-windows).
+Without the `airplay` folder the player simply does not list
+**AirPlay 2 Video + Audio**.
+
+Receivers are found by libmicrodns. The contrib carries a patch which sends
+each query on the interface its socket listens on. Without it a computer
+with virtual network adapters, such as those of a hypervisor or WSL, sends
+every query to one of them and finds neither AirPlay nor Google Cast devices.
+
 # Toolchains
 
 There are 2 toolchains supported to build vlccraft for Windows:

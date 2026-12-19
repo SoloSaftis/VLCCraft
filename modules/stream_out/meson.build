@@ -236,4 +236,11 @@ if host_machine.system() == 'linux'
         'sources' : files('airplay2.c'),
         'plugin_dir' : 'stream_out',
     }
+elif host_machine.system() == 'windows'
+    vlc_modules += {
+        'name' : 'stream_out_airplay2',
+        'sources' : files('airplay2.c'),
+        'dependencies' : [socket_libs],
+        'plugin_dir' : 'stream_out',
+    }
 endif
