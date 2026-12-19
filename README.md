@@ -115,7 +115,6 @@ The scenes use Qt’s GPU renderer and analyze decoded audio locally. An adaptiv
 
 - [AI & MCP setup](extras/mcp/README.md) for the optional local server, which requires Node.js 22 or newer
 - [Linux playback benchmarks](doc/playback-benchmarks.md) and [Linux testing notes](doc/linux-amd-2026-12-17.md)
-- [Windows handoff to Linux](doc/linux-handoff-2026.12.17.11.md) and [Linux handoff to Windows](doc/windows-handoff-1.1.0.md)
 - [Licenses, attribution and upstream sources](CREDITS.md)
 
 ## Building on Arch Linux / CachyOS

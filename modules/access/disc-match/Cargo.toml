@@ -1,0 +1,15 @@
+[package]
+name = "vlccraft-disc-match"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+publish = false
+
+# No dependencies: this helper loads libaacs and must stay small and auditable.
+[dependencies]
+
+[profile.release]
+strip = true
+panic = "abort"
+
+[workspace]
