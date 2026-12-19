@@ -63,7 +63,8 @@ vlc_modules += {
         '../renderer_common.cpp',
         '../renderer_common.hpp') +
         chromecast_proto,
-    'dependencies' : [socket_libs, protobuf_dep],
+    'dependencies' : [socket_libs, protobuf_dep] +
+        (host_machine.system() == 'windows' ? [cc.find_library('iphlpapi')] : []),
     'link_with' : vlc_json_lib,
     'plugin_dir' : 'stream_out',
     'enabled': get_option('stream_outputs') and protobuf_dep.found() and protoc.found(),

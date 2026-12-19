@@ -154,7 +154,7 @@ nodist_libstream_out_chromecast_plugin_la_SOURCES = stream_out/chromecast/@PROTO
 libstream_out_chromecast_plugin_la_CPPFLAGS = $(AM_CPPFLAGS) -Istream_out/chromecast/@PROTOBUF_VERSION@ $(CHROMECAST_CFLAGS)
 libstream_out_chromecast_plugin_la_LIBADD = $(CHROMECAST_LIBS) $(SOCKET_LIBS) libvlc_json.la
 if HAVE_WIN32
-libstream_out_chromecast_plugin_la_LIBADD += -liphlpapi -lole32
+libstream_out_chromecast_plugin_la_LIBADD += -liphlpapi
 endif
 if HAVE_ANDROID
 libstream_out_chromecast_plugin_la_LIBADD += -llog
@@ -176,6 +176,6 @@ sout_PLUGINS += libstream_out_airplay2_plugin.la
 endif
 if HAVE_WIN32
 libstream_out_airplay2_plugin_la_SOURCES = stream_out/airplay2.c stream_out/airplay2_win32.h stream_out/cast_vaapi.h stream_out/cast_preflight.h stream_out/cast_rate.h
-libstream_out_airplay2_plugin_la_LIBADD = $(SOCKET_LIBS) -liphlpapi -lole32
+libstream_out_airplay2_plugin_la_LIBADD = $(SOCKET_LIBS) -liphlpapi
 sout_PLUGINS += libstream_out_airplay2_plugin.la
 endif
