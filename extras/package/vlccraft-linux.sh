@@ -38,7 +38,12 @@ vsr="$app/libexec/vlc/videosr"
 mkdir -p "$vsr"
 sr="$src/extras/dvd-sr"
 amf=${AMF_INCLUDE:-/usr/include}
-"${CXX:-c++}" -O2 -std=c++17 -isystem "$amf" -fPIC -shared -fvisibility=hidden \
+# Naming the default system directory again breaks the C++ library's own
+# header lookup, so only add a search path for a separate AMF location.
+amf_flags=
+case "$amf" in /usr/include|/usr/include/) ;; *) amf_flags="-isystem $amf" ;; esac
+# shellcheck disable=SC2086
+"${CXX:-c++}" -O2 -std=c++17 $amf_flags -fPIC -shared -fvisibility=hidden \
     "$sr/amd_videosr.cpp" -ldl -o "$vsr/libvlccraft_videosr.so"
 install -m644 "$amf/../share/licenses/amf-headers/LICENSE.txt" "$vsr/LICENSE.amf-headers"
 install -m644 "$sr/verify_amd_videosr.py" "$sr/NOTICE.md" "$sr/LICENSE.LiveActionSR" "$sr/nvidia_videosr.cpp" "$vsr/"
