@@ -1093,6 +1093,7 @@ FocusScope {
     onScaleCommandChanged: MainCtx.sendVLCHotkey(scaleCommand)
     function discActions() {
         const actions = [{id: "open-disc", text: qsTr("Open Disc…")},
+                         {id: "disc-keys", text: qsTr("Disc keys…")},
                          {id: "bluray-help", text: qsTr("Blu-ray playback help…")},
                          {id: "dvd-upscale", text: qsTr("DVD video upscaling"), checked: upscaleEnabled && dvdUpscale},
                          {id: "dvd-film", text: qsTr("DVD film mode (source fps on next open)"), checked: dvdFilmRate}]
@@ -1342,6 +1343,7 @@ FocusScope {
         }
         onCustomActionTriggered: id => {
             if (id === "open-disc") rootPlayer.showDiscDialog()
+            else if (id === "disc-keys") DialogsProvider.discKeysDialog()
             else if (id === "bluray-help") DialogsProvider.blurayPlaybackHelp()
             else if (id.startsWith("linux-")) rootPlayer.linuxDiscAction(id)
             else if (/^dvd:[A-Z]$/.test(id)) rootPlayer.playDisc(id.slice(-1), "dvd", false)

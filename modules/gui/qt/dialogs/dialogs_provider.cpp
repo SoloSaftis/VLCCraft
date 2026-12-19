@@ -75,6 +75,10 @@
 #include <QApplication>
 #include <QSignalMapper>
 #include <QFileDialog>
+#include <QLockFile>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QLineEdit>
 #include <QFileInfo>
 #include <QDir>
 #include <QTemporaryFile>
@@ -1258,6 +1262,221 @@ void DialogsProvider::openFileDialog()
 {
     openDialog( OpenDialog::OPEN_FILE_TAB );
 }
+void DialogsProvider::discKeysDialog(const QString &reason)
+{
+    static QPointer<QDialog> current;
+    if (current) {
+        current->raise();
+        current->activateWindow();
+        return;
+    }
+    if (!config_GetType("bluray-keydb")) {
+        QMessageBox::warning(nullptr, qtr("Disc keys"), qtr("Install or update the Blu-ray plugin first."));
+        return;
+    }
+    auto *dialog = new QDialog;
+    current = dialog;
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(qtr("Blu-ray disc keys"));
+    QVLCDialog::setWindowTransientParent(dialog, nullptr, p_intf);
+    auto *box = new QVBoxLayout(dialog);
+    if (!reason.isEmpty()) {
+        auto *notice = new QLabel(reason, dialog);
+        auto font = notice->font();
+        font.setBold(true);
+        notice->setFont(font);
+        notice->setTextFormat(Qt::PlainText);
+        notice->setWordWrap(true);
+        box->addWidget(notice);
+    }
+    auto *help = new QLabel(qtr("Choose a local KEYDB.cfg or download a language edition. "
+        "Save your selection and reopen the disc. Extract local ZIP files first."), dialog);
+    help->setWordWrap(true);
+    box->addWidget(help);
+    auto *row = new QHBoxLayout;
+    auto *path = new QLineEdit(dialog);
+    path->setReadOnly(true);
+    path->setPlaceholderText(qtr("System default"));
+    char *saved = config_GetPsz("bluray-keydb");
+    const QString original = QString::fromUtf8(saved);
+    free(saved);
+    path->setText(original);
+    row->addWidget(path);
+    auto *choose = new QPushButton(qtr("Choose…"), dialog);
+    row->addWidget(choose);
+    auto *clear = new QPushButton(qtr("Use default"), dialog);
+    row->addWidget(clear);
+    box->addLayout(row);
+    auto *status = new QLabel(dialog);
+    status->setWordWrap(true);
+    box->addWidget(status);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, dialog);
+    auto *guide = buttons->addButton(qtr("Help"), QDialogButtonBox::HelpRole);
+    guide->setCheckable(true);
+    guide->setObjectName("discKeysHelp");
+    auto *instructions = new QLabel(qtr(
+        "Download or update\n"
+        "Select a language and confirm the download. VLCCraft checks the archive before replacing its own copy. "
+        "Use the same button to check for a newer edition. The language affects database titles, not movie audio.\n\n"
+        "Use a local file\n"
+        "Choose an extracted KEYDB.cfg and save. Use default restores the system search without deleting any files.\n\n"
+        "Retry playback\n"
+        "Save a new selection or close this window after updating the active file. Reopen the disc from the Disc menu. "
+        "If playback still fails, the database may not cover this disc or the drive may be incompatible."), dialog);
+    instructions->setObjectName("discKeysInstructions");
+    instructions->setWordWrap(true);
+    instructions->setTextFormat(Qt::PlainText);
+    instructions->hide();
+    box->addWidget(instructions);
+    connect(guide, &QPushButton::toggled, dialog, [dialog, guide, instructions](bool show) {
+        instructions->setVisible(show);
+        guide->setText(show ? qtr("Hide help") : qtr("Help"));
+        dialog->adjustSize();
+    });
+    box->addWidget(buttons);
+    connect(clear, &QPushButton::clicked, path, &QLineEdit::clear);
+    connect(choose, &QPushButton::clicked, dialog, [dialog, path] {
+        auto *picker = new QFileDialog(dialog, qtr("Choose a disc key database"), path->text(),
+                                       qtr("AACS database (*.cfg *.CFG)"));
+        picker->setAttribute(Qt::WA_DeleteOnClose);
+        picker->setFileMode(QFileDialog::ExistingFile);
+        picker->setSupportedSchemes({QStringLiteral("file")});
+        connect(picker, &QFileDialog::fileSelected, path, &QLineEdit::setText);
+        picker->open();
+    });
+    auto validate = [path, status, buttons, clear, original] {
+        const QString file = path->text();
+        QFileInfo info(file);
+        const bool valid = file.isEmpty() || (info.isFile() && info.isReadable() && info.size() > 0
+            && !file.contains(QChar::LineFeed) && !file.contains(QChar::CarriageReturn)
+            && file.endsWith(QStringLiteral(".cfg"), Qt::CaseInsensitive));
+        clear->setEnabled(!file.isEmpty());
+        buttons->button(QDialogButtonBox::Save)->setEnabled(valid && file != original);
+        status->setText(file.isEmpty() ? qtr("No custom database selected.")
+            : valid ? qtr("File found. Disc compatibility is checked during playback.")
+                    : qtr("Choose a readable, non-empty .cfg file."));
+        return valid;
+    };
+    connect(path, &QLineEdit::textChanged, dialog, validate);
+    validate();
+    auto *downloadRow = new QHBoxLayout;
+    auto *edition = new QComboBox(dialog);
+    const QStringList codes = QStringLiteral("eng nor cat dan nld fin fra deu ita jpn kor por spa swe ces rus").split(' ');
+    const QStringList languages = {qtr("English"), qtr("Norwegian"), qtr("Catalan"), qtr("Danish"),
+        qtr("Dutch"), qtr("Finnish"), qtr("French"), qtr("German"), qtr("Italian"), qtr("Japanese"),
+        qtr("Korean"), qtr("Portuguese"), qtr("Spanish"), qtr("Swedish"), qtr("Czech"), qtr("Russian")};
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    const QString root = base + QStringLiteral("/DiscKeys");
+    for (int i = 0; i < codes.size(); ++i) {
+        edition->addItem(languages[i], codes[i]);
+        if (original == root + "/" + codes[i] + "/KEYDB.cfg")
+            edition->setCurrentIndex(i);
+    }
+    auto *download = new QPushButton(qtr("Download or update KEYDB…"), dialog);
+    download->setObjectName("downloadKeyDB");
+    downloadRow->addWidget(edition, 1);
+    downloadRow->addWidget(download);
+    box->insertLayout(box->indexOf(status), downloadRow);
+    auto lock = std::make_shared<QLockFile>(root + "/update.lock");
+    auto *job = new QProcess(dialog);
+    auto *timeout = new QTimer(job);
+    timeout->setSingleShot(true);
+    connect(timeout, &QTimer::timeout, job, &QProcess::kill);
+    connect(dialog, &QDialog::finished, job, [job] {
+        if (job->state() != QProcess::NotRunning) job->kill();
+    });
+    auto busy = [=](bool running) {
+        edition->setEnabled(!running);
+        download->setEnabled(!running);
+        choose->setEnabled(!running);
+        clear->setEnabled(!running && !path->text().isEmpty());
+        if (running) buttons->button(QDialogButtonBox::Save)->setEnabled(false);
+        else { timeout->stop(); lock->unlock(); validate(); }
+    };
+    connect(job, &QProcess::readyReadStandardOutput, dialog, [=] {
+        while (job->canReadLine()) {
+            const QByteArray line = job->readLine().trimmed();
+            bool ok = false;
+            const auto bytes = line.toLongLong(&ok);
+            if (ok)
+                status->setText(qtr("Downloading from FindVUK… %1 MiB").arg(bytes / 1048576.0, 0, 'f', 1));
+            else if (line == "installed" || line == "current")
+                job->setProperty("result", line);
+        }
+    });
+    connect(job, &QProcess::errorOccurred, dialog, [=](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            busy(false);
+            status->setText(qtr("Python 3 is required to download a database. You can still choose a local file."));
+        }
+    });
+    connect(job, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), dialog,
+            [=](int code, QProcess::ExitStatus exit) {
+        busy(false);
+        const auto result = job->property("result").toByteArray();
+        if (exit != QProcess::NormalExit || code || result.isEmpty()) {
+            status->setText(code == 3 ? qtr("Database validation failed. The existing file was kept.")
+                : code == 4 ? qtr("Check folder permissions, disk space and network access.")
+                : qtr("Download failed or timed out. Check the connection and try again."));
+            return;
+        }
+        path->setText(job->property("target").toString());
+        if (!validate()) return;
+        const QString message = result == "current" ? qtr("No newer database available.") : qtr("Database installed.");
+        status->setText(message + " " + (path->text() == original
+            ? qtr("Close this window and reopen the disc.") : qtr("Save to select this file, then reopen the disc.")));
+    });
+    connect(download, &QPushButton::clicked, dialog, [=] {
+        const QString code = edition->currentData().toString();
+        const QString target = root + "/" + code + "/KEYDB.cfg";
+        QFile script(":/disc/keydb_update.py");
+        if (base.isEmpty() || QFileInfo(root).isSymLink() || !script.open(QIODevice::ReadOnly) || !QDir().mkpath(root)) {
+            status->setText(qtr("The downloader or its storage folder is unavailable."));
+            return;
+        }
+        auto *confirm = new QMessageBox(QMessageBox::Question, qtr("Download disc database"),
+            qtr("Download the %1 database from FindVUK (fvonline-db.bplaced.net)?").arg(edition->currentText()),
+            QMessageBox::Yes | QMessageBox::Cancel, dialog);
+        confirm->setAttribute(Qt::WA_DeleteOnClose);
+        confirm->setTextFormat(Qt::PlainText);
+        confirm->setDefaultButton(QMessageBox::Cancel);
+        confirm->setInformativeText(qtr("Only download data you are authorized to use. The provider sees your IP address "
+            "and language choice. No disc identifiers or local keys are sent. A newer version replaces only this managed copy.\n\n%1").arg(target));
+        connect(confirm, &QMessageBox::finished, dialog, [=, source = QString::fromUtf8(script.readAll())](int answer) {
+            if (answer != QMessageBox::Yes) return;
+            if (!lock->tryLock()) {
+                status->setText(qtr("Cannot lock the database folder. Check permissions or wait for another update to finish."));
+                return;
+            }
+            busy(true);
+            status->setText(qtr("Connecting to FindVUK…"));
+            job->setProperty("target", target);
+            job->setProperty("result", QByteArray());
+            timeout->start(180000);
+            job->start(QStringLiteral("python3"), {"-I", "-c", source, root, code});
+        });
+        confirm->open();
+    });
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, this, [this, dialog, path, original, status, validate] {
+        if (!validate()) return;
+        if (path->text() != original) {
+            config_PutPsz("bluray-keydb", qtu(path->text()));
+            if (config_SaveConfigFile(p_intf) != 0) {
+                config_PutPsz("bluray-keydb", qtu(original));
+                status->setText(qtr("Unable to save preferences. Check configuration folder permissions."));
+                return;
+            }
+        }
+        dialog->accept();
+    });
+    applyRedesignWidgetTheme(dialog, p_intf->p_mi);
+    dialog->setMinimumWidth(520);
+    dialog->adjustSize();
+    choose->setFocus();
+    dialog->open();
+}
+
 void DialogsProvider::openDiscDialog()
 {
 #ifdef _WIN32
