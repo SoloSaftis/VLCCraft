@@ -135,6 +135,27 @@ void DialogErrorModel::pushError(const DialogError & error)
         return;
     }
 
+    // A generic input error follows this disc error and replaces the toast.
+    // Match both localized fields emitted by modules/access/bluray.c.
+    const auto missingConfig = [](const DialogError &item) {
+        return item.title == qtr("Blu-ray error") && item.text == qtr("Missing AACS configuration file!");
+    };
+    if (missingConfig(error))
+    {
+        emit countChanged();
+        emit blurayConfigurationMissing();
+        return;
+    }
+
+    // Keep the follow-up MRL diagnostic in history without a competing popup.
+    if (m_data.size() >= 2 && missingConfig(m_data.at(m_data.size() - 2))
+        && error.title == qtr("Your media can't be opened")
+        && error.text.contains(QStringLiteral("bluray://"), Qt::CaseInsensitive))
+    {
+        emit countChanged();
+        return;
+    }
+
     if (!m_notificationWarning && lastNotificationTitle == error.title
         && lastNotificationDetails == error.text)
         repeatedNotificationCount += 1;

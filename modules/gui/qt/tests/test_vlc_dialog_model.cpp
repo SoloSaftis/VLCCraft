@@ -239,6 +239,24 @@ private slots:
         QCOMPARE(notices.count(), 1);
     }
 
+    void testBlurayFirstRunHelp() {
+        var_SetBool(m_intf, "qt-error-dialogs", true);
+        auto& errors = *DialogErrorModel::createInstance(m_intf);
+        QSignalSpy help(&errors, &DialogErrorModel::blurayConfigurationMissing);
+        errors.pushError("Blu-ray error", "Disc is corrupted.");
+        QCOMPARE(help.count(), 0);
+        errors.pushError("Blu-ray error", "Missing AACS configuration file!");
+        QSignalSpy notices(&errors, &DialogErrorModel::notificationRequested);
+        errors.pushError("Your media can't be opened", "MRL 'bluray:///dev/sr0'");
+        QCOMPARE(notices.count(), 0);
+        QCOMPARE(help.count(), 1);
+        QCOMPARE(errors.count(), 3);
+        var_SetBool(m_intf, "qt-error-dialogs", false);
+        errors.pushError("Blu-ray error", "Missing AACS configuration file!");
+        QCOMPARE(help.count(), 1);
+        QCOMPARE(errors.count(), 4);
+    }
+
     void testWarningPriorityAndHistory() {
         var_SetBool(m_intf, "qt-minor-warnings", true);
         auto& errors = *DialogErrorModel::createInstance(m_intf);

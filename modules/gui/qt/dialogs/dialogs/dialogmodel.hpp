@@ -141,6 +141,7 @@ signals:
     void notificationsEnabledChanged();
     void notificationChanged();
     void notificationRequested();
+    void blurayConfigurationMissing();
 
 public: // Properties
     bool notificationsEnabled() const;

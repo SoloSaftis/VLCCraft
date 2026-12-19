@@ -224,13 +224,14 @@ void MessagesDialog::addError(int row)
     cursor.movePosition(QTextCursor::End);
     QTextCharFormat format;
     format.setFontItalic(true);
-    const bool dark = view->palette().color(QPalette::Base).lightness() < 128;
+    const bool dark = p_intf->p_mi ? !p_intf->p_mi->getColorScheme()->usesLightColors()
+                                   : view->palette().color(QPalette::Base).lightness() < 128;
     const bool warning = errors->data(errors->index(row), DialogErrorModel::DIALOG_WARNING).toBool();
     format.setForeground(warning ? QColor(dark ? "#d69c38" : "#775100")
                                 : QColor(dark ? "#ff7373" : "#a31b1b"));
     cursor.insertText(errors->data(errors->index(row), DialogErrorModel::DIALOG_TITLE).toString() + ": ", format);
     format.setFontItalic(false);
-    format.setForeground(view->palette().color(QPalette::Text));
+    format.clearForeground();
     cursor.insertText(errors->data(errors->index(row), DialogErrorModel::DIALOG_TEXT).toString(), format);
     cursor.insertBlock();
     m_errorRowLengths.append(view->document()->characterCount() - before);
