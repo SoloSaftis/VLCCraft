@@ -66,6 +66,7 @@
 #include "util/interface_translator.hpp"
 #include "util/colorizedsvgicon.hpp"
 #include "util/color_scheme_model.hpp"
+#include "util/keydb_update.hpp"
 
 #include <vlc_url.h>
 #include <vlc_playlist.h>
@@ -76,7 +77,10 @@
 #include <QSignalMapper>
 #include <QFileDialog>
 #include <QLockFile>
-#include <QProcess>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QThreadPool>
 #include <QStandardPaths>
 #include <QLineEdit>
 #include <QFileInfo>
@@ -106,6 +110,7 @@
 #include <QGuiApplication>
 #include <QWindow>
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 namespace {
@@ -1378,12 +1383,15 @@ void DialogsProvider::discKeysDialog(const QString &reason)
     downloadRow->addWidget(download);
     box->insertLayout(box->indexOf(status), downloadRow);
     auto lock = std::make_shared<QLockFile>(root + "/update.lock");
-    auto *job = new QProcess(dialog);
-    auto *timeout = new QTimer(job);
+    // The archive is downloaded here with Qt Network and checked and unpacked
+    // by util/keydb_update.hpp. Nothing else is started and no script is needed.
+    auto *network = new QNetworkAccessManager(dialog);
+    network->setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
+    auto transfer = std::make_shared<QPointer<QNetworkReply>>();
+    auto *timeout = new QTimer(dialog);
     timeout->setSingleShot(true);
-    connect(timeout, &QTimer::timeout, job, &QProcess::kill);
-    connect(dialog, &QDialog::finished, job, [job] {
-        if (job->state() != QProcess::NotRunning) job->kill();
+    connect(timeout, &QTimer::timeout, dialog, [transfer] {
+        if (*transfer) (*transfer)->abort();
     });
     auto busy = [=](bool running) {
         edition->setEnabled(!running);
@@ -1393,44 +1401,26 @@ void DialogsProvider::discKeysDialog(const QString &reason)
         if (running) buttons->button(QDialogButtonBox::Save)->setEnabled(false);
         else { timeout->stop(); lock->unlock(); validate(); }
     };
-    connect(job, &QProcess::readyReadStandardOutput, dialog, [=] {
-        while (job->canReadLine()) {
-            const QByteArray line = job->readLine().trimmed();
-            bool ok = false;
-            const auto bytes = line.toLongLong(&ok);
-            if (ok)
-                status->setText(qtr("Downloading from FindVUK… %1 MiB").arg(bytes / 1048576.0, 0, 'f', 1));
-            else if (line == "installed" || line == "current")
-                job->setProperty("result", line);
-        }
-    });
-    connect(job, &QProcess::errorOccurred, dialog, [=](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart) {
-            busy(false);
-            status->setText(qtr("Python 3 is required to download a database. You can still choose a local file."));
-        }
-    });
-    connect(job, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), dialog,
-            [=](int code, QProcess::ExitStatus exit) {
+    enum class Outcome { Installed, Current, Network, Invalid, FileSystem };
+    auto finish = [=](Outcome outcome, const QString &target) {
         busy(false);
-        const auto result = job->property("result").toByteArray();
-        if (exit != QProcess::NormalExit || code || result.isEmpty()) {
-            status->setText(code == 3 ? qtr("Database validation failed. The existing file was kept.")
-                : code == 4 ? qtr("Check folder permissions, disk space and network access.")
+        if (outcome != Outcome::Installed && outcome != Outcome::Current) {
+            status->setText(outcome == Outcome::Invalid ? qtr("Database validation failed. The existing file was kept.")
+                : outcome == Outcome::FileSystem ? qtr("Check folder permissions, disk space and network access.")
                 : qtr("Download failed or timed out. Check the connection and try again."));
             return;
         }
-        path->setText(job->property("target").toString());
+        path->setText(target);
         if (!validate()) return;
-        const QString message = result == "current" ? qtr("No newer database available.") : qtr("Database installed.");
+        const QString message = outcome == Outcome::Current ? qtr("No newer database available.") : qtr("Database installed.");
         status->setText(message + " " + (path->text() == original
             ? qtr("Close this window and reopen the disc.") : qtr("Save to select this file, then reopen the disc.")));
-    });
+    };
     connect(download, &QPushButton::clicked, dialog, [=] {
         const QString code = edition->currentData().toString();
-        const QString target = root + "/" + code + "/KEYDB.cfg";
-        QFile script(":/disc/keydb_update.py");
-        if (base.isEmpty() || QFileInfo(root).isSymLink() || !script.open(QIODevice::ReadOnly) || !QDir().mkpath(root)) {
+        const QString target = KeyDbUpdate::targetPath(root, code);
+        const QUrl address = KeyDbUpdate::archiveUrl(code);
+        if (base.isEmpty() || QFileInfo(root).isSymLink() || !address.isValid() || address.scheme() != QLatin1String("https")) {
             status->setText(qtr("The downloader or its storage folder is unavailable."));
             return;
         }
@@ -1442,18 +1432,71 @@ void DialogsProvider::discKeysDialog(const QString &reason)
         confirm->setDefaultButton(QMessageBox::Cancel);
         confirm->setInformativeText(qtr("Only download data you are authorized to use. The provider sees your IP address "
             "and language choice. No disc identifiers or local keys are sent. A newer version replaces only this managed copy.\n\n%1").arg(target));
-        connect(confirm, &QMessageBox::finished, dialog, [=, source = QString::fromUtf8(script.readAll())](int answer) {
+        connect(confirm, &QMessageBox::finished, dialog, [=](int answer) {
             if (answer != QMessageBox::Yes) return;
+            if (KeyDbUpdate::prepare(root, code) != KeyDbUpdate::Result::Installed) {
+                status->setText(qtr("The downloader or its storage folder is unavailable."));
+                return;
+            }
             if (!lock->tryLock()) {
                 status->setText(qtr("Cannot lock the database folder. Check permissions or wait for another update to finish."));
                 return;
             }
             busy(true);
             status->setText(qtr("Connecting to FindVUK…"));
-            job->setProperty("target", target);
-            job->setProperty("result", QByteArray());
+            QNetworkRequest request(address);
+            // Ask for the archive as it is stored, so its size can be checked.
+            request.setRawHeader("Accept-Encoding", "identity");
+            request.setTransferTimeout(20000);
+            auto *reply = network->get(request);
+            *transfer = reply;
             timeout->start(180000);
-            job->start(QStringLiteral("python3"), {"-I", "-c", source, root, code});
+            auto archive = std::make_shared<QByteArray>();
+            auto oversized = std::make_shared<bool>(false);
+            const auto collect = [=] {
+                const QVariant length = reply->header(QNetworkRequest::ContentLengthHeader);
+                const bool known = length.isValid();
+                archive->append(reply->readAll());
+                if (archive->size() > KeyDbUpdate::MaxArchive
+                    || (known && (length.toLongLong() <= 0 || length.toLongLong() > KeyDbUpdate::MaxArchive))) {
+                    *oversized = true;
+                    archive->clear();
+                    reply->abort();
+                }
+            };
+            connect(reply, &QNetworkReply::readyRead, dialog, [=] {
+                if (*oversized || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
+                    reply->readAll();
+                    return;
+                }
+                collect();
+                if (!*oversized)
+                    status->setText(qtr("Downloading from FindVUK… %1 MiB").arg(archive->size() / 1048576.0, 0, 'f', 1));
+            });
+            connect(reply, &QNetworkReply::finished, dialog, [=] {
+                reply->deleteLater();
+                timeout->stop();
+                const bool ok = reply->error() == QNetworkReply::NoError
+                    && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
+                if (ok && !*oversized) collect();
+                const QVariant length = reply->header(QNetworkRequest::ContentLengthHeader);
+                if (*oversized) { finish(Outcome::Invalid, target); return; }
+                if (!ok) { finish(Outcome::Network, target); return; }
+                if (length.isValid() && length.toLongLong() != archive->size()) { finish(Outcome::Invalid, target); return; }
+                status->setText(qtr("Downloading from FindVUK… %1 MiB").arg(archive->size() / 1048576.0, 0, 'f', 1));
+                // Unpacking a large database takes a moment: keep the window responsive.
+                // The lock stays held until the result is shown, or until this is dropped.
+                QPointer<QDialog> alive(dialog);
+                QThreadPool::globalInstance()->start([=] {
+                    const KeyDbUpdate::Result result = KeyDbUpdate::install(*archive, target);
+                    QMetaObject::invokeMethod(qApp, [=] {
+                        if (!alive) return;
+                        finish(result == KeyDbUpdate::Result::Installed ? Outcome::Installed
+                             : result == KeyDbUpdate::Result::Current ? Outcome::Current
+                             : result == KeyDbUpdate::Result::Invalid ? Outcome::Invalid : Outcome::FileSystem, target);
+                    }, Qt::QueuedConnection);
+                });
+            });
         });
         confirm->open();
     });
@@ -1471,10 +1514,21 @@ void DialogsProvider::discKeysDialog(const QString &reason)
         dialog->accept();
     });
     applyRedesignWidgetTheme(dialog, p_intf->p_mi);
-    dialog->setMinimumWidth(520);
+    /* Follow the wrapped texts: a longer status line must grow the dialog
+     * instead of squeezing the introduction. */
+    /* Reserve two status lines so a longer message cannot squeeze the introduction. */
+    status->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    box->addStrut(520);
+    box->setSizeConstraint(QLayout::SetMinimumSize);
     dialog->adjustSize();
     choose->setFocus();
     dialog->open();
+    /* Measure once the theme font and the real width are known. */
+    QTimer::singleShot(0, dialog, [dialog, help, status] {
+        help->setMinimumHeight(help->heightForWidth(help->width()));
+        status->setMinimumHeight(2 * status->fontMetrics().lineSpacing());
+        dialog->adjustSize();
+    });
 }
 
 void DialogsProvider::openDiscDialog()

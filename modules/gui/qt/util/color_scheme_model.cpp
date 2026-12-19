@@ -30,6 +30,8 @@
 static const QString portal = QStringLiteral("org.freedesktop.portal.Desktop");
 static const QString portalPath = QStringLiteral("/org/freedesktop/portal/desktop");
 static const QString portalSettings = QStringLiteral("org.freedesktop.portal.Settings");
+#elif defined(Q_OS_WIN)
+#include <QStyleHints>
 #endif
 
 ColorSchemeModel::ColorSchemeModel(QObject* parent)
@@ -41,6 +43,11 @@ ColorSchemeModel::ColorSchemeModel(QObject* parent)
     QDBusConnection::sessionBus().connect(portal, portalPath, portalSettings,
         QStringLiteral("SettingChanged"), QStringList{QStringLiteral("org.freedesktop.appearance"),
         QStringLiteral("color-scheme")}, QString(), this, SLOT(refreshDesktopScheme()));
+    refreshDesktopScheme();
+#elif defined(Q_OS_WIN)
+    // Qt reports the Windows light or dark app setting and each change of it.
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
+            this, &ColorSchemeModel::refreshDesktopScheme);
     refreshDesktopScheme();
 #endif
 }
@@ -69,6 +76,14 @@ void ColorSchemeModel::refreshDesktopScheme()
             emit desktopSchemeChanged();
         }
     });
+#elif defined(Q_OS_WIN)
+    const auto reported = QGuiApplication::styleHints()->colorScheme();
+    const auto scheme = reported == Qt::ColorScheme::Dark ? Night
+                      : reported == Qt::ColorScheme::Light ? Day : System;
+    if (scheme != m_desktopScheme) {
+        m_desktopScheme = scheme;
+        emit desktopSchemeChanged();
+    }
 #endif
 }
 

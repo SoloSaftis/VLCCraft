@@ -25,6 +25,7 @@ ABOUT-NLS
 aclocal.m4
 Cargo.lock
 !/modules/access/bluray-episodes/Cargo.lock
+!/modules/access/disc-match/Cargo.lock
 ChangeLog
 compile
 config.status

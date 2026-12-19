@@ -1,0 +1,48 @@
+VLCCraft for Windows: AirPlay video sender
+==========================================
+
+The "airplay" folder holds separate programs which VLCCraft starts when a
+movie is sent to an AirPlay receiver with picture. They are not linked into
+the player.
+
+vlccraft-doubletake.exe
+    Doubletake 0.7.0 by Omar Roth, LGPL-3.0-or-later, with the changes in
+    extras/airplay2/doubletake.patch and doubletake-windows.patch of the
+    VLCCraft source. Licence texts: doubletake-LICENSE.txt and
+    doubletake-COPYING.GPL.txt in this folder.
+    Source: https://github.com/omarroth/doubletake (tag v0.7.0)
+
+vlccraft-airplay-pin.exe
+    Pairing dialogs, part of VLCCraft, GPL-3.0-or-later
+    (extras/airplay2/pin-dialog-win32.cpp). Licence text: pin-dialog-COPYING.txt.
+
+GStreamer runtime (the other files in airplay\bin and
+airplay\lib\gstreamer-1.0)
+    Unmodified files, apart from removed debugging symbols, from the official
+    GStreamer 1.24.13 MinGW x86_64 runtime package of the GStreamer project,
+    https://gstreamer.freedesktop.org/download/ . The matching source for
+    every file is published by the GStreamer project at
+    https://gstreamer.freedesktop.org/src/ and in its Cerbero build recipes,
+    https://gitlab.freedesktop.org/gstreamer/cerbero (tag 1.24.13).
+
+    GStreamer, its base, good and bad plugins and gst-libav:
+        LGPL-2.1-or-later (text: COPYING.LIB.txt in the VLCCraft folder)
+    FFmpeg libraries (libav*, libswresample), as built by the GStreamer
+    project: LGPL-2.1-or-later
+    x264 (libx264) and the GStreamer x264 plugin (libgstx264.dll):
+        GPL-2.0-or-later (text: COPYING.txt in the VLCCraft folder)
+    GLib, GObject, GIO, GModule: LGPL-2.1-or-later
+    GNU libintl (gettext runtime): LGPL-2.1-or-later
+    ORC: BSD-2-Clause and BSD-3-Clause
+    libffi: MIT
+    PCRE2: BSD-3-Clause, with the PCRE2 exception
+    zlib: Zlib
+    bzip2: bzip2-1.0.6
+    libgcc, libstdc++: GPL-3.0-or-later with the GCC Runtime Library Exception
+    winpthreads (mingw-w64): MIT and BSD-3-Clause
+
+    The copyright notices and full licence texts of these libraries are in
+    their source packages at the addresses above.
+
+The sender keeps receiver pairings in .config\\doubletake\\credentials.json
+in your user profile folder. Removing that file forgets the pairings.

@@ -58,6 +58,11 @@
 # define BLURAY_CAN_MOUNT 1
 # include <sys/mman.h>
 #endif
+#ifdef _WIN32
+# include <windows.h>
+# include <io.h>
+# include <vlc_rand.h>
+#endif
 #include <vlc_subpicture.h>
 
 #include "../demux/mpeg/timestamps.h"
@@ -1052,6 +1057,26 @@ static BLURAY *openDiscPath(demux_t *p_demux, const char *keydb)
     return p_sys->bluray;
 }
 
+#if defined(BLURAY_CAN_MOUNT) || defined(_WIN32)
+/* Reopen the disc with the one-row database from the edition helper. Keep
+ * the first handle unless the new one can really decrypt the disc. */
+static void reopenDiscEdition(demux_t *demux, const char *keydb)
+{
+    demux_sys_t *sys = demux->p_sys;
+    BLURAY *original = sys->bluray;
+    BLURAY *retry = openDiscPath(demux, keydb); /* replaces sys->bluray */
+    const BLURAY_DISC_INFO *matched = retry ? bd_get_disc_info(retry) : NULL;
+    if (matched && matched->aacs_handled) {
+        bd_close(original);
+        msg_Dbg(demux, "Verified local Blu-ray edition and reopened disc");
+        return;
+    }
+    if (retry)
+        bd_close(retry);
+    sys->bluray = original;
+}
+#endif
+
 #ifdef BLURAY_CAN_MOUNT
 /*
  * When no stored processing key matches, run the small local edition matcher
@@ -1125,21 +1150,138 @@ static void retryDiscEdition(demux_t *demux, const char *database)
         lseek(fd, 0, SEEK_SET) == 0) {
         char path[64];
         snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
-        BLURAY *retry = openDiscPath(demux, path);
-        if (retry) {
-            const BLURAY_DISC_INFO *matched = bd_get_disc_info(retry);
-            if (matched && matched->aacs_handled) {
-                bd_close(sys->bluray);
-                sys->bluray = retry;
-                msg_Dbg(demux, "Verified local Blu-ray edition and reopened disc");
-            } else {
-                bd_close(retry);
-            }
-        }
+        reopenDiscEdition(demux, path);
     }
     vlc_close(fd);
-done:
     free(script);
+}
+#elif defined(_WIN32)
+/* vlc_spawn joins the arguments verbatim on Windows, so quote each one. A
+ * backslash before the closing quote would escape it: write it as a slash. */
+static bool discMatchArgument(char *out, size_t size, const char *value)
+{
+    const size_t len = strlen(value);
+    if (len == 0 || len + 3 > size || strchr(value, '"'))
+        return false;
+    snprintf(out, size, "\"%s\"", value);
+    for (char *last = out + len; last > out && *last == '\\'; --last)
+        *last = '/';
+    return true;
+}
+
+/*
+ * Windows counterpart of the Linux edition matcher. The native helper
+ * vlccraft-disc-match.exe proves a candidate row by decrypting real units
+ * with libaacs and returns that single row through an anonymous pipe. The
+ * row then goes into a new file in the user's temporary folder. This process
+ * keeps the file open without write or delete sharing while libaacs reads
+ * it, so no other process can replace it, and removes it afterwards.
+ */
+static void retryDiscEdition(demux_t *demux, const char *database)
+{
+    enum { MAX_ROW = 262144 };
+    demux_sys_t *sys = demux->p_sys;
+    const BLURAY_DISC_INFO *info = bd_get_disc_info(sys->bluray);
+    if (!info || !info->aacs_detected || info->aacs_handled ||
+        info->aacs_error_code != BD_AACS_NO_PK)
+        return;
+
+    const char *root = sys->psz_bd_path;
+    if (!root || !strncmp(root, "\\\\", 2) || !strncmp(root, "//", 2))
+        return;
+    char label_buffer[64];
+    const char *label = info->udf_volume_id;
+    if (EMPTY_STR(label)) {
+        /* A folder copy of a disc: use the folder name, as on Linux. */
+        const char *end = root + strlen(root);
+        while (end > root && (end[-1] == '/' || end[-1] == '\\'))
+            --end;
+        const char *base = end;
+        while (base > root && base[-1] != '/' && base[-1] != '\\' && base[-1] != ':')
+            --base;
+        if (end == base || (size_t)(end - base) >= sizeof(label_buffer))
+            return;
+        memcpy(label_buffer, base, end - base);
+        label_buffer[end - base] = 0;
+        label = label_buffer;
+    }
+
+    char arg_root[2100], arg_database[2100], arg_label[140];
+    if (!discMatchArgument(arg_root, sizeof(arg_root), root) ||
+        !discMatchArgument(arg_database, sizeof(arg_database), database) ||
+        !discMatchArgument(arg_label, sizeof(arg_label), label))
+        return;
+
+    const char *exe = "vlccraft-disc-match.exe";
+    char *helper = config_GetSysPath(VLC_PKG_LIBEXEC_DIR, exe);
+    char *row = malloc(MAX_ROW + 1);
+    int output[2];
+    if (!helper || !row || _pipe(output, 65536, _O_BINARY | _O_NOINHERIT)) {
+        free(helper);
+        free(row);
+        return;
+    }
+    const int fds[4] = { -1, output[1], -1, -1 };
+    const char *argv[] = { exe, arg_root, arg_database, arg_label, NULL };
+    pid_t pid;
+    const int err = vlc_spawn(&pid, helper, fds, argv);
+    close(output[1]);
+    free(helper);
+    size_t used = 0;
+    if (!err) {
+        /* The helper ends itself after 25 seconds, which closes the pipe. */
+        for (;;) {
+            int n = read(output[0], row + used, MAX_ROW + 1 - used);
+            if (n <= 0)
+                break;
+            used += n;
+            if (used > MAX_ROW)
+                break;
+        }
+    }
+    close(output[0]);
+    if (err) {
+        msg_Dbg(demux, "Edition helper unavailable");
+        free(row);
+        return;
+    }
+    if (vlc_waitpid(pid) != 0 || used == 0 || used > MAX_ROW) {
+        free(row);
+        return;
+    }
+
+    /* <user's temporary folder>\vlccraft-disc-<32 random hex digits>.cfg */
+    static const wchar_t prefix[] = L"vlccraft-disc-", suffix[] = L".cfg";
+    wchar_t path[MAX_PATH + 64];
+    uint8_t random[16];
+    DWORD len = GetTempPathW(MAX_PATH, path);
+    if (!len || len >= MAX_PATH) {
+        free(row);
+        return;
+    }
+    vlc_rand_bytes(random, sizeof(random));
+    memcpy(path + len, prefix, sizeof(prefix));
+    len += ARRAY_SIZE(prefix) - 1;
+    for (size_t i = 0; i < sizeof(random); i++) {
+        path[len++] = L"0123456789abcdef"[random[i] >> 4];
+        path[len++] = L"0123456789abcdef"[random[i] & 15];
+    }
+    memcpy(path + len, suffix, sizeof(suffix));
+    /* CREATE_NEW never follows or reuses an existing file. */
+    HANDLE file = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ, NULL,
+                              CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY |
+                              FILE_ATTRIBUTE_NOT_CONTENT_INDEXED, NULL);
+    if (file != INVALID_HANDLE_VALUE) {
+        DWORD written = 0;
+        char *keydb = FromWide(path);
+        if (keydb && WriteFile(file, row, (DWORD)used, &written, NULL) &&
+            written == used)
+            reopenDiscEdition(demux, keydb);
+        free(keydb);
+        CloseHandle(file);
+        DeleteFileW(path);
+    }
+    free(row);
 }
 #endif
 
@@ -1265,7 +1407,7 @@ static int blurayOpen(vlc_object_t *object)
         /* Set opening settings */
         char *keydb = var_InheritString(p_demux, "bluray-keydb");
         p_sys->bluray = openDiscPath(p_demux, keydb);
-#ifdef BLURAY_CAN_MOUNT
+#if defined(BLURAY_CAN_MOUNT) || defined(_WIN32)
         if (p_sys->bluray && keydb && *keydb)
             retryDiscEdition(p_demux, keydb);
 #endif
