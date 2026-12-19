@@ -375,7 +375,14 @@ void SystemPalette::setCtx(MainCtx* ctx)
 {
     if (ctx == m_ctx)
         return;
+    disconnect(m_appearanceChanged);
     m_ctx = ctx;
+    if (ctx)
+        m_appearanceChanged = connect(ctx->getColorScheme(), &ColorSchemeModel::desktopSchemeChanged,
+                                       this, [this] {
+            if (m_source == ColorSchemeModel::System)
+                updatePalette();
+        });
     emit ctxChanged();
     updatePalette();
 }
@@ -910,11 +917,14 @@ void SystemPalette::makeSystemPalette()
         return;
     }
 
+    const auto desktop = m_ctx->getColorScheme()->desktopScheme();
     auto palette = std::make_unique<ExternalPaletteImpl>(m_ctx, *this);
     if (!palette->init())
     {
-        //can't initialise system palette, fallback to default
-        makeLightPalette();
+        if (desktop == ColorSchemeModel::Night)
+            makeDarkPalette();
+        else
+            makeLightPalette();
         return;
     }
 
@@ -932,5 +942,10 @@ void SystemPalette::makeSystemPalette()
         m_isDark = palette->isThemeDark();
     }
 
+    // Preserve the desktop colors when the provider agrees with the portal.
+    if (desktop == ColorSchemeModel::Night && !m_isDark)
+        makeDarkPalette();
+    else if (desktop == ColorSchemeModel::Day && m_isDark)
+        makeLightPalette();
     m_palettePriv = std::move(palette);
 }

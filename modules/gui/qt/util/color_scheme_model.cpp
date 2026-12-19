@@ -19,12 +19,57 @@
 #include "color_scheme_model.hpp"
 
 #include "qt.hpp"
+#include <QGuiApplication>
+#include <QPalette>
+#if defined(Q_OS_LINUX) && defined(QT_DBUS_LIB)
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingReply>
+#include <QDBusVariant>
+
+static const QString portal = QStringLiteral("org.freedesktop.portal.Desktop");
+static const QString portalPath = QStringLiteral("/org/freedesktop/portal/desktop");
+static const QString portalSettings = QStringLiteral("org.freedesktop.portal.Settings");
+#endif
 
 ColorSchemeModel::ColorSchemeModel(QObject* parent)
     : QAbstractListModel(parent)
     , m_list {{qtr("System"), ColorScheme::System}, {qtr("Day"), ColorScheme::Day}, {qtr("Night"), ColorScheme::Night}}
     , m_currentIndex {0}
 {
+#if defined(Q_OS_LINUX) && defined(QT_DBUS_LIB)
+    QDBusConnection::sessionBus().connect(portal, portalPath, portalSettings,
+        QStringLiteral("SettingChanged"), QStringList{QStringLiteral("org.freedesktop.appearance"),
+        QStringLiteral("color-scheme")}, QString(), this, SLOT(refreshDesktopScheme()));
+    refreshDesktopScheme();
+#endif
+}
+
+void ColorSchemeModel::refreshDesktopScheme()
+{
+#if defined(Q_OS_LINUX) && defined(QT_DBUS_LIB)
+    // An app-specific palette can disagree with the desktop (especially in
+    // an empty profile). Leave System selected and only update its appearance.
+    auto message = QDBusMessage::createMethodCall(portal, portalPath, portalSettings,
+                                                   QStringLiteral("ReadOne"));
+    message << QStringLiteral("org.freedesktop.appearance") << QStringLiteral("color-scheme");
+    auto *watcher = new QDBusPendingCallWatcher(
+        QDBusConnection::sessionBus().asyncCall(message, 2500), this);
+    const unsigned request = ++m_appearanceRequest;
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, request] {
+        watcher->deleteLater();
+        if (request != m_appearanceRequest)
+            return;
+        const QDBusPendingReply<QDBusVariant> reply = *watcher;
+        const unsigned preference = reply.isError() ? 0 : reply.value().variant().toUInt();
+        const auto scheme = preference == 1 ? Night : preference == 2 ? Day : System;
+        qDebug() << "Desktop appearance preference" << preference;
+        if (scheme != m_desktopScheme) {
+            m_desktopScheme = scheme;
+            emit desktopSchemeChanged();
+        }
+    });
+#endif
 }
 
 int ColorSchemeModel::rowCount(const QModelIndex &) const
@@ -103,6 +148,17 @@ QVector<ColorSchemeModel::Item> ColorSchemeModel::getSchemes() const
 ColorSchemeModel::ColorScheme ColorSchemeModel::currentScheme() const
 {
     return m_list[m_currentIndex].scheme;
+}
+
+bool ColorSchemeModel::usesLightColors() const
+{
+    const auto scheme = currentScheme() == System ? desktopScheme() : currentScheme();
+    if (scheme != System)
+        return scheme == Day;
+    // Match the Qt theme provider when the desktop has no preference.
+    const QPalette palette = QGuiApplication::palette();
+    return palette.color(QPalette::Normal, QPalette::Base).lightness() >=
+           palette.color(QPalette::Normal, QPalette::Text).lightness();
 }
 
 void ColorSchemeModel::indexChanged(const int i)

@@ -141,6 +141,7 @@ void VLCProfileSelector::setThemeContext(MainCtx* ctx)
     {
         connect(ctx, &MainCtx::intfScaleFactorChanged, this, &VLCProfileSelector::updateActionIcons);
         connect(ctx->getColorScheme(), &ColorSchemeModel::currentChanged, this, &VLCProfileSelector::updateActionIcons);
+        connect(ctx->getColorScheme(), &ColorSchemeModel::desktopSchemeChanged, this, &VLCProfileSelector::updateActionIcons);
         connect(qApp->styleHints(), &QStyleHints::colorSchemeChanged, this, &VLCProfileSelector::updateActionIcons);
     }
     updateActionIcons();
@@ -151,9 +152,7 @@ void VLCProfileSelector::updateActionIcons()
     QColor color = palette().color(QPalette::WindowText);
     if (const auto ctx = m_themeContext)
     {
-        const auto scheme = ctx->getColorScheme()->currentScheme();
-        const bool light = scheme == ColorSchemeModel::Day ||
-            (scheme == ColorSchemeModel::System && qApp->styleHints()->colorScheme() == Qt::ColorScheme::Light);
+        const bool light = ctx->getColorScheme()->usesLightColors();
         color = QColor(light ? "#404040" : "#8f8f8f");
     }
     const QString foreground = color.name();

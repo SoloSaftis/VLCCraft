@@ -44,12 +44,28 @@ TestCase {
     SignalSpy { id: dismissed; target: onboarding; signalName: "dismissRequested" }
     function item(name) { return findChild(onboarding, name) }
     function init() {
+        onboarding.nativeFrame = false; onboarding.systemLight = false
         onboarding.page = 0; onboarding.folder = "~/Videos"; onboarding.scheme = 2
         onboarding.accentColor = "#d37918"; onboarding.onlineMetadata = true
         setup.hasMediaLibrary = true; setup.errorMessage = ""; setup.saveFails = false; setup.saved = ({})
         setup.skipCount = 0
         setup.shortcuts = setup.defaultShortcuts
         finished.clear(); dismissed.clear(); onboarding.width = 1090; onboarding.height = 759
+    }
+    function test_nativeFrameAndSystemPreference() {
+        onboarding.nativeFrame = true
+        verify(!item("onboardingClose").visible)
+        onboarding.page = 1
+        mouseClick(item("onboardingScheme_0"))
+        compare(onboarding.scheme, 0)
+        compare(onboarding.previewLight, false)
+        onboarding.systemLight = true
+        compare(onboarding.previewLight, true)
+        mouseClick(item("onboardingScheme_2"))
+        compare(onboarding.previewLight, false)
+        onboarding.systemLight = false
+        mouseClick(item("onboardingScheme_1"))
+        compare(onboarding.previewLight, true)
     }
     function test_metadataOptOutSurvivesBackAndSaveRetry() {
         const checkbox = item("onboardingMetadata")

@@ -282,6 +282,12 @@ subtitle_consumer_key = custom_target('subtitle_consumer_key',
     build_always_stale: true)
 
 qt_extra_deps = []
+if host_machine.system() == 'linux'
+    qt_dbus = dependency('Qt6DBus', required: false)
+    if qt_dbus.found()
+        qt_extra_deps += qt_dbus
+    endif
+endif
 qt_extra_flags = ['-DQT_STRICT_ITERATORS','-DQT_USE_QSTRINGBUILDER','-DQT_NO_CAST_TO_ASCII','-DQT_NO_CAST_FROM_BYTEARRAY']
 qt_cppargs = []
 qt_link_args = [gc_sections_linkargs]
