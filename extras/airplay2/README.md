@@ -76,7 +76,7 @@ libraries and plugins that the sender loads, about 40 MB. The player points
 the sender at these plugins and at a plugin registry of its own, so another
 GStreamer on the computer is neither used nor changed. Statistics for the
 panel arrive as lines on the standard output of the sender. Pairings are kept
-in the `doubletake` folder of the roaming application data.
+in `.config\\doubletake\\credentials.json` in the user profile folder.
 [WINDOWS-NOTICE.txt](WINDOWS-NOTICE.txt) lists the bundled components and
 their licences and is installed with them.
 
