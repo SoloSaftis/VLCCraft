@@ -1,9 +1,9 @@
-# Windows handoff after Linux 1.0.1 build 21
+# Windows handoff after Linux 1.1.0
 
 This follows the [1.0.1 handoff](windows-handoff-1.0.1.md). Everything
 below landed on Linux after the 1.0.1 tag. Fetch master, compare it with
 the laptop's working tree before merging, and keep the earlier guidance
-for D3D11, Intel, HDR and FIFO handling. Build 21 ships Linux binaries only.
+for D3D11, Intel, HDR and FIFO handling. Release 1.1.0 ships Linux binaries only.
 
 Items are marked **Port** (Linux-only code that Windows needs its own
 version of), **Check** (shared code that should already build on Windows
@@ -106,8 +106,8 @@ counts only after real decryption succeeds.
   `extras/package/arch/test_bluray_match.py`: 5 tests each, pass on Linux.
   The second uses Linux-only calls and needs a Windows counterpart.
 - `modules/gui/qt/tests/test_linux_disc.mjs` gained the `disc-keys` menu
-  entry and the AACS notice routing. It needs Node. It was **not run** for
-  build 21 because Node was not installed on the build machine.
+  entry and the AACS notice routing. It needs Node. It was **not run** on
+  the development build because Node was not installed on the build machine.
 - By hand: no database, a wrong database, a correct one, download, update
   with nothing newer, cancel mid-download, and a read-only profile folder.
 
@@ -144,7 +144,7 @@ These commits are now on master as well.
   Follow steps 4 and 5 in [linux-stability.md](linux-stability.md).
 - **Vendor upscaler checks at install time.** **Linux only.**
 
-## 3. Smaller fixes in build 21
+## 3. Smaller fixes in 1.1.0
 
 - `vlc_playlist_SetPlaybackRepeat` sets `repeat-disc-title` on the player
   (already on master). It now skips that write in the playlist unit test,
@@ -158,9 +158,10 @@ These commits are now on master as well.
   menu entry. **Linux only.** The Windows executable already carries its
   icon.
 
-## 4. Test status on Linux, build 21
+## 4. Test status on Linux
 
-Of 427 Meson tests, 404 passed, 18 failed and 9 were skipped. None of the
+These numbers are from the local development build that 1.1.0 is based
+on (build 21), not from the release build. Of 427 Meson tests, 404 passed, 18 failed and 9 were skipped. None of the
 failing tests exercise the disc keys code. Do not treat this as a clean
 baseline:
 
@@ -178,11 +179,11 @@ Run the same suite on Windows and compare by test name, not by count.
 
 ## 5. Linux build notes worth knowing
 
-- Configure with the dependency folder on `pkg_config_path`. Without it
+- These notes are about local development builds. Configure with the dependency folder on `pkg_config_path`. Without it
   Meson silently drops every Wayland plugin and the build still succeeds.
   Expect "Verified 425 plugins" from `extras/package/vlccraft-linux.sh`.
 - That script needs `AMF_INCLUDE` when the AMF headers are not in
   `/usr/include`.
 - The add-on worker, the Blu-ray episode helper, the MCP server and the
-  three reference add-ons are not produced by this configuration. Build
-  21 reuses the binaries from the earlier Linux builds unchanged.
+  three reference add-ons are not produced by the development
+  configuration. The 1.1.0 release build compiles all of them from source.
