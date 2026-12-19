@@ -22,7 +22,7 @@
 using namespace vlc::addons;
 using vlc_player_locker = vlc_locker<vlc_player_t, vlc_player_Lock, vlc_player_Unlock>;
 
-#ifdef HAKONE_ANALYSIS_OBSERVER_WRAP
+#ifdef VLCCRAFT_ANALYSIS_OBSERVER_WRAP
 namespace {
 std::atomic_int failObserver{0};
 std::atomic_uint liveTimers{0}, liveOutputs{0}, livePlayers{0};
@@ -140,7 +140,7 @@ private slots:
     void cleanupTestCase() { if (keep) libvlc_release(keep); keep = nullptr; }
     void ordinaryPlaybackDoesNotInstallAnUnusedObserver() {
         NativePlayer native; QVERIFY(native.player); QVERIFY(native.analysis); QVERIFY(native.start(firstSource));
-#ifdef HAKONE_ANALYSIS_OBSERVER_WRAP
+#ifdef VLCCRAFT_ANALYSIS_OBSERVER_WRAP
         QCOMPARE(liveTimers.load(), 0u); QCOMPARE(liveOutputs.load(), 0u); QCOMPARE(livePlayers.load(), 0u);
 #endif
         QTRY_COMPARE_WITH_TIMEOUT(native.state(), VLC_PLAYER_STATE_PLAYING, 5000);
@@ -154,7 +154,7 @@ private slots:
         QCOMPARE(native.analysis->statistics().value("clockCallbacks").toULongLong(), qulonglong(0));
         QCOMPARE(native.analysis->statistics().value("blocks").toULongLong(), qulonglong(0));
     }
-#ifdef HAKONE_ANALYSIS_OBSERVER_WRAP
+#ifdef VLCCRAFT_ANALYSIS_OBSERVER_WRAP
     void partialObserverRegistrationHasNoRetainedNativeListener_data() {
         QTest::addColumn<int>("failure");
         QTest::newRow("clock") << 1; QTest::newRow("output") << 2; QTest::newRow("player") << 3;

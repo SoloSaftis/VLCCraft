@@ -12,7 +12,7 @@
 #include <atomic>
 
 using namespace vlc::addons;
-#ifdef HAKONE_DISCOVERY_INVOKE_WRAP
+#ifdef VLCCRAFT_DISCOVERY_INVOKE_WRAP
 namespace {
 std::function<QString(const QString&, const QString&, const QVariantMap&)> discoveryInvoke;
 struct InvokeScope {
@@ -105,7 +105,7 @@ class TestAddonDiscoveryService : public QObject
     static QVariantList items(AddonDiscoveryService& service, const QString& id) { return service.view(id).value("items").toList(); }
 private slots:
     void attachedRowsAndConstructorsAreMemoryOnlyAndRetainViewsOnUnrelatedChanges() {
-#ifndef HAKONE_DISCOVERY_INVOKE_WRAP
+#ifndef VLCCRAFT_DISCOVERY_INVOKE_WRAP
         QSKIP("This real Manager adapter fixture needs the test-only GNU invocation wrapper.");
 #else
         DisplayFixture display; QTRY_VERIFY(display.display->isCurrent());

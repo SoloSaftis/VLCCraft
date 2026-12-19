@@ -62,7 +62,7 @@ private:int sequence=0;
 QList<DistributionBootstrapEntry> entry(const QString& id,const QString& directory)
 {return {{id,QString{},directory}};}
 }
-#ifdef HAKONE_BOOTSTRAP_RUN_WRAP
+#ifdef VLCCRAFT_BOOTSTRAP_RUN_WRAP
 namespace {
 std::mutex bootstrapGateMutex;
 std::shared_ptr<NativeGate> bootstrapGate;
@@ -161,7 +161,7 @@ private slots:
         const auto results=manager.distributionBootstrapResults();QCOMPARE(results[0].toMap().value("directory").toString(),validOne);QVERIFY(results[0].toMap().value("success").toBool());QVERIFY(!results[1].toMap().value("success").toBool());
         QCOMPARE(results[1].toMap().value("directory").toString(),invalid);
     }
-#ifdef HAKONE_BOOTSTRAP_RUN_WRAP
+#ifdef VLCCRAFT_BOOTSTRAP_RUN_WRAP
     void cancelBeforeQueuedWorkStartsInstallsNothing() {
         WorkBlocker blocker;QTemporaryDir profile;Packages packages;const auto id=QStringLiteral("org.hakone.cancel");AddonManager manager(profile.path());
         QVERIFY(manager.beginDistributionBootstrap(entry(id,packages.make(id))));QTRY_VERIFY(blocker.gate->entered.load());QCOMPARE(blocker.gate->entries.load(),1u);QVERIFY(!manager.metadataCatalogueSource());QVERIFY(!manager.packageReader());QVERIFY(!manager.nativeAuthorityReader(id+QStringLiteral("/artwork")));QVERIFY(!manager.storeAuthorityToken().current());manager.cancelDistributionBootstrap();QVERIFY(manager.distributionBootstrapInProgress());blocker.release();QTRY_VERIFY(!manager.distributionBootstrapInProgress());
@@ -183,7 +183,7 @@ private slots:
         const auto results=manager.distributionBootstrapResults();QCOMPARE(results[0].toMap().value("status").toString(),QStringLiteral("installed"));QCOMPARE(results[1].toMap().value("status").toString(),QStringLiteral("canceled"));
         QVERIFY(store.setDistributionSuppressed(one,true,&error));QVERIFY(store.uninstall(one,false,&error));QVERIFY(store.distributionSuppressed(one));
     }
-#ifdef HAKONE_BOOTSTRAP_RUN_WRAP
+#ifdef VLCCRAFT_BOOTSTRAP_RUN_WRAP
     void managerDestructionDoesNotJoinQueuedWorkOrReleaseItsPermitEarly() {
         WorkBlocker blocker;QTemporaryDir profile;Packages packages;const auto id=QStringLiteral("org.hakone.destroy");auto manager=std::make_unique<AddonManager>(profile.path());
         QVERIFY(manager->beginDistributionBootstrap(entry(id,packages.make(id))));QTRY_VERIFY(blocker.gate->entered.load());QCOMPARE(blocker.gate->entries.load(),1u);QCOMPARE(AddonRepositoryJobs::processCount(),1u);manager.reset();QCOMPARE(AddonRepositoryJobs::processCount(),1u);
@@ -195,7 +195,7 @@ private slots:
         connect(manager,&AddonManager::distributionBootstrapChanged,this,[&]{if(manager->distributionBootstrapInProgress())delete manager;});
         QVERIFY(!manager->beginDistributionBootstrap(entry(id,packages.make(id))));QVERIFY(!alive);QCOMPARE(AddonRepositoryJobs::processCount(),0u);
     }
-#ifdef HAKONE_BOOTSTRAP_RUN_WRAP
+#ifdef VLCCRAFT_BOOTSTRAP_RUN_WRAP
     void legacySummaryWaitsForTheWholeBootstrap() {
         WorkBlocker blocker;QTemporaryDir profile;Packages packages;const auto id=QStringLiteral("org.hakone.summary");AddonManager manager(profile.path());
         QVERIFY(manager.beginDistributionBootstrap(entry(id,packages.make(id))));QTRY_VERIFY(blocker.gate->entered.load());QCOMPARE(blocker.gate->entries.load(),1u);AddonPackageSummaries summaries(&manager,lifetime->handle());QSignalSpy finished(&summaries,&AddonPackageSummaries::loadingFinished);summaries.refresh();
@@ -231,7 +231,7 @@ private slots:
         AddonManager manager(profile.path());QVERIFY(manager.beginDistributionBootstrap(entry(id,directory)));QTRY_VERIFY(!manager.distributionBootstrapInProgress());
         const auto row=manager.distributionBootstrapResults().first().toMap();QVERIFY(row.value("success").toBool());QVERIFY(row.value("recoveryRequired").toBool());QCOMPARE(read(path),QByteArray("broken"));QCOMPARE(read(path+QStringLiteral(".backup")),backup);
     }
-#ifdef HAKONE_BOOTSTRAP_RUN_WRAP
+#ifdef VLCCRAFT_BOOTSTRAP_RUN_WRAP
     void canceledLegacySummaryShowsFailedRowsRatherThanEmptyReady() {
         WorkBlocker blocker;QTemporaryDir profile;Packages packages;const auto id=QStringLiteral("org.hakone.failed-summary");AddonManager manager(profile.path());
         QVERIFY(manager.beginDistributionBootstrap(entry(id,packages.make(id))));QTRY_VERIFY(blocker.gate->entered.load());QCOMPARE(blocker.gate->entries.load(),1u);AddonPackageSummaries summaries(&manager,lifetime->handle());summaries.refresh();manager.cancelDistributionBootstrap();blocker.release();

@@ -21,7 +21,7 @@ using namespace vlc::addons;
 using Generation = StoreProfileGeneration;
 using Change = Generation::Change;
 using Status = Generation::Status;
-#ifdef HAKONE_PROFILE_SAVEFILE_WRAP
+#ifdef VLCCRAFT_PROFILE_SAVEFILE_WRAP
 namespace { std::atomic<std::atomic_bool*> cancelAfterBackup{nullptr}; }
 extern "C" bool __real__ZN9QSaveFile6commitEv(QSaveFile*);
 extern "C" bool __wrap__ZN9QSaveFile6commitEv(QSaveFile* file)
@@ -251,7 +251,7 @@ private slots:
         const auto result = fixture.write(operation); QCOMPARE(result.status, Status::NeedsRecovery); QVERIFY(!result.applied);
         QCOMPARE(read(fixture.statePath()), before); QVERIFY(QFileInfo(backup).isDir());
     }
-#ifdef HAKONE_PROFILE_SAVEFILE_WRAP
+#ifdef VLCCRAFT_PROFILE_SAVEFILE_WRAP
     void cancellationAfterBackupCannotPublishThePrimary_data() { operations(); }
     void cancellationAfterBackupCannotPublishThePrimary() {
         QFETCH(int, operation); Fixture fixture; QVERIFY(fixture.valid);

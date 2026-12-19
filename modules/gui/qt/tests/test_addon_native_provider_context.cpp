@@ -42,7 +42,7 @@ struct NativePause {
     }
     void release() { std::lock_guard<std::mutex> lock(mutex); released = true; changed.notify_all(); }
 };
-#ifdef HAKONE_NATIVE_OUTCOME_WRAP
+#ifdef VLCCRAFT_NATIVE_OUTCOME_WRAP
 std::atomic<NativePause*> admissionPause{nullptr};
 #endif
 struct Job {
@@ -94,7 +94,7 @@ struct Parent {
     vlc_object_t* object() const { return VLC_OBJECT(instance->p_libvlc_int); }
 };
 }
-#ifdef HAKONE_NATIVE_OUTCOME_WRAP
+#ifdef VLCCRAFT_NATIVE_OUTCOME_WRAP
 extern "C" vlc_metadata_native_outcome_authority_t* __real_vlc_metadata_native_claim_AdmitOutcome(
     vlc_metadata_native_claim_t*, vlc_metadata_job_t*, meta_fetcher_provider_t, vlc_metadata_artwork_admission_t*);
 extern "C" vlc_metadata_native_outcome_authority_t* __wrap_vlc_metadata_native_claim_AdmitOutcome(
@@ -229,7 +229,7 @@ private slots:
         blocked.release(); QVERIFY(parent.lifetime.handle().waitQt(std::chrono::seconds(3)));
         QVERIFY(!blocked.timedOut); QCOMPARE(second.ended.load(), 1); QVERIFY(accepted.authority);
     }
-#ifdef HAKONE_NATIVE_OUTCOME_WRAP
+#ifdef VLCCRAFT_NATIVE_OUTCOME_WRAP
     void aConsumedOutcomeKeepsItsNativeCallCountedThroughConversion()
     {
         Parent parent; AddonNativeProviderContext owner(parent.lifetime.handle(), parent.object());

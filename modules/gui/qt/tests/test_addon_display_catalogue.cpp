@@ -17,7 +17,7 @@
 #include <cstdio>
 #include <mutex>
 #include <string>
-#ifdef HAKONE_DISPLAY_READER_LOCK_WRAP
+#ifdef VLCCRAFT_DISPLAY_READER_LOCK_WRAP
 #include <fcntl.h>
 #include <cstdarg>
 namespace {
@@ -106,7 +106,7 @@ bool install(PackageStore& store,const QString& id,int count=2,int payload=8){QT
 class DisplayCatalogueTest final:public QObject {
     Q_OBJECT
 private slots:
-#ifdef HAKONE_DISPLAY_READER_LOCK_WRAP
+#ifdef VLCCRAFT_DISPLAY_READER_LOCK_WRAP
     void actualDisplayReaderUnlockRetriesAContendingView_data() {
         QTest::addColumn<bool>("cancelHolder");
         QTest::newRow("completed-reader")<<false;

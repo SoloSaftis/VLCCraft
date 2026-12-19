@@ -23,7 +23,7 @@ using namespace vlc::addons;
 using Generation = StoreProfileGeneration;
 using Status = Generation::Status;
 using Change = Generation::Change;
-#ifdef HAKONE_PROFILE_SAVEFILE_WRAP
+#ifdef VLCCRAFT_PROFILE_SAVEFILE_WRAP
 namespace { std::atomic<std::atomic_bool*> cancelAfterPrimary{nullptr}; std::atomic_uint primaryCommits{0}; std::atomic_bool firstEnabled{false}, obstructPrimary{false}; }
 extern "C" bool __real__ZN9QSaveFile6commitEv(QSaveFile*);
 extern "C" bool __wrap__ZN9QSaveFile6commitEv(QSaveFile* file) {
@@ -252,7 +252,7 @@ private slots:
         const auto result = fixture.run(Update); QCOMPARE(result.status, Status::NeedsRecovery); QVERIFY(!result.applied);
         QCOMPARE(read(fixture.statePath()), before); QCOMPARE(QDir(outside).entryList(QDir::AllEntries | QDir::NoDotAndDotDot), original);
     }
-#ifdef HAKONE_PROFILE_SAVEFILE_WRAP
+#ifdef VLCCRAFT_PROFILE_SAVEFILE_WRAP
     void aFailedFirstStateCommitLeavesStagedBytesInRecovery() {
         Fixture fixture; QVERIFY(fixture.valid); const auto cleanup = qScopeGuard([] { obstructPrimary.store(false); });
         obstructPrimary.store(true); const auto result = fixture.run(Install);

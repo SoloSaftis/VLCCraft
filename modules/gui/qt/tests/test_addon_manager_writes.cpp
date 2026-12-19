@@ -31,7 +31,7 @@ struct CommitGate {
 };
 CommitGate gate;
 }
-#ifdef HAKONE_MANAGER_WRITE_WRAP
+#ifdef VLCCRAFT_MANAGER_WRITE_WRAP
 extern "C" bool __real__ZN9QSaveFile6commitEv(QSaveFile*);
 extern "C" bool __wrap__ZN9QSaveFile6commitEv(QSaveFile* file)
 {
@@ -80,7 +80,7 @@ private slots:
         QTest::newRow("approve") << int(Approve);
     }
     void aRequestWritesOnBackgroundWorkWhileTheGuiRuns() {
-#ifndef HAKONE_MANAGER_WRITE_WRAP
+#ifndef VLCCRAFT_MANAGER_WRITE_WRAP
         QSKIP("This build cannot hold a store commit.");
 #endif
         QFETCH(int, operation);
@@ -160,7 +160,7 @@ private slots:
         QVERIFY(finished.first().at(1).toBool()); QVERIFY(enabled(profile.path()));
     }
     void closingTheManagerDropsItsWrites() {
-#ifndef HAKONE_MANAGER_WRITE_WRAP
+#ifndef VLCCRAFT_MANAGER_WRITE_WRAP
         QSKIP("This build cannot hold a store commit.");
 #endif
         QTemporaryDir profile;
