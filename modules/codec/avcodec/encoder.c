@@ -44,6 +44,10 @@
 
 #include <libavcodec/avcodec.h>
 #include <libavutil/hwcontext.h>
+#include <libavutil/opt.h>
+#ifdef _WIN32
+# include <libavcodec/bsf.h>
+#endif
 #include <libavutil/channel_layout.h>
 
 #include "avcodec.h"
@@ -135,6 +139,10 @@ typedef struct
     int        i_qmax;
     int        i_hq;
     vlc_object_t *cast_owner;
+    bool cast_frames; /* live cast encoder: input clock and rate updates */
+#ifdef _WIN32
+    AVBSFContext *cast_bsf; /* writes colour and cropping into each SPS */
+#endif
     int        i_rc_buffer_size;
     float      f_rc_buffer_aggressivity;
     bool       b_pre_me;
@@ -278,6 +286,153 @@ static void add_av_option_float( encoder_t *p_enc, AVDictionary** pp_dict, const
         return;
     if( av_dict_set( pp_dict, psz_name, buff, 0 ) < 0 )
         msg_Warn( p_enc, "Failed to set encoder option %s", psz_name );
+}
+
+#ifdef _WIN32
+/* Hardware Media Foundation encoders leave the colour description out of
+ * the stream, and can code a padded picture without saying which part to
+ * show. A receiver needs the first to show HDR as HDR and the second to
+ * hide the padding, so write both into every SPS. */
+static AVBSFContext *OpenColorFilter( encoder_t *p_enc, const AVCodecContext *ctx,
+                                      int crop_right, int crop_bottom )
+{
+    const AVBitStreamFilter *filter = av_bsf_get_by_name( "hevc_metadata" );
+    AVBSFContext *bsf = NULL;
+    const bool color = ctx->color_primaries != AVCOL_PRI_UNSPECIFIED &&
+        ctx->color_trc != AVCOL_TRC_UNSPECIFIED && ctx->colorspace != AVCOL_SPC_UNSPECIFIED;
+    if( (!color && !crop_right && !crop_bottom) || !filter || av_bsf_alloc( filter, &bsf ) < 0 )
+        return NULL;
+    bsf->time_base_in = ctx->time_base;
+    if( avcodec_parameters_from_context( bsf->par_in, ctx ) < 0 ||
+        (color && (
+        av_opt_set_int( bsf->priv_data, "colour_primaries", ctx->color_primaries, 0 ) < 0 ||
+        av_opt_set_int( bsf->priv_data, "transfer_characteristics", ctx->color_trc, 0 ) < 0 ||
+        av_opt_set_int( bsf->priv_data, "matrix_coefficients", ctx->colorspace, 0 ) < 0 ||
+        av_opt_set_int( bsf->priv_data, "video_full_range_flag",
+                        ctx->color_range == AVCOL_RANGE_JPEG, 0 ) < 0)) ||
+        (crop_right && av_opt_set_int( bsf->priv_data, "crop_right", crop_right, 0 ) < 0) ||
+        (crop_bottom && av_opt_set_int( bsf->priv_data, "crop_bottom", crop_bottom, 0 ) < 0) ||
+        av_bsf_init( bsf ) < 0 )
+    {
+        msg_Warn( p_enc, "cannot signal the colour of the cast stream" );
+        av_bsf_free( &bsf );
+    }
+    return bsf;
+}
+
+static int FilterColor( AVBSFContext *bsf, AVPacket *pkt )
+{
+    if( !bsf )
+        return 0;
+    int ret = av_bsf_send_packet( bsf, pkt );
+    return ret < 0 ? ret : av_bsf_receive_packet( bsf, pkt );
+}
+
+/* The picture size that a decoder gets from one key frame. */
+static void DecodedSize( const AVPacket *pkt, int *width, int *height )
+{
+    const AVCodec *codec = avcodec_find_decoder( AV_CODEC_ID_HEVC );
+    AVCodecContext *ctx = codec ? avcodec_alloc_context3( codec ) : NULL;
+    AVFrame *frame = av_frame_alloc();
+    AVPacket *copy = av_packet_clone( pkt );
+    if( ctx && frame && copy )
+    {
+        ctx->thread_count = 1;
+        if( avcodec_open2( ctx, codec, NULL ) >= 0 && avcodec_send_packet( ctx, copy ) >= 0 )
+        {
+            avcodec_send_packet( ctx, NULL );
+            if( avcodec_receive_frame( ctx, frame ) >= 0 )
+            {
+                *width = frame->width;
+                *height = frame->height;
+            }
+        }
+    }
+    av_packet_free( &copy );
+    av_frame_free( &frame );
+    avcodec_free_context( &ctx );
+}
+#endif
+
+/* A hardware Media Foundation encoder can have no sequence header before its
+ * first output, and the Matroska header needs one. Encode one frame in a
+ * short-lived session with the same settings and keep its parameter sets. */
+static void ProbeMfHeaders( encoder_t *p_enc, const AVCodecContext *ref,
+                            int *crop_right, int *crop_bottom )
+{
+    *crop_right = *crop_bottom = 0;
+    AVCodecContext *ctx = avcodec_alloc_context3( ref->codec );
+    AVFrame *frame = av_frame_alloc();
+    AVPacket *pkt = av_packet_alloc();
+    if( !ctx || !frame || !pkt )
+        goto out;
+    ctx->width = ref->width;
+    ctx->height = ref->height;
+    ctx->time_base = ref->time_base;
+    ctx->framerate = ref->framerate;
+    ctx->sample_aspect_ratio = ref->sample_aspect_ratio;
+    ctx->pix_fmt = ref->pix_fmt;
+    ctx->color_range = ref->color_range;
+    ctx->color_primaries = ref->color_primaries;
+    ctx->color_trc = ref->color_trc;
+    ctx->colorspace = ref->colorspace;
+    ctx->gop_size = ref->gop_size;
+    ctx->max_b_frames = 0;
+    ctx->bit_rate = ref->bit_rate;
+    ctx->rc_min_rate = ref->rc_min_rate;
+    ctx->rc_max_rate = ref->rc_max_rate;
+    ctx->rc_buffer_size = ref->rc_buffer_size;
+    if( (ref->codec->priv_class && av_opt_copy( ctx->priv_data, ref->priv_data ) < 0) ||
+        avcodec_open2( ctx, ref->codec, NULL ) < 0 )
+        goto out;
+    frame->format = ctx->pix_fmt;
+    frame->width = ctx->width;
+    frame->height = ctx->height;
+    if( av_frame_get_buffer( frame, 0 ) < 0 )
+        goto out;
+    for( int i = 0; i < 2; i++ )
+        memset( frame->data[i], 0x40, (size_t)frame->linesize[i] * (ctx->height >> i) );
+    frame->pts = 0;
+    frame->duration = av_rescale_q( 1, av_inv_q( ctx->framerate ), ctx->time_base );
+    if( avcodec_send_frame( ctx, frame ) < 0 || avcodec_send_frame( ctx, NULL ) < 0 ||
+        avcodec_receive_packet( ctx, pkt ) < 0 )
+        goto out;
+#ifdef _WIN32
+    int width = ref->width, height = ref->height;
+    DecodedSize( pkt, &width, &height );
+    if( width > ref->width && width - ref->width < 64 )
+        *crop_right = width - ref->width;
+    if( height > ref->height && height - ref->height < 64 )
+        *crop_bottom = height - ref->height;
+    AVBSFContext *bsf = OpenColorFilter( p_enc, ref, *crop_right, *crop_bottom );
+    int filtered = FilterColor( bsf, pkt );
+    av_bsf_free( &bsf );
+    if( filtered < 0 )
+        goto out;
+#endif
+    /* Annex B: everything before the first slice is VPS, SPS, PPS and SEI. */
+    size_t end = 0;
+    for( size_t i = 0; i + 4 < (size_t)pkt->size; i++ )
+    {
+        if( pkt->data[i] || pkt->data[i + 1] || pkt->data[i + 2] != 1 )
+            continue;
+        if( ((pkt->data[i + 3] >> 1) & 0x3f) < 32 )
+        {
+            end = i && !pkt->data[i - 1] ? i - 1 : i;
+            break;
+        }
+    }
+    if( end && (p_enc->fmt_out.p_extra = malloc( end )) != NULL )
+    {
+        memcpy( p_enc->fmt_out.p_extra, pkt->data, end );
+        p_enc->fmt_out.i_extra = end;
+    }
+out:
+    msg_Dbg( p_enc, "HEVC Media Foundation headers from a first frame: %zu bytes",
+             (size_t)p_enc->fmt_out.i_extra );
+    av_packet_free( &pkt );
+    av_frame_free( &frame );
+    avcodec_free_context( &ctx );
 }
 
 /* hevc_vaapi accepts surfaces only. Keep VLC's filter chain in ordinary
@@ -436,6 +591,9 @@ int InitVideoEnc( vlc_object_t *p_this )
         }
     }
     const bool vaapi_upload = psz_encoder && !strcmp( psz_encoder, "hevc_vaapi" );
+    /* Media Foundation takes ordinary NV12 or P010 pictures. */
+    const bool mf_cast = psz_encoder && !strcmp( psz_encoder, "hevc_mf" );
+    const bool cast_hw = vaapi_upload || mf_cast;
     free( psz_encoder );
     if( !p_codec )
         p_codec = avcodec_find_encoder( i_codec_id );
@@ -666,6 +824,40 @@ int InitVideoEnc( vlc_object_t *p_this )
                 main10 ? VLC_CODEC_P010 : VLC_CODEC_NV12;
             msg_Dbg( p_enc, "HEVC VAAPI %s upload %dx%d", main10 ? "P010" : "NV12",
                      p_context->width, p_context->height );
+            p_sys->cast_frames = true;
+        }
+        else if( mf_cast )
+        {
+            p_sys->cast_owner = var_InheritAddress(p_enc, "cast-live-owner");
+            msg_Dbg(p_enc, "Cast feedback enabled: %d", p_sys->cast_owner != NULL);
+            const bool main10 = p_sys->cast_owner && var_InheritBool(p_enc, "cast-hevc-main10");
+            if( p_sys->cast_owner && p_context->colorspace == AVCOL_SPC_BT2020_CL &&
+                p_context->color_trc == AVCOL_TRC_SMPTE2084 )
+                p_context->colorspace = AVCOL_SPC_BT2020_NCL;
+            if( (p_context->width | p_context->height) & 1 )
+            {
+                av_dict_free( &options );
+                avcodec_free_context( &p_context );
+                free( p_sys );
+                return VLC_EGENERIC;
+            }
+            p_context->pix_fmt = main10 ? AV_PIX_FMT_P010LE : AV_PIX_FMT_NV12;
+            /* Encode the visible picture only, never the decoder padding
+             * that libavcodec would take from the coded size. */
+            p_context->coded_width = p_context->coded_height = 0;
+            /* The transcode capability probe does not supply a frame rate. */
+            p_context->framerate = p_context->time_base.den <= 0 ||
+                (p_context->time_base.den == CLOCK_FREQ && p_context->time_base.num == 1) ?
+                (AVRational){ 25, 1 } : av_inv_q( p_context->time_base );
+            p_context->time_base = AV_TIME_BASE_Q;
+            /* Only a GPU encoder keeps up with 4K. Fail when there is none. */
+            av_dict_set( &options, "hw_encoding", "1", 0 );
+            av_dict_set( &options, "rate_control", "cbr", 0 );
+            p_enc->fmt_in.i_codec = p_enc->fmt_in.video.i_chroma =
+                main10 ? VLC_CODEC_P010 : VLC_CODEC_NV12;
+            msg_Dbg( p_enc, "HEVC Media Foundation %s input %dx%d", main10 ? "P010" : "NV12",
+                     p_context->width, p_context->height );
+            p_sys->cast_frames = true;
         }
         else if( pix_fmts )
         {
@@ -776,14 +968,14 @@ int InitVideoEnc( vlc_object_t *p_this )
         {
             p_context->qmin = p_sys->i_qmin;
             p_context->mb_lmin = p_sys->i_qmin * FF_QP2LAMBDA;
-            if( !vaapi_upload )
+            if( !cast_hw )
                 add_av_option_int( p_enc, &options, "lmin", p_context->mb_lmin);
         }
         if( p_sys->i_qmax > 0 )
         {
             p_context->qmax = p_sys->i_qmax;
             p_context->mb_lmax = p_sys->i_qmax * FF_QP2LAMBDA;
-            if( !vaapi_upload )
+            if( !cast_hw )
                 add_av_option_int( p_enc, &options, "lmax", p_context->mb_lmax);
         }
         p_context->max_qdiff = 3;
@@ -797,7 +989,7 @@ int InitVideoEnc( vlc_object_t *p_this )
         }
         else
         {
-            if( !vaapi_upload )
+            if( !cast_hw )
                 av_dict_set(&options, "qsquish", "1.0", 0);
             /* Default to 1/2 second buffer for given bitrate unless defined otherwise*/
             if( !p_sys->i_rc_buffer_size )
@@ -812,7 +1004,7 @@ int InitVideoEnc( vlc_object_t *p_this )
             /* This is from ffmpeg's ffmpeg.c : */
             p_context->rc_initial_buffer_occupancy
                 = p_sys->i_rc_buffer_size * 3/4;
-            if( !vaapi_upload )
+            if( !cast_hw )
                 add_av_option_float( p_enc, &options, "rc_buffer_aggressivity", p_sys->f_rc_buffer_aggressivity );
         }
     }
@@ -1134,6 +1326,16 @@ errmsg:
             memcpy( p_enc->fmt_out.p_extra, p_context->extradata,
                     p_enc->fmt_out.i_extra );
         }
+        else if( mf_cast )
+        {
+            int crop_right, crop_bottom;
+            ProbeMfHeaders( p_enc, p_context, &crop_right, &crop_bottom );
+#ifdef _WIN32
+            p_sys->cast_bsf = OpenColorFilter( p_enc, p_context, crop_right, crop_bottom );
+            msg_Dbg( p_enc, "Cast stream signalling: %s, hiding %d columns and %d rows of padding",
+                     p_sys->cast_bsf ? "on" : "off", crop_right, crop_bottom );
+#endif
+        }
     }
 
     p_context->flags &= ~AV_CODEC_FLAG_GLOBAL_HEADER;
@@ -1317,6 +1519,13 @@ static block_t *encode_avframe( encoder_t *p_enc, encoder_sys_t *p_sys, AVFrame 
         av_packet_free( &av_pkt );
         return NULL;
     }
+#ifdef _WIN32
+    if( FilterColor( p_sys->cast_bsf, av_pkt ) < 0 )
+    {
+        av_packet_free( &av_pkt );
+        return NULL;
+    }
+#endif
 
     block_t *p_block = vlc_av_packet_Wrap( av_pkt, p_sys->p_context );
     if( unlikely(p_block == NULL) )
@@ -1327,8 +1536,8 @@ static block_t *encode_avframe( encoder_t *p_enc, encoder_sys_t *p_sys, AVFrame 
     return p_block;
 }
 
-/* VAAPI rate control is initialized when the encoder opens. Prepare the
- * replacement first, sharing the upload pool. Drain pending frames before
+/* Hardware rate control is initialized when the encoder opens. Prepare the
+ * replacement first, sharing any upload pool. Drain pending frames before
  * the new IDR so the muxer and receiver keep one continuous timeline. */
 static block_t *UpdateCastRate(encoder_t *enc, encoder_sys_t *sys)
 {
@@ -1343,6 +1552,14 @@ static block_t *UpdateCastRate(encoder_t *enc, encoder_sys_t *sys)
     }
     if (kbps == current || kbps > 500000 || kbps < 1000)
         return NULL;
+    if (!old->hw_frames_ctx) {
+        /* The Media Foundation encoder follows the rate of its context
+         * from the next frame on. No second encoder session is needed. */
+        old->bit_rate = old->rc_min_rate = old->rc_max_rate = kbps * 1000;
+        var_SetInteger(owner, "cast-applied-kbps", kbps);
+        msg_Dbg(enc, "Cast encoder target %u -> %u kbps", current, kbps);
+        return NULL;
+    }
 
     AVCodecContext *next = avcodec_alloc_context3(old->codec);
     if (!next)
@@ -1376,12 +1593,12 @@ static block_t *UpdateCastRate(encoder_t *enc, encoder_sys_t *sys)
     avcodec_free_context(&sys->p_context);
     sys->p_context = next;
     var_SetInteger(owner, "cast-applied-kbps", kbps);
-    msg_Dbg(enc, "Cast VAAPI target %u -> %u kbps", current, kbps);
+    msg_Dbg(enc, "Cast encoder target %u -> %u kbps", current, kbps);
     return pending;
 fail:
     avcodec_free_context(&next);
     var_SetInteger(owner, "cast-request-kbps", current);
-    msg_Warn(enc, "Keeping current VAAPI rate of %u kbps", current);
+    msg_Warn(enc, "Keeping current encoder rate of %u kbps", current);
     return NULL;
 }
 
@@ -1454,7 +1671,7 @@ static block_t *EncodeVideo( encoder_t *p_enc, picture_t *p_pict )
 
         /* Deinterlacing may repeat the first timestamp. Keep the actual
          * input clock, advancing repeated timestamps by one frame. */
-        if( p_sys->p_context->hw_frames_ctx )
+        if( p_sys->cast_frames )
         {
             AVCodecContext *ctx = p_sys->p_context;
             int64_t duration = av_rescale_q( 1, av_inv_q(ctx->framerate), ctx->time_base );
@@ -1713,6 +1930,9 @@ void EndVideoEnc( encoder_t *p_enc )
     encoder_sys_t *p_sys = p_enc->p_sys;
 
     av_frame_free( &p_sys->frame );
+#ifdef _WIN32
+    av_bsf_free( &p_sys->cast_bsf );
+#endif
 
     vlc_avcodec_lock();
     avcodec_free_context( &p_sys->p_context );

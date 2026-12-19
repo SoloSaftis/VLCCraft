@@ -55,10 +55,25 @@ direction, in place of the Unix socket pair. Windows Firewall asks once
 whether the sender may receive on private networks. Receivers answer on UDP
 ports 8011 to 8013, so setup times out until this is allowed.
 
-Video and audio use the standard path of the Linux launcher: H.264 at
-1920x1080 and 30 frames per second, with the selected movie as the only
-input. The native 4K path and LiveActionSR need Linux VAAPI and Vulkan and
-are not offered on Windows.
+Video and audio follow the rules of the Linux launcher, with the selected
+movie as the only input. A 3840x2160 film at 24 frames per second goes to a
+receiver with a verified HEVC Main 10 profile as native 4K: the player
+encodes HEVC once on the GPU and the sender only frames it. Everything else
+uses the standard path, H.264 at 1920x1080 and 30 frames per second.
+
+The native path uses the Media Foundation HEVC encoder of the graphics
+driver (`hevc_mf`) where Linux uses VAAPI. A patch to FFmpeg lets it take
+P010 for Main 10 and follow a changing bit rate, and the player writes the
+colour description of the source into the stream so that HDR stays HDR.
+Without a GPU HEVC encoder the standard path is used.
+
+Before opening the receiver the player checks the speed of the network
+adapter that routes to it and sends three echo requests as a loss check,
+as `cast-preflight` does on Linux. The receiver profiles are built in: the
+Samsung S90D and the Google TV Streamer. The public specification tables
+that the Linux helper downloads for other models are not read on Windows,
+so other receivers get the standard path. LiveActionSR casting needs Linux
+Vulkan and is not offered on Windows.
 [build-video-win32.sh](build-video-win32.sh) cross-builds the sender from the
 same checksum-verified Doubletake 0.7.0 source, with
 [doubletake-windows.patch](doubletake-windows.patch) applied after the Linux

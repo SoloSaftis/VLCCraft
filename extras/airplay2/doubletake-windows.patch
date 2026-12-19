@@ -152,3 +152,21 @@
 +	default:
 +	}
 +}
+--- a/internal/airplay/capture.go
++++ b/internal/airplay/capture.go
+@@ -2334,8 +2334,13 @@
+ 		if hwaccel != "auto" && hwaccel != candidate.method {
+ 			continue
+ 		}
+-		if hasElement(candidate.element) {
+-			if announce {
++		// HEVC that the player already encoded needs no encoder element here.
++		encoded := candidate.method == "none" && !hasElement(candidate.element) &&
++			os.Getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST") == "1"
++		if hasElement(candidate.element) || encoded {
++			if announce && encoded {
++				log.Printf("[CAPTURE] using HEVC that the player already encoded")
++			} else if announce {
+ 				log.Printf("[CAPTURE] using %s", candidate.label)
+ 			}
+ 			result := candidate.result

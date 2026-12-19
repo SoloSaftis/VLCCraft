@@ -44,10 +44,11 @@ PKG_CONFIG="$work/pkg-config" PKG_CONFIG_LIBDIR="$devel/lib/pkgconfig" PKG_CONFI
 "$host-strip" "$work/vlccraft-airplay-pin.exe"
 
 # What playbin needs for the stream the player sends (H.264 and AAC in MPEG-TS),
+# the Matroska demuxer for 4K HEVC that the player already encoded,
 # the encoders the sender chooses from, and the RTP elements. OpenH264 is left
 # out on purpose: it is preferred over x264 when present and is far slower.
 plugins="app audioconvert audioparsers audioresample coreelements d3d11 libav
-    mpegtsdemux nvcodec playback rtp rtponvif typefindfunctions videoconvertscale
+    matroska mpegtsdemux nvcodec playback rtp rtponvif typefindfunctions videoconvertscale
     videofilter videoparsersbad videorate volume x264"
 out="$work/airplay"
 mkdir -p "$out/bin" "$out/lib/gstreamer-1.0"

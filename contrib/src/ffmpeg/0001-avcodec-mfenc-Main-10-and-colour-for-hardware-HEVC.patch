@@ -1,0 +1,95 @@
+Let the Media Foundation HEVC encoder take P010 for the Main 10 profile,
+describe the colour of its input and follow a bit rate that changes
+while encoding. Used for 4K casting on Windows.
+
+--- a/libavcodec/mfenc.c
++++ b/libavcodec/mfenc.c
+@@ -62,6 +64,7 @@
+     int async_need_input, async_have_output, async_marker;
+     int64_t reorder_delay;
+     ICodecAPI *codec_api;
++    int64_t applied_bit_rate;
+     // set by AVOption
+     int opt_enc_rc;
+     int opt_enc_quality;
+@@ -675,6 +678,13 @@
+             return ret;
+         }
+         if (c->is_video && c->codec_api) {
++            // Follow a bit rate that the caller changed after opening.
++            if (c->applied_bit_rate && avctx->bit_rate > 0 && avctx->bit_rate != c->applied_bit_rate) {
++                ICodecAPI_SetValue(c->codec_api, &ff_CODECAPI_AVEncCommonMeanBitRate, FF_VAL_VT_UI4(avctx->bit_rate));
++                if (avctx->rc_max_rate > 0)
++                    ICodecAPI_SetValue(c->codec_api, &ff_CODECAPI_AVEncCommonMaxBitRate, FF_VAL_VT_UI4(avctx->rc_max_rate));
++            }
++            c->applied_bit_rate = avctx->bit_rate;
+             if (c->frame->pict_type == AV_PICTURE_TYPE_I || !c->sample_sent)
+                 ICodecAPI_SetValue(c->codec_api, &ff_CODECAPI_AVEncVideoForceKeyFrame, FF_VAL_VT_UI4(1));
+         }
+@@ -834,8 +844,34 @@
+     return score;
+ }
+ 
++// Describe the colour of the frames, so that a hardware encoder can signal
++// it in the stream. The values are those of MFVideoPrimaries,
++// MFVideoTransferFunction, MFVideoTransferMatrix and MFNominalRange.
++static void mf_encv_set_color(AVCodecContext *avctx, IMFMediaType *type)
++{
++    UINT32 primaries = avctx->color_primaries == AVCOL_PRI_BT2020 ? 9 :
++                       avctx->color_primaries == AVCOL_PRI_BT709 ? 2 : 0;
++    UINT32 transfer = avctx->color_trc == AVCOL_TRC_SMPTE2084 ? 15 :
++                      avctx->color_trc == AVCOL_TRC_ARIB_STD_B67 ? 16 :
++                      avctx->color_trc == AVCOL_TRC_BT709 ? 5 : 0;
++    UINT32 matrix = avctx->colorspace == AVCOL_SPC_BT2020_NCL ? 4 :
++                    avctx->colorspace == AVCOL_SPC_BT709 ? 1 : 0;
++    UINT32 range = avctx->color_range == AVCOL_RANGE_JPEG ? 1 :
++                   avctx->color_range == AVCOL_RANGE_MPEG ? 2 : 0;
++
++    if (primaries)
++        IMFAttributes_SetUINT32(type, &MF_MT_VIDEO_PRIMARIES, primaries);
++    if (transfer)
++        IMFAttributes_SetUINT32(type, &MF_MT_TRANSFER_FUNCTION, transfer);
++    if (matrix)
++        IMFAttributes_SetUINT32(type, &MF_MT_YUV_MATRIX, matrix);
++    if (range)
++        IMFAttributes_SetUINT32(type, &MF_MT_VIDEO_NOMINAL_RANGE, range);
++}
++
+ static int mf_encv_output_adjust(AVCodecContext *avctx, IMFMediaType *type)
+ {
++    mf_encv_set_color(avctx, type);
+     MFContext *c = avctx->priv_data;
+     AVRational framerate;
+ 
+@@ -862,6 +898,9 @@
+             break;
+         }
+         IMFAttributes_SetUINT32(type, &MF_MT_MPEG2_PROFILE, profile);
++    } else if (avctx->codec_id == AV_CODEC_ID_HEVC && avctx->pix_fmt == AV_PIX_FMT_P010) {
++        // Hardware encoders take P010 for eAVEncH265VProfile_Main_420_10.
++        IMFAttributes_SetUINT32(type, &MF_MT_MPEG2_PROFILE, 2);
+     }
+ 
+     IMFAttributes_SetUINT32(type, &MF_MT_AVG_BITRATE, avctx->bit_rate);
+@@ -947,6 +986,7 @@
+         }
+     }
+ 
++    mf_encv_set_color(avctx, type);
+     ff_MFSetAttributeSize((IMFAttributes *)type, &MF_MT_FRAME_SIZE, avctx->width, avctx->height);
+     IMFAttributes_SetUINT32(type, &MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
+ 
+@@ -1529,5 +1569,12 @@
+                           AV_CODEC_CAP_DR1,
+ 
+ MF_ENCODER(VIDEO, h264,        H264, venc_opts, VFMTS, VCAPS, defaults);
+-MF_ENCODER(VIDEO, hevc,        HEVC, venc_opts, VFMTS, VCAPS, defaults);
++#if CONFIG_D3D11VA
++#define HEVCFMTS \
++        CODEC_PIXFMTS(AV_PIX_FMT_NV12, AV_PIX_FMT_YUV420P, AV_PIX_FMT_P010, AV_PIX_FMT_D3D11),
++#else
++#define HEVCFMTS \
++        CODEC_PIXFMTS(AV_PIX_FMT_NV12, AV_PIX_FMT_YUV420P, AV_PIX_FMT_P010),
++#endif
++MF_ENCODER(VIDEO, hevc,        HEVC, venc_opts, HEVCFMTS, VCAPS, defaults);
+ MF_ENCODER(VIDEO, av1,         AV1,  venc_opts, VFMTS, VCAPS, defaults);

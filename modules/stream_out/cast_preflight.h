@@ -11,6 +11,114 @@
 #include <signal.h>
 #include <unistd.h>
 #endif
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <iphlpapi.h>
+#include <icmpapi.h>
+#include <ctype.h>
+
+/* True when the receiver name has the word as a whole token. */
+static inline bool cast_model_has(const char *model, const char *word)
+{
+    const size_t len = strlen(word);
+    for (const char *p = model; *p; ) {
+        while (*p && !isalnum((unsigned char)*p))
+            p++;
+        const char *start = p;
+        while (isalnum((unsigned char)*p))
+            p++;
+        if ((size_t)(p - start) == len && !strncasecmp(start, word, len))
+            return true;
+    }
+    return false;
+}
+
+/* The rules of the Linux cast-preflight helper with what Windows offers:
+ * the speed of the adapter that routes to the receiver, an echo loss check
+ * and the receiver profiles that were verified. Nothing leaves the LAN. */
+static inline void cast_preflight_win32(const char *host, const char *model,
+                                        unsigned *video, unsigned *audio, unsigned *uhd,
+                                        unsigned *port, unsigned *decoder, bool *main10,
+                                        char evidence[32])
+{
+    struct sockaddr_storage addr;
+    memset(&addr, 0, sizeof(addr));
+    struct sockaddr_in *v4 = (struct sockaddr_in *)&addr;
+    struct sockaddr_in6 *v6 = (struct sockaddr_in6 *)&addr;
+    bool local = false, loss = false;
+    if (inet_pton(AF_INET, host, &v4->sin_addr) == 1) {
+        v4->sin_family = AF_INET;
+        const unsigned long ip = ntohl(v4->sin_addr.s_addr);
+        local = !ip || ip >> 24 == 127 || ip >> 28 == 14;
+    } else if (inet_pton(AF_INET6, host, &v6->sin6_addr) == 1) {
+        v6->sin6_family = AF_INET6;
+        local = IN6_IS_ADDR_UNSPECIFIED(&v6->sin6_addr) || IN6_IS_ADDR_LOOPBACK(&v6->sin6_addr) ||
+                IN6_IS_ADDR_MULTICAST(&v6->sin6_addr);
+    } else
+        return;
+
+    unsigned rate = 100000; /* kb/s, without a measurement */
+    strcpy(evidence, "fallback");
+    if (local)
+        *video = 78000;
+    else {
+        /* A local port speed is an upper bound, never a receiver measurement. */
+        DWORD index;
+        MIB_IF_ROW2 row;
+        memset(&row, 0, sizeof(row));
+        if (GetBestInterfaceEx((struct sockaddr *)&addr, &index) == NO_ERROR) {
+            row.InterfaceIndex = index;
+            if (GetIfEntry2(&row) == NO_ERROR && row.TransmitLinkSpeed >= 1000 &&
+                row.TransmitLinkSpeed < 400000000000ULL && row.TransmitLinkSpeed / 1000 < rate)
+                rate = row.TransmitLinkSpeed / 1000;
+        }
+        /* Echo is only a loss check. ICMP filtering is not a failed cast. */
+        HANDLE icmp = addr.ss_family == AF_INET ? IcmpCreateFile() : INVALID_HANDLE_VALUE;
+        if (icmp != INVALID_HANDLE_VALUE) {
+            unsigned received = 0;
+            char data[] = "vlccraft", reply[sizeof(ICMP_ECHO_REPLY) + sizeof(data) + 8];
+            for (int i = 0; i < 3; i++)
+                if (IcmpSendEcho(icmp, v4->sin_addr.s_addr, data, sizeof(data), NULL,
+                                 reply, sizeof(reply), 150) > 0 &&
+                    ((ICMP_ECHO_REPLY *)reply)->Status == IP_SUCCESS)
+                    received++;
+            IcmpCloseHandle(icmp);
+            loss = received == 1 || received == 2;
+        }
+        if (loss) {
+            rate /= 2;
+            strcpy(evidence, "fallback-loss");
+        }
+        const bool streamer = model && strcasestr(model, "google tv streamer");
+        const unsigned ceiling = streamer ? 500000 : 200000;
+        /* Reserve 20% and 2 Mb/s for stereo, control traffic and bursts. */
+        unsigned budget = rate * 8 / 10 > 2000 ? rate * 8 / 10 - 2000 : 0;
+        *video = __MIN(ceiling, budget);
+        *audio = rate >= 1000 ? 320 : rate >= 512 ? 192 : 128;
+    }
+
+    unsigned hevc = 0;
+    const char *vendor = NULL;
+    if (model && cast_model_has(model, "S90D")) {
+        /* Verified over AirPlay with a real 4K Main 10 stream. */
+        vendor = "Samsung";
+        hevc = 80;
+        *main10 = true;
+    } else if (model && strcasestr(model, "google tv streamer")) {
+        vendor = "Google";
+        *main10 = true;
+    } else if (model && strcasestr(model, "TX-RZ70"))
+        vendor = "Onkyo";
+    *uhd = hevc ? __MIN(*video, hevc * 800) : *video;
+    if (vendor && !strcmp(vendor, "Google"))
+        *uhd = __MIN(*uhd, 64000); /* Trial budget, not an advertised limit. */
+    *decoder = hevc;
+    *port = 0;
+    if (vendor)
+        strcpy(evidence, vendor);
+}
+#endif
 
 /* Once per output, before opening the receiver or encoder. Do not repeat on seek. */
 static inline void cast_preflight(sout_stream_t *out, const char *host, const char *model)
@@ -54,6 +162,10 @@ static inline void cast_preflight(sout_stream_t *out, const char *host, const ch
         close(pair[0]);
     }
     free(path);
+#elif defined(_WIN32)
+    if (host)
+        cast_preflight_win32(host, model ? model : "", &video, &audio, &uhd, &port,
+                             &decoder, &main10, evidence);
 #else
     (void)host;
     (void)model;
