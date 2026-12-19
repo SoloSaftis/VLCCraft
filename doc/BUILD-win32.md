@@ -75,9 +75,11 @@ The same Rust toolchain builds two small helper programs that install beside
 series disc. `vlccraft-disc-match.exe` is the Windows counterpart of the
 Linux edition matcher: when a selected KEYDB.cfg has no entry for the exact
 disc, it proves a row with the same title by decrypting two real units with
-the user's own `libaacs.dll`, and returns that one row to the player through
+the `libaacs.dll` beside the player, and returns that one row to the player through
 a pipe. It has no dependencies, never changes the database and ends itself
-after 25 seconds. Neither helper nor the package contains keys or libaacs.
+after 25 seconds. The package contains `libaacs.dll`, built from source by the `aacs` contrib
+rule with libgcrypt linked in. Neither the helpers, that library nor the
+package contains keys.
 
 Run its tests with `cargo test --locked --manifest-path modules/access/disc-match/Cargo.toml`.
 The Disc keys dialog downloads and checks a database with Qt itself, so no

@@ -85,6 +85,9 @@ endif
 # BD-J JAR
 	-cp $(CONTRIB_DIR)/share/java/libbluray*.jar $(win32_destdir)/plugins/access/
 
+# AACS library, without keys
+	-cp $(CONTRIB_DIR)/bin/libaacs.dll $(win32_destdir)/
+
 if BUILD_LUA
 	mkdir -p $(win32_destdir)/lua/
 	cp -r $(pkglibexecdir)/lua/* $(win32_destdir)/lua/
