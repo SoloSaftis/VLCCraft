@@ -500,7 +500,7 @@ for a stale strip. A moving media clock alone cannot prove UI responsiveness.
 
 ## Linux 1.0.0 release results, 18 December 2026
 
-[Published artifacts](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.0.0)
+The published artifacts of release 1.0.0 (since withdrawn)
 and the installed desktop player report revision `9831941c39e`. These are
 staged results. The last commit updated documentation and the test linker
 path. The local playback and AirPlay runs started before the final Google
