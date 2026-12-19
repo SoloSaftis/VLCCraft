@@ -1,7 +1,4 @@
 <RCC>
-    <qresource prefix="/disc">
-        <file alias="keydb_update.py">scripts/keydb_update.py</file>
-    </qresource>
     <qresource prefix="/redesign">
     </qresource>
     <qresource prefix="/fonts">

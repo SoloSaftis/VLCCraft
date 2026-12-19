@@ -68,6 +68,21 @@ Executable providers cannot run without the worker. Do the worker and
 credential-store checks on Windows. Linux tests do not prove Windows runtime
 operation.
 
+# Blu-ray helpers
+
+The same Rust toolchain builds two small helper programs that install beside
+`vlccraft.exe`. `vlccraft-bluray-episodes.exe` names the playlists of a
+series disc. `vlccraft-disc-match.exe` is the Windows counterpart of the
+Linux edition matcher: when a selected KEYDB.cfg has no entry for the exact
+disc, it proves a row with the same title by decrypting two real units with
+the user's own `libaacs.dll`, and returns that one row to the player through
+a pipe. It has no dependencies, never changes the database and ends itself
+after 25 seconds. Neither helper nor the package contains keys or libaacs.
+
+Run its tests with `cargo test --locked --manifest-path modules/access/disc-match/Cargo.toml`.
+The Disc keys dialog downloads and checks a database with Qt itself, so no
+Python is needed on the user's computer.
+
 # Toolchains
 
 There are 2 toolchains supported to build vlccraft for Windows:

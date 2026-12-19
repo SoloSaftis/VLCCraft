@@ -425,11 +425,22 @@ EXTRA_DIST += ../../access/bluray-episodes/Cargo.toml ../../access/bluray-episod
 	../../access/bluray-episodes/src/movie_extras.tsv \
 	../../access/bluray-episodes/src/TheDiscDb.LICENSE \
 	../../access/bluray-episodes/src/generate_movie_index.py
+EXTRA_DIST += ../../access/disc-match/Cargo.toml ../../access/disc-match/Cargo.lock \
+	../../access/disc-match/src/main.rs
 bin_SCRIPTS =
 if BUILD_ADDON_RUNTIME
 if !HAVE_DARWIN
 if HAVE_WIN32
 bin_SCRIPTS += vlccraft-bluray-episodes$(EXEEXT)
+# Windows counterpart of the Linux edition matcher script.
+bin_SCRIPTS += vlccraft-disc-match$(EXEEXT)
+CLEANFILES += vlccraft-disc-match$(EXEEXT)
+vlccraft-disc-match$(EXEEXT): $(srcdir)/../../access/disc-match/Cargo.toml $(srcdir)/../../access/disc-match/Cargo.lock $(srcdir)/../../access/disc-match/src/main.rs $(srcdir)/scripts/build-addon-worker.py
+	$(AM_V_GEN)$(PYTHON3) $(srcdir)/scripts/build-addon-worker.py \
+		--binary vlccraft-disc-match --cargo "$(ADDON_CARGO)" \
+		--manifest "$(abs_srcdir)/../../access/disc-match/Cargo.toml" \
+		--output "$@" --target "$(ADDON_RUST_TARGET)" --linker "$(ADDON_RUST_LINKER)" \
+		--system "$(ADDON_RUNTIME_HOST_OS)" --cpu "$(ADDON_RUNTIME_HOST_CPU)" $(ADDON_RUNTIME_CROSS)
 else
 pkglibexec_SCRIPTS = vlccraft-bluray-episodes$(EXEEXT)
 endif
@@ -717,6 +728,7 @@ libqt_plugin_la_SOURCES = \
 	util/accessible_compat_attached.cpp util/accessible_compat_attached.hpp \
 	util/audio_device_model.cpp  \
 	util/audio_device_model.hpp util/audio_output_profile.hpp util/onkyo_status.hpp util/cec_status.hpp \
+	util/keydb_update.hpp \
 	util/redesign_folder_model.cpp util/redesign_folder_model.hpp \
 	util/series_discovery.hpp \
 	util/workerthreadset.hpp util/workerthreadset.cpp \
@@ -2521,10 +2533,9 @@ endif
 endif
 
 EXTRA_DIST += $(libqt_plugin_la_QML)
-EXTRA_DIST += scripts/keydb_update.py tests/test_keydb_update.py
 
 assets.cpp: $(libqt_plugin_la_RES)
-assets.cpp: assets.qrc $(srcdir)/scripts/keydb_update.py
+assets.cpp: assets.qrc
 	$(AM_V_GEN)$(RCC) $(RCC_EXTRA_PARAMS) --name assets -o $@ $<
 
 
@@ -4044,6 +4055,19 @@ test_video_window_geometry_LDADD = $(QT_QTEST_COMMON_ldadd)
 test_video_window_geometry_LDFLAGS = $(QT_QTEST_COMMON_ldflags)
 check_PROGRAMS += test_video_window_geometry
 TESTS += test_video_window_geometry
+
+# test_keydb_update
+
+test_keydb_update_SOURCES = tests/test_keydb_update.cpp util/keydb_update.hpp
+nodist_test_keydb_update_SOURCES = tests/test_keydb_update.moc
+BUILT_SOURCES += tests/test_keydb_update.moc
+CLEANFILES += tests/test_keydb_update.moc
+test_keydb_update_CPPFLAGS = $(QT_QTEST_COMMON_cppflags)
+test_keydb_update_CXXFLAGS = $(QT_QTEST_COMMON_cxxflags)
+test_keydb_update_LDADD = $(QT_QTEST_COMMON_ldadd)
+test_keydb_update_LDFLAGS = $(QT_QTEST_COMMON_ldflags)
+check_PROGRAMS += test_keydb_update
+TESTS += test_keydb_update
 
 # test_lyric_timeline
 

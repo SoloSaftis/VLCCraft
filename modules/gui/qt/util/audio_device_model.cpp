@@ -25,9 +25,108 @@
 #include <QStandardPaths>
 #include <QTimer>
 #endif
+#ifdef Q_OS_WIN
+#include "audio_output_profile.hpp"
+#include <QScopeGuard>
+#include <iterator>
+#include <memory>
+#include <windows.h>
+#include <mmdeviceapi.h>
+#include <mmreg.h>
+#include <propidl.h>
+#endif
 #include "player/player_controller.hpp"
 #include <vlc_player.h>
 #include <vlc_aout.h>
+
+#ifdef Q_OS_WIN
+namespace {
+
+// Local copies of the system identifiers, so that no other file has to define them.
+const GUID kDeviceEnumeratorClass = {0xbcde0395, 0xe52f, 0x467c, {0x8e, 0x3d, 0xc4, 0x57, 0x92, 0x91, 0x69, 0x2e}};
+const GUID kDeviceEnumeratorInterface = {0xa95664d2, 0x9614, 0x4f35, {0xa7, 0x46, 0xde, 0x8d, 0xb6, 0x36, 0x17, 0xe6}};
+const PROPERTYKEY kFriendlyName = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
+const PROPERTYKEY kDeviceFormat = {{0xf19f064d, 0x082c, 0x4e27, {0xbc, 0x73, 0x68, 0x82, 0xa1, 0xbb, 0x8e, 0x4c}}, 0};
+const PROPERTYKEY kFormFactor = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0};
+
+template <class T> struct ComRelease { void operator()(T* object) const { object->Release(); } };
+template <class T> using ComOwner = std::unique_ptr<T, ComRelease<T>>;
+
+// Speaker positions of a Windows channel mask, lowest bit first, in the
+// names AudioOutputProfile::pcmLayout understands. "?" has no counterpart.
+QString speakerMap(quint32 mask)
+{
+    static const char* const names[] = {"FL", "FR", "FC", "LFE", "RL", "RR", "?", "?", "?", "SL", "SR",
+                                        "TC", "TFL", "?", "TFR", "TRL", "?", "TRR"};
+    QStringList positions;
+    for (int bit = 0; bit < 32; ++bit)
+        if (mask & (quint32(1) << bit))
+            positions << (bit < int(std::size(names)) ? QString::fromLatin1(names[bit]) : QStringLiteral("?"));
+    return positions.join(QLatin1Char(' '));
+}
+
+// What Windows reports for the selected endpoint: its name, its connection
+// and the PCM layout Windows mixes to. An empty ID is the default device.
+// This is the Windows counterpart of the pw-dump and pactl readout on Linux.
+QString windowsOutputProfile(const QString& id)
+{
+    const HRESULT apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    const auto leave = qScopeGuard([apartment] { if (SUCCEEDED(apartment)) CoUninitialize(); });
+
+    IMMDeviceEnumerator* rawEnumerator = nullptr;
+    if (FAILED(CoCreateInstance(kDeviceEnumeratorClass, nullptr, CLSCTX_ALL, kDeviceEnumeratorInterface,
+                                reinterpret_cast<void**>(&rawEnumerator))) || !rawEnumerator)
+        return {};
+    const ComOwner<IMMDeviceEnumerator> enumerator(rawEnumerator);
+
+    IMMDevice* rawDevice = nullptr;
+    const HRESULT found = id.isEmpty()
+        ? enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &rawDevice)
+        : enumerator->GetDevice(reinterpret_cast<LPCWSTR>(id.utf16()), &rawDevice);
+    if (FAILED(found) || !rawDevice) return {};
+    const ComOwner<IMMDevice> device(rawDevice);
+
+    IPropertyStore* rawStore = nullptr;
+    if (FAILED(device->OpenPropertyStore(STGM_READ, &rawStore)) || !rawStore) return {};
+    const ComOwner<IPropertyStore> store(rawStore);
+
+    QString label;
+    unsigned channels = 0;
+    quint32 mask = 0;
+    PROPVARIANT value;
+    PropVariantInit(&value);
+    if (SUCCEEDED(store->GetValue(kFriendlyName, &value)) && value.vt == VT_LPWSTR && value.pwszVal)
+        label = QString::fromWCharArray(value.pwszVal).simplified();
+    PropVariantClear(&value);
+    if (label.isEmpty()) return {};
+
+    if (SUCCEEDED(store->GetValue(kFormFactor, &value)) && value.vt == VT_UI4) {
+        // EndpointFormFactor: 8 is S/PDIF, 9 is a digital display connection.
+        if (value.ulVal == 9) label += QStringLiteral(" · HDMI");
+        else if (value.ulVal == 8) label += QStringLiteral(" · S/PDIF");
+    }
+    PropVariantClear(&value);
+
+    if (SUCCEEDED(store->GetValue(kDeviceFormat, &value)) && value.vt == VT_BLOB
+        && value.blob.pBlobData && value.blob.cbSize >= sizeof(WAVEFORMATEX)) {
+        WAVEFORMATEXTENSIBLE format = {};
+        memcpy(&format, value.blob.pBlobData, qMin<size_t>(value.blob.cbSize, sizeof(format)));
+        channels = format.Format.nChannels;
+        if (format.Format.wFormatTag == WAVE_FORMAT_EXTENSIBLE && value.blob.cbSize >= sizeof(format))
+            mask = format.dwChannelMask;
+    }
+    PropVariantClear(&value);
+
+    if (channels) {
+        label += QStringLiteral(" · %1 ch PCM profile").arg(channels);
+        const auto layout = AudioOutputProfile::pcmLayout(speakerMap(mask), channels);
+        if (!layout.isEmpty()) label += QStringLiteral(" (") + layout + QLatin1Char(')');
+    }
+    return label;
+}
+
+}
+#endif
 
 extern "C" {
 
@@ -86,6 +185,10 @@ AudioDeviceModel::AudioDeviceModel(vlc_player_t *player, QObject *parent)
     if (m_aout)
         m_inputs = aout_DevicesList(m_aout, &m_ids, &m_names);
     syncCurrent();
+#ifdef Q_OS_WIN
+    // The default device has an empty ID, so no change of device announces it.
+    probeOutput();
+#endif
 }
 
 void AudioDeviceModel::syncCurrent()
@@ -221,6 +324,10 @@ void AudioDeviceModel::refresh()
         if (aout)
             aout_Release(aout);
         syncCurrent();
+#ifdef Q_OS_WIN
+        // The default device can change while its empty ID stays the same.
+        probeOutput();
+#endif
         return;
     }
 
@@ -246,6 +353,9 @@ void AudioDeviceModel::refresh()
     m_inputs = inputs;
     endResetModel();
     syncCurrent();
+#ifdef Q_OS_WIN
+    probeOutput();
+#endif
     emit outputProfileChanged();
 }
 
@@ -336,6 +446,10 @@ void AudioDeviceModel::probeOutput()
         process->start(QStringLiteral("pw-dump"), {QStringLiteral("Node")});
     else
         process->start(QStringLiteral("pactl"), {"--format=json", "list", "sinks"});
+#elif defined(Q_OS_WIN)
+    // Display only. Track ranking keeps using the stream itself on Windows,
+    // so no channel count or encoded format is reported here.
+    setProfile(m_aout ? windowsOutputProfile(m_current) : QString(), 0, {});
 #endif
 }
 

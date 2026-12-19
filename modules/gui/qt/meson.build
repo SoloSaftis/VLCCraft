@@ -816,6 +816,7 @@ qt_plugin_sources = files(
     'util/accessible_compat_attached.hpp',
     'util/audio_device_model.cpp',
     'util/audio_output_profile.hpp',
+    'util/keydb_update.hpp',
     'util/onkyo_status.hpp',
     'util/cec_status.hpp',
     'util/redesign_folder_model.cpp',
@@ -1661,6 +1662,16 @@ if qt6_dep.found()
                     command: addon_worker_command + ['--binary', 'vlccraft-bluray-episodes'],
                     build_by_default: true, install: true,
                     install_dir: host_system == 'windows' ? bindir_path : pkglibexecdir_path)
+            endif
+            if host_system == 'windows'
+                # Windows counterpart of the Linux edition matcher script.
+                custom_target('vlccraft-disc-match',
+                    input: files('../../access/disc-match/Cargo.toml',
+                                 '../../access/disc-match/Cargo.lock',
+                                 '../../access/disc-match/src/main.rs'),
+                    output: 'vlccraft-disc-match.exe',
+                    command: addon_worker_command + ['--binary', 'vlccraft-disc-match'],
+                    build_by_default: true, install: true, install_dir: bindir_path)
             endif
             addon_worker_target = custom_target('hakone-addon-worker',
                 input: files('addons/worker/Cargo.toml', 'addons/worker/Cargo.lock', 'addons/worker/src/main.rs'),
@@ -2867,6 +2878,16 @@ if qt6_dep.found()
             'include_directories': qt_include_dir,
             'link_args': qt_link_args,
             'dependencies': [qt6_dep, qtest_qt6_dep],
+        }
+
+        vlc_tests += {
+            'name': 'test_qt_keydb_update',
+            'sources': files('tests/test_keydb_update.cpp'),
+            'moc_sources': files('tests/test_keydb_update.cpp'),
+            'suite': ['qt'],
+            'include_directories': qt_include_dir,
+            'link_args': qt_link_args,
+            'dependencies': [qt6_dep, qtest_qt6_dep, z_dep],
         }
 
         vlc_tests += {
