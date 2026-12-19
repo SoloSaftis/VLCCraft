@@ -44,5 +44,5 @@ airplay\lib\gstreamer-1.0)
     The copyright notices and full licence texts of these libraries are in
     their source packages at the addresses above.
 
-The sender keeps receiver pairings in the "doubletake" folder of your
-roaming application data. Removing that folder forgets the pairings.
+The sender keeps receiver pairings in .config\\doubletake\\credentials.json
+in your user profile folder. Removing that file forgets the pairings.
