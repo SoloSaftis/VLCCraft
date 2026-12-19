@@ -29,6 +29,7 @@ class ColorSchemeModel : public QAbstractListModel
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("ColorSchemeModel is not creatable from QML")
+    Q_PROPERTY(ColorScheme desktopScheme READ desktopScheme NOTIFY desktopSchemeChanged FINAL)
     Q_PROPERTY(QString current READ currentText NOTIFY currentChanged FINAL)
     Q_PROPERTY(ColorScheme scheme READ currentScheme NOTIFY currentChanged FINAL)
 
@@ -62,9 +63,15 @@ public:
     QVector<Item> getSchemes() const;
 
     ColorScheme currentScheme() const;
+    bool usesLightColors() const;
+    ColorScheme desktopScheme() const { return m_desktopScheme; }
+
+private slots:
+    void refreshDesktopScheme();
 
 signals:
     void currentChanged();
+    void desktopSchemeChanged();
 
 private:
     class SchemeList
@@ -85,6 +92,8 @@ private:
 
     const QVector<ColorSchemeModel::Item> m_list;
     int m_currentIndex;
+    ColorScheme m_desktopScheme = System;
+    unsigned m_appearanceRequest = 0;
 };
 
 #endif // COLORSCHEMEMODEL_HPP

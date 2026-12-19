@@ -13,6 +13,7 @@ FocusScope {
     property int scheme: 2
     property color accentColor: "#d37918"
     property bool onlineMetadata: true
+    property bool nativeFrame: false
     property bool systemLight: false
     readonly property bool previewLight: scheme === 1 || (scheme === 0 && systemLight)
     readonly property real contentScale: Math.min(width / 1090, height / 759)
@@ -72,7 +73,7 @@ FocusScope {
         RedesignButton {
             objectName: "onboardingClose"
             x: 1038; y: 12; width: 32; height: 32; z: 1
-            visible: root.page !== 1
+            visible: !root.nativeFrame && root.page !== 1
             iconName: "close"; text: qsTr("Close setup")
             accentColor: root.accentColor
             onClicked: root.dismiss()

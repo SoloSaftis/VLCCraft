@@ -170,6 +170,7 @@ signals:
 
 private:
     void updatePalette();
+    QMetaObject::Connection m_appearanceChanged;
 
     void makeLightPalette();
     void makeDarkPalette();

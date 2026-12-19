@@ -83,9 +83,7 @@ public:
     }
     void configure(MainCtx* ctx)
     {
-        const auto scheme = ctx->getColorScheme()->currentScheme();
-        const bool light = scheme == ColorSchemeModel::Day ||
-            (scheme == ColorSchemeModel::System && qApp->styleHints()->colorScheme() == Qt::ColorScheme::Light);
+        const bool light = ctx->getColorScheme()->usesLightColors();
         m_scale = ctx->getIntfScaleFactor();
         m_compact = ctx->compactMenus();
         const auto service = vlc::addons::AddonThemeService::instance();
@@ -346,6 +344,7 @@ public:
         connect(ctx, &MainCtx::redesignAccentChanged, this, [this] { refresh(); });
         connect(vlc::addons::AddonThemeService::notifications(), &vlc::addons::AddonThemeNotifications::changed, this, [this] { refresh(); });
         connect(ctx->getColorScheme(), &ColorSchemeModel::currentChanged, this, [this] { refresh(); });
+        connect(ctx->getColorScheme(), &ColorSchemeModel::desktopSchemeChanged, this, [this] { refresh(); });
         connect(qApp->styleHints(), &QStyleHints::colorSchemeChanged, this, [this] { refresh(); });
     }
 protected:

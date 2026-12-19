@@ -887,9 +887,7 @@ QColor redesignMenuAccent(MainCtx* ctx)
 
 QIcon redesignMenuIcon(MainCtx* ctx, const char* name)
 {
-    const bool light = ctx->getColorScheme()->currentScheme() == ColorSchemeModel::Day ||
-        (ctx->getColorScheme()->currentScheme() == ColorSchemeModel::System &&
-         qApp->styleHints()->colorScheme() == Qt::ColorScheme::Light);
+    const bool light = ctx->getColorScheme()->usesLightColors();
     return ColorizedSvgIcon(QStringLiteral(":/menu/redesign/%1.svg").arg(QLatin1String(name)), {}, {}, {},
         {{QStringLiteral("#8F8F8F"), light ? QStringLiteral("#404040") : QStringLiteral("#8f8f8f")},
          {QStringLiteral("#D37918"), ctx->redesignAccent().name()},

@@ -358,9 +358,7 @@ void MessagesDialog::updateActionIcon()
     QColor foreground = palette().color(QPalette::WindowText);
     if (const auto ctx = p_intf->p_mi)
     {
-        const auto scheme = ctx->getColorScheme()->currentScheme();
-        const bool light = scheme == ColorSchemeModel::Day ||
-            (scheme == ColorSchemeModel::System && qApp->styleHints()->colorScheme() == Qt::ColorScheme::Light);
+        const bool light = ctx->getColorScheme()->usesLightColors();
         foreground = QColor(light ? "#404040" : "#8f8f8f");
     }
     updateButton->setIcon(ColorizedSvgIcon(resource, {}, {}, {},
