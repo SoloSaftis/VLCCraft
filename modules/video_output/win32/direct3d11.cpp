@@ -1134,14 +1134,18 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
     ID3D11ShaderResourceView *scaled[DXGI_MAX_SHADER_VIEW] = {};
     if (sys->swapCb == D3D11_LocalSwapchainSwap && sys->upscaleMode == upscale_LinearSampler &&
         sys->projection_mode == PROJECTION_MODE_RECTANGULAR && !sys->tonemapProc &&
-        src.i_visible_width && src.i_visible_height &&
-        std::max(src.i_visible_width, src.i_visible_height) <= 1280 &&
-        std::min(src.i_visible_width, src.i_visible_height) <= 720 && !src.i_x_offset && !src.i_y_offset &&
+        src.i_visible_width && src.i_visible_height && !src.i_x_offset && !src.i_y_offset &&
         src.transfer != TRANSFER_FUNC_SMPTE_ST2084 && src.transfer != TRANSFER_FUNC_HLG &&
         !src.mastering.max_luminance && vd->place->width > src.i_visible_width &&
         vd->place->height > src.i_visible_height)
     {
-        const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
+        // The graphics driver scales a source of any size to the display.
+        // The LiveActionSR models double the picture and stay with sources
+        // up to 720p.
+        const bool small = std::max(src.i_visible_width, src.i_visible_height) <= 1280 &&
+                           std::min(src.i_visible_width, src.i_visible_height) <= 720;
+        const int wanted = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
+        const int mode = small || wanted == 2 ? wanted : 0;
         quality = mode == 3;
         if (sys->lastScaleMode != mode) {
             sys->qualityScale.disable(vd);
@@ -1155,15 +1159,17 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         }
         if (mode == 2 && !sys->nativeUnavailable && !sys->neuralScale.fallback()) {
             engine = D3D11_NativeScale(VLC_OBJECT(vd), sys->d3d_dev, &sys->nativeScale,
-                sys->picQuad.generic.textureFormat, &src, renderSrc[0], scaled);
+                sys->picQuad.generic.textureFormat, &src,
+                vd->place->width, vd->place->height, renderSrc[0], scaled);
             if (!engine) {
                 if (sys->nativeScale) D3D11_UpscalerDestroy(sys->nativeScale);
                 sys->nativeScale = nullptr;
                 sys->nativeUnavailable = true;
-                msg_Warn(vd, "Native video upscaling unavailable, trying LiveActionSR Balanced");
+                msg_Warn(vd, small ? "Native video upscaling unavailable, trying LiveActionSR Balanced"
+                                   : "Native video upscaling unavailable for this picture");
             }
         }
-        if (mode && !engine) {
+        if (mode && !engine && small) {
             scaled[0] = quality ? sys->qualityScale.run(vd, sys->d3d_dev, renderSrc[0], src, picture)
                                 : sys->neuralScale.run(vd, sys->d3d_dev, renderSrc[0], src);
             scaled[1] = renderSrc[1];
@@ -1196,7 +1202,8 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
             const char *name = engine ? engine : quality ? "LiveActionSR Quality" : "LiveActionSR Balanced";
             snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|%u×%u|%s|active", sys->surfaceStatus,
                      srcWidth, srcHeight, dstWidth, dstHeight,
-                     2*src.i_visible_width, 2*src.i_visible_height, name);
+                     engine ? dstWidth & ~1u : 2*src.i_visible_width,
+                     engine ? dstHeight & ~1u : 2*src.i_visible_height, name);
         } else if (srcWidth && srcHeight && dstWidth && dstHeight &&
                    sys->projection_mode == PROJECTION_MODE_RECTANGULAR &&
                    sys->upscaleMode == upscale_LinearSampler) {

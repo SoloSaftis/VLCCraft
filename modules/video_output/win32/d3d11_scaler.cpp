@@ -801,6 +801,7 @@ void D3D11_UpscalerGetSRV(const d3d11_scaler *scaleProc, ID3D11ShaderResourceVie
 // color shader and subtitles run unmodified, including on a failed request.
 const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scaler **slot,
                              const d3d_format_t *format, const video_format_t *src,
+                             unsigned dstWidth, unsigned dstHeight,
                              ID3D11ShaderResourceView *input, ID3D11ShaderResourceView **result)
 {
     const char *name;
@@ -824,14 +825,22 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
     auto texture = static_cast<ID3D11Texture2D *>(resource.Get());
     D3D11_TEXTURE2D_DESC desc;
     texture->GetDesc(&desc);
-    // The decoder aligns MPEG-2 surfaces (e.g. 720 -> 736). Preserve
-    // normalized quad coordinates by doubling the allocation and cropping
-    // both rectangles to the visible picture.
     if (desc.Format != DXGI_FORMAT_NV12 || desc.Width < src->i_visible_width ||
-        desc.Height < src->i_visible_height || desc.Width > 1344 || desc.Height > 1344 ||
+        desc.Height < src->i_visible_height ||
         desc.MipLevels != 1 || desc.SampleDesc.Count != 1)
         return nullptr;
-    const UINT w = 2*desc.Width, h = 2*desc.Height;
+    // Scale straight to the size the picture has on the display, whatever
+    // the source size. The decoder aligns its surfaces (e.g. 720 -> 736):
+    // scale the allocation by the same factor and crop both rectangles to
+    // the visible picture, which preserves normalized quad coordinates.
+    dstWidth &= ~1u;
+    dstHeight &= ~1u;
+    if (dstWidth <= src->i_visible_width || dstHeight <= src->i_visible_height)
+        return nullptr;
+    const UINT w = (UINT)(((uint64_t)desc.Width * dstWidth + src->i_visible_width - 1) / src->i_visible_width + 1) & ~1u;
+    const UINT h = (UINT)(((uint64_t)desc.Height * dstHeight + src->i_visible_height - 1) / src->i_visible_height + 1) & ~1u;
+    if (w > D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION || h > D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION)
+        return nullptr;
     if (*slot && ((*slot)->Width != w || (*slot)->Height != h ||
                   (*slot)->visibleWidth != src->i_visible_width ||
                   (*slot)->visibleHeight != src->i_visible_height)) {
@@ -844,10 +853,11 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
         vout_display_place_t place{};
         (*slot)->visibleWidth = src->i_visible_width;
         (*slot)->visibleHeight = src->i_visible_height;
-        place.width = 2 * src->i_visible_width;
-        place.height = 2 * src->i_visible_height;
-        msg_Dbg(obj, "%s input %ux%u on %ux%u NV12, flags %#x", name,
-                src->i_visible_width, src->i_visible_height, desc.Width, desc.Height, desc.BindFlags);
+        place.width = dstWidth;
+        place.height = dstHeight;
+        msg_Dbg(obj, "%s input %ux%u on %ux%u NV12, output %ux%u on %ux%u, flags %#x", name,
+                src->i_visible_width, src->i_visible_height, desc.Width, desc.Height,
+                dstWidth, dstHeight, w, h, desc.BindFlags);
         video_format_t quad{}, inputFmt = *src;
         inputFmt.i_width = desc.Width;
         inputFmt.i_height = desc.Height;
