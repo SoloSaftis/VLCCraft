@@ -17,6 +17,12 @@ for part in share/vlccraft mcp; do
     if test -d "$prefix/$part"; then cp -a "$prefix/$part" "$app/$part"; fi
 done
 cp "$src/COPYING" "$src/COPYING.LIB" "$src/AUTHORS" "$src/THANKS" "$app/"
+# Ship the application icons so the package can register a menu icon.
+mkdir -p "$app/share/icons"
+for size in 16x16 32x32 48x48 128x128 256x256; do
+    install -Dm644 "$src/share/icons/$size/vlccraft.png" "$app/share/icons/$size/vlccraft.png"
+done
+install -m644 "$src/share/icons/vlccraft.svg" "$app/share/icons/vlccraft.svg"
 if test -x "$app/lib/vlc/vlccraft-airplay2"; then
     air="$app/share/vlccraft/airplay2"
     mkdir -p "$air"
@@ -43,6 +49,7 @@ fi
 rm -rf "$app/lib/pkgconfig"
 find "$app/lib" -type f \( -name '*.la' -o -name '*.a' -o -name plugins.dat \) -delete
 find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name hakone-addon-worker -o -name 'vlccraft*' ! -name '*.py' ! -name vlccraft-airplay-video -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
+install -m644 "$src/extras/package/arch/bluray-match.py" "$app/libexec/vlc/vlccraft-disc-match.py"
 "$src/extras/package/arch/runtime.sh" relocate "$app"
 "$src/extras/package/arch/runtime.sh" audit "$app"
 "$src/extras/package/arch/bdj.sh" "$app"
