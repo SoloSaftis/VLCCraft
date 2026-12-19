@@ -23,7 +23,7 @@ QString packageRoot(const QString& name)
     return QFile::exists(bundled+QStringLiteral("/addon.json"))?bundled:QStringLiteral(VLC_ADDON_SOURCE_ROOT "/modules/gui/qt/tests/fixtures/addons/")+name;
 }
 }
-#ifdef HAKONE_DISPLAY_CREDENTIAL_CREATE_WRAP
+#ifdef VLCCRAFT_DISPLAY_CREDENTIAL_CREATE_WRAP
 namespace {
 std::function<void(const CredentialStore::Created&)> afterCredentialCreate;
 unsigned credentialCreateCalls=0;
@@ -36,7 +36,7 @@ extern "C" CredentialStore::Created __wrap__ZN3vlc6addons15CredentialStore6creat
     const auto hook=afterCredentialCreate;if(hook)hook(result);return result;
 }
 #endif
-#ifdef HAKONE_DISPLAY_ACQUIRE_WRAP
+#ifdef VLCCRAFT_DISPLAY_ACQUIRE_WRAP
 namespace { std::function<void(AddonCatalogueView*)> afterDisplayAcquire; }
 extern "C" QString __real__ZN3vlc6addons18AddonCatalogueView15acquireSettingsERK7QString(AddonCatalogueView*,const QString&);
 extern "C" QString __wrap__ZN3vlc6addons18AddonCatalogueView15acquireSettingsERK7QString(AddonCatalogueView* owner,const QString& package)
@@ -165,7 +165,7 @@ private slots:
         const auto fresh=manager.prepareDisplayFeature(QStringLiteral("subtitles"));QVERIFY(!fresh.isEmpty());manager.releaseDisplayRequest(ticket);
         QVERIFY(manager.displayRequestCurrent(fresh));manager.releaseDisplayRequest(fresh);
     }
-#ifdef HAKONE_DISPLAY_ACQUIRE_WRAP
+#ifdef VLCCRAFT_DISPLAY_ACQUIRE_WRAP
     void reentryDuringAcquisitionCannotPublishALateOuterRequest_data(){
         QTest::addColumn<int>("action");QTest::newRow("closed-view")<<0;QTest::newRow("deleted-manager")<<1;QTest::newRow("replacement-view")<<2;
     }
@@ -229,7 +229,7 @@ private slots:
         manager.setNativeStreamTransportHint(true,true);QVERIFY(manager.displayCapabilities().value("mediaStreamAvailable").toBool());manager.setNativeStreamAvailable(false);QVERIFY(!manager.displayCapabilities().value("mediaStreamKnown").toBool());QVERIFY(!manager.displayCapabilities().value("mediaStreamAvailable").toBool());
         QTest::qWait(50);QCOMPARE(view.captures(),captures);
     }
-#ifdef HAKONE_DISPLAY_CREDENTIAL_CREATE_WRAP
+#ifdef VLCCRAFT_DISPLAY_CREDENTIAL_CREATE_WRAP
     void aStaleDisplayedStampDoesNotCreateAKey(){
         QTemporaryDir profile;AddonManager manager(profile.path());const auto input=bundles().last();QVERIFY(manager.beginDistributionBootstrap({input}));
         AddonCatalogueView view(&manager,lifetime->handle());QTRY_VERIFY_WITH_TIMEOUT(view.isCurrent(),15000);const auto id=input.expectedId,ticket=manager.prepareDisplaySettings(id);QVERIFY(!ticket.isEmpty());QTRY_VERIFY(view.isCurrent() && view.settingsReady(id));

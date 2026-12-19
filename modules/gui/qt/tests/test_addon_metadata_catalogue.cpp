@@ -13,7 +13,7 @@
 #ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #endif
-#ifdef HAKONE_CATALOGUE_OPEN_PROBE
+#ifdef VLCCRAFT_CATALOGUE_OPEN_PROBE
 #include <fcntl.h>
 #include <cstdarg>
 namespace { std::function<void(const char*)> catalogueOpenProbe; }
@@ -180,7 +180,7 @@ private slots:
         QVERIFY(value.storeBusy);
         lock.unlock(); QVERIFY(reader(&value, nullptr)); QVERIFY(value.current()); QVERIFY(!value.storeBusy);
     }
-#ifdef HAKONE_CATALOGUE_OPEN_PROBE
+#ifdef VLCCRAFT_CATALOGUE_OPEN_PROBE
     void oneLockCoversFreshPreferencesAndEveryPackageRead()
     {
         QTemporaryDir dir; PackageStore store(dir.path()); QVERIFY(install(store, QStringLiteral("org.hakone.first")));

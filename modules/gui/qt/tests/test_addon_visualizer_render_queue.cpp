@@ -4,6 +4,7 @@
 #include <QSignalSpy>
 #include <QSemaphore>
 #include <QScopeGuard>
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <atomic>
 #include <thread>

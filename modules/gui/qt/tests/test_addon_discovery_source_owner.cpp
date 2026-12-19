@@ -38,7 +38,7 @@
 #include "addons/addon_stream_proxy_native.hpp"
 #include "fixtures/addon_source_tls_fixture.hpp"
 using namespace vlc::addons;
-#ifdef HAKONE_SOURCE_TLS_PROBE_WRAP
+#ifdef VLCCRAFT_SOURCE_TLS_PROBE_WRAP
 namespace {
 std::atomic_int tlsOverride{-1};
 std::atomic_uint tlsCalls{0},tlsOwnerThreadCalls{0};
@@ -192,7 +192,7 @@ struct Fixture {
 class TestAddonDiscoverySourceOwner final:public QObject {
     Q_OBJECT
 private slots:
-#ifdef HAKONE_SOURCE_TLS_PROBE_WRAP
+#ifdef VLCCRAFT_SOURCE_TLS_PROBE_WRAP
     void anEmptyBoundOwnerDoesNotInitializeTheTlsBackend() {
         Fixture f; QVERIFY(f.valid); tlsOverride=0; tlsCalls=0; tlsOwnerThreadCalls=0;
         const auto reset=qScopeGuard([] { tlsOverride=-1; });

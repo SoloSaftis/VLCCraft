@@ -134,9 +134,13 @@ vlc_playlist_SetPlaybackRepeat(vlc_playlist_t *playlist,
         return;
 
     playlist->repeat = repeat;
-    /* A disc can advance to another episode without ending the input. */
+#ifndef TEST_PLAYLIST
+    /* A disc can advance to another episode without ending the input.
+     * (The playlist unit test mocks the player with uninitialised memory,
+     * which is not a usable object, so this is skipped there.) */
     var_SetBool(vlc_player_GetObject(playlist->player), "repeat-disc-title",
                 repeat == VLC_PLAYLIST_PLAYBACK_REPEAT_CURRENT);
+#endif
     vlc_playlist_PlaybackRepeatChanged(playlist);
 }
 
