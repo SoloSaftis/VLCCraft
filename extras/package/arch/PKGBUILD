@@ -1,7 +1,7 @@
 # Local repack of a trusted, freshly staged Arch build. See README.md.
 pkgname=vlccraft
 pkgver=1.0.1
-pkgrel=19
+pkgrel=21
 install=vlccraft.install
 pkgdesc='Native multimedia player with private media plugins'
 arch=(x86_64)
@@ -53,6 +53,7 @@ package() {
         echo 'Private disc or hardware state found in package' >&2
         return 1
     fi
+    test -s "$app/libexec/vlc/vlccraft-disc-match.py" || return 1
     local bdversion
     bdversion=$(cat "$app/share/java/libbluray.version") || return 1
     test -s "$app/lib/libaacs.so.0" && test -s "$app/lib/libbdplus.so.0" &&
@@ -66,7 +67,16 @@ package() {
     chmod -R a+rX "$pkgdir/opt/vlccraft"
     ln -s /opt/vlccraft/vlccraft "$pkgdir/usr/bin/vlccraft"
     printf '%s\n' '[Desktop Entry]' 'Name=VLCCraft' 'Type=Application' 'Exec=vlccraft %U' \
+        'Icon=vlccraft' 'Terminal=false' 'StartupWMClass=vlccraft' \
         'Categories=AudioVideo;Player;' >"$pkgdir/usr/share/applications/vlccraft.desktop"
+    # Menu and task bar icon. The window already reports the name "vlccraft".
+    local size
+    for size in 16x16 32x32 48x48 128x128 256x256; do
+        install -Dm644 "$app/share/icons/$size/vlccraft.png" \
+            "$pkgdir/usr/share/icons/hicolor/$size/apps/vlccraft.png" || return 1
+    done
+    install -Dm644 "$app/share/icons/vlccraft.svg" \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/vlccraft.svg" || return 1
     # Record actual host dependencies of this exact build. Skip bundled
     # libraries and fail if a host library has no pacman owner.
     export LC_ALL=C
