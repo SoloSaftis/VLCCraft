@@ -259,6 +259,7 @@ public slots:
     void simpleOpenDialog( bool start = true );
 
     void openDialog();
+    void discKeysDialog(const QString &reason = QString());
     void openDiscDialog();
     void openAdvancedDiscDialog();
     void openFileDialog();

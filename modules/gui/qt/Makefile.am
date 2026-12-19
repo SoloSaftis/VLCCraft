@@ -2521,9 +2521,10 @@ endif
 endif
 
 EXTRA_DIST += $(libqt_plugin_la_QML)
+EXTRA_DIST += scripts/keydb_update.py tests/test_keydb_update.py
 
 assets.cpp: $(libqt_plugin_la_RES)
-assets.cpp: assets.qrc
+assets.cpp: assets.qrc $(srcdir)/scripts/keydb_update.py
 	$(AM_V_GEN)$(RCC) $(RCC_EXTRA_PARAMS) --name assets -o $@ $<
 
 

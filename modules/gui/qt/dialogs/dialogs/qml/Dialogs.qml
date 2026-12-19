@@ -192,6 +192,12 @@ Item {
     }
     function showNotice() {
         if (!DialogErrorModel.notificationAllowed) return
+        if (DialogErrorModel.notificationTitle === "Blu-ray AACS (KEYDB.cfg)") {
+            const reason = DialogErrorModel.notificationDetails
+            root.hideNotice()
+            DialogsProvider.discKeysDialog(reason)
+            return
+        }
         const window = root.Window.window
         if (window && window.activeFocusItem && !isNoticeItem(window.activeFocusItem))
             noticeReturnFocus = window.activeFocusItem

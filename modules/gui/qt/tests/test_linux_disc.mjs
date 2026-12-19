@@ -54,7 +54,7 @@ test("Linux offers menus and main title independently, even after a main title o
         ["dvd:///dev/sr10", true]
     ])
     app.MainCtx.linuxDiscDrives = () => []
-    assert.deepEqual(Array.from(app.discActions(), a => a.id), ["open-disc", "bluray-help", "dvd-upscale", "dvd-film"])
+    assert.deepEqual(Array.from(app.discActions(), a => a.id), ["open-disc", "disc-keys", "bluray-help", "dvd-upscale", "dvd-film"])
 })
 
 test("active eject stops first and only dispatches once", () => {
@@ -171,4 +171,30 @@ test("disc menu stays in the toolbar and off the directional pad", () => {
     const keys = readFileSync(new URL("../util/keyhelper.hpp", import.meta.url), "utf8")
     assert.match(keys, /bool matchCancel[^}]*Qt::Key_Backspace/)
     assert.match(player, /action === "discMenu".*Player[.]sectionMenu/)
+})
+
+test("AACS setup handles only the specific configuration notice and respects disabled notifications", () => {
+    const dialogs = readFileSync(new URL("../dialogs/dialogs/qml/Dialogs.qml", import.meta.url), "utf8")
+    const start = dialogs.indexOf("function showNotice()")
+    const end = dialogs.indexOf("\n    }", start)
+    assert.ok(start > 0 && end > start)
+    const calls = []
+    const app = {
+        DialogErrorModel: {notificationAllowed: false, notificationTitle: "Blu-ray AACS (KEYDB.cfg)",
+                           notificationDetails: "AACS setup required"},
+        DialogsProvider: {discKeysDialog: reason => calls.push(reason)},
+        root: {Window: {window: null}, hideNotice: () => calls.push("hide")},
+        errorPopup: {state: "hidden"},
+        hideErrorPopupTimer: {restart: () => calls.push("ordinary")}
+    }
+    runInNewContext(dialogs.slice(start, end) + "\n}", app)
+    app.showNotice()
+    assert.deepEqual(calls, [])
+    app.DialogErrorModel.notificationAllowed = true
+    app.showNotice()
+    assert.deepEqual(calls, ["hide", "AACS setup required"])
+    app.DialogErrorModel.notificationTitle = "Blu-ray error"
+    app.showNotice()
+    assert.equal(app.errorPopup.state, "visible")
+    assert.deepEqual(calls, ["hide", "AACS setup required", "ordinary"])
 })

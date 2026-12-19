@@ -56,6 +56,7 @@
 #include <vlc_spawn.h>
 #if defined(__linux__) && defined(HAVE_GETMNTENT_R)
 # define BLURAY_CAN_MOUNT 1
+# include <sys/mman.h>
 #endif
 #include <vlc_subpicture.h>
 
@@ -195,6 +196,8 @@ vlc_module_begin ()
 
     set_subcategory(SUBCAT_INPUT_ACCESS)
     set_capability("access", 500)
+    add_loadfile("bluray-keydb", NULL, N_("Blu-ray disc key database"),
+                 N_("Optional local KEYDB.cfg for direct disc playback. Leave empty to use the system default."))
     add_bool("bluray-menu", true, BD_MENU_TEXT, BD_MENU_LONGTEXT)
     add_integer_with_range("bluray-hd-caching", 0, 0, 60000,
         N_("Direct HD Blu-ray caching (ms)"),
@@ -776,12 +779,12 @@ static bool blurayRunUdisks(demux_t *p_demux, const char *psz_device, bool b_mou
  * the menu program runs but draws nothing. So a disc that is not mounted is
  * mounted for as long as it plays, and unmounted again in blurayClose().
  */
-static void blurayMountForMenu(demux_t *p_demux)
+static void blurayMountReadOnly(demux_t *p_demux)
 {
     demux_sys_t *p_sys = p_demux->p_sys;
     struct stat st;
 
-    if (!p_sys->psz_bd_path || !p_sys->b_menu)
+    if (!p_sys->psz_bd_path)
         return;
     if (vlc_stat(p_sys->psz_bd_path, &st) != 0 || !S_ISBLK(st.st_mode))
         return; /* a folder, an image file, or a drive that is mounted already */
@@ -791,13 +794,13 @@ static void blurayMountForMenu(demux_t *p_demux)
         return;
     if (!blurayRunUdisks(p_demux, psz_device, true))
     {
-        msg_Warn(p_demux, "the disc could not be mounted, its menu may stay empty");
+        msg_Warn(p_demux, "could not mount Blu-ray for menu or edition lookup");
         free(psz_device);
         return;
     }
 
     FindMountPoint(&p_sys->psz_bd_path);
-    msg_Dbg(p_demux, "disc mounted for its menu at %s", p_sys->psz_bd_path);
+    msg_Dbg(p_demux, "disc mounted read-only at %s", p_sys->psz_bd_path);
     p_sys->psz_mounted_device = psz_device;
 }
 #endif
@@ -1029,6 +1032,117 @@ bailout:
     return ret;
 }
 
+static BLURAY *openDiscPath(demux_t *p_demux, const char *keydb)
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+    p_sys->bluray = bd_init();
+#ifdef BLURAY_SET_JAVA_HOME
+    char *psz_java_home = var_InheritString(p_demux, "bluray-java-home");
+    bd_set_player_setting_str(p_sys->bluray, BLURAY_PLAYER_JAVA_HOME, psz_java_home);
+    free(psz_java_home);
+#endif
+#ifdef BLURAY_ENABLE_PERSISTENT_STORAGE
+    bool b_persistent_storage = var_InheritBool(p_demux, "bluray-persistent-storage");
+    bd_set_player_setting(p_sys->bluray, BLURAY_PLAYER_SETTING_PERSISTENT_STORAGE, b_persistent_storage);
+#endif
+    if (!bd_open_disc(p_sys->bluray, p_sys->psz_bd_path, keydb)) {
+        bd_close(p_sys->bluray);
+        p_sys->bluray = NULL;
+    }
+    return p_sys->bluray;
+}
+
+#ifdef BLURAY_CAN_MOUNT
+/*
+ * When no stored processing key matches, run the small local edition matcher
+ * against the configured KEYDB.cfg. It reads only the disc's playlist files
+ * and prints the playlist's volume label when its edition is known, never the
+ * movie keys themselves.
+ */
+static void retryDiscEdition(demux_t *demux, const char *database)
+{
+    demux_sys_t *sys = demux->p_sys;
+    const BLURAY_DISC_INFO *info = bd_get_disc_info(sys->bluray);
+    if (!info || !info->aacs_detected || info->aacs_handled ||
+        info->aacs_error_code != BD_AACS_NO_PK)
+        return;
+
+    char *script = config_GetSysPath(VLC_PKG_LIBEXEC_DIR, "vlccraft-disc-match.py");
+    if (!script)
+        return;
+    FILE *check = fopen(script, "rb");
+    if (!check) {
+        free(script);
+        return;
+    }
+    bool readable = fgetc(check) != EOF;
+    fclose(check);
+    if (!readable) {
+        msg_Warn(demux, "edition helper %s is unreadable", script);
+        free(script);
+        return;
+    }
+
+    if (!sys->b_menu)
+        blurayMountReadOnly(demux);
+    const char *root = sys->psz_bd_path;
+    struct stat root_stat;
+    if (!root || vlc_stat(root, &root_stat) != 0 || !S_ISDIR(root_stat.st_mode)) {
+        free(script);
+        return;
+    }
+
+    char label_buffer[64];
+    const char *label = info->udf_volume_id && *info->udf_volume_id
+                      ? info->udf_volume_id : NULL;
+    if (!label) {
+        const char *base = strrchr(root, '/');
+        base = base ? base + 1 : root;
+        if (*base && strlen(base) < sizeof(label_buffer)) {
+            label = strcpy(label_buffer, base);
+        }
+    }
+    if (!label || !*label) {
+        free(script);
+        return;
+    }
+
+    int fd = (int)memfd_create("vlccraft-bdj", MFD_CLOEXEC);
+    if (fd < 0) {
+        free(script);
+        return;
+    }
+    int fds[4] = {-1, fd, -1, -1};
+    const char *argv[7] = {
+        "/usr/bin/python3", "-I", script, root, database, label, NULL
+    };
+    pid_t pid = -1;
+    bool done = vlc_spawn(&pid, "/usr/bin/python3", fds, argv) == 0
+                && vlc_waitpid(pid) == 0;
+    struct stat result_stat;
+    if (done && fstat(fd, &result_stat) == 0 &&
+        result_stat.st_size > 0 && result_stat.st_size <= 262144 &&
+        lseek(fd, 0, SEEK_SET) == 0) {
+        char path[64];
+        snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+        BLURAY *retry = openDiscPath(demux, path);
+        if (retry) {
+            const BLURAY_DISC_INFO *matched = bd_get_disc_info(retry);
+            if (matched && matched->aacs_handled) {
+                bd_close(sys->bluray);
+                sys->bluray = retry;
+                msg_Dbg(demux, "Verified local Blu-ray edition and reopened disc");
+            } else {
+                bd_close(retry);
+            }
+        }
+    }
+    vlc_close(fd);
+done:
+    free(script);
+}
+#endif
+
 /*****************************************************************************
  * blurayOpen: module init function
  *****************************************************************************/
@@ -1040,6 +1154,7 @@ static int blurayOpen(vlc_object_t *object)
     uint64_t i_init_pos = 0;
 
     const char *error_msg = NULL;
+    const char *error_title = _("Blu-ray error");
 #define BLURAY_ERROR(s) do { error_msg = s; goto error; } while(0)
 
     if (p_demux->out == NULL)
@@ -1142,26 +1257,19 @@ static int blurayOpen(vlc_object_t *object)
         /* If we're passed a block device, try to convert it to the mount point. */
         FindMountPoint(&p_sys->psz_bd_path);
 #ifdef BLURAY_CAN_MOUNT
-        blurayMountForMenu(p_demux);
+        if (p_sys->b_menu)
+            blurayMountReadOnly(p_demux);
 #endif
 
         opening = vlc_tick_now();
         /* Set opening settings */
-        p_sys->bluray = bd_init();
-#ifdef BLURAY_SET_JAVA_HOME
-        char *psz_java_home = var_InheritString(p_demux, "bluray-java-home");
-        bd_set_player_setting_str(p_sys->bluray, BLURAY_PLAYER_JAVA_HOME, psz_java_home);
-        free(psz_java_home);
+        char *keydb = var_InheritString(p_demux, "bluray-keydb");
+        p_sys->bluray = openDiscPath(p_demux, keydb);
+#ifdef BLURAY_CAN_MOUNT
+        if (p_sys->bluray && keydb && *keydb)
+            retryDiscEdition(p_demux, keydb);
 #endif
-#ifdef BLURAY_ENABLE_PERSISTENT_STORAGE
-        bool b_persistent_storage = var_InheritBool(p_demux, "bluray-persistent-storage");
-        bd_set_player_setting(p_sys->bluray, BLURAY_PLAYER_SETTING_PERSISTENT_STORAGE, b_persistent_storage);
-#endif
-
-        if (!bd_open_disc(p_sys->bluray, p_sys->psz_bd_path, NULL)) {
-            bd_close(p_sys->bluray);
-            p_sys->bluray = NULL;
-        }
+        free(keydb);
     }
     const vlc_tick_t opened = vlc_tick_now();
     msg_Dbg(p_demux, "Blu-ray mount/path: %" PRId64 " ms, library open: %" PRId64 " ms",
@@ -1190,27 +1298,30 @@ static int blurayOpen(vlc_object_t *object)
     /* AACS */
     if (disc_info->aacs_detected) {
         msg_Dbg(p_demux, "Disc is using AACS");
+        const char *setup_title = "Blu-ray AACS (KEYDB.cfg)";
+        if (!disc_info->aacs_handled) {
+            switch (disc_info->aacs_error_code) {
+            case BD_AACS_CORRUPTED_DISC:
+                BLURAY_ERROR(_("Blu-ray Disc is corrupted."));
+            case BD_AACS_NO_CONFIG:
+                error_title = setup_title;
+                BLURAY_ERROR(_("No valid AACS configuration was found for this Blu-ray."));
+            case BD_AACS_NO_PK:
+                error_title = setup_title;
+                BLURAY_ERROR(_("The AACS configuration has no matching processing key for this disc."));
+            case BD_AACS_NO_CERT:
+                error_title = setup_title;
+                BLURAY_ERROR(_("The AACS configuration has no valid host certificate."));
+            case BD_AACS_CERT_REVOKED:
+                error_title = setup_title;
+                BLURAY_ERROR(_("The AACS host certificate has been revoked."));
+            case BD_AACS_MMC_FAILED:
+                BLURAY_ERROR(_("AACS MMC failed."));
+            }
+        }
         if (!disc_info->libaacs_detected)
             BLURAY_ERROR(_("This Blu-ray Disc needs a library for AACS decoding"
                       ", and your system does not have it."));
-        if (!disc_info->aacs_handled) {
-            if (disc_info->aacs_error_code) {
-                switch (disc_info->aacs_error_code) {
-                case BD_AACS_CORRUPTED_DISC:
-                    BLURAY_ERROR(_("Blu-ray Disc is corrupted."));
-                case BD_AACS_NO_CONFIG:
-                    BLURAY_ERROR(_("Missing AACS configuration file!"));
-                case BD_AACS_NO_PK:
-                    BLURAY_ERROR(_("No valid processing key found in AACS config file."));
-                case BD_AACS_NO_CERT:
-                    BLURAY_ERROR(_("No valid host certificate found in AACS config file."));
-                case BD_AACS_CERT_REVOKED:
-                    BLURAY_ERROR(_("AACS Host certificate revoked."));
-                case BD_AACS_MMC_FAILED:
-                    BLURAY_ERROR(_("AACS MMC failed."));
-                }
-            }
-        }
     }
 
     /* BD+ */
@@ -1328,8 +1439,10 @@ static int blurayOpen(vlc_object_t *object)
     return VLC_SUCCESS;
 
 error:
-    if (error_msg)
-        vlc_dialog_display_error(p_demux, _("Blu-ray error"), "%s", error_msg);
+    if (error_msg) {
+        msg_Err(p_demux, "%s", error_msg);
+        vlc_dialog_display_error(p_demux, error_title, "%s", error_msg);
+    }
     blurayClose(object);
 
     if (p_demux->s != NULL) {
