@@ -99,7 +99,7 @@ typedef struct vout_display_sys_t
     bool hdrplus_active;
     const struct pl_hook *liveaction[2];
 #ifdef __linux__
-    struct amd_scaler amd;
+    struct vendor_scaler vendor;
 #endif
     int scale_mode;
     unsigned skipped;
@@ -231,12 +231,12 @@ static void Close(vout_display_t *vd)
     pl_gpu gpu = sys->pl->gpu;
 
 #ifdef __linux__
-    amd_close(&sys->amd);
+    vendor_close(&sys->vendor);
 #endif
     if (vlc_placebo_MakeCurrent(sys->pl) == VLC_SUCCESS) {
         pl_gpu_finish(gpu);
 #ifdef __linux__
-        pl_tex_destroy(gpu, &sys->amd.texture);
+        pl_tex_destroy(gpu, &sys->vendor.texture);
 #endif
 #ifdef VLC_PL_VA_IMPORT
         va_import_release(gpu, &sys->va);
@@ -295,7 +295,7 @@ static void ReportHdr(vout_display_t *vd, const struct pl_color_space *input,
     if (scale > 0)
         snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|%u×%u|%s|active",
                  hdr, w, h, vd->place->width, vd->place->height, w*2, h*2,
-                 scale == 4 ? "AMD VideoSR" : scale == 3 ? "LiveActionSR Quality" : "LiveActionSR Balanced");
+                 scale == 5 ? "NVIDIA VideoSR" : scale == 4 ? "AMD VideoSR" : scale == 3 ? "LiveActionSR Quality" : "LiveActionSR Balanced");
     else
         snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|||%s",
                  hdr, w, h, vd->place->width, vd->place->height,
@@ -389,7 +389,9 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         sys->hdrplus_active = false;
 
     const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
-    // AMF reads the visible luma bytes directly. Keep their offset and pitch
+    const bool vendor = mode == 4 || mode == 5;
+    const char *engine = mode == 5 ? "NVIDIA VideoSR" : vendor ? "AMD VideoSR" : "LiveActionSR";
+    // The vendor bridge reads the visible luma bytes directly. Keep their offset and pitch
     // for a possible fallback instead of uploading the same plane twice.
     struct pl_plane_data luma = {0};
 #ifdef VLC_PL_VA_IMPORT
@@ -407,7 +409,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             failed = true;
             goto done;
         }
-        if (mode == 4 && pic->i_planes >= 2)
+        if (vendor && pic->i_planes >= 2)
             luma = data[0];
         for (int i = luma.pixels ? 1 : 0; i < pic->i_planes; i++) {
             if (!pl_upload_plane(gpu, &img.planes[i], &sys->plane_tex[i], &data[i])) {
@@ -637,7 +639,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         sys->scale_mode = mode;
     }
     const struct pl_hook **hook = &sys->liveaction[quality];
-    if (mode != 4 && eligible && !*hook && !sys->scale_failed) {
+    if (!vendor && eligible && !*hook && !sys->scale_failed) {
         if (gpu->glsl.compute && gpu->limits.max_tex_2d_dim >= (quality ? 8 : 4)*w)
             *hook = LoadLiveAction(gpu, quality);
         if (!*hook) {
@@ -649,16 +651,16 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     bool active = eligible && !sys->scale_failed;
     const struct pl_frame original = img;
 #ifdef __linux__
-    if (mode != 4 && sys->amd.instance)
-        amd_close(&sys->amd);
-    if (active && mode == 4 && !amd_render(&sys->amd, gpu, &luma, w, h, &img)) {
-        amd_close(&sys->amd);
+    if (!vendor && sys->vendor.instance)
+        vendor_close(&sys->vendor);
+    if (active && vendor && !vendor_render(&sys->vendor, gpu, &luma, w, h, &img, mode)) {
+        vendor_close(&sys->vendor);
         sys->scale_failed = true;
         active = false;
-        msg_Warn(vd, "AMD VideoSR unavailable, keeping standard scaling");
+        msg_Warn(vd, "%s unavailable, keeping standard scaling", engine);
     }
 #endif
-    if (active && mode != 4) {
+    if (active && !vendor) {
         params.hooks = hook;
         params.num_hooks = 1;
     }
@@ -667,13 +669,13 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         pl_render_image(sys->renderer, &img, &target, &params);
     if (active && (!rendered
 #if PL_API_VER >= 360
-        || (mode != 4 && (pl_renderer_get_errors(sys->renderer).errors & PL_RENDER_ERR_HOOKS))
+        || (!vendor && (pl_renderer_get_errors(sys->renderer).errors & PL_RENDER_ERR_HOOKS))
 #endif
         )) {
         active = false;
         sys->scale_failed = true;
         img = original;
-        msg_Warn(vd, "%s failed, keeping standard scaling", mode == 4 ? "AMD VideoSR" : "LiveActionSR");
+        msg_Warn(vd, "%s failed, keeping standard scaling", engine);
         params = sys->params;
         rendered = (img.planes[0].texture ||
             pl_upload_plane(gpu, &img.planes[0], &sys->plane_tex[0], &luma)) &&
@@ -684,7 +686,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         failed = true;
         goto done;
     }
-    ReportHdr(vd, &img.color, &target.color, active ? (mode == 4 ? 4 : quality ? 3 : 1) : requested ? -1 : 0);
+    ReportHdr(vd, &img.color, &target.color, active ? (vendor ? mode : quality ? 3 : 1) : requested ? -1 : 0);
     if (active) {
         // Ignore seeks and isolated gaps. A decoder can skip frames before
         // the ordinary display deadline check ever sees them.
@@ -695,7 +697,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             vlc_tick_now() - start > interval) {
             if (++sys->skipped >= 3) {
                 sys->scale_failed = true;
-                msg_Warn(vd, "Disabling %s after repeated skipped frames", mode == 4 ? "AMD VideoSR" : "LiveActionSR");
+                msg_Warn(vd, "Disabling %s after repeated skipped frames", engine);
             }
         } else
             sys->skipped = 0;
@@ -706,7 +708,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             sys->late_frames++;
         if (++sys->scale_frames == 25) {
             if (sys->overloaded && sys->late_frames >= 4) {
-                msg_Warn(vd, "Disabling %s after repeated missed deadlines", mode == 4 ? "AMD VideoSR" : "LiveActionSR");
+                msg_Warn(vd, "Disabling %s after repeated missed deadlines", engine);
                 sys->scale_failed = true;
             }
             sys->overloaded = sys->late_frames >= 4;

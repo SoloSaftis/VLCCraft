@@ -20,6 +20,7 @@
 #define AUDIO_DEVICE_MODEL_HPP
 
 #include <QAbstractListModel>
+#include <QElapsedTimer>
 
 #include "qt.hpp"
 
@@ -32,6 +33,7 @@ extern "C" {
 class AudioDeviceModel : public QAbstractListModel
 {
     Q_OBJECT
+    Q_PROPERTY(QString receiverStatus READ receiverStatus NOTIFY receiverStatusChanged FINAL)
     Q_PROPERTY(QString outputProfile READ outputProfile NOTIFY outputProfileChanged FINAL)
 
 public:
@@ -53,18 +55,29 @@ public:
     // can fire before this model subscribes, leaving no checkmark until a manual pick.
     void syncCurrent();
     QString outputProfile() const;
+    QString receiverStatus() const;
+    Q_INVOKABLE void refreshReceiver();
     unsigned outputChannels() const { return m_channels; }
     QStringList encodedFormats() const;
 
     QHash<int, QByteArray> roleNames() const override;
 signals:
     void outputProfileChanged();
+    void receiverStatusChanged();
 
 
 private:
     void watchStream(bool enable);
     void probeOutput();
     void setProfile(QString profile, unsigned channels, QStringList encoded);
+    void setReceiverStatus(QString status);
+    QString m_receiverStatus;
+    bool m_hdmiMatched = false;
+    QString m_cecStatus;
+    QElapsedTimer m_cecTimer;
+    bool m_onkyo = false;
+    bool m_querying = false;
+    quint64 m_generation = 0;
     QString m_profile;
     QStringList m_encoded;
     unsigned m_channels = 0;

@@ -1,7 +1,8 @@
 # Local repack of a trusted, freshly staged Arch build. See README.md.
 pkgname=vlccraft
 pkgver=1.0.1
-pkgrel=1
+pkgrel=15
+install=vlccraft.install
 pkgdesc='Native multimedia player with private media plugins'
 arch=(x86_64)
 url='https://github.com/SoloSaftis/VLCCraft'
@@ -9,16 +10,18 @@ license=(GPL-2.0-or-later)
 options=('!strip' '!debug')
 source=("vlccraft-linux-$CARCH.tar.gz")
 sha256sums=("$(awk 'NR == 1 && $1 ~ /^[[:xdigit:]]{64}$/ {print $1}' "${source[0]}.sha256")")
-depends=(bash coreutils glibc python iproute2 iputils curl ffmpeg)
+depends=(bash util-linux coreutils glibc python iproute2 iputils curl ffmpeg libbluray libaacs ca-certificates-utils)
 optdepends=('zenity: AirPlay video pairing dialog'
             'iperf3: optional receiver-assisted throughput checks'
             'gst-plugins-base: AirPlay video processing' 'gst-plugins-good: AirPlay video processing'
             'gst-plugins-bad: AirPlay transport stream input' 'gst-libav: AirPlay video decoding'
             'gst-plugins-ugly: AirPlay software H.264 encoding' 'gst-plugin-va: AirPlay hardware encoding'
-            'nodejs: local MCP server' 'java-runtime: BD-J disc menus'
+            'v4l-utils: HDMI-CEC diagnostics'
+            'avahi: local receiver discovery with avahi-browse'
+            'nodejs: local MCP server'
             'pipewire: native audio profile detection with pw-dump'
             'systemd: busctl for optical disc ejection'
-            'udisks2: optical disc ejection' 'util-linux: optical tray close')
+            'udisks2: optical disc ejection')
 
 prepare() {
     # Older local archives can reference the builder's installation directory.
@@ -26,7 +29,7 @@ prepare() {
     local app="$srcdir/vlccraft" file
     local -a paths=()
     while IFS= read -r -d '' file; do
-        [[ $file == */vlccraft-airplay-video ]] && continue
+        [[ $file == */vlccraft-airplay-video || $file == *.py ]] && continue
         if LC_ALL=C readelf -d "$file" | grep -E '\((RUNPATH|RPATH)\)' >/dev/null; then
             paths+=("$file")
         fi
@@ -43,6 +46,21 @@ package() {
     local app="$srcdir/vlccraft"
     test -x "$app/vlccraft" && test -x "$app/bin/vlccraft" || return 1
     test -f "$app/lib/vlc/plugins/gui/libqt_plugin.so" || return 1
+    test -x "$app/libexec/vlc/videosr/probe.py" &&
+        test -s "$app/libexec/vlc/videosr/libvlccraft_videosr.so" &&
+        test -s "$app/libexec/vlc/videosr/verify_amd_videosr.py" || return 1
+    if find "$app" -iname 'KEYDB*' -o -name 'verified-1.0' | grep -q .; then
+        echo 'Private disc or hardware state found in package' >&2
+        return 1
+    fi
+    local bdversion
+    bdversion=$(cat "$app/share/java/libbluray.version") || return 1
+    test -s "$app/lib/libaacs.so.0" && test -s "$app/lib/libbdplus.so.0" &&
+        test -x "$app/jre/bin/java" && test -s "$app/jre/lib/server/libjvm.so" &&
+        test -s "$app/jre/lib/modules" && test -s "$app/jre/conf/security/java.security" &&
+        test -s "$app/share/java/libbluray-j2se-$bdversion.jar" &&
+        test -s "$app/share/java/libbluray-awt-j2se-$bdversion.jar" &&
+        test -f "$app/lib/vlc/plugins/access/liblibbluray_plugin.so" || return 1
     install -d "$pkgdir/opt" "$pkgdir/usr/bin" "$pkgdir/usr/share/applications"
     cp -a "$app" "$pkgdir/opt/"
     chmod -R a+rX "$pkgdir/opt/vlccraft"
@@ -55,16 +73,18 @@ package() {
     # Only the read-only dependency scan runs outside fakeroot. Keep the
     # LD_PRELOAD/LD_LIBRARY_PATH pair intact for all packaging operations.
     find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
-        \( -name '*.so*' -o -name 'vlc-*' -o -name hakone-addon-worker -o -name 'vlccraft*' \) ! -name vlccraft-airplay-video -print0 >"$srcdir/binaries"
-    env -u LD_PRELOAD LD_LIBRARY_PATH="$app/lib:$app/lib/vlc" \
+        \( -name '*.so*' -o -name 'vlc-*' -o -name hakone-addon-worker -o -name 'vlccraft*' \) ! -name vlccraft-airplay-video ! -name '*.py' -print0 >"$srcdir/binaries"
+    find "$app/jre/lib" -type f -name '*.so' -print0 >>"$srcdir/binaries"
+    printf '%s\0' "$app/jre/bin/java" >>"$srcdir/binaries"
+    env -u LD_PRELOAD LD_LIBRARY_PATH="$app/lib:$app/lib/vlc:$app/jre/lib:$app/jre/lib/server" \
         xargs -0 -n32 ldd <"$srcdir/binaries" >"$srcdir/links" || return 1
     if grep 'not found' "$srcdir/links"; then return 1; fi
-    awk -v private="$app/lib/" '
+    awk -v private="$app/lib/" -v jre="$app/jre/" '
         $2 == "=>" && $3 ~ /^\// {
             path = $0
             sub(/^.*=> /, "", path)
             sub(/ \(0x[0-9a-f]+\)$/, "", path)
-            if (index(path, private) == 1) next
+            if (index(path, private) == 1 || index(path, jre) == 1) next
             if (path !~ /^\/(usr\/)?lib(64)?\//) {
                 print "Unexpected external library: " path >"/dev/stderr"
                 exit 1
@@ -75,6 +95,14 @@ package() {
     test -s "$srcdir/libs" || return 1
     xargs -r -d '\n' pacman -Qqo -- <"$srcdir/libs" >"$srcdir/owners" || return 1
     # Preserve alternative JACK and zlib providers on the target host.
-    printf '%s\n' bash coreutils glibc >>"$srcdir/owners"
+    # Include libraries loaded at runtime (not visible to ldd) and tools
+    # used by helpers. Preserve the declared list when merging ELF owners.
+    printf '%s\n' "${depends[@]}" >>"$srcdir/owners"
     mapfile -t depends < <(sed -e 's/^jack2$/jack/' -e 's/^zlib-ng-compat$/zlib/' "$srcdir/owners" | sort -u)
+    local entry
+    local -a optional=()
+    for entry in "${optdepends[@]}"; do
+        if ! printf '%s\n' "${depends[@]}" | grep -Fxq "${entry%%:*}"; then optional+=("$entry"); fi
+    done
+    optdepends=("${optional[@]}")
 }

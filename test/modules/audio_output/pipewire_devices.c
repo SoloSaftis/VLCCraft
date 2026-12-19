@@ -120,6 +120,14 @@ int main(void)
     assert(!DeviceSelect(&aout, NULL));
     assert(sys.initial.target == SPA_ID_INVALID);
     assert(!strcmp(reported, "18446744073709551614"));
+    unsigned before = restarts;
+    set_default(&aout, "{\"name\":\"headphones\"}");
+    assert(restarts == before + 1);
+    assert(!strcmp(reported, "200"));
+    set_default(&aout, "{\"name\":\"headphones\"}");
+    assert(restarts == before + 1);
+    set_default(&aout, "{\"name\":\"speakers\"}");
+    assert(restarts == before + 2);
     sys.stream = NULL;
 
     /* Unplugging an explicit target resumes following the default. */

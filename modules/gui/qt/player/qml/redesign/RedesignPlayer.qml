@@ -1059,7 +1059,8 @@ FocusScope {
     onRequestFilmRateChanged: MainCtx.sendVLCHotkey(requestFilmRate ? 0x00720003 : 0x00720002)
     property bool dvdUpscale: String(MainCtx.settingValue("video/dvdNeural2x", false)) === "true"
     property bool videoUpscale: String(MainCtx.settingValue("video/lowResNeural2x", MainCtx.settingValue("video/streamNeural2x", false))) === "true"
-    readonly property bool amdAvailable: Qt.platform.os === "linux" && MainCtx.amdVideoSRAvailable()
+    readonly property bool amdAvailable: Qt.platform.os === "linux" && (MainCtx.videoSRMask & 1) !== 0
+    readonly property bool nvidiaAvailable: Qt.platform.os === "linux" && (MainCtx.videoSRMask & 2) !== 0
     property string upscaleMethod: String(MainCtx.settingValue("video/upscaleMethod", "auto"))
     property bool upscaleEnabled: String(MainCtx.settingValue("video/upscaleEnabled", true)) === "true"
     readonly property bool upscaleOn: upscaleEnabled && (dvdUpscale || videoUpscale)
@@ -1072,6 +1073,7 @@ FocusScope {
             MainCtx.setSettingValue("video/dvdNeural2x", true)
             MainCtx.setSettingValue("video/lowResNeural2x", true)
         }
+        if (enabled && Qt.platform.os === "linux") MainCtx.probeVideoSR()
         upscaleEnabled = enabled
         MainCtx.setSettingValue("video/upscaleEnabled", enabled)
     }
@@ -1084,6 +1086,7 @@ FocusScope {
         return videoUpscale && Player.hasVideoOutput
     }
     readonly property int scaleCommand: !requestUpscale ? 0x00720000 :
+        upscaleMethod === "nvidia" && nvidiaAvailable ? 0x00720007 :
         upscaleMethod === "amd" && amdAvailable ? 0x00720006 :
         upscaleMethod === "quality" ? 0x00720005 :
         upscaleMethod === "balanced" ? 0x00720001 : 0x00720004
@@ -1300,9 +1303,12 @@ FocusScope {
                             {id: "video-upscale", text: qsTr("Other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale}
                         ]},
                         {text: qsTr("Preferred AI mode"), children: [
-                            {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod) && !(rootPlayer.amdAvailable && rootPlayer.upscaleMethod === "amd")},
+                            {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod) && !(rootPlayer.amdAvailable && rootPlayer.upscaleMethod === "amd") && !(rootPlayer.nvidiaAvailable && rootPlayer.upscaleMethod === "nvidia")},
                             ...(rootPlayer.amdAvailable ? [
                                 {id: "scale-amd", text: qsTr("AMD VideoSR 1.0"), checked: rootPlayer.upscaleMethod === "amd"}
+                            ] : []),
+                            ...(rootPlayer.nvidiaAvailable ? [
+                                {id: "scale-nvidia", text: qsTr("NVIDIA Video Super Resolution (experimental)"), checked: rootPlayer.upscaleMethod === "nvidia"}
                             ] : []),
                             {id: "scale-balanced", text: qsTr("LiveActionSR Balanced"), checked: rootPlayer.upscaleMethod === "balanced"},
                             {id: "scale-quality", text: qsTr("LiveActionSR Quality"), checked: rootPlayer.upscaleMethod === "quality"}
@@ -1346,7 +1352,8 @@ FocusScope {
                 if (!fit) playerPreferences.stage("zoom", 1)
                 playerPreferences.stage("fit", fit ? 1 : 0)
                 playerPreferences.stage("autoscale", fit)
-            } else if (["scale-auto", "scale-balanced", "scale-quality", "scale-amd"].includes(id)) {
+            } else if (["scale-auto", "scale-balanced", "scale-quality", "scale-amd", "scale-nvidia"].includes(id)) {
+                if (id === "scale-auto" && rootPlayer.upscaleOn && Qt.platform.os === "linux") MainCtx.probeVideoSR()
                 rootPlayer.upscaleMethod = id.slice(6)
                 MainCtx.setSettingValue("video/upscaleMethod", rootPlayer.upscaleMethod)
             } else if (id === "dvd-film") {

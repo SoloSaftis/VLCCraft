@@ -189,6 +189,10 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
      **/
 
     settings = getSettings();
+    if (settings->value("video/upscaleEnabled", true).toBool() &&
+        (settings->value("video/dvdNeural2x", false).toBool() ||
+         settings->value("video/lowResNeural2x", settings->value("video/streamNeural2x", false)).toBool()))
+        probeVideoSR();
     m_colorScheme = new ColorSchemeModel(this);
     connect(m_colorScheme, &ColorSchemeModel::currentChanged, this, [this]() {
         settings->setValue(QStringLiteral("MainWindow/color-scheme-index"), m_colorScheme->currentIndex());
@@ -701,15 +705,43 @@ QString discToken(const QString& name)
 }
 #endif
 
-bool MainCtx::amdVideoSRAvailable() const
+void MainCtx::probeVideoSR()
 {
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    // Only the optional installer writes this marker after a verified NV12 frame.
-    const QDir dir(QDir::homePath() + QStringLiteral("/.local/lib/vlccraft/videosr"));
-    return dir.exists(QStringLiteral("verified-1.0")) &&
-           dir.exists(QStringLiteral("libvlccraft_videosr.so"));
-#else
-    return false;
+    if (m_probeRunning) {
+        m_probeAgain = true;
+        return;
+    }
+    m_probeRunning = true;
+    if (m_videoSRMask) {
+        m_videoSRMask = 0;
+        emit videoSRChanged();
+    }
+    auto *probe = new QProcess(this);
+    auto finish = [this, probe](int mask) {
+        probe->deleteLater();
+        m_probeRunning = false;
+        m_videoSRMask = mask;
+        emit videoSRChanged();
+        if (m_probeAgain) {
+            m_probeAgain = false;
+            probeVideoSR();
+        }
+    };
+    connect(probe, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError err) {
+        if (err == QProcess::FailedToStart)
+            finish(0);
+    });
+    connect(probe, &QProcess::finished, this,
+            [probe, finish](int code, QProcess::ExitStatus status) {
+        const auto output = probe->readAllStandardOutput().trimmed();
+        qInfo() << "VideoSR hardware probe:" << output << probe->readAllStandardError().left(512);
+        const int mask = output.toInt();
+        finish(status == QProcess::NormalExit && !code && mask >= 0 && mask <= 3 ? mask : 0);
+    });
+    QTimer::singleShot(35000, probe, &QProcess::kill);
+    probe->start(QCoreApplication::applicationDirPath() +
+                 QStringLiteral("/../libexec/vlc/videosr/probe.py"), QStringList{});
 #endif
 }
 

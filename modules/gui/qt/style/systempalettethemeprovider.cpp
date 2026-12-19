@@ -45,19 +45,20 @@ public:
         : m_obj(obj)
     {
         vlc_assert(obj);
+        qApp->installEventFilter(this);
         updatePalette();
     }
 
-    bool event(QEvent *event) override
+    bool eventFilter(QObject *watched, QEvent *event) override
     {
-        if (event->type() == QEvent::ApplicationPaletteChange)
+        if (watched == qApp && event->type() == QEvent::ApplicationPaletteChange)
         {
             updatePalette();
             if (m_obj->paletteUpdated)
                 m_obj->paletteUpdated(m_obj, m_obj->paletteUpdatedData);
         }
 
-        return QObject::event(event);
+        return false;
     }
 
 public:

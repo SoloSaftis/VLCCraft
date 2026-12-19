@@ -106,6 +106,7 @@ class MainCtx : public QObject, public QMLSingleton<MainCtx>
     QML_ELEMENT
     QML_SINGLETON
 
+    Q_PROPERTY(int videoSRMask READ videoSRMask NOTIFY videoSRChanged FINAL)
     Q_PROPERTY(double playerPlaylistWidth READ getPlayerPlaylistWidth WRITE setPlayerPlaylistWidth NOTIFY playerPlaylistWidthChanged FINAL)
     Q_PROPERTY(SidePanelCtx* playqueuePanel READ getPlayqueuePanel CONSTANT FINAL)
     Q_PROPERTY(SidePanelCtx* navigationPanel READ getNavigationPanel CONSTANT FINAL)
@@ -469,6 +470,9 @@ protected:
     bool m_showRemainingTime = false;
 
     /* */
+    int m_videoSRMask = 0;
+    bool m_probeRunning = false;
+    bool m_probeAgain = false;
     QSettings           *settings = nullptr;
 
     std::unique_ptr<VLCSystray> m_systray;
@@ -585,7 +589,8 @@ public slots:
 
     void sendHotkey(Qt::Key key, Qt::KeyboardModifiers modifiers );
     void sendVLCHotkey(int vlcHotkey);
-    bool amdVideoSRAvailable() const;
+    int videoSRMask() const { return m_videoSRMask; }
+    void probeVideoSR();
     QStringList linuxDiscDrives() const;
     QString linuxDiscPath(const QString& token) const;
     void linuxDiscTray(const QString& token, bool eject);
@@ -604,6 +609,7 @@ protected slots:
     void onVOutChanged( bool );
 
 signals:
+    void videoSRChanged();
     void discActionsCancelled();
     void linuxDiscTrayFinished(const QString& error);
     // Close native and Qt posting gates before the app waits for joined work.

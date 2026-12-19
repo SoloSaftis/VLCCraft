@@ -1,0 +1,16 @@
+post_install() {
+    # Never load a user's libraries or execute GPU driver code as root.
+    local mask
+    mask=$(env -i PATH=/usr/bin HOME=/nonexistent /usr/bin/setpriv \
+        --reuid=nobody --regid=nobody --clear-groups --no-new-privs \
+        /usr/bin/timeout 34 /opt/vlccraft/libexec/vlc/videosr/probe.py) || mask=unavailable
+    case "$mask" in
+        1) echo 'VLCCraft verified AMD VideoSR.' ;;
+        2) echo 'VLCCraft verified NVIDIA VideoSR.' ;;
+        3) echo 'VLCCraft verified AMD and NVIDIA VideoSR.' ;;
+        *) echo 'No vendor engine verified during install. VLCCraft will check again when AI is enabled.' ;;
+    esac
+}
+post_upgrade() {
+    post_install
+}

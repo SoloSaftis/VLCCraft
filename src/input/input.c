@@ -570,7 +570,13 @@ static void MainLoopDemux( input_thread_t *p_input, bool *pb_changed )
 
     if( i_ret == VLC_DEMUXER_SUCCESS )
     {
-        if( demux_TestAndClearFlags( p_demux, INPUT_UPDATE_TITLE_LIST ) )
+        const unsigned updates = demux_TestAndClearFlags(p_demux,
+            INPUT_UPDATE_TITLE_LIST | INPUT_UPDATE_MENU_FRAME | INPUT_UPDATE_USER_FRAME);
+        const unsigned framing = updates & (INPUT_UPDATE_MENU_FRAME | INPUT_UPDATE_USER_FRAME);
+        if (p_priv->p_resource && (framing == INPUT_UPDATE_MENU_FRAME ||
+                                   framing == INPUT_UPDATE_USER_FRAME))
+            input_resource_SetMenuFrame(p_priv->p_resource, framing == INPUT_UPDATE_MENU_FRAME);
+        if (updates & INPUT_UPDATE_TITLE_LIST)
             UpdateTitleListfromDemux( p_input );
 
         if( p_priv->master->b_title_demux )

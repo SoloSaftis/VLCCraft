@@ -53,6 +53,9 @@
 #define INPUT_UPDATE_SEEKPOINT  0x0020
 #define INPUT_UPDATE_META       0x0040
 #define INPUT_UPDATE_TITLE_LIST 0x0100
+/* Mutually exclusive transitions for authored interactive video. */
+#define INPUT_UPDATE_MENU_FRAME 0x0200
+#define INPUT_UPDATE_USER_FRAME 0x0400
 
 /* Demux module descriptor helpers */
 #define add_file_extension(ext) add_shortcut("ext-" ext)

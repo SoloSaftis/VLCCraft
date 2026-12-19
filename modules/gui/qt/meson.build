@@ -810,6 +810,8 @@ qt_plugin_sources = files(
     'util/accessible_compat_attached.hpp',
     'util/audio_device_model.cpp',
     'util/audio_output_profile.hpp',
+    'util/onkyo_status.hpp',
+    'util/cec_status.hpp',
     'util/redesign_folder_model.cpp',
     'util/audio_device_model.hpp',
     'util/workerthreadset.cpp',

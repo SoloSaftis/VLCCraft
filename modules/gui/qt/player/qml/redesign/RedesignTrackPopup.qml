@@ -29,6 +29,13 @@ C.Popup {
         running: root.opened && root.page === "audio" && !!root.audioDevices
         onTriggered: root.audioDevices.refresh()
     }
+    Timer {
+        interval: 6000
+        repeat: true
+        triggeredOnStart: true
+        running: root.opened && root.page === "audio" && !!root.audioDevices
+        onTriggered: if (root.audioDevices?.refreshReceiver) root.audioDevices.refreshReceiver()
+    }
     property real scaleFactor: 1
     property color accentColor: "#d37918"
     property bool lightTheme: false
@@ -163,7 +170,8 @@ C.Popup {
                     Layout.fillWidth: true
                     Layout.leftMargin: theme.dp(14)
                     Layout.rightMargin: theme.dp(14)
-                    text: profile
+                    readonly property string receiver: root.audioDevices?.receiverStatus || ""
+                    text: receiver.length ? profile + "\n" + receiver : profile
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     font.pixelSize: theme.dp(12)

@@ -208,6 +208,7 @@ QtObject {
             ["redesign-fullscreen-sensitivity", qsTr("Fullscreen controls sensitivity"), interfaceSlider({rowHeight: 52, from: 0, to: 6, step: 1, ticks: [0, 3, 6], tickLabels: [qsTr("Low"), qsTr("Medium"), qsTr("High")], trackTicks: [3]})] ] } ],
         playback: [ {title: "", rows: [ ["input-timeshift-path", qsTr("Time-shift buffer folder"), {rowHeight: 42, fieldOutset: 2, fieldRadius: 8, placeholder: qsTr("Default")}], ["input-timeshift-granularity", qsTr("Time-shift buffer size"), {dynamicChoices: true}] ] } ],
         audio: [ {title: "", rows: [ ["redesign-audio-passthrough", qsTr("Pass compressed audio to the receiver"), {dynamicChoices: true}], ["force-dolby-surround", qsTr("Detect Dolby Surround"), {choiceLabels: {0: qsTr("Automatic")}}], ["redesign-resampling-quality", qsTr("Resampling quality"), {dynamicChoices: true}], ["role", qsTr("Media role")],
+            ["qt-receiver-status", qsTr("Detect receiver status on the local network")],
             ["visualization-size", qsTr("Visualization size"), {dynamicChoices: true}],
             ["aout", qsTr("Audio output driver")], ["stereo-mode", qsTr("Stereo channel mapping"), {choiceLabels: {0: qsTr("Automatic")}}], ["audio-resampler", qsTr("Resampler")], ["filter:audio-filter:spatializer", qsTr("Spatializer"), {spatializer: true}] ] } ],
         video: [ {title: "", rows: [ ["custom-aspect-ratios", qsTr("Custom aspect ratios"), {rowHeight: 42, fieldOutset: 2, fieldRadius: 8}], ["custom-crop-ratios", qsTr("Custom crop ratios"), {rowHeight: 42, fieldOutset: 2, fieldRadius: 8}],

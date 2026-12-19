@@ -855,12 +855,14 @@ vlc_player_input_HandleChapterEvent(struct vlc_player_input *input,
     if (!input->titles || ev->title < 0 || ev->seekpoint < 0)
         return; /* a previous VLC_INPUT_TITLE_NEW_LIST failed */
 
-    assert((size_t)ev->title < input->titles->count);
+    /* Interactive discs can replace the chapter map while a selection
+     * event is pending. Ignore stale indices even in release builds. */
+    if ((size_t)ev->title >= input->titles->count)
+        return;
     const struct vlc_player_title *title = &input->titles->array[ev->title];
-    if (!title->chapter_count)
+    if ((size_t)ev->seekpoint >= title->chapter_count)
         return;
 
-    assert(ev->seekpoint < (int)title->chapter_count);
     input->title_selected = ev->title;
     input->chapter_selected = ev->seekpoint;
 

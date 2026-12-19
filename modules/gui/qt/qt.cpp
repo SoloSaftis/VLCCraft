@@ -374,6 +374,10 @@ vlc_module_begin ()
               nullptr )
 
     add_bool("qt-remember-window-geometry", true, N_("Remember window size and position"), nullptr)
+#ifdef Q_OS_LINUX
+    add_bool("qt-receiver-status", true, N_("Detect receiver audio status on the local network"),
+             N_("When the audio menu is open, query compatible HDMI receivers for input format and active speaker output."))
+#endif
     add_bool("qt-audio-waveform", false, N_("Show Audio Waveform on Seekbar"),
         N_("Read audio levels from a local file. Show them on the seekbar."))
     add_bool("qt-subtitle-timeline", false, N_("Show Subtitle Timeline on Seekbar"), nullptr)

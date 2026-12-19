@@ -27,14 +27,31 @@ Neither action runs automatically on exit.
 
 **DVD film mode** takes effect on the next DVD open with VA-API
 deinterlacing. It outputs one frame per input frame instead of one per
-field. It does not perform inverse telecine. During playback, Backspace
-requests the disc menu even when the directional pad is hidden. Disc
-authoring can block this request.
+field. It does not perform inverse telecine.
 
-### Back in Blu-ray menus
+### Original framing in Blu-ray menus
 
-Backspace and the on-screen arrow share the disc-menu action. If the disc
-blocks Top Menu while already inside its Java top menu, VLCCraft looks at
+VLCCraft fits the full source picture inside the window for Blu-ray menus.
+The movie crop, aspect ratio, zoom and fit preferences stay in place
+while the menu is visible. The video output applies them again when
+playback resumes. This includes changes to the settings during a menu.
+Direct playback keeps the ordinary video settings.
+
+Top Menu uses the full picture. HDMV menus use the disc's visibility
+event. On Java discs a menu can stay logically open after Play, so the
+player also checks the interactive graphics plane for visible pixels.
+A disc that uses this plane for other graphics may briefly show the full
+picture while they are displayed.
+
+### Disc menu navigation
+
+Use the toolbar Disc Menu button or the VLC shortcut (Shift+M on Linux
+and Windows, Ctrl+M on macOS). The disc can block the request. Backspace
+keeps its normal Qt behavior, including text editing and Back or Cancel
+where supported by the focused control.
+
+Use the arrows and OK on the directional pad to navigate authored menus.
+Inside a Java top menu, VLCCraft first looks at
 the transparency of the active graphics plane. On the tested horizontal
 menu with hanging panels, Up closes a short Episodes or Features panel.
 Left closes a scrolling language list or only the right-hand commentary

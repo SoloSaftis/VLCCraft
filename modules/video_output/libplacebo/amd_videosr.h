@@ -1,37 +1,49 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Optional local AMF bridge. No AMD SDK dependency for the main build.
+// Verified vendor bridges. The main build does not link any vendor SDK.
 #include <dlfcn.h>
 #include <limits.h>
+#include <unistd.h>
 #include <vlc_configuration.h>
 
-struct amd_scaler {
+struct vendor_scaler {
     void *library, *instance;
     int (*scale)(void *, const uint8_t *, int, uint8_t *, int);
     void (*destroy)(void *);
     uint8_t *pixels;
     unsigned width, height;
+    int mode;
     pl_tex texture;
 };
 
-static void amd_close(struct amd_scaler *a)
+static void vendor_close(struct vendor_scaler *a)
 {
     if (a->instance)
         a->destroy(a->instance);
     if (a->library)
         dlclose(a->library);
     free(a->pixels);
-    *a = (struct amd_scaler){ .texture = a->texture };
+    *a = (struct vendor_scaler){ .texture = a->texture };
 }
 
-static bool amd_open(struct amd_scaler *a, unsigned w, unsigned h)
+static bool vendor_open(struct vendor_scaler *a, unsigned w, unsigned h, int mode)
 {
-    char *home = config_GetUserDir(VLC_HOME_DIR), *file;
-    if (!home)
+    const char *name = mode == 5 ? "videosr/libvlccraft_nvidia.so"
+                                 : "videosr/libvlccraft_videosr.so";
+    char *home = config_GetUserDir(VLC_HOME_DIR), *file = NULL;
+    if (home) {
+        const char *dir = mode == 5 ? "nvidia-videosr" : "videosr";
+        if (asprintf(&file, "%s/.local/lib/vlccraft/%s/%s", home, dir,
+                     strchr(name, '/') + 1) < 0)
+            file = NULL;
+        free(home);
+    }
+    if (!file || access(file, R_OK) != 0) {
+        free(file);
+        file = config_GetSysPath(VLC_PKG_LIBEXEC_DIR, name);
+    }
+    if (!file)
         return false;
-    int len = asprintf(&file, "%s/.local/lib/vlccraft/videosr/libvlccraft_videosr.so", home);
-    free(home);
-    if (len < 0)
-        return false;
+    a->mode = mode;
     a->library = dlopen(file, RTLD_NOW | RTLD_LOCAL);
     free(file);
     if (!a->library)
@@ -47,16 +59,16 @@ static bool amd_open(struct amd_scaler *a, unsigned w, unsigned h)
     return a->pixels && (a->instance = create(w, h)) != NULL;
 }
 
-static bool amd_render(struct amd_scaler *a, pl_gpu gpu, const struct pl_plane_data *source,
-                       unsigned w, unsigned h, struct pl_frame *img)
+static bool vendor_render(struct vendor_scaler *a, pl_gpu gpu, const struct pl_plane_data *source,
+                       unsigned w, unsigned h, struct pl_frame *img, int mode)
 {
     // Direct VA surfaces have no host luma. Never treat opaque storage as bytes.
     if (!source->pixels || source->pixel_stride != 1 || source->row_stride < w ||
         source->row_stride > INT_MAX || ((w | h) & 1))
         return false;
-    if (a->instance && (a->width != w || a->height != h))
-        amd_close(a);
-    if (!a->instance && !amd_open(a, w, h))
+    if (a->instance && (a->mode != mode || a->width != w || a->height != h))
+        vendor_close(a);
+    if (!a->instance && !vendor_open(a, w, h, mode))
         return false;
     if (a->scale(a->instance, source->pixels, (int)source->row_stride, a->pixels, 2*w))
         return false;

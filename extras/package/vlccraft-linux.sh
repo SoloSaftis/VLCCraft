@@ -27,16 +27,38 @@ if test -x "$app/lib/vlc/vlccraft-airplay2"; then
     cp "$src/modules/video_output/libplacebo/liveaction.h" "$air/weights/libplacebo/"
     cp "$src/modules/video_output/liveaction_weights.h" "$src/modules/video_output/liveaction_quality.h" "$air/weights/"
 fi
+# Bundle the bridge and model notices, never a vendor runtime or a cached result.
+vsr="$app/libexec/vlc/videosr"
+mkdir -p "$vsr"
+sr="$src/extras/dvd-sr"
+amf=${AMF_INCLUDE:-/usr/include}
+"${CXX:-c++}" -O2 -std=c++17 -isystem "$amf" -fPIC -shared -fvisibility=hidden \
+    "$sr/amd_videosr.cpp" -ldl -o "$vsr/libvlccraft_videosr.so"
+install -m644 "$amf/../share/licenses/amf-headers/LICENSE.txt" "$vsr/LICENSE.amf-headers"
+install -m644 "$sr/verify_amd_videosr.py" "$sr/NOTICE.md" "$sr/LICENSE.LiveActionSR" "$sr/nvidia_videosr.cpp" "$vsr/"
+install -m755 "$sr/probe.py" "$sr/install-nvidia-videosr.sh" "$vsr/"
+if test -n "${NVVFX_INCLUDE:-}"; then
+    "$sr/install-nvidia-videosr.sh" --stage "$vsr"
+fi
 rm -rf "$app/lib/pkgconfig"
 find "$app/lib" -type f \( -name '*.la' -o -name '*.a' -o -name plugins.dat \) -delete
-find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name hakone-addon-worker -o -name 'vlccraft*' ! -name vlccraft-airplay-video -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
+find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name hakone-addon-worker -o -name 'vlccraft*' ! -name '*.py' ! -name vlccraft-airplay-video -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
 "$src/extras/package/arch/runtime.sh" relocate "$app"
 "$src/extras/package/arch/runtime.sh" audit "$app"
+"$src/extras/package/arch/bdj.sh" "$app"
 cat > "$app/vlccraft" <<'LAUNCH'
 #!/bin/sh
 set -eu
 base=$(dirname "$(readlink -f "$0")")
 export LD_LIBRARY_PATH="$base/lib:$base/lib/vlc${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export JAVA_HOME="$base/jre"
+version=$(cat "$base/share/java/libbluray.version")
+export LIBBLURAY_CP="$base/share/java/libbluray-j2se-$version.jar"
+if ! test -s "$JAVA_HOME/lib/server/libjvm.so" || ! test -s "$LIBBLURAY_CP" ||
+   ! test -s "$base/share/java/libbluray-awt-j2se-$version.jar"; then
+    echo "VLCCraft BD-J runtime incomplete. Reinstall the package." >&2
+    exit 1
+fi
 export VLC_LIB_PATH="$base/lib/vlc"
 export VLC_LIBEXEC_PATH="$base/libexec/vlc"
 export VLC_DATA_PATH="$base/share/vlc"
