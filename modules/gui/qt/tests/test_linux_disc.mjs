@@ -42,6 +42,7 @@ function fixture() {
 test("Linux offers menus and main title independently, even after a main title open", () => {
     const {app, calls} = fixture()
     const ids = Array.from(app.discActions(), a => a.id).filter(Boolean)
+    assert.ok(ids.includes("bluray-help"))
     for (const action of ["movie", "bluray", "dvd"]) {
         const id = "linux-" + action + ":" + token
         assert.ok(ids.includes(id))
@@ -53,7 +54,7 @@ test("Linux offers menus and main title independently, even after a main title o
         ["dvd:///dev/sr10", true]
     ])
     app.MainCtx.linuxDiscDrives = () => []
-    assert.deepEqual(Array.from(app.discActions(), a => a.id), ["open-disc", "dvd-upscale", "dvd-film"])
+    assert.deepEqual(Array.from(app.discActions(), a => a.id), ["open-disc", "bluray-help", "dvd-upscale", "dvd-film"])
 })
 
 test("active eject stops first and only dispatches once", () => {

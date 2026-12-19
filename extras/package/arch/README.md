@@ -113,7 +113,10 @@ The Linux archive builder calls `arch/bdj.sh` to stage OpenJDK 21, its
 configuration and notices, the native libbluray shared object and both
 version-matched Java archives. The builder verifies the distribution JRE
 against the local pacman sync database. For an offline build, set
-`VLCCRAFT_JRE_PACKAGE` to the absolute path of that same package. Missing
+`VLCCRAFT_JRE_PACKAGE` to the absolute path of that same package.
+Set `VLCCRAFT_DISC_PACKAGES` to the directory containing the matching
+`libaacs.pkg` and `libbdplus.pkg` distribution packages for offline builds.
+Missing
 or mismatched inputs stop packaging. The JRE uses the system trust store
 from ca-certificates-utils. Keep the runtime current by rebuilding after
 OpenJDK or libbluray updates.
