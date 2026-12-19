@@ -6,13 +6,13 @@
 
 A desktop media player built on VLC 4, with disc navigation, GPU upscaling and live playback statistics.
 
-[Downloads](https://github.com/SoloSaftis/VLCCraft/releases) · [Casting](#wireless-playback) · [Playback quality](#playback-quality) · [Music visualizers](#audio-visualizations) · [Build on Linux](#building-on-arch-linux--cachyos)
+[Downloads](https://github.com/SoloSaftis/VLCCraft/releases) · [Casting](#wireless-playback) · [Playback quality](#playback-quality) · [Music visualizers](#audio-visualizations) · [Install on Windows](#installing-on-windows) · [Build on Linux](#building-on-arch-linux--cachyos)
 
 <a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Google Cast" height="42"></a>
 &nbsp;&nbsp;
 <a href="#wireless-playback"><img src="doc/badges/airplay.svg" alt="Apple AirPlay 2" height="42"></a>
 
-<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux. No endorsement or certification by Google or Apple.</sub>
+<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux and Windows. No endorsement or certification by Google or Apple.</sub>
 
 </div>
 
@@ -23,7 +23,7 @@ A desktop media player built on VLC 4, with disc navigation, GPU upscaling and l
 | Platform | Get the player |
 | --- | --- |
 | **Linux · x86-64** | [VLCCraft 1.1.0 and installation notes](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0) for Arch Linux and CachyOS |
-| **Windows · x64** | [Windows development builds](https://github.com/SoloSaftis/VLCCraft/releases/tag/vlccraft-2026.12.17.11) and [HDR setup](#hdr-on-windows-11) |
+| **Windows · x64** | [VLCCraft 1.1.0 for Windows](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0-windows) as a portable ZIP or MSIX installer. See [installing on Windows](#installing-on-windows) and [HDR setup](#hdr-on-windows-11) |
 
 Choose **Open media** for a file or **Open Disc** for a DVD or Blu-ray. For a TV series, let the disc scan finish, then open **Episodes**. When a disc can be identified, VLCCraft adds episode names to the playlist numbers.
 
@@ -32,7 +32,7 @@ Use **Repeat** on the bottom bar to cycle through the queue, one item and off. T
 ### Wireless playback
 
 1. Put the player and receiver on the same network. Open **Cast** and wait for discovery to finish.
-2. Select the receiver, then choose **Google Cast** or **AirPlay 2**. The menu lists the modes advertised by each receiver. Enter any AirPlay pairing code in the player.
+2. Select the receiver, then choose **Google Cast** or **AirPlay 2**. The menu lists the modes advertised by each receiver. When the TV shows a four-digit AirPlay code, type it into the box that opens on the computer. The pairing is remembered. On Windows, allow the player and its sender programs when Windows Firewall asks, then select the receiver again.
 3. For discs, choose the episode or feature locally. Check the upper-right panel for the outgoing format, encoder target and measured throughput. Select **This computer** to return to local playback.
 
 | Output | What to expect |
@@ -114,8 +114,8 @@ The scenes use Qt’s GPU renderer and analyze decoded audio locally. An adaptiv
 ## Setup and development
 
 - [AI & MCP setup](extras/mcp/README.md) for the optional local server, which requires Node.js 22 or newer
+- [Building for Windows](doc/BUILD-win32.md), [AirPlay senders](extras/airplay2/README.md) and [MSIX packaging](extras/package/release/MSIX.md)
 - [Linux playback benchmarks](doc/playback-benchmarks.md) and [Linux testing notes](doc/linux-amd-2026-12-17.md)
-- [Windows handoff to Linux](doc/linux-handoff-2026.12.17.11.md) and [Linux handoff to Windows](doc/windows-handoff-1.1.0.md)
 - [Licenses, attribution and upstream sources](CREDITS.md)
 
 ## Building on Arch Linux / CachyOS
@@ -197,13 +197,37 @@ make install DESTDIR="$PWD/stage"
 Run it from the build tree with `./vlccraft`, or from the prefix with
 `install/bin/vlccraft`.
 
+## Installing on Windows
+
+VLCCraft 1.1.0 runs on 64-bit Windows 10 and 11. Download it from the [Windows release page](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0-windows). Each file has a `.sha256` file beside it. Compare it with `Get-FileHash <file>` in PowerShell.
+
+**Portable ZIP, recommended**
+
+1. Download `vlccraft-1.1.0-windows-x86_64.zip`.
+2. Extract the whole archive, for example to `%LOCALAPPDATA%\Programs\VLCCraft`. Keep the folder together: the player needs the `plugins` and `airplay` folders beside it.
+3. Open `vlccraft.exe`. Windows SmartScreen can warn about an unrecognized app because the build is not signed by a trusted publisher. Choose **More info**, then **Run anyway**, only for a download whose checksum matches.
+
+Nothing is written outside your user profile. To update, extract a newer version to a new folder. To remove the player, delete the folder. Settings are in `%APPDATA%\vlccraft`.
+
+**MSIX installer**
+
+The MSIX holds the same files and adds a Start menu entry and clean removal through Windows Settings. It is signed with a self-signed development certificate, published beside it as a `.cer` file, which Windows does not trust by default. Installing it requires adding that certificate to **Local Machine → Trusted People**, which is a trust decision for your whole computer. Check the certificate fingerprint against the release notes first, never add it to Trusted Root Certification Authorities, and use the ZIP if in doubt. Each release uses a new certificate.
+
+**First start**
+
+- **Casting**: Windows Firewall asks once for `vlccraft.exe` and once for each sender program (`vlccraft-airplay2.exe`, `vlccraft-doubletake.exe`). Allow them on private networks. If a first attempt times out while the question is open, select the receiver again. Computers with VMware, Hyper-V or WSL network adapters are supported.
+- **AirPlay 2** offers **Audio Only** and **Video + Audio** (1080p). Pairings are stored in `.config\doubletake\credentials.json` in your user folder. Delete that file to pair again.
+- **AI upscaling**: turn it on under **AI & MCP**. Automatic mode uses Intel VSR, RTX VSR or AMD VideoSR when the graphics driver provides it, and LiveActionSR otherwise. It applies to sources up to 720p shown larger than their own size.
+- **Blu-ray menus** need a 64-bit Java runtime. No disc keys or libaacs are included. **Disc → Disc keys…** selects or downloads a key database that you are authorized to use.
+- **AI & MCP** needs Node.js 22 or newer. See [AI & MCP setup](extras/mcp/README.md).
+
 ## Platform launchers
 
 [Windows playback and HDR checks](extras/package/release/windows/) · [Linux launcher and checks](extras/package/release/linux/)
 
 ## HDR on Windows 11
 
-Enable HDR for the playback display in Windows, set video output to Direct3D 11 and leave HDR on **Auto**. Reopen the video after changing these settings. Try the [15-second HDR10 test pattern](https://github.com/SoloSaftis/VLCCraft/releases/download/vlccraft-2026.12.17.2/VLCCraft-HDR10-test.mp4).
+Enable HDR for the playback display in Windows, set video output to Direct3D 11 and leave HDR on **Auto**. Reopen the video after changing these settings. Try the [15-second HDR10 test pattern](https://github.com/SoloSaftis/VLCCraft/releases/download/1.1.0-windows/VLCCraft-HDR10-test.mp4).
 
 If **Use HDR** is unavailable while duplicating displays, press **Win+P**, choose **Extend**, then select the playback monitor in **Settings > System > Display > HDR**. Move the player there before opening the clip. DirectComposition can accept HDR10 metadata while the desktop is still SDR.
 
@@ -259,6 +283,8 @@ See [HDMI setup and receiver checks](doc/hdmi-audio.md).
 
 Enable hardware decoding, audio and Blu-ray menus. Windows downloads
 include the libbluray Java archives and require a compatible 64-bit JVM.
+When a key database has no entry for the exact disc edition, the player
+can match another edition of the same title with your own libaacs.
 If automatic detection fails, select the Java home directory in the
 Blu-ray settings where available. For the tested Windows configuration
 use `--qt-compositor=platform --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec --audio --disc-caching=3000 --bluray-menu`.

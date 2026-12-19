@@ -1,0 +1,23 @@
+--- a/src/mdns.c
++++ b/src/mdns.c
+@@ -512,6 +512,20 @@
+             if (os_mcast_join(ctx->conns[i].sock, ss_addr, ctx->conns[i].intf_idx,
+                               &ctx->conns[i].intf_addr) < 0)
+                     return mdns_destroy(ctx), (MDNS_NETERR);
++            /* Send queries on the interface this socket listens on. Without
++             * this, a virtual adapter with a better metric takes them all. */
++            if (ctx->conns[i].intf_idx != 0) {
++                    if (ctx->conns[i].intf_addr.ss_family == AF_INET) {
++                            const struct sockaddr_in *local = (const struct sockaddr_in *)&ctx->conns[i].intf_addr;
++                            if (local->sin_addr.s_addr != INADDR_ANY)
++                                    setsockopt(ctx->conns[i].sock, IPPROTO_IP, IP_MULTICAST_IF,
++                                               (const void *) &local->sin_addr, sizeof(local->sin_addr));
++                    } else {
++                            uint32_t index = ctx->conns[i].intf_idx;
++                            setsockopt(ctx->conns[i].sock, IPPROTO_IPV6, IPV6_MULTICAST_IF,
++                                       (const void *) &index, sizeof(index));
++                    }
++            }
+             if (setsockopt(ctx->conns[i].sock, ss_level(&ctx->conns[i].intf_addr),
+                            ctx->conns[i].intf_addr.ss_family == AF_INET ? IP_MULTICAST_TTL : IPV6_MULTICAST_HOPS,
+                            (const void *) &ttl, sizeof(ttl)) < 0) {

@@ -41,6 +41,48 @@ the executable and an advertised audio capability. The sender starts only
 when an audio track is routed to that output. Select Local to return.
 AirPlay 2 audio-only mode requires a receiver that accepts transient authentication.
 
+## VLCCraft on Windows
+
+The Windows build has the same two outputs and the same menu entries. The
+stream output plugin and `vlccraft-airplay2.exe` are built with the player
+and the helper installs beside `vlccraft.exe`. Receivers are found by the
+mDNS renderer discovery that also finds Google Cast devices, with the same
+capability checks as the Avahi discovery on Linux. An entry appears only when
+its sender program is present.
+
+The player talks to a sender through two private named pipes, one for each
+direction, in place of the Unix socket pair. Windows Firewall asks once
+whether the sender may receive on private networks. Receivers answer on UDP
+ports 8011 to 8013, so setup times out until this is allowed.
+
+Video and audio use the standard path of the Linux launcher: H.264 at
+1920x1080 and 30 frames per second, with the selected movie as the only
+input. The native 4K path and LiveActionSR need Linux VAAPI and Vulkan and
+are not offered on Windows.
+[build-video-win32.sh](build-video-win32.sh) cross-builds the sender from the
+same checksum-verified Doubletake 0.7.0 source, with
+[doubletake-windows.patch](doubletake-windows.patch) applied after the Linux
+patch. It takes the unpacked VLCCraft folder and the unpacked official
+GStreamer 1.24 MinGW runtime and development packages:
+
+```sh
+extras/airplay2/build-video-win32.sh "$package" "$gstreamer_runtime" "$gstreamer_devel"
+```
+
+The result is the `airplay` folder in the package: the sender, the pairing
+dialog [pin-dialog-win32.cpp](pin-dialog-win32.cpp) in the design of the
+Linux one, and only the GStreamer
+libraries and plugins that the sender loads, about 40 MB. The player points
+the sender at these plugins and at a plugin registry of its own, so another
+GStreamer on the computer is neither used nor changed. Statistics for the
+panel arrive as lines on the standard output of the sender. Pairings are kept
+in `.config\\doubletake\\credentials.json` in the user profile folder.
+[WINDOWS-NOTICE.txt](WINDOWS-NOTICE.txt) lists the bundled components and
+their licences and is installed with them.
+
+Set `VLCCRAFT_AIRPLAY_LOG` to a file path before starting the player to
+keep the messages of either sender, which otherwise have no console.
+
 ## Session diagnostics
 
 The plugin gives setup eight seconds in total and limits a blocked PCM write to four seconds. The helper allows three seconds per control request and five seconds for RECORD. RECORD and FLUSH announce matching RTP start positions. The sender acknowledges encrypted event notifications while streaming. If the advertised TCP event port times out or refuses a connection, it retries that same port while attempting audio setup. Some receivers require this channel before answering RECORD. Authentication errors still end setup.
