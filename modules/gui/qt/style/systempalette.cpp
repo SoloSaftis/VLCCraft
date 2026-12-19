@@ -400,9 +400,10 @@ void SystemPalette::updatePalette()
 
     if (m_palettePriv)
     {
+        // Rebuilding the provider destroys its event filter. Wait for dispatch to finish.
         connect(
             m_palettePriv.get(), &ExternalPaletteImpl::paletteChanged,
-            this, &SystemPalette::updatePalette);
+            this, &SystemPalette::updatePalette, Qt::QueuedConnection);
         connect(
             m_palettePriv.get(), &ExternalPaletteImpl::CSDMetricsChanged,
             this, &SystemPalette::CSDMetricsChanged);

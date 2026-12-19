@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include <QDir>
+#include <QSet>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -12,6 +13,43 @@ struct AudioOutputProfile
     QString label;
     unsigned channels = 0;
     QStringList encoded;
+    bool hdmiMatched = false;
+    bool onkyo = false;
+
+    // Only label complete channel maps. Six or eight channels alone do
+    // not distinguish 5.1, 7.1, 5.1.2 and other speaker assignments.
+    static QString pcmLayout(QString map, unsigned channels)
+    {
+        map.remove('[').remove(']');
+        const auto positions = map.simplified().split(QRegularExpression("[, ]+"), Qt::SkipEmptyParts);
+        if (positions.size() != channels) return {};
+        QSet<QString> speakers;
+        const QStringList names = {"front-left", "front-right", "front-center", "lfe",
+            "rear-left", "rear-right", "side-left", "side-right", "top-front-left", "top-front-right",
+            "top-rear-left", "top-rear-right", "top-center", "top-side-left", "top-side-right"};
+        const QStringList codes = {"FL","FR","FC","LFE","RL","RR","SL","SR","TFL","TFR","TRL","TRR","TC","TSL","TSR"};
+        for (const auto& pos : positions) {
+            const auto index = names.indexOf(pos);
+            speakers.insert(index < 0 ? pos : codes[index]);
+        }
+        if (speakers.size() != channels || !speakers.contains("FL") || !speakers.contains("FR")) return {};
+        speakers.remove("FL");
+        speakers.remove("FR");
+        int base = 2 + speakers.remove("FC");
+        const int sub = speakers.remove("LFE");
+        int heights = 0;
+        for (const auto& pair : {"S", "R", "TF", "TR", "TS"}) {
+            const auto prefix = QString::fromLatin1(pair);
+            if (speakers.contains(prefix + "L") && speakers.contains(prefix + "R")) {
+                speakers.remove(prefix + "L");
+                speakers.remove(prefix + "R");
+                (prefix.startsWith('T') ? heights : base) += 2;
+            }
+        }
+        if (!speakers.isEmpty()) return {};
+        return QStringLiteral("%1.%2").arg(base).arg(sub)
+            + (heights ? QStringLiteral(".%1").arg(heights) : QString());
+    }
 
     static QString streamLabel(const QString& status)
     {
@@ -80,6 +118,9 @@ struct AudioOutputProfile
                     match = fields;
                 }
                 if (!match.isEmpty()) {
+                    // ELD stores the PNP manufacturer in little-endian byte order (ONK).
+                    profile.hdmiMatched = true;
+                    profile.onkyo = match.value("manufacture_id").toUInt(nullptr, 0) == 0xcb3d;
                     profile.label = monitor + " · " + match.value("connection_type");
                     unsigned pcm = 0;
                     QStringList capabilities;
@@ -119,6 +160,9 @@ struct AudioOutputProfile
             }
             if (profile.channels)
                 profile.label += QStringLiteral(" · %1 ch PCM profile").arg(profile.channels);
+            const auto layout = pcmLayout(native ? props["audio.position"].toString()
+                                                 : sink["channel_map"].toString(), profile.channels);
+            if (!layout.isEmpty()) profile.label += " (" + layout + ")";
             return profile;
         }
         return {};

@@ -1250,6 +1250,14 @@ static int Demux( demux_t *p_demux )
         msg_Dbg( p_demux, "     - vtsN=%d", event->new_vtsN );
         msg_Dbg( p_demux, "     - domain=%d", event->new_domain );
 
+        /* DVD highlights use the authored menu coordinates. Follow the
+         * navigation domain even when the menu and feature share a VTS.
+         * Only publish the latest transition if several are pending. */
+        const bool menu = event->new_domain == DVD_DOMAIN_VMGM ||
+                          event->new_domain == DVD_DOMAIN_VTSMenu;
+        p_sys->updates &= ~(INPUT_UPDATE_MENU_FRAME | INPUT_UPDATE_USER_FRAME);
+        p_sys->updates |= menu ? INPUT_UPDATE_MENU_FRAME : INPUT_UPDATE_USER_FRAME;
+
         p_sys->b_still_show = false;
         p_sys->b_show_done = false;
         p_sys->i_step_part = 0;

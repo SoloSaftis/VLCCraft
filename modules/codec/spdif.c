@@ -72,6 +72,12 @@ OpenDecoder(vlc_object_t *p_this)
         return VLC_EGENERIC;
     }
 
+    /* A packetizer can still be waiting for the first audio frame. The
+     * output cannot negotiate an unknown rate. Decline this probe before
+     * creating a 0 Hz stream and let decoder selection continue normally. */
+    if (p_dec->fmt_in->audio.i_rate == 0)
+        return VLC_EGENERIC;
+
     /* Set output properties */
     p_dec->fmt_out.i_codec = p_dec->fmt_in->i_codec;
     p_dec->fmt_out.audio = p_dec->fmt_in->audio;

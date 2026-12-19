@@ -19,6 +19,8 @@
 #include "audio_device_model.hpp"
 #ifdef Q_OS_LINUX
 #include "audio_output_profile.hpp"
+#include "onkyo_status.hpp"
+#include "cec_status.hpp"
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTimer>
@@ -48,6 +50,8 @@ void AudioDeviceModel::watchStream(bool enable)
         auto* model = static_cast<AudioDeviceModel*>(data);
         const bool started = value.psz_string && *value.psz_string;
         QMetaObject::invokeMethod(model, [model, started] {
+            ++model->m_generation;
+            model->setReceiverStatus({});
             emit model->outputProfileChanged();
             // A new stream can negotiate different capabilities even when
             // the selected device ID has not changed.
@@ -167,6 +171,13 @@ void AudioDeviceModel::updateCurrent(QString current)
     if (current == m_current)
         return;
     std::swap(current, m_current);
+    ++m_generation;
+    m_onkyo = false;
+    m_hdmiMatched = false;
+    m_cecStatus.clear();
+    m_cecTimer.invalidate();
+    emit receiverStatusChanged();
+    setReceiverStatus({});
     setProfile({}, 0, {});
     probeOutput();
 
@@ -302,6 +313,15 @@ void AudioDeviceModel::probeOutput()
         m_probing = false;
         if (id != m_current) { probeOutput(); return; }
         const auto output = AudioOutputProfile::find(process->readAllStandardOutput(), id);
+        if (m_onkyo != output.onkyo || m_hdmiMatched != output.hdmiMatched) {
+            m_hdmiMatched = output.hdmiMatched;
+            m_cecStatus.clear();
+            m_cecTimer.invalidate();
+            emit receiverStatusChanged();
+            ++m_generation;
+            m_onkyo = output.onkyo;
+            setReceiverStatus({});
+        }
         setProfile(output.label, output.channels, output.encoded);
     };
     connect(process, &QProcess::finished, this, finish);
@@ -316,5 +336,51 @@ void AudioDeviceModel::probeOutput()
         process->start(QStringLiteral("pw-dump"), {QStringLiteral("Node")});
     else
         process->start(QStringLiteral("pactl"), {"--format=json", "list", "sinks"});
+#endif
+}
+
+QString AudioDeviceModel::receiverStatus() const
+{
+    if (m_cecStatus.isEmpty()) return m_receiverStatus;
+    if (m_receiverStatus.isEmpty()) return m_cecStatus;
+    return m_cecStatus + QLatin1Char('\n') + m_receiverStatus;
+}
+
+void AudioDeviceModel::setReceiverStatus(QString status)
+{
+    if (m_receiverStatus == status) return;
+    m_receiverStatus = std::move(status);
+    emit receiverStatusChanged();
+}
+
+void AudioDeviceModel::refreshReceiver()
+{
+#ifdef Q_OS_LINUX
+    if (!m_hdmiMatched || !m_aout || m_probing) return;
+    if (!m_cecTimer.isValid() || m_cecTimer.hasExpired(60000)) {
+        m_cecTimer.start();
+        const auto device = CecStatus::adapter();
+        if (device.isEmpty()) {
+            m_cecStatus.clear();
+            emit receiverStatusChanged();
+        } else {
+            CecStatus::query(this, device, [this, generation = m_generation](const QString& value) {
+                if (generation != m_generation) { m_cecTimer.invalidate(); return; }
+                if (m_cecStatus == value) return;
+                m_cecStatus = value;
+                emit receiverStatusChanged();
+            });
+        }
+    }
+    if (m_querying || !m_onkyo) return;
+    if (!var_InheritBool(m_aout, "qt-receiver-status")) {
+        setReceiverStatus({});
+        return;
+    }
+    m_querying = true;
+    new OnkyoStatus::Probe(this, [this, generation = m_generation](const QString& status) {
+        m_querying = false;
+        if (generation == m_generation) setReceiverStatus(status);
+    });
 #endif
 }

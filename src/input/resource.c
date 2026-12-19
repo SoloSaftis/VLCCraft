@@ -66,6 +66,10 @@ struct input_resource_t
 
     /* */
     input_thread_t *p_input;
+    bool menu_frame;
+    bool disc_framing;
+    char *disc_crop;
+    char *disc_aspect;
 
     sout_stream_t *p_sout;
     char *psz_sout;
@@ -335,6 +339,8 @@ void input_resource_Release( input_resource_t *p_resource )
     if( p_resource->p_aout != NULL )
         aout_Release( p_resource->p_aout );
 
+    free(p_resource->disc_crop);
+    free(p_resource->disc_aspect);
     vout_Release( p_resource->p_vout_dummy );
     free( p_resource );
 }
@@ -355,6 +361,11 @@ void input_resource_SetInput( input_resource_t *p_resource, input_thread_t *p_in
 
     /* */
     p_resource->p_input = p_input;
+    p_resource->menu_frame = false;
+    p_resource->disc_framing = false;
+    free(p_resource->disc_crop);
+    free(p_resource->disc_aspect);
+    p_resource->disc_crop = p_resource->disc_aspect = NULL;
 
     vlc_mutex_unlock( &p_resource->lock );
 }
@@ -373,6 +384,15 @@ static void input_resource_PutVoutLocked(input_resource_t *p_resource,
 
     if (vout_rsc->started)
     {
+        /* DVD domain changes can replace the entire video output. Keep the
+         * requested values, including an explicit reset to the empty string. */
+        if (p_resource->disc_framing && vout_rsc->order == VLC_VOUT_ORDER_PRIMARY)
+        {
+            free(p_resource->disc_crop);
+            free(p_resource->disc_aspect);
+            p_resource->disc_crop = var_GetString(vout, "crop");
+            p_resource->disc_aspect = var_GetString(vout, "aspect-ratio");
+        }
         vout_StopDisplay(vout_rsc->vout);
         vout_rsc->started = false;
     }
@@ -430,6 +450,13 @@ RequestVoutRsc(input_resource_t *p_resource)
         if (vout == NULL)
             return NULL;
 
+        if (vlc_list_is_empty(&p_resource->vout_rscs))
+        {
+            if (p_resource->disc_crop)
+                var_SetString(vout, "crop", p_resource->disc_crop);
+            if (p_resource->disc_aspect)
+                var_SetString(vout, "aspect-ratio", p_resource->disc_aspect);
+        }
         vout_rsc = vout_resource_Create(vout);
         if (vout_rsc == NULL)
         {
@@ -492,6 +519,7 @@ vout_thread_t *input_resource_RequestVout(input_resource_t *p_resource,
         return dcfg.vout;
     }
 
+    vout_SetMenuFrame(dcfg.vout, p_resource->menu_frame);
     if (vout_Request(&dcfg, vctx, p_resource->p_input)) {
         if (vout_rsc->started && vout_state != NULL)
             *vout_state = INPUT_RESOURCE_VOUT_STOPPED;
@@ -540,6 +568,20 @@ vout_thread_t *input_resource_HoldVout( input_resource_t *p_resource )
 vout_thread_t *input_resource_HoldDummyVout( input_resource_t *p_resource )
 {
     return vout_Hold(p_resource->p_vout_dummy);
+}
+
+/* A menu can reuse the movie output or create a new one. Serialize
+ * transitions with RequestVout and retain the state for future outputs. */
+void input_resource_SetMenuFrame(input_resource_t *resource, bool enabled)
+{
+    vlc_mutex_lock(&resource->lock);
+    resource->disc_framing = true;
+    resource->menu_frame = enabled;
+    struct vout_resource *rsc;
+    vlc_list_foreach(rsc, &resource->vout_rscs, node)
+        if (rsc->started)
+            vout_SetMenuFrame(rsc->vout, enabled);
+    vlc_mutex_unlock(&resource->lock);
 }
 
 void input_resource_HoldVouts( input_resource_t *p_resource, vout_thread_t ***ppp_vout,

@@ -214,6 +214,17 @@ private slots:
         model.setOutput(2, {});
         QVERIFY(!model.bestOpeningAudio(stereo.es_id, false));
     }
+    void pcmSpeakerMaps() {
+        QCOMPARE(AudioOutputProfile::pcmLayout("[ FL, FR ]", 2), QString("2.0"));
+        QCOMPARE(AudioOutputProfile::pcmLayout("front-left,front-right,front-center,lfe,side-left,side-right", 6), QString("5.1"));
+        QCOMPARE(AudioOutputProfile::pcmLayout("[ FL FR RL RR FC LFE SL SR ]", 8), QString("7.1"));
+        QCOMPARE(AudioOutputProfile::pcmLayout("FL FR FC LFE RL RR TFL TFR", 8), QString("5.1.2"));
+        QCOMPARE(AudioOutputProfile::pcmLayout("FL FR FC LFE SL SR TFL TFR TRL TRR", 10), QString("5.1.4"));
+        QVERIFY(AudioOutputProfile::pcmLayout("FL FR RL RL", 4).isEmpty());
+        QVERIFY(AudioOutputProfile::pcmLayout("FL FR TFL", 3).isEmpty());
+        QVERIFY(AudioOutputProfile::pcmLayout("FL FR", 6).isEmpty());
+        QVERIFY(AudioOutputProfile::pcmLayout("AUX0 AUX1", 2).isEmpty());
+    }
     void hdmiProfile() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

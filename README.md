@@ -234,10 +234,15 @@ On first use with no sources selected, enabling it selects both DVDs and
 other eligible videos. **AI sources** and **Preferred AI mode** let you
 change those choices. Disc menus bypass enhancement.
 
-On Linux, **AI & MCP → Preferred AI mode → AMD VideoSR 1.0** is available
-after the [optional Radeon setup](extras/dvd-sr/README.md#enable-amd-videosr-on-linux)
-passes its frame checks. Enable upscaling and select the desired sources.
-The playback badge shows the engine in use. Automatic retains LiveActionSR.
+The Arch package checks vendor upscalers on installation and upgrade.
+Linux also checks whenever you enable AI upscaling, including launches
+where it was already enabled. Automatic uses LiveActionSR on compatible
+Vulkan devices. Select a verified vendor engine under **Preferred AI mode**.
+AMD VideoSR needs an installed AMF runtime. NVIDIA Video Super Resolution
+is experimental and requires the separate Linux VFX SDK and a built bridge.
+See [Linux setup and limitations](extras/package/arch/README.md#gpu-frame-checks).
+Use the playback badge to check which engine is active. Cropping can
+force standard scaling even when an engine has passed the frame check.
 
 A video can still fill the screen with AI disabled. Use **AI & MCP →
 Video size → Original size (1:1)** for native sizing or **Fit inside
@@ -246,10 +251,14 @@ scaling, active enhancement and fallback.
 
 ## UHD Blu-ray playback
 
-Enable hardware decoding, audio and Blu-ray menus. For Java menus, install a
-compatible 64-bit Java runtime and select its home directory if detection
-fails. The Windows downloads include the libbluray Java archives. Supply
-the JVM and a readable disc separately. For the tested Windows configuration
+The Arch package includes a private OpenJDK 21 runtime and matching
+libbluray Java archives. A readable disc is required. No disc keys are
+included. DVD and Blu-ray menus use their original framing. Disc Menu
+requests the main menu and may open the disc's pop-up during playback.
+See [HDMI setup and receiver checks](doc/hdmi-audio.md).
+
+Enable hardware decoding, audio and Blu-ray menus. Windows downloads
+include the libbluray Java archives and require a separate compatible JVM. For the tested Windows configuration
 use `--qt-compositor=platform --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec --audio --disc-caching=3000 --bluray-menu`.
 
 See [Blu-ray checks and Linux handoff](doc/bluray-playback.md) for test

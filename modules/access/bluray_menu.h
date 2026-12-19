@@ -7,6 +7,26 @@
 #include <stddef.h>
 #include <string.h>
 
+static inline bool blurayHasGraphics(const uint8_t *alpha, int pitch,
+                                     unsigned width, unsigned height)
+{
+    if (!alpha || pitch <= 0 || width > (unsigned)pitch / 4)
+        return false;
+    for (unsigned y = 0; y < height; ++y)
+        for (unsigned x = 0; x < width; ++x)
+            if (alpha[(size_t)y * pitch + x * 4])
+                return true;
+    return false;
+}
+
+/* HDMV reports menu visibility directly. With Java the reported menu
+ * can remain open even after the application clears its graphics. */
+static inline bool blurayMenuFrame(bool menus, unsigned direct, bool top,
+                                   bool open, int java_menu)
+{
+    return menus && !direct && (top || (java_menu < 0 ? open : java_menu > 0));
+}
+
 /* Menu mode inserts Top Menu before the playlists and navigation
  * entries after them. A direct open exposes a zero-based list instead.
  * Use exactly the same range to request and apply episode names. */

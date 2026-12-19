@@ -98,16 +98,6 @@ T.Control {
         onActivated: selectButton.clicked()
     }
 
-    Shortcut {
-        id: discBack
-        // The feature hides the directional pad, but Back still returns
-        // to the disc menu when focus belongs to playback.
-        enabled: navigationBox.discFocus && Player.isStarted && Player.hasMenu
-        sequence: "Backspace"
-        autoRepeat: false
-        onActivated: Player.sectionMenu()
-    }
-
     Drag.active: mouseArea.drag.active
 
     function toggleVisibility() {
@@ -131,23 +121,6 @@ T.Control {
         rows: 3
         columnSpacing: VLCStyle.margin_xxsmall
         rowSpacing: VLCStyle.margin_xxsmall
-
-        Widgets.ActionButtonOverlay {
-            id: backButton
-            focusPolicy: Qt.TabFocus
-            visible: navigationBox.discKeys && Player.hasMenu
-            color: theme.fg.secondary
-            Layout.alignment: Qt.AlignLeft | Qt.AlignTop
-            Layout.column: 0
-            Layout.row: 0
-            iconTxt: VLCIcons.back
-            iconSize: VLCStyle.icon_normal
-
-            Accessible.name: qsTr("Back in disc menu (Backspace)")
-            AccessibleCompat.id: "navBackButton"
-
-            onClicked: Player.sectionMenu()
-        }
 
         Widgets.ActionButtonOverlay {
             id: closeButton

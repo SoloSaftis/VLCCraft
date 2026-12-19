@@ -62,11 +62,13 @@ struct vlc_pw_stream {
 
     vlc_tick_t start;
     vlc_tick_t first_pts;
+    vlc_tick_t hold_until;
     bool starting;
     bool draining;
     bool error;
     bool connected;
     bool active;
+    bool follows_default;
     enum spa_audio_iec958_codec encoding;
     char negotiated[64];
 
@@ -247,8 +249,35 @@ static void stream_process(void *data)
         chunk->stride = s->stride;
         chunk->size = 0;
 
+        /* During a TrueHD seek keep the HBR carrier running with IEC 61937
+         * pause bursts. No old programme data or media time is consumed. */
+        if (s->hold_until && !s->draining && now < s->hold_until) {
+            static const uint8_t pause[64] = { 0x72, 0xf8, 0x1f, 0x4e, 3, 0, 32, 0 };
+            if (b->requested && b->requested < frame_room)
+                frame_room = b->requested;
+            frame_room -= frame_room % 4; /* whole pause bursts only */
+            size_t frames = frame_room;
+            if (s->starting && s->queue.head) {
+                vlc_tick_t gap = s->start - (val == 0 ? s->time.pts : now);
+                frames = gap > 0 ? samples_from_vlc_tick(gap, s->time.rate) : 0;
+                if (frames < frame_room) {
+                    s->hold_until = 0;
+                    s->starting = false;
+                } else
+                    frames = frame_room;
+            }
+            room = frame_room * s->stride;
+            size_t bytes = frames / 4 * sizeof(pause);
+            for (size_t i = 0; i < bytes; i += sizeof(pause))
+                memcpy(dst + i, pause, sizeof(pause));
+            chunk->size = bytes;
+            dst += bytes;
+            room -= bytes;
+        } else
+            s->hold_until = 0;
+
         /* Adjust start time */
-        if (s->starting) {
+        if (s->starting && !s->hold_until) {
             /*
              * If timing data is not available (val != 0), we can at least
              * assume that the playback delay is no less than zero.
@@ -413,6 +442,7 @@ static void vlc_pw_stream_set_pause(struct vlc_pw_stream *s, bool paused,
                                     vlc_tick_t date)
 {
     vlc_pw_lock(s->context);
+    s->hold_until = 0;
     pw_stream_set_active(s->stream, !paused);
     s->time.pts = VLC_TICK_INVALID;
     if (unlikely(s->starting)) {
@@ -428,9 +458,12 @@ static void vlc_pw_stream_set_pause(struct vlc_pw_stream *s, bool paused,
 /**
  * Flushes (discards) all pending audio buffers.
  */
-static void vlc_pw_stream_flush(struct vlc_pw_stream *s)
+static void vlc_pw_stream_flush(struct vlc_pw_stream *s, bool seeking)
 {
     vlc_pw_lock(s->context);
+    bool hold = seeking && s->encoding == SPA_AUDIO_IEC958_CODEC_TRUEHD &&
+                s->stride == 16 && (s->time.injected || s->hold_until) &&
+                vlc_pw_stream_get_state(s) == PW_STREAM_STATE_STREAMING;
     vlc_frame_ChainRelease(s->queue.head);
     s->queue.head = NULL;
     s->queue.tailp = &s->queue.head;
@@ -442,6 +475,11 @@ static void vlc_pw_stream_flush(struct vlc_pw_stream *s)
     s->draining = false;
     s->error = false;
     pw_stream_flush(s->stream, false);
+    s->hold_until = hold ? vlc_tick_now() + VLC_TICK_FROM_SEC(8) : 0;
+    if (hold) {
+        vlc_pw_debug(s->context, "TrueHD seek carrier active");
+        pw_stream_set_active(s->stream, true);
+    }
     vlc_pw_unlock(s->context);
 }
 
@@ -503,7 +541,7 @@ static void vlc_pw_stream_set_mute(struct vlc_pw_stream *s, bool mute)
 
 static void vlc_pw_stream_destroy(struct vlc_pw_stream *s)
 {
-    vlc_pw_stream_flush(s);
+    vlc_pw_stream_flush(s, false);
     vlc_pw_lock(s->context);
     pw_stream_disconnect(s->stream);
     pw_stream_destroy(s->stream);
@@ -694,6 +732,7 @@ static struct vlc_pw_stream *vlc_pw_stream_create(audio_output_t *aout,
 
     s->context = ctx;
     s->listener = (struct spa_hook){ };
+    s->hold_until = 0;
     s->stride = fmt->i_bytes_per_frame;
     s->queue.head = NULL;
     s->queue.tailp = &s->queue.head;
@@ -719,14 +758,26 @@ static struct vlc_pw_stream *vlc_pw_stream_create(audio_output_t *aout,
         return NULL;
     }
 
-    if (sys->initial.target != SPA_ID_INVALID) {
-        char target[21];
+    s->follows_default = sys->initial.target == SPA_ID_INVALID;
+    if (!s->follows_default || (encoding != SPA_AUDIO_IEC958_CODEC_PCM && sys->default_sink[0])) {
+        char serial[21];
+        const char *target = sys->default_sink;
+        if (!s->follows_default) {
+            snprintf(serial, sizeof(serial), "%"PRIu64, sys->initial.target);
+            target = serial;
+        }
         struct spa_dict_item items[] = {
             SPA_DICT_ITEM_INIT(PW_KEY_TARGET_OBJECT, target),
+            /* Never send an encoded stream to a different device when the
+             * selected sink supports only PCM. Let Start retry with PCM. */
+            SPA_DICT_ITEM_INIT("node.dont-fallback", "true"),
+            /* During an exclusive passthrough rescan WirePlumber can see
+             * our own link as busy. Keep it alive. Start still bounds the
+             * initial negotiation and destroys unlinked streams. */
+            SPA_DICT_ITEM_INIT("node.linger", encoding == SPA_AUDIO_IEC958_CODEC_PCM ? NULL : "true"),
         };
         struct spa_dict dict = SPA_DICT_INIT(items, ARRAY_SIZE(items));
 
-        snprintf(target, sizeof (target), "%"PRIu64, sys->initial.target);
         pw_stream_update_properties(s->stream, &dict);
     }
 
@@ -795,7 +846,7 @@ static void Pause(audio_output_t *aout, bool paused, vlc_tick_t date)
 static void Flush(audio_output_t *aout)
 {
     struct vlc_pw_aout *sys = aout->sys;
-    vlc_pw_stream_flush(sys->stream);
+    vlc_pw_stream_flush(sys->stream, true);
 }
 
 static void Drain(audio_output_t *aout)
@@ -807,8 +858,11 @@ static void Drain(audio_output_t *aout)
 /* The PipeWire loop lock must be held when clearing an obsolete target. */
 static void clear_stream_target(struct vlc_pw_stream *stream)
 {
-    const struct spa_dict_item item = SPA_DICT_ITEM_INIT(PW_KEY_TARGET_OBJECT, NULL);
-    const struct spa_dict dict = SPA_DICT_INIT(&item, 1);
+    const struct spa_dict_item items[] = {
+        SPA_DICT_ITEM_INIT(PW_KEY_TARGET_OBJECT, NULL),
+        SPA_DICT_ITEM_INIT("node.dont-fallback", NULL),
+    };
+    const struct spa_dict dict = SPA_DICT_INIT(items, ARRAY_SIZE(items));
     pw_stream_update_properties(stream->stream, &dict);
 }
 
@@ -842,7 +896,7 @@ static int Start(audio_output_t *aout, audio_sample_format_t *restrict fmt)
     *fmt = candidate;
     stream->active = true;
     sys->stream = stream;
-    if (sys->initial.target == SPA_ID_INVALID
+    if (!stream->follows_default && sys->initial.target == SPA_ID_INVALID
      && pw_properties_get(pw_stream_get_properties(stream->stream), PW_KEY_TARGET_OBJECT) != NULL)
         clear_stream_target(stream);
     vlc_pw_unlock(sys->context);
@@ -923,6 +977,8 @@ static int metadata_property(void *data, uint32_t subject, const char *key,
      || (key != NULL && strcmp(key, "default.audio.sink")))
         return 0;
 
+    char previous[sizeof(sys->default_sink)];
+    memcpy(previous, sys->default_sink, sizeof(previous));
     sys->default_sink[0] = '\0';
     if (value != NULL) {
         /* value is JSON: {"name":"alsa_output..."} */
@@ -944,6 +1000,11 @@ static int metadata_property(void *data, uint32_t subject, const char *key,
             }
     }
     report_default(aout);
+    /* A new default can require PCM instead of a bitstream, or vice versa.
+     * Renegotiate the device without choosing a different language or track. */
+    if (sys->initial.target == SPA_ID_INVALID && sys->stream != NULL
+        && sys->default_sink[0] && strcmp(previous, sys->default_sink) != 0)
+        aout_RestartRequest(aout, true);
     (void) type;
     return 0;
 }

@@ -106,9 +106,11 @@ test("disc keys follow focus inside the pad without claiming unrelated controls"
 
 test("AI master switch preserves the source selection and mode, including first use", () => {
     const settings = {}
+    let probes = 0
     const state = {
+        Qt: {platform: {os: "linux"}},
         dvdUpscale: false, videoUpscale: false, upscaleEnabled: true, upscaleMethod: "quality",
-        MainCtx: {setSettingValue: (key, value) => { settings[key] = value }},
+        MainCtx: {probeVideoSR: () => ++probes, setSettingValue: (key, value) => { settings[key] = value }},
         Player: {isStarted: true, isMenu: false, isInteractive: false,
                  url: "file:///clip.mp4", hasVideoOutput: true,
                  length: {valid: () => true, toSeconds: () => 60}},
@@ -133,6 +135,7 @@ test("AI master switch preserves the source selection and mode, including first 
     assert.equal(requested(), false)
     state.setUpscaleEnabled(true)
     assert.equal(requested(), true)
+    assert.equal(probes, 2)
     assert.equal(state.videoUpscale, false)
     assert.equal(state.upscaleMethod, "quality")
     state.Player.isMenu = true
@@ -142,15 +145,29 @@ test("AI master switch preserves the source selection and mode, including first 
     assert.equal(requested(), false)
 })
 
-test("AMD requires a verified helper and never overrides disabled or explicit modes", () => {
+test("Vendor scaling requires a verified helper and never overrides disabled or explicit modes", () => {
     const code = source.split("readonly property int scaleCommand: ")[1].split("onScaleCommandChanged:")[0]
-    function command(upscaleMethod, amdAvailable = true, requestUpscale = true) {
-        return runInNewContext(code, {upscaleMethod, amdAvailable, requestUpscale})
+    function command(upscaleMethod, amdAvailable = true, requestUpscale = true, nvidiaAvailable = false) {
+        return runInNewContext(code, {upscaleMethod, amdAvailable, requestUpscale, nvidiaAvailable})
     }
+    assert.equal(command("nvidia"), command("auto"))
+    assert.equal(command("nvidia", false, true, true), 0x00720007)
+    assert.equal(command("nvidia", false, false, true), 0x00720000)
     assert.equal(command("amd"), 0x00720006)
     assert.equal(command("amd", true, false), 0x00720000)
     assert.equal(command("amd", false), command("auto"))
     assert.equal(command("auto"), 0x00720004)
     assert.equal(command("quality"), 0x00720005)
     assert.equal(command("balanced"), 0x00720001)
+})
+
+
+test("disc menu stays in the toolbar and off the directional pad", () => {
+    const pad = readFileSync(new URL("../player/qml/NavigationBox.qml", import.meta.url), "utf8")
+    const player = readFileSync(new URL("../player/qml/redesign/RedesignPlayer.qml", import.meta.url), "utf8")
+    assert.doesNotMatch(pad, /navBackButton|VLCIcons[.](home|dvd_menu|back)|onClicked: Player[.]sectionMenu/)
+    assert.doesNotMatch(pad, /Backspace|discBack|Player[.]sectionMenu/)
+    const keys = readFileSync(new URL("../util/keyhelper.hpp", import.meta.url), "utf8")
+    assert.match(keys, /bool matchCancel[^}]*Qt::Key_Backspace/)
+    assert.match(player, /action === "discMenu".*Player[.]sectionMenu/)
 })

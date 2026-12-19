@@ -15,7 +15,16 @@ static const vlc_player_aout_cbs *callbacks;
 static void *callbackData;
 static int holds;
 
+#include "util/onkyo_status.hpp"
+#include "util/cec_status.hpp"
+
 extern "C" {
+// These synthetic outputs have no VLC object internals or variables.
+int (var_Type)(vlc_object_t*, const char*) { return 0; }
+int (var_GetChecked)(vlc_object_t*, const char*, int, vlc_value_t*) { return VLC_EGENERIC; }
+int (var_Inherit)(vlc_object_t*, const char*, int, vlc_value_t*) { return VLC_EGENERIC; }
+void (var_AddCallback)(vlc_object_t*, const char*, vlc_callback_t, void*) {}
+void (var_DelCallback)(vlc_object_t*, const char*, vlc_callback_t, void*) {}
 void vlc_player_Lock(vlc_player_t *) {}
 void vlc_player_Unlock(vlc_player_t *) {}
 audio_output_t *vlc_player_aout_Hold(vlc_player_t *) {
@@ -57,6 +66,32 @@ private slots:
         current = "200"; holds = 0;
     }
     void cleanup() { QCOMPARE(holds, 0); QVERIFY(!callbacks); }
+    void cecReplies() {
+        QVERIFY(CecStatus::describe("Tx, Not Acknowledged").isEmpty());
+        QVERIFY(CecStatus::describe("Received from Tuner (3):\n name: Unknown").isEmpty());
+        const auto reply = CecStatus::describe("Received from TV (0):\n name: Display\n"
+            "Received from Audio System (5):\n name: Receiver\n sys-aud-status: on (0x01)");
+        QVERIFY(reply.contains("Display"));
+        QVERIFY(reply.contains("Receiver"));
+        QVERIFY(!reply.contains("eARC"));
+    }
+    void receiverDiscovery() {
+        const QByteArray line = "=;eth0;IPv4;AVR;AirPlay;local;Onkyo-Test.local;192.168.0.5;7000";
+        QVERIFY(OnkyoStatus::discover({}).isNull());
+        QCOMPARE(OnkyoStatus::discover(line).toString(), QString("192.168.0.5"));
+        QVERIFY(OnkyoStatus::discover(line + "\n" + QByteArray(line).replace(".5;", ".6;")).isNull());
+        QVERIFY(OnkyoStatus::discover(QByteArray(line).replace("Onkyo-", "Other-")).isNull());
+        QVERIFY(OnkyoStatus::discover(QByteArray(line).replace("192.168.0.5", "127.0.0.1")).isNull());
+    }
+    void receiverReadout() {
+        QCOMPARE(OnkyoStatus::describe("!1IFAHDMI 1,Multich PCM,48 kHz,5.1 ch,Dolby Surround,5.1.2 ch,"),
+                 QString("Onkyo · HDMI 1 · Multich PCM · 48 kHz · 5.1 ch → Dolby Surround · 5.1.2 ch"));
+        QVERIFY(OnkyoStatus::describe("!1IFAHDMI 3,Dolby Atmos/TrueHD,48 kHz,,Dolby Atmos,7.1.4 ch,").contains("7.1.4"));
+        QVERIFY(OnkyoStatus::describe("!1IFA,,,,DTS Neural:X,5.1.2 ch,").isEmpty());
+        QVERIFY(OnkyoStatus::describe("!1IFAN/A").isEmpty());
+        QVERIFY(OnkyoStatus::describe("!1IFAHDMI 1,PCM").isEmpty());
+        QVERIFY(OnkyoStatus::describe("!1IFABluetooth,PCM,48 kHz,2 ch,Stereo,2 ch,").isEmpty());
+    }
     void initialSelectionAndUnchangedRefresh() {
         AudioDeviceModel model(nullptr);
         QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);

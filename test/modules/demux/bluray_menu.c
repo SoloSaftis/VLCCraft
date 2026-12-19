@@ -71,8 +71,30 @@ static void checkEpisodeNames(void)
     assert(!episodePlaylistId("00001.m2ts"));
 }
 
+static void checkMenuFrame(void)
+{
+    /* A still-open but cleared Java plane must not crop-lock the movie. */
+    assert(blurayMenuFrame(true, 0, false, true, 1));
+    assert(!blurayMenuFrame(true, 0, false, true, 0));
+    assert(blurayMenuFrame(true, 0, true, false, 0));
+    assert(blurayMenuFrame(true, 0, false, false, 1));
+    assert(blurayMenuFrame(true, 0, false, true, -1));
+    assert(!blurayMenuFrame(true, 0, false, false, -1));
+    assert(!blurayMenuFrame(false, 0, true, true, 1));
+    assert(!blurayMenuFrame(true, 3, true, true, 1));
+    for (int offset = 0; offset <= 3; offset += 3) {
+        uint8_t rows[2 * 16] = {0};
+        rows[12 + offset] = 255; /* padding is not part of the visible plane */
+        assert(!blurayHasGraphics(rows + offset, 16, 3, 2));
+        rows[16 + 8 + offset] = 128;
+        assert(blurayHasGraphics(rows + offset, 16, 3, 2));
+        assert(!blurayHasGraphics(rows + offset, 8, 3, 2));
+    }
+}
+
 int main(void)
 {
+    checkMenuFrame();
     checkEpisodeNames();
     assert(!blurayRepeatPlaylist(false, true, 2, 4, 10));
     assert(!blurayRepeatPlaylist(true, false, 2, 4, 10));

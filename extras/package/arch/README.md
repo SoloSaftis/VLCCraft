@@ -14,7 +14,7 @@ test on a clean target and sign the result separately.
 ## Stage the player
 
 Use a normal user account with Arch build tools, Bash, curl, pacman, bsdtar and
-binutils. Start in the native build directory. Set `src` to the source checkout
+binutils, pkgconf, libbluray, gcc, amf-headers and SPDX license texts. Start in the native build directory. Set `src` to the source checkout
 and `prefix` to the absolute prefix used by configure. Use fresh directories.
 
 ```bash
@@ -75,7 +75,7 @@ provenance separately before using `ldd` or running the contents.
 ## Build and inspect the pacman package
 
 ```bash
-cp "$src/extras/package/arch/PKGBUILD" .
+cp "$src/extras/package/arch/PKGBUILD" "$src/extras/package/arch/vlccraft.install" .
 makepkg --noconfirm
 mkdir checked
 bsdtar -C checked -xf vlccraft-*.pkg.tar.zst
@@ -99,3 +99,65 @@ tools, hardware acceleration, CPU compatibility or playback. Static packaging
 linters may flag the generated checksum, the private layout and transitive
 dependencies. Review hardening findings such as missing full RELRO at native
 link time.
+
+## Optical discs and HDMI diagnostics
+
+The pacman package requires libbluray and libaacs. The latter is loaded at runtime, so the packaging step preserves explicitly declared dependencies alongside those found by ldd. Pacman installs the library through the configured repositories. The archive includes the matching native libraries for local use. No disc credentials ship with either artifact. An encrypted disc still needs a supported drive and compatible access configuration. Some titles also use BD+.
+
+See [HDMI and receiver diagnostics](../../../doc/hdmi-audio.md) for optional CEC and network tools.
+
+
+## Mandatory BD-J runtime
+
+The Linux archive builder calls `arch/bdj.sh` to stage OpenJDK 21, its
+configuration and notices, the native libbluray shared object and both
+version-matched Java archives. The builder verifies the distribution JRE
+against the local pacman sync database. For an offline build, set
+`VLCCRAFT_JRE_PACKAGE` to the absolute path of that same package. Missing
+or mismatched inputs stop packaging. The JRE uses the system trust store
+from ca-certificates-utils. Keep the runtime current by rebuilding after
+OpenJDK or libbluray updates.
+
+The launcher sets JAVA_HOME and LIBBLURAY_CP for its own process tree.
+No global Java environment or system default is changed. Run the extracted
+launcher with `--version` and check `jre/bin/java --list-modules` for
+java.desktop. With an accessible test disc, check menu playback and
+direct movie playback separately. BD-J detection alone does not prove
+an authored menu rendered. AACS errors occur before either path can
+decode a protected title.
+
+## GPU frame checks
+
+The package includes the AMD bridge built with Arch amf-headers and
+the LiveActionSR networks. The AMF runtime must be installed separately
+and visible to the dynamic loader. An existing user-local bridge takes
+precedence over the packaged one. Restart after changing runtimes.
+
+The pacman hook tests the packaged bridges as an unprivileged account
+during installation and upgrades. The result is informational. Driver
+access may differ under a desktop session. The Qt player checks again
+in the background on each AI enable, each launch with an enabled AI
+source and when switching to Automatic while AI is on. A missing bridge,
+timeout or failed test leaves that vendor option hidden. Each bridge
+gets up to 15 seconds. No test reads media or writes hardware markers.
+
+Run `/opt/vlccraft/libexec/vlc/videosr/probe.py` in your session for the
+current result. 0 means neither vendor passed, 1 AMD, 2 NVIDIA and 3 both.
+Automatic uses LiveActionSR. Disc menus and cropped frames use standard
+scaling. A passed frame check does not guarantee real-time performance.
+
+### Experimental NVIDIA Linux VFX integration
+
+NVIDIA documents the [VSR filter](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
+and [Linux SDK requirements](https://docs.nvidia.com/maxine/vfx/latest/LinuxVFXSDK/GetStartedonLinux.html)
+for server use. Desktop Arch deployments are unsupported by NVIDIA.
+This integration is unverified on physical NVIDIA hardware. It enhances
+luma and keeps source chroma. The package contains bridge source only
+unless built against the SDK. It contains no NVIDIA runtime or models.
+
+With the Linux VFX SDK, its VSR feature and compatible driver installed,
+make the SDK runtime libraries available to the system loader. Set
+`NVVFX_INCLUDE` and `NVVFX_LIB` to the SDK include and library directories.
+Run `/opt/vlccraft/libexec/vlc/videosr/install-nvidia-videosr.sh` as
+the player user to compile and validate a local bridge. Setting these
+variables at package build time stages the binary for target-side tests.

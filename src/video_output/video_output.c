@@ -98,6 +98,7 @@ typedef struct vout_thread_sys_t
         vlc_rational_t dar;
         struct vout_crop crop;
     } source;
+    bool menu_frame; /* window_lock, never overwrite movie preferences */
 
     /* Snapshot interface */
     struct vout_snapshot *snapshot;
@@ -257,6 +258,21 @@ static bool VideoFormatIsCropArEqual(video_format_t *dst,
            dst->i_visible_height == src->i_visible_height;
 }
 
+static void EffectiveFraming(vout_thread_sys_t *sys, vlc_rational_t *dar,
+                             struct vout_crop *crop, struct vout_display_placement *display)
+{
+    vlc_mutex_assert(&sys->window_lock);
+    *display = sys->display_cfg.display;
+    *dar = sys->source.dar;
+    *crop = sys->source.crop;
+    if (sys->menu_frame) {
+        *dar = VLC_DAR_FROM_SOURCE;
+        *crop = (struct vout_crop){ .mode = VOUT_CROP_NONE };
+        display->fitting = VLC_VIDEO_FIT_SMALLER;
+        display->zoom.num = display->zoom.den = 1;
+    }
+}
+
 static void vout_UpdateWindowSizeLocked(vout_thread_sys_t *vout)
 {
     vout_thread_sys_t *sys = vout;
@@ -265,9 +281,12 @@ static void vout_UpdateWindowSizeLocked(vout_thread_sys_t *vout)
         return; /* not started yet, postpone size computaton */
 
     vlc_mutex_assert(&sys->window_lock);
+    struct vout_display_placement display;
+    struct vout_crop crop;
+    vlc_rational_t dar;
+    EffectiveFraming(sys, &dar, &crop, &display);
     vout_display_ResizeWindow(sys->display_cfg.window, &sys->original,
-                              &sys->source.dar, &sys->source.crop,
-                              &sys->display_cfg.display);
+                              &dar, &crop, &display);
 }
 
 /* */
@@ -524,6 +543,31 @@ void vout_ChangeDisplaySize(vout_thread_t *vout,
     vlc_queuedmutex_unlock(&sys->display_lock);
 }
 
+void vout_SetMenuFrame(vout_thread_t *vout, bool enabled)
+{
+    vout_thread_sys_t *sys = VOUT_THREAD_TO_SYS(vout);
+    vlc_mutex_lock(&sys->window_lock);
+    if (sys->menu_frame == enabled) {
+        vlc_mutex_unlock(&sys->window_lock);
+        return;
+    }
+    sys->menu_frame = enabled;
+    struct vout_display_placement display;
+    struct vout_crop crop;
+    vlc_rational_t dar;
+    EffectiveFraming(sys, &dar, &crop, &display);
+    vout_UpdateWindowSizeLocked(sys);
+    vlc_queuedmutex_lock(&sys->display_lock);
+    vlc_mutex_unlock(&sys->window_lock);
+    if (sys->display) {
+        vout_SetDisplayCrop(sys->display, &crop);
+        vout_SetDisplayAspect(sys->display, dar);
+        vout_SetDisplayFitting(sys->display, display.fitting);
+        vout_SetDisplayZoom(sys->display, display.zoom.num, display.zoom.den);
+    }
+    vlc_queuedmutex_unlock(&sys->display_lock);
+}
+
 void vout_ChangeDisplayFitting(vout_thread_t *vout, enum vlc_video_fitting fit)
 {
     vout_thread_sys_t *sys = VOUT_THREAD_TO_SYS(vout);
@@ -531,6 +575,10 @@ void vout_ChangeDisplayFitting(vout_thread_t *vout, enum vlc_video_fitting fit)
 
     vlc_mutex_lock(&sys->window_lock);
     sys->display_cfg.display.fitting = fit;
+    if (sys->menu_frame) {
+        vlc_mutex_unlock(&sys->window_lock);
+        return;
+    }
     /* no window size update here */
 
     vlc_queuedmutex_lock(&sys->display_lock);
@@ -564,6 +612,10 @@ void vout_ChangeZoom(vout_thread_t *vout, unsigned num, unsigned den)
     vlc_mutex_lock(&sys->window_lock);
     sys->display_cfg.display.zoom.num = num;
     sys->display_cfg.display.zoom.den = den;
+    if (sys->menu_frame) {
+        vlc_mutex_unlock(&sys->window_lock);
+        return;
+    }
 
     vout_UpdateWindowSizeLocked(sys);
 
@@ -582,6 +634,10 @@ void vout_ChangeDisplayAspectRatio(vout_thread_t *vout, vlc_rational_t dar)
 
     vlc_mutex_lock(&sys->window_lock);
     sys->source.dar = dar;
+    if (sys->menu_frame) {
+        vlc_mutex_unlock(&sys->window_lock);
+        return;
+    }
 
     vout_UpdateWindowSizeLocked(sys);
 
@@ -601,6 +657,10 @@ void vout_ChangeCrop(vout_thread_t *vout,
 
     vlc_mutex_lock(&sys->window_lock);
     sys->source.crop = *crop;
+    if (sys->menu_frame) {
+        vlc_mutex_unlock(&sys->window_lock);
+        return;
+    }
     vout_UpdateWindowSizeLocked(sys);
 
     vlc_queuedmutex_lock(&sys->display_lock);
@@ -2038,8 +2098,7 @@ static int vout_Start(vout_thread_sys_t *vout, vlc_video_context *vctx, const vo
 #endif
 
     dcfg = sys->display_cfg;
-    crop = sys->source.crop;
-    dar = sys->source.dar;
+    EffectiveFraming(sys, &dar, &crop, &dcfg.display);
     vlc_queuedmutex_lock(&sys->display_lock);
     vlc_mutex_unlock(&sys->window_lock);
 
@@ -2394,6 +2453,7 @@ vout_thread_t *vout_Create(vlc_object_t *object)
     }
 
     video_format_Init(&sys->original, 0);
+    sys->menu_frame = false;
     sys->source.dar = VLC_DAR_FROM_SOURCE;
     sys->source.crop.mode = VOUT_CROP_NONE;
     sys->snapshot = vout_snapshot_New();

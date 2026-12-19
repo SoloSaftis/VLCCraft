@@ -84,6 +84,8 @@ static int scaleKey(vlc_object_t *obj, const char *name, vlc_value_t old,
 {
     VLC_UNUSED(name); VLC_UNUSED(old); VLC_UNUSED(opaque);
 #ifdef __linux__
+    if (value.i_int == KEY_VIDEO_SCALE_NVIDIA)
+        var_SetInteger(obj, "vlccraft-video-scale", 5);
     if (value.i_int == KEY_VIDEO_SCALE_AMD)
         var_SetInteger(obj, "vlccraft-video-scale", 4);
 #endif

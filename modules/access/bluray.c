@@ -279,6 +279,7 @@ typedef struct
     uint32_t            playlists[128]; /* direct entries after Top Menu */
     atomic_bool         uhd_video;
     atomic_bool         hd_java_plane;
+    atomic_int          java_menu; /* -1 no Java plane, 0 transparent, 1 visible */
     unsigned            cur_seekpoint;
     unsigned            updates;
 
@@ -317,6 +318,7 @@ typedef struct
     char                *psz_mounted_device; /* drive this module mounted, or NULL */
     bool                b_menu;
     bool                b_menu_open;
+    bool                menu_frame;
     bool                b_popup_available;
     vlc_tick_t          i_still_end_time;
     struct
@@ -1080,6 +1082,7 @@ static int blurayOpen(vlc_object_t *object)
 
     /* init demux info fields */
     p_sys->updates = 0;
+    p_sys->menu_frame = false;
 
     TAB_INIT(p_sys->i_title, p_sys->pp_title);
     TAB_INIT(p_sys->i_attachments, p_sys->attachments);
@@ -1089,6 +1092,7 @@ static int blurayOpen(vlc_object_t *object)
 
     atomic_init(&p_sys->uhd_video, false);
     atomic_init(&p_sys->hd_java_plane, false);
+    atomic_init(&p_sys->java_menu, -1);
     vlc_mutex_init(&p_sys->pl_info_lock);
     vlc_mutex_init(&p_sys->bdj.lock);
     vlc_mutex_init(&p_sys->read_block_lock); /* used during bd_open_stream() */
@@ -1669,6 +1673,15 @@ static es_out_id_t *bluray_esOutAddUnlocked(bluray_esout_priv_t *esout_priv,
             msg_Info(p_demux, "Reusing ES %d", p_fmt->i_id);
             p_pair->b_recyling = false;
             p_es = p_pair->p_es;
+            /* The TS parser rediscovers the same PIDs after a seek. The
+             * core retains selection on reused ES IDs, including automatic
+             * choices that differ from the disc's cached default. Replaying
+             * that default here would override the active track. New disc
+             * selections are applied by BLURAY_ES_OUT_CONTROL_SET_ES_BY_PID. */
+            if (fmt.i_cat == AUDIO_ES && fmt.i_codec == p_pair->fmt.i_codec &&
+                !strcmp(fmt.psz_language ? fmt.psz_language : "",
+                        p_pair->fmt.psz_language ? p_pair->fmt.psz_language : ""))
+                b_select = false;
             if(!es_format_IsSimilar(&fmt, &p_pair->fmt) ||
                p_fmt->b_packetized != p_pair->fmt.b_packetized ||
                strcmp(fmt.psz_language ? fmt.psz_language : "",
@@ -2459,6 +2472,26 @@ static void blurayDrawArgbOverlay(demux_t *p_demux, const BD_ARGB_OVERLAY* const
      */
 }
 
+/* BD-J may leave its plane open for an entire feature. Check the
+ * composed surface on flush, including unchanged parts of dirty draws.
+ * Only plane 1 carries the interactive graphics. */
+static bool javaMenuVisible(bluray_overlay_t *ov)
+{
+    if (!ov)
+        return false;
+    bool visible = false;
+    vlc_mutex_lock(&ov->lock);
+    subpicture_region_t *reg = vlc_spu_regions_first_or_null(&ov->regions);
+    if (reg) {
+        const plane_t *plane = &reg->p_picture->p[0];
+        const unsigned offset = reg->p_picture->format.i_chroma == VLC_CODEC_BGRA ? 3 : 0;
+        visible = blurayHasGraphics(plane->p_pixels + offset, plane->i_pitch,
+                                    ov->width, ov->height);
+    }
+    vlc_mutex_unlock(&ov->lock);
+    return visible;
+}
+
 static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overlay)
 {
     demux_t *p_demux = (demux_t*)ptr;
@@ -2471,20 +2504,26 @@ static void blurayArgbOverlayProc(void *ptr, const BD_ARGB_OVERLAY *const overla
     vlc_mutex_lock(&p_sys->bdj.lock);
     switch (overlay->cmd) {
     case BD_ARGB_OVERLAY_INIT:
-        if (overlay->plane == 1)
+        if (overlay->plane == 1) {
             atomic_store(&p_sys->hd_java_plane, overlay->w == 1920 && overlay->h == 1080);
+            atomic_store(&p_sys->java_menu, 0);
+        }
         msg_Dbg(p_demux, "BD-J graphics plane %d: %ux%u", overlay->plane,
                 overlay->w, overlay->h);
         p_sys->i_argb_flush_logged = 0;
         blurayInitArgbOverlay(p_demux, overlay->plane, overlay->w, overlay->h);
         break;
     case BD_ARGB_OVERLAY_CLOSE:
-        if (overlay->plane == 1)
+        if (overlay->plane == 1) {
             atomic_store(&p_sys->hd_java_plane, false);
+            atomic_store(&p_sys->java_menu, -1);
+        }
         blurayClearOverlay(p_demux, overlay->plane);
         blurayCloseOverlay(p_demux, overlay->plane);
         break;
     case BD_ARGB_OVERLAY_FLUSH:
+        if (overlay->plane == 1)
+            atomic_store(&p_sys->java_menu, javaMenuVisible(p_sys->bdj.p_overlays[1]));
         if (p_sys->i_argb_flush_logged < 3)
         {
             p_sys->i_argb_flush_logged++;
@@ -3721,6 +3760,10 @@ static void blurayHandleEvent(demux_t *p_demux, const BD_EVENT *e, bool b_delaye
         else
             break;
         p_sys->menu_title = p_sys->cur_title;
+        /* A Java menu can announce a title before its playlist. Never
+         * publish the previous movie's chapter with that new title. */
+        p_sys->cur_seekpoint = 0;
+        p_sys->direct_title = 0;
         /* this is feature title, we don't know yet which playlist it will play (if any) */
         setTitleInfo(p_sys, NULL);
         /* reset title infos here ? */
@@ -3955,6 +3998,17 @@ static int blurayDemux(demux_t *p_demux)
             blurayHandleEvent(p_demux, &e, false);
             bd_get_event(p_sys->bluray, &e);
         }
+    }
+
+    const int java_menu = atomic_load(&p_sys->java_menu);
+    const bool menu_frame = blurayMenuFrame(p_sys->b_menu, p_sys->direct_title,
+        p_sys->cur_title == 0, p_sys->b_menu_open, java_menu);
+    if (menu_frame != p_sys->menu_frame) {
+        p_sys->menu_frame = menu_frame;
+        p_sys->updates &= ~(INPUT_UPDATE_MENU_FRAME | INPUT_UPDATE_USER_FRAME);
+        p_sys->updates |= menu_frame ? INPUT_UPDATE_MENU_FRAME : INPUT_UPDATE_USER_FRAME;
+        msg_Dbg(p_demux, "Blu-ray framing: %s (title %u, Java plane %d, menu %d)",
+                menu_frame ? "original" : "user", p_sys->cur_title, java_menu, p_sys->b_menu_open);
     }
 
     /* Process delayed selections events */
