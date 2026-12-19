@@ -218,7 +218,7 @@ The MSIX holds the same files and adds a Start menu entry and clean removal thro
 - **Casting**: Windows Firewall asks once for `vlccraft.exe` and once for each sender program (`vlccraft-airplay2.exe`, `vlccraft-doubletake.exe`). Allow them on private networks. If a first attempt times out while the question is open, select the receiver again. Computers with VMware, Hyper-V or WSL network adapters are supported.
 - **AirPlay 2** offers **Audio Only** and **Video + Audio**. A 4K film at 24 frames per second is sent as 4K HEVC to a Samsung S90D when the graphics driver has an HEVC encoder, and Google Cast does the same for the Google TV Streamer. Other video is sent as 1080p H.264. The panel in the top right corner shows the format, target and measured rate while casting. Pairings are stored in `.config\doubletake\credentials.json` in your user folder. Delete that file to pair again.
 - **AI upscaling**: turn it on under **AI & MCP**. Automatic mode uses Intel VSR, RTX VSR or AMD VideoSR when the graphics driver provides it, and LiveActionSR otherwise. It applies to sources up to 720p shown larger than their own size.
-- **Blu-ray menus** need a 64-bit Java runtime. No disc keys or libaacs are included. **Disc → Disc keys…** selects or downloads a key database that you are authorized to use.
+- **Blu-ray menus** need a 64-bit Java runtime. The Windows package includes the libaacs library but no disc keys. **Disc → Disc keys…** selects or downloads a key database that you are authorized to use.
 - **AI & MCP** needs Node.js 22 or newer. See [AI & MCP setup](extras/mcp/README.md).
 
 ## Platform launchers
@@ -284,7 +284,7 @@ See [HDMI setup and receiver checks](doc/hdmi-audio.md).
 Enable hardware decoding, audio and Blu-ray menus. Windows downloads
 include the libbluray Java archives and require a compatible 64-bit JVM.
 When a key database has no entry for the exact disc edition, the player
-can match another edition of the same title with your own libaacs.
+can match another edition of the same title with libaacs.
 If automatic detection fails, select the Java home directory in the
 Blu-ray settings where available. For the tested Windows configuration
 use `--qt-compositor=platform --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec --audio --disc-caching=3000 --bluray-menu`.
