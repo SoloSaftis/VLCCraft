@@ -68,6 +68,39 @@ Executable providers cannot run without the worker. Do the worker and
 credential-store checks on Windows. Linux tests do not prove Windows runtime
 operation.
 
+# Blu-ray helpers
+
+The same Rust toolchain builds two small helper programs that install beside
+`vlccraft.exe`. `vlccraft-bluray-episodes.exe` names the playlists of a
+series disc. `vlccraft-disc-match.exe` is the Windows counterpart of the
+Linux edition matcher: when a selected KEYDB.cfg has no entry for the exact
+disc, it proves a row with the same title by decrypting two real units with
+the user's own `libaacs.dll`, and returns that one row to the player through
+a pipe. It has no dependencies, never changes the database and ends itself
+after 25 seconds. Neither helper nor the package contains keys or libaacs.
+
+Run its tests with `cargo test --locked --manifest-path modules/access/disc-match/Cargo.toml`.
+The Disc keys dialog downloads and checks a database with Qt itself, so no
+Python is needed on the user's computer.
+
+# AirPlay senders
+
+The AirPlay 2 output starts separate sender programs. The audio sender,
+`vlccraft-airplay2.exe`, is built from `extras/airplay2` with the same Rust
+toolchain and installs beside `vlccraft.exe`.
+
+The video sender is optional and is added to a finished package by
+`extras/airplay2/build-video-win32.sh`. It needs Go 1.25 or newer, the
+MinGW cross compiler and the unpacked official GStreamer 1.24 MinGW runtime
+and development packages. See [the AirPlay notes](../extras/airplay2/README.md#vlccraft-on-windows).
+Without the `airplay` folder the player simply does not list
+**AirPlay 2 Video + Audio**.
+
+Receivers are found by libmicrodns. The contrib carries a patch which sends
+each query on the interface its socket listens on. Without it a computer
+with virtual network adapters, such as those of a hypervisor or WSL, sends
+every query to one of them and finds neither AirPlay nor Google Cast devices.
+
 # Toolchains
 
 There are 2 toolchains supported to build vlccraft for Windows:

@@ -1,0 +1,172 @@
+--- a/cmd/doubletake/main.go
++++ b/cmd/doubletake/main.go
+@@ -354,7 +354,7 @@
+ 	info, err := client.GetInfo()
+ 	// A receiver may still be releasing the previous session. Retry only
+ 	// this read-only probe, before pairing or consuming any movie data.
+-	if errors.Is(err, syscall.ECONNRESET) && os.Getenv("VLCCRAFT_AIRPLAY_DIALOG") == "1" {
++	if errors.Is(err, connectionReset) && os.Getenv("VLCCRAFT_AIRPLAY_DIALOG") == "1" {
+ 		_ = client.Close()
+ 		log.Print("Receiver reset before setup, retrying once in 2 seconds")
+ 		select {
+@@ -912,7 +912,7 @@
+ func pairingFailed(err error) {
+ 	log.Printf("pairing failed: %v", err)
+ 	if os.Getenv("VLCCRAFT_AIRPLAY_DIALOG") == "1" {
+-		_ = exec.Command("zenity", "--error", "--no-markup", "--timeout=15",
++		_ = dialogCommand("--error", "--no-markup", "--timeout=15",
+ 			"--title=VLCCraft · AirPlay pairing", "--text=AirPlay pairing failed. Dismiss the code on the TV before trying again. Your saved pairings are unchanged.").Run()
+ 	}
+ 	os.Exit(1)
+@@ -926,7 +926,7 @@
+ 		if err != nil {
+ 			return "", err
+ 		}
+-		helper := filepath.Join(filepath.Dir(exe), "vlccraft-airplay-pin")
++		helper := filepath.Join(filepath.Dir(exe), pinHelper)
+ 		if _, err := os.Stat(helper); err == nil {
+ 			result, err := exec.Command(helper).Output()
+ 			if err != nil {
+@@ -941,7 +941,7 @@
+ 	}
+ 	message := strings.TrimSpace(prompt)
+ 	for {
+-		result, err := exec.Command("zenity", "--entry", "--hide-text", "--title=VLCCraft · AirPlay pairing", "--no-markup", "--text="+message, "--ok-label=Pair", "--cancel-label=Cancel").Output()
++		result, err := dialogCommand("--entry", "--hide-text", "--title=VLCCraft · AirPlay pairing", "--no-markup", "--text="+message, "--ok-label=Pair", "--cancel-label=Cancel").Output()
+ 		if err != nil {
+ 			return "", err
+ 		}
+--- a/cmd/doubletake/vlccraft_dialog_other.go
++++ b/cmd/doubletake/vlccraft_dialog_other.go
+@@ -0,0 +1,17 @@
++//go:build !windows
++
++package main
++
++import (
++	"os/exec"
++	"syscall"
++)
++
++const (
++	pinHelper       = "vlccraft-airplay-pin"
++	connectionReset = syscall.ECONNRESET
++)
++
++func dialogCommand(args ...string) *exec.Cmd {
++	return exec.Command("zenity", args...)
++}
+--- a/cmd/doubletake/vlccraft_dialog_windows.go
++++ b/cmd/doubletake/vlccraft_dialog_windows.go
+@@ -0,0 +1,25 @@
++//go:build windows
++
++package main
++
++import (
++	"os"
++	"os/exec"
++	"path/filepath"
++	"syscall"
++)
++
++const (
++	pinHelper       = "vlccraft-airplay-pin.exe"
++	connectionReset = syscall.WSAECONNRESET
++)
++
++// Windows has no zenity. The PIN helper beside the sender also shows the
++// password and error dialogs and takes the same arguments.
++func dialogCommand(args ...string) *exec.Cmd {
++	exe, err := os.Executable()
++	if err != nil {
++		return exec.Command(pinHelper, args...)
++	}
++	return exec.Command(filepath.Join(filepath.Dir(exe), pinHelper), args...)
++}
+--- a/internal/airplay/mirror.go
++++ b/internal/airplay/mirror.go
+@@ -19,7 +19,6 @@
+ 	"strconv"
+ 	"strings"
+ 	"sync"
+-	"syscall"
+ 	"time"
+ 
+ 	"golang.org/x/crypto/chacha20poly1305"
+@@ -1826,7 +1825,7 @@
+ 							codec == VideoCodecHEVC, audio, format.BitrateKbps,
+ 							int(float64(sampleBytes)*8/elapsed.Seconds()/1000),
+ 							int(float64(sampleFrames)*10/elapsed.Seconds()+0.5), os.Getenv("VLCCRAFT_SR_MODE"))
+-						_ = syscall.Sendto(3, []byte(line), syscall.MSG_DONTWAIT, nil)
++						reportCastStats(line)
+ 						sampleStart, sampleBytes, sampleFrames = time.Now(), 0, 0
+ 					}
+ 				}
+--- a/internal/airplay/vlccraft_stats_other.go
++++ b/internal/airplay/vlccraft_stats_other.go
+@@ -0,0 +1,10 @@
++//go:build !windows
++
++package airplay
++
++import "syscall"
++
++// Descriptor 3 is a datagram socket to the player. Never block media on the UI.
++func reportCastStats(line string) {
++	_ = syscall.Sendto(3, []byte(line), syscall.MSG_DONTWAIT, nil)
++}
+--- a/internal/airplay/vlccraft_stats_windows.go
++++ b/internal/airplay/vlccraft_stats_windows.go
+@@ -0,0 +1,33 @@
++//go:build windows
++
++package airplay
++
++import (
++	"os"
++	"sync"
++)
++
++var (
++	castStatsOnce sync.Once
++	castStats     chan string
++)
++
++// Standard output is a pipe to the player, one line per report. A pipe write
++// can wait, so a separate writer takes the lines and media never blocks on
++// the UI. Reports are dropped while the player is not reading.
++func reportCastStats(line string) {
++	castStatsOnce.Do(func() {
++		castStats = make(chan string, 2)
++		go func() {
++			for next := range castStats {
++				if _, err := os.Stdout.WriteString(next + "\n"); err != nil {
++					return
++				}
++			}
++		}()
++	})
++	select {
++	case castStats <- line:
++	default:
++	}
++}
+--- a/internal/airplay/capture.go
++++ b/internal/airplay/capture.go
+@@ -2334,8 +2334,13 @@
+ 		if hwaccel != "auto" && hwaccel != candidate.method {
+ 			continue
+ 		}
+-		if hasElement(candidate.element) {
+-			if announce {
++		// HEVC that the player already encoded needs no encoder element here.
++		encoded := candidate.method == "none" && !hasElement(candidate.element) &&
++			os.Getenv("VLCCRAFT_AIRPLAY_VAAPI_TEST") == "1"
++		if hasElement(candidate.element) || encoded {
++			if announce && encoded {
++				log.Printf("[CAPTURE] using HEVC that the player already encoded")
++			} else if announce {
+ 				log.Printf("[CAPTURE] using %s", candidate.label)
+ 			}
+ 			result := candidate.result

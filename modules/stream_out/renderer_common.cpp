@@ -184,7 +184,7 @@ vlc_sout_renderer_GetVcodecOption(sout_stream_t *p_stream,
             var_SetBool(p_stream, "cast-hevc-main10", false);
         }
         if (ten || CanEncodeUhdVaapi(p_stream, bitrate, VLC_CODEC_NV12))
-            ssout << "vcodec=hevc,venc=avcodec{codec=hevc_vaapi,keyint=50,bframes=0},vb=" << bitrate << ",";
+            ssout << "vcodec=hevc,venc=" CAST_HEVC_VENC ",vb=" << bitrate << ",";
         else if (module_exists("x265"))
             ssout << "vcodec=hevc,venc=x265{live-uhd},vb=" << bitrate << ",";
         else

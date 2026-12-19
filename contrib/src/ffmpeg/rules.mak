@@ -35,6 +35,7 @@ FFMPEGCONF = --prefix="$(PREFIX)" --enable-static --disable-shared \
 	--disable-bzlib \
 	--disable-libvpx \
 	--enable-bsf=vp9_superframe \
+	--enable-bsf=hevc_metadata \
 	--disable-swresample \
 	--disable-iconv \
 	--disable-avisynth \
@@ -242,6 +243,7 @@ ffmpeg: ffmpeg-$(FFMPEG_VERSION).tar.xz .sum-ffmpeg
 	$(APPLY) $(SRC)/ffmpeg/0001-avcodec-mpeg12dec-don-t-call-hw-end_frame-when-start.patch
 	$(APPLY) $(SRC)/ffmpeg/0002-avcodec-mpeg12dec-don-t-end-a-slice-without-first_sl.patch
 	$(APPLY) $(SRC)/ffmpeg/0001-fix-mf_utils-compilation-with-mingw64.patch
+	$(APPLY) $(SRC)/ffmpeg/0001-avcodec-mfenc-Main-10-and-colour-for-hardware-HEVC.patch
 	$(APPLY) $(SRC)/ffmpeg/0011-avcodec-videotoolboxenc-disable-calls-on-unsupported.patch
 	$(APPLY) $(SRC)/ffmpeg/avcodec-fix-compilation-visionos.patch
 	$(APPLY) $(SRC)/ffmpeg/0001-swscale-jit-disable-VirtualProtect-usage-in-WUP-buil.patch
