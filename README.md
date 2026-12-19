@@ -258,7 +258,9 @@ requests the main menu and may open the disc's pop-up during playback.
 See [HDMI setup and receiver checks](doc/hdmi-audio.md).
 
 Enable hardware decoding, audio and Blu-ray menus. Windows downloads
-include the libbluray Java archives and require a separate compatible JVM. For the tested Windows configuration
+include the libbluray Java archives and require a compatible 64-bit JVM.
+If automatic detection fails, select the Java home directory in the
+Blu-ray settings where available. For the tested Windows configuration
 use `--qt-compositor=platform --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec --audio --disc-caching=3000 --bluray-menu`.
 
 See [Blu-ray checks and Linux handoff](doc/bluray-playback.md) for test
