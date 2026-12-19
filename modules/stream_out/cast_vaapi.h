@@ -28,10 +28,13 @@ static bool CanEncodeUhdMf(vlc_fourcc_t chroma)
     out.sub.Data1 = 0x43564548; /* HEVC */
     typedef HRESULT (WINAPI *enumerate)(GUID, UINT32, const struct type *, const struct type *,
                                         IUnknown ***, UINT32 *);
+    /* Resolved at run time, so that no plugin with this header needs
+     * the Media Foundation and COM import libraries. */
     HMODULE lib = LoadLibraryExW(L"mfplat.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!lib)
-        return false;
-    enumerate find = (enumerate)(void *)GetProcAddress(lib, "MFTEnumEx");
+    HMODULE com = LoadLibraryExW(L"ole32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    typedef void (WINAPI *release)(void *);
+    release done = com ? (release)(void *)GetProcAddress(com, "CoTaskMemFree") : NULL;
+    enumerate find = lib && done ? (enumerate)(void *)GetProcAddress(lib, "MFTEnumEx") : NULL;
     IUnknown **list = NULL;
     UINT32 count = 0;
     /* MFT_ENUM_FLAG_HARDWARE | MFT_ENUM_FLAG_SORTANDFILTER */
@@ -43,8 +46,12 @@ static bool CanEncodeUhdMf(vlc_fourcc_t chroma)
 #else
         list[i]->lpVtbl->Release(list[i]);
 #endif
-    CoTaskMemFree(list);
-    FreeLibrary(lib);
+    if (done)
+        done(list);
+    if (com)
+        FreeLibrary(com);
+    if (lib)
+        FreeLibrary(lib);
     return count > 0;
 }
 #endif

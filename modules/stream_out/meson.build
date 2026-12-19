@@ -240,7 +240,7 @@ elif host_machine.system() == 'windows'
     vlc_modules += {
         'name' : 'stream_out_airplay2',
         'sources' : files('airplay2.c'),
-        'dependencies' : [socket_libs, cc.find_library('iphlpapi'), cc.find_library('ole32')],
+        'dependencies' : [socket_libs, cc.find_library('iphlpapi')],
         'plugin_dir' : 'stream_out',
     }
 endif
