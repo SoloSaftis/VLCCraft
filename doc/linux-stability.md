@@ -225,6 +225,19 @@ AMD VideoSR was hidden and the player fell back to Automatic. Install the
 archive with `install-user.sh`, which refuses an incomplete archive, rather
 than `make install`.
 
+### Final 1.1.0 Linux build, 20 December 2026
+
+Package release 3, revision `76f42e38714`, installed from the archive with
+`install-user.sh`, same PC and invisible screen (Vulkan, Mesa 26.3.2-3):
+MCP session 224 of 224 (AMD VideoSR active on 720p), `files` 18 of 18,
+`controls` 10 of 10, `disc` 7 of 7, `window` 12 of 12 and `buttons` 6 of 6
+with the Linux helpers, `question` 3 of 4 (the GPU keeps up), soak 164 of
+164 cycles in 903 s (peak RSS 344 MB after 1 minute, 401 MB from 8 minutes
+on). The "lighter" answer, checked separately: LiveActionSR Quality on
+1080p60 through OpenGL fell behind, the question offered the lighter step,
+`lighter` changed it to Balanced and a second answer was refused. No player
+crash during the run. Not tested: NVIDIA, Intel.
+
 ## Desktop and disc matrix
 
 1. Test the installed launcher in KDE with a fresh profile and the existing
