@@ -894,6 +894,13 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
     if (dev->adapterDesc.VendorId == GPU_MANUFACTURER_INTEL ||
         !(desc.BindFlags & (D3D11_BIND_DECODER | D3D11_BIND_RENDER_TARGET |
                             D3D11_BIND_VIDEO_ENCODER | D3D11_BIND_UNORDERED_ACCESS))) {
+        if ((*slot)->nativeInput) {
+            // The copy must match the source it is filled from.
+            D3D11_TEXTURE2D_DESC have;
+            (*slot)->nativeInput->GetDesc(&have);
+            if (have.Format != desc.Format || have.Width != desc.Width || have.Height != desc.Height)
+                (*slot)->nativeInput.Reset();
+        }
         if (!(*slot)->nativeInput) {
             desc.ArraySize = 1;
             desc.BindFlags = D3D11_BIND_DECODER;
