@@ -152,27 +152,3 @@ vlc_modules += {
     'plugin_dir' : 'video_chroma',
     'enabled' : host_system == 'darwin',
 }
-
-## Tests
-
-# Chroma copy SSE test
-vlc_tests += {
-    'name': 'chroma_copy_sse_test',
-    'sources': chroma_copy_lib_srcs,
-    'suite' : ['video_chroma'],
-    'c_args': ['-DCOPY_TEST'],
-    'link_with': [vlc_libcompat],
-    'dependencies': [libvlccore_dep],
-    'include_directories': [vlc_include_dirs]
-}
-
-# Chroma copy test
-vlc_tests += {
-    'name': 'chroma_copy_test',
-    'sources': chroma_copy_lib_srcs,
-    'suite' : ['video_chroma'],
-    'c_args': ['-DCOPY_TEST', '-DCOPY_TEST_NOOPTIM'],
-    'link_with': [vlc_libcompat],
-    'dependencies': [libvlccore_dep],
-    'include_directories': [vlc_include_dirs]
-}

@@ -1,9 +1,8 @@
 # Author tools
 
-These tools use the app's own rules. None of them runs package code, except
-the template check, which runs your module's self-test in the real worker.
+These tools use the app's own rules. None of them runs package code.
 
-## Schemas and corpus
+## Schemas
 
 [`schemas/`](schemas/) has the normative JSON Schemas (Draft 2020-12):
 
@@ -19,20 +18,6 @@ the template check, which runs your module's self-test in the real worker.
 Each schema's `$comment` lists the host rules that JSON Schema cannot
 express, for example totals across a document or a field that must name
 another field. The host still applies them.
-
-`schemas/corpus/<schema>/` has positive and negative cases. Two checks read
-the same cases:
-
-- `schemas/check-corpus.py` checks them against the schemas. Use
-  `jsonschema` 4.23.0 in a separate tool environment; without it the check
-  is skipped.
-- `test_qt_addon_schema_corpus` checks them with the host's own validators
-  (the manifest parser, the settings form, the view and scene validators,
-  the result envelope and retention record, and a real discovery
-  coordinator).
-
-A valid case must pass both; an invalid case must fail both. Add a case when
-you change a rule.
 
 ## Rust contract types
 
@@ -82,9 +67,6 @@ with its declared initial state. The images use the app's own components.
   tests.
 - `discovery-source`: pages, search, suggestions and a change feed.
 - `theme`: a data-only theme.
-
-`templates/check-templates.py` builds each one, runs its unit tests and
-self-test, and validates the package.
 
 For a player panel, start from the bundled [Episodes](https://github.com/hakone-org/hakone/tree/master/contrib-addons/episodes) package and the
 [player panel guide](player-panels.md).

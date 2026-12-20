@@ -114,13 +114,4 @@ A full merge of `videolan/master` is possible but touches many of the files
 Hakone has changed, mostly in `modules/gui/qt`, so expect conflicts.
 
 Because VLCCraft renames the program, a merge from Hakone also conflicts on
-lines that only differ in the name. `extras/rename/rename_hakone.py` does the
-rename by rule; run it on Hakone's side first, in a scratch branch, and merge
-that:
-
-```sh
-git checkout -b hakone-renamed hakone/master
-python3 extras/rename/rename_hakone.py . --apply        # program, files, texts
-python3 extras/rename/rename_hakone.py . --po --apply   # translations
-git commit -am "Rename to vlccraft" && git checkout master && git merge hakone-renamed
-```
+lines that only differ in the name.

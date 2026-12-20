@@ -9,9 +9,6 @@ This is a development build, not a distributable `vlccraft.app`: it uses the
 Homebrew libraries on the machine that built it. On macOS the redesign is the
 Qt interface (`-I qt`), not the Cocoa `macosx` interface.
 
-For bundled release builds with Qt and non-system dependencies included, see
-[RELEASING.md](RELEASING.md).
-
 ## Prerequisites
 
 Install the Command Line Tools (`xcode-select --install`) and
@@ -68,12 +65,9 @@ export PKG_CONFIG_PATH="$(brew --prefix qt)/lib/pkgconfig:$(brew --prefix)/lib/p
 git clone https://github.com/hakone-org/hakone.git
 cd vlccraft
 meson setup build --prefix="$HOME/.local/vlccraft-dev" \
-    -Dqt=enabled -Dtests=disabled -Dbuildtype=release
+    -Dqt=enabled -Dbuildtype=release
 ninja -C build
 ```
-
-`-Dtests=disabled` is currently needed because the test registration
-requires the `medialibrary` plugin, which is not built here.
 
 Set `--prefix` during `meson setup`, not `meson install`. For an existing
 build, change it with `meson configure build --prefix=...` before installing.

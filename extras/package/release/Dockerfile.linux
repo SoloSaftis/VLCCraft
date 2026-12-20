@@ -31,7 +31,6 @@ ENV LD_LIBRARY_PATH=/opt/qt/6.8.3/gcc_64/lib
 # matching library with the same lifecycle fix used by Windows contrib builds.
 COPY contrib/src/qtdeclarative /tmp/vlc-qtquick/contrib/src/qtdeclarative
 COPY extras/package/release/build-qtquick.sh /tmp/vlc-qtquick/extras/package/release/build-qtquick.sh
-COPY extras/package/release/tests/qtquick-pixmap-cache-lifetime.cpp /tmp/vlc-qtquick/extras/package/release/tests/qtquick-pixmap-cache-lifetime.cpp
 RUN bash /tmp/vlc-qtquick/extras/package/release/build-qtquick.sh \
     && rm -rf /tmp/vlc-qtquick
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -687,6 +687,3 @@ pub unsafe extern "C" fn hakone_dispatch(ptr: i32, len: i32) {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

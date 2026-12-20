@@ -85,16 +85,3 @@ the same season/episode numbers remain distinct items. Numbered episodes sort
 numerically and unnumbered episodes use publication order. Only episodes still
 present in the available feed can be discovered this way. A standalone stream
 URL without feed metadata does not trigger a search for a podcast feed.
-
-## Validation
-
-`test_series_discovery.cpp` covers folder layouts, three-digit seasons, numeric
-filenames, specials, remakes, combined episodes, versions, date/absolute numbering,
-scan bounds, symbolic links, cancellation and drive-root avoidance.
-`test_series_model.cpp` covers projection, GUID identity, stale results, progress,
-snapshot reuse and native model consistency. `tst_RedesignEpisodes.qml` covers
-season navigation, current-entry scrolling in long lists, description truncation,
-expansion, resume/restart, keyboard navigation and scaled
-layouts. The media-library model suite checks that batch state reads return
-saved progress without requesting artwork. Existing player layout, chrome and
-customization suites cover the new control alongside saved layouts.

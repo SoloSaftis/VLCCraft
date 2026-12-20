@@ -81,7 +81,6 @@ after 25 seconds. The package contains `libaacs.dll`, built from source by the `
 rule with libgcrypt linked in. Neither the helpers, that library nor the
 package contains keys.
 
-Run its tests with `cargo test --locked --manifest-path modules/access/disc-match/Cargo.toml`.
 The Disc keys dialog downloads and checks a database with Qt itself, so no
 Python is needed on the user's computer.
 

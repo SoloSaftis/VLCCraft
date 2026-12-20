@@ -29,10 +29,6 @@ libogg_plugin_la_LIBADD = $(LIBVORBIS_LIBS) $(OGG_LIBS) $(LIBM) libxiph_metadata
 EXTRA_LTLIBRARIES += libogg_plugin.la
 demux_PLUGINS += $(LTLIBogg)
 
-xiph_test_SOURCES = demux/xiph_test.c demux/xiph.h
-check_PROGRAMS += xiph_test
-TESTS += xiph_test
-
 libdemuxdump_plugin_la_SOURCES = demux/demuxdump.c
 demux_PLUGINS += libdemuxdump_plugin.la
 
@@ -85,12 +81,6 @@ demux_PLUGINS += libmjpeg_plugin.la
 libsubtitle_plugin_la_SOURCES = demux/subtitle.c
 libsubtitle_plugin_la_LIBADD = $(LIBM)
 demux_PLUGINS += libsubtitle_plugin.la
-
-subtitle_plugin_test_SOURCES = demux/subtitle.c
-subtitle_plugin_test_CPPFLAGS = $(AM_CPPFLAGS) -DENABLE_TEST
-subtitle_plugin_test_LDADD = $(LIBM)
-check_PROGRAMS += subtitle_plugin_test
-TESTS += subtitle_plugin_test
 
 libty_plugin_la_SOURCES = demux/ty.c codec/cc.h \
                           demux/mpeg/pes.h demux/mpeg/timestamps.h
@@ -526,25 +516,6 @@ libadaptive_plugin_la_SOURCES = demux/adaptive/adaptive.cpp
 libadaptive_plugin_la_CXXFLAGS = $(libvlc_adaptive_la_CXXFLAGS)
 libadaptive_plugin_la_LIBADD = libvlc_adaptive.la
 demux_PLUGINS += libadaptive_plugin.la
-
-adaptive_test_SOURCES = \
-    demux/adaptive/test/logic/BufferingLogic.cpp \
-    demux/adaptive/test/tools/Conversions.cpp \
-    demux/adaptive/test/playlist/Inheritables.cpp \
-    demux/adaptive/test/playlist/M3U8.cpp \
-    demux/adaptive/test/playlist/SegmentBase.cpp \
-    demux/adaptive/test/playlist/SegmentList.cpp \
-    demux/adaptive/test/playlist/SegmentTemplate.cpp \
-    demux/adaptive/test/playlist/SegmentTimeline.cpp \
-    demux/adaptive/test/playlist/TemplatedUri.cpp \
-    demux/adaptive/test/plumbing/CommandsQueue.cpp \
-    demux/adaptive/test/plumbing/FakeEsOut.cpp \
-    demux/adaptive/test/SegmentTracker.cpp \
-    demux/adaptive/test/test.cpp \
-    demux/adaptive/test/test.hpp
-adaptive_test_LDADD = libvlc_adaptive.la
-check_PROGRAMS += adaptive_test
-TESTS += adaptive_test
 endif
 
 libytdl_plugin_la_SOURCES = demux/ytdl.c

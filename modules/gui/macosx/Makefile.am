@@ -974,5 +974,3 @@ dist_libmacosx_plugin_la_DATA = $(libmacosx_plugin_la_RES)
 endif
 
 libmacosx_plugin_ladir = $(prefix)/share/macosx/Contents/Resources
-
-include gui/macosx/tests/Makefile.am

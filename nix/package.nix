@@ -244,7 +244,6 @@ let
       (lib.mesonEnable "rust" false)
       # protobuf's abseil headers need C++20; vlccraft builds as C++17.
       (lib.mesonEnable "chromecast" false)
-      (lib.mesonEnable "tests" false)
     ];
 
     # Cargo runs inside meson's build steps, so point it at the vendored

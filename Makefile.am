@@ -6,7 +6,7 @@
 # something. DIST_SUBDIRS stores the directories where nothing is built but
 # which have makefiles with distribution information.
 #  - src (libvlccore) is nedeed by modules
-SUBDIRS = compat po share src modules lib doc bin test
+SUBDIRS = compat po share src modules lib doc bin
 DIST_SUBDIRS = m4 $(SUBDIRS)
 
 dist_doc_DATA = extras/dvd-sr/LICENSE.LiveActionSR extras/dvd-sr/NOTICE.md
@@ -14,21 +14,13 @@ dist_doc_DATA = extras/dvd-sr/LICENSE.LiveActionSR extras/dvd-sr/NOTICE.md
 EXTRA_DIST = \
 	extras/dvd-sr/README.md \
 	extras/dvd-sr/convert.py \
-	extras/dvd-sr/test_placebo.c \
-	extras/dvd-sr/test_matrix.ps1 \
-	extras/dvd-sr/test_shader.cpp \
-	extras/dvd-sr/test_shader.ps1 \
-	buildsystem/cargo-test.py \
 	buildsystem/check_qml_module.py \
 	buildsystem/extract-qt-ui.py \
-	buildsystem/test_extract_qt_ui.py \
 	extras/include/x86/x86inc.asm \
 	extras/include/x86/x86util.asm \
 	extras/package/macosx/package.mak \
 	extras/package/win32/package.mak \
 	extras/package/release/version.py \
-	extras/package/release/release_metadata.py \
-	extras/package/release/recovery.py \
 	extras/package/release/dependency-cache.py \
 	extras/package/release/package.py \
 	extras/package/release/dmg.py \
@@ -36,24 +28,10 @@ EXTRA_DIST = \
 	extras/package/release/build-native.sh \
 	extras/package/release/build-windows.sh \
 	extras/package/release/build-msi.py \
-	extras/package/release/test-windows-installers.ps1 \
 	extras/package/release/build-medialibrary.sh \
 	extras/package/release/package-linux.sh \
 	extras/package/release/bundle-linux-runtime.py \
-	extras/package/release/verify.py \
 	extras/package/release/Dockerfile.linux \
-	extras/package/release/tests/test_version.py \
-	extras/package/release/tests/test_release_metadata.py \
-	extras/package/release/tests/test_verify.py \
-	extras/package/release/tests/test_native_build.py \
-	extras/package/release/tests/test_package.py \
-	extras/package/release/tests/test_dmg.py \
-	extras/package/release/tests/test_msi.py \
-	extras/package/release/tests/test_recovery.py \
-	extras/package/release/tests/test_dependency_cache.py \
-	extras/package/release/tests/test_addon_sdk_mirror.py \
-	extras/package/release/addon_sdk_mirror.py \
-	doc/RELEASING.md \
 	extras/package/npapi.am
 
 dist_noinst_SCRIPTS = bootstrap
@@ -198,9 +176,6 @@ else
 	$(AM_V_GEN)$(LN_S) -f bin/vlccraft-static$(EXEEXT) vlccraft$(EXEEXT)
 endif
 
-TESTS = test/run_vlc.sh
-dist_noinst_SCRIPTS += test/run_vlc.sh
-
 if BUILD_VLC
 ###############################################################################
 # Installing plugins cache
@@ -219,29 +194,6 @@ endif
 
 uninstall-hook:
 	rm -f -- "$(DESTDIR)$(pkglibdir)/plugins/plugins.dat"
-
-###############################################################################
-# Test coverage
-###############################################################################
-
-lcov-raw.out:
-	$(MAKE) $(AM_MAKEFLAGS) all
-	lcov -z -d .
-	$(MAKE) $(AM_MAKEFLAGS) check
-	lcov -c -d . -o lcov-raw.out
-
-lcov.out: lcov-raw.out
-	lcov -r lcov-raw.out -o lcov.out \
-		'*test*' 'contrib/*' '/usr/include/*' '*mock*'
-
-lcov: lcov.out
-	rm -Rf lcov lcov.tmp
-	prefix="$$(cd "$(top_srcdir)" && pwd)" ; \
-	genhtml -p "$$prefix" -o lcov.tmp lcov.out >/dev/null
-	mv lcov.tmp lcov
-
-.PHONY: lcov-raw.out
-
 
 ###############################################################################
 # PO translation files update

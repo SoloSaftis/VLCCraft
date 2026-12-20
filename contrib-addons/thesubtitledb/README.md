@@ -8,18 +8,16 @@ The package supplies movie subtitles and subtitles for one seasonal episode. It 
 
 Asset resolution accepts only subtitle IDs that this worker supplied. It does not use download URLs from an API response. It constructs the documented download path. The manifest permits the API and file origins. The host sends Authorization only to the API origin. It must remove Authorization on a redirect to the file origin. The provider does not request watermark removal or change attribution.
 
-## Build and tests
+## Build
 
 Use Rust stable with the `wasm32-unknown-unknown` target. Dependency versions are fixed. The host does not run a build at installation.
 
 ```sh
 rustup target add --toolchain stable wasm32-unknown-unknown
-RUSTUP_TOOLCHAIN=stable cargo test --locked
 sh build.sh
-python3 tests/test_worker.py --worker /absolute/path/to/vlccraft-addon-worker
 ```
 
-`dist/addon.wasm` is the package module. The message ABI is `wasm-message-v1`. Its exports are `hakone_alloc`, `hakone_dealloc`, and `hakone_dispatch`. Tests use synthetic data. They cover invalid replies, identity conflicts, cancellation, and asset resolution. They do not read a developer environment file or use a live service.
+`dist/addon.wasm` is the package module. The message ABI is `wasm-message-v1`. Its exports are `hakone_alloc`, `hakone_dealloc`, and `hakone_dispatch`.
 
 The package source is in the app development repository. For a separate Git release, put the complete source and build files at its repository root. Set `source` to that repository's approved HTTPS URL. Use a tag that agrees with `version`. The host installs only the declared package files. The current source field does not claim a separate tagged release for this folder.
 

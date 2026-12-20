@@ -24,7 +24,7 @@ REQUIRED = [PREFIX / 'lib/pkgconfig/Qt6Core.pc', PREFIX / 'lib/pkgconfig/Qt6Qml.
             WORK / 'contrib/contrib-win64/vulkan-loader/LICENSE.txt']
 INPUTS = ['contrib', 'extras/tools', 'extras/package/win32',
           'extras/package/release/build-windows.sh',
-          'extras/package/release/dependency-cache.py', '.github/workflows/beta-release.yml']
+          'extras/package/release/dependency-cache.py']
 
 
 def digest_file(path):

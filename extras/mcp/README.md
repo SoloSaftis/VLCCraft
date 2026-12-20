@@ -55,4 +55,4 @@ Windows playback uses automatic passthrough by default. WASAPI checks the select
 
 ## Build and verify
 
-Run `npm ci --ignore-scripts`, `npm test` and `npm run build` in this directory. Ship dist as mcp beside the executable. Set VLCCRAFT_TEST_CLIP to the absolute path of a local HDR video at least five seconds long, VLCCRAFT_MEDIA_ROOTS to its directory and VLCCRAFT_EXE to the executable to include real playback in the tests. Set MCP_BUILD to the bundled server path to test distribution packaging.
+Run `npm ci --ignore-scripts` and `npm run build` in this directory. Ship dist as mcp beside the executable.

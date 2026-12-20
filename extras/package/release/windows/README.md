@@ -6,4 +6,4 @@ Open **VLCCraft** for music, movies and Blu-ray. The Windows default uses the `w
 
 In the 2026.12.17.5 build, add `--qt-compositor=win7` to the existing shortcut to select this configuration. For troubleshooting, `--qt-compositor=platform` switches to software controls and simpler visualizers. Restart the player after a compositor change.
 
-Explicit compositor and Qt backend settings take precedence. See [Windows initialization](../../../../src/win32/specific.c), the [shared shaders](../../../../modules/gui/qt/shaders/MusicScene.frag), [HDR checks](../../../../README.md#hdr-on-windows-11) and [Blu-ray notes](../../../../doc/bluray-playback.md). Use a fresh log per run and compare steady playback separately from resizing and fullscreen transitions. The optional `-RequireGpuInterface` check verifies Qt adapter selection independently of D3D11VA.
+Explicit compositor and Qt backend settings take precedence. See [Windows initialization](../../../../src/win32/specific.c), the [shared shaders](../../../../modules/gui/qt/shaders/MusicScene.frag), [HDR setup](../../../../README.md#hdr-on-windows-11) and [Blu-ray notes](../../../../doc/bluray-playback.md).

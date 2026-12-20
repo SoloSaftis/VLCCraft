@@ -41,7 +41,7 @@ Use **Repeat** on the bottom bar to cycle through the queue, one item and off. T
 | **AirPlay 2** | [Video with audio or an audio-only connection](extras/airplay2/README.md#video-and-audio), depending on the receiver |
 | **4K UHD** | Choose **Recording, Casting & Streaming Out → Casting → Cast quality → 4K UHD (2160p)**. The PC can scale video and encode HEVC with stereo sound. Choose **Medium** for a less demanding stream. |
 
-A 4K stream can come from an upscaled source. The source resolution and the outgoing resolution are listed separately. Receiver support, network speed and available encoding hardware determine which modes work. See [disc compatibility](doc/bluray-playback.md#remote-playback-from-linux) and [Linux stability tests](doc/linux-stability.md).
+A 4K stream can come from an upscaled source. The source resolution and the outgoing resolution are listed separately. Receiver support, network speed and available encoding hardware determine which modes work. See [disc compatibility](doc/bluray-playback.md#remote-playback-from-linux).
 
 Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
 
@@ -115,7 +115,6 @@ The scenes use Qt’s GPU renderer and analyze decoded audio locally. An adaptiv
 
 - [AI & MCP setup](extras/mcp/README.md) for the optional local server, which requires Node.js 22 or newer
 - [Building for Windows](doc/BUILD-win32.md), [AirPlay senders](extras/airplay2/README.md) and [MSIX packaging](extras/package/release/MSIX.md)
-- [Linux playback benchmarks](doc/playback-benchmarks.md) and [Linux testing notes](doc/linux-amd-2026-12-17.md)
 - [Licenses, attribution and upstream sources](CREDITS.md)
 
 ## Building on Arch Linux / CachyOS
@@ -126,8 +125,6 @@ over a system VLC.
 
 For media plugins that should survive system package cleanup, use the
 [private runtime and pacman package instructions](extras/package/arch/README.md).
-The [Linux playback notes](doc/linux-amd-2026-12-17.md) records tested
-hardware, scaling modes, diagnostics and outstanding hardware checks.
 
 ```sh
 ./bootstrap
@@ -178,13 +175,6 @@ Rust standard library and works with the add-on runtime disabled. The
 default build keeps the C++ implementation. Streaming audio continues to
 use the progressive C++ scanner in either build.
 
-To run the standalone peak calculation tests from the build directory, use
-
-```sh
-rustc --edition=2021 --test "$src/modules/gui/qt/player/waveform_peaks.rs" -o test-waveform-peaks
-./test-waveform-peaks
-```
-
 ### Packaging on Linux
 
 To package a native build, stage the install from the build directory and run the packaging script. Use the same absolute prefix you passed to configure.
@@ -223,7 +213,7 @@ The MSIX holds the same files and adds a Start menu entry and clean removal thro
 
 ## Platform launchers
 
-[Windows playback and HDR checks](extras/package/release/windows/) · [Linux launcher and checks](extras/package/release/linux/)
+[Windows playback notes](extras/package/release/windows/) · [Linux launcher notes](extras/package/release/linux/)
 
 ## HDR on Windows 11
 
@@ -231,24 +221,11 @@ Enable HDR for the playback display in Windows, set video output to Direct3D 11 
 
 If **Use HDR** is unavailable while duplicating displays, press **Win+P**, choose **Extend**, then select the playback monitor in **Settings > System > Display > HDR**. Move the player there before opening the clip. DirectComposition can accept HDR10 metadata while the desktop is still SDR.
 
-To check the display and render surface together, close VLCCraft and run the following in PowerShell from the source root with the extracted player and test clip in the current directory. The Windows 7 compositor option uses a native window on Windows 11. Keep verbose logs private because they can include local paths.
-
-```powershell
-.\VLCCraft\vlccraft.exe --qt-compositor=win7 --vout=direct3d11 --d3d11-hdr-mode=auto --play-and-exit --file-logging "--logfile=$PWD\hdr.log" -vvv .\VLCCraft-HDR10-test.mp4 | Out-Null
-.\extras\package\release\windows\test-windows-hdr.ps1 -Log .\hdr.log
-```
-
-Use a fresh log for each run. For the same clip on an SDR display, add `-Expected SDR` to the check. Neither test measures the panel itself.
-
-For an HDR10 movie with audio, use a separate log per clip and add `-RequireAudio -RequireNoDrops` to the check. It checks WASAPI startup and rejects late picture drops and decoder drop messages. Frames that arrived late but were displayed are counted separately. For Intel HEVC Main 10 playback, add `-RequireIntelP010` to check that the decoder limited queued work and Direct3D rendered P010 hardware surfaces. Run with `--hw-dec` and leave late-frame dropping enabled. The decoder keeps the original path when the driver lacks D3D11 fences or a fence fails.
-
 The badge reports the source and Direct3D render surface. **HDR10** means both use PQ with BT.2020 primaries. **HDR10 → SDR** indicates conversion to standard range. Windows and the graphics driver control the physical output. Check the display's signal information separately. A 12-bit connection can carry HDR10 video.
 
 ### GPU music visualizers on Windows
 
 Use `--qt-compositor=win7 --qt-titlebar --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec` to run the original Qt Quick music shaders alongside native Direct3D video. The compositor name also applies to Windows 11. Restart the player when switching compositors. Leave `QT_QUICK_BACKEND` unset so Qt can use the GPU. The `platform` profile uses the software music scenes instead.
-
-For the verbose HDR check above, add `-RequireGpuInterface` to verify hardware adapter selection by Qt separately from video decoding. To check the effects themselves, play a stereo music file with reduced motion disabled and switch through all ten scenes. Scope should follow the waveform, and the two VU needles should respond independently.
 
 ## Video scaling and remote playback
 
@@ -289,8 +266,7 @@ If automatic detection fails, select the Java home directory in the
 Blu-ray settings where available. For the tested Windows configuration
 use `--qt-compositor=platform --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec --audio --disc-caching=3000 --bluray-menu`.
 
-See [Blu-ray checks on Linux](doc/bluray-playback.md) for test
-commands, playback results and remaining Java shutdown warnings.
+See [Blu-ray playback](doc/bluray-playback.md) for menus, episode names and casting.
 
 ## HDR on Wayland
 

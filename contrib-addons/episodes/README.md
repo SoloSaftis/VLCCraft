@@ -20,15 +20,8 @@ other add-on.
   embeds the same files for the text it builds, in the language the app
   sends with each command. Other languages use English.
 
-## Build and test
+## Build
 
 ```sh
 ./build.sh                      # dist/addon.wasm
-cargo test                      # the panel rules, case by case
-python3 -B tests/test_worker.py --worker <build>/modules/gui/qt/vlccraft-addon-worker
 ```
-
-`tests/sample-state.json` is the state for a sample season. The Rust tests
-keep it current (run them with `EPISODES_WRITE_FIXTURE=1` after a change),
-and `test_qt_addon_schema_corpus` checks it against the app's view and
-state rules.

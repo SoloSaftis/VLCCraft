@@ -5,11 +5,6 @@ option('vlc',
     value : true,
     description : 'Build the vlccraft executable program.')
 
-option('tests',
-    type : 'feature',
-    value : 'auto',
-    description : 'Build the VLC test executables.')
-
 option('nls',
     type : 'feature',
     value : 'auto',
@@ -39,11 +34,6 @@ option('addon_manager',
     type : 'boolean',
     value : true,
     description : 'Build the VLC add-on manager modules')
-
-option('addon-test-driver',
-    type : 'boolean',
-    value : false,
-    description : 'Build the add-on driver for the full app smoke test. Do not enable it in a release build.')
 
 option('addon-runtime',
     type : 'feature',

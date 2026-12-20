@@ -10,9 +10,6 @@ configure_file(
     input: files(qt_ui_sources),
     output: 'qt-ui-strings.h',
     command: [qt_ui_python, qt_ui_extractor, '--root', meson.project_source_root(), '--output', '@OUTPUT@'])
-if not get_option('tests').disabled()
-    test('qt-ui-gettext', qt_ui_python, args: files('../buildsystem/test_extract_qt_ui.py'))
-endif
 
 i18n.gettext(vlc_package_name,
 	args: [

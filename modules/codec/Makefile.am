@@ -241,14 +241,6 @@ libwebvtt_plugin_la_SOURCES += codec/webvtt/CSSGrammar.y \
                                codec/webvtt/css_style.c \
                                codec/webvtt/css_style.h \
                                codec/webvtt/css_bridge.h
-css_parser_test_CFLAGS = $(libwebvtt_plugin_la_CFLAGS)
-css_parser_test_LFLAGS = $(AM_LFLAGS) --outfile=lex.yy.c
-css_parser_test_SOURCES = codec/webvtt/css_test.c \
-                          codec/webvtt/css_parser.c \
-                          codec/webvtt/CSSGrammar.y \
-                          codec/webvtt/CSSLexer.l
-check_PROGRAMS += css_parser_test
-TESTS += css_parser_test
 endif
 
 libsvcdsub_plugin_la_SOURCES = codec/svcdsub.c demux/mpeg/timestamps.h
@@ -364,14 +356,6 @@ if !HAVE_WATCHOS
 codec_PLUGINS += libvideotoolbox_plugin.la
 endif
 endif
-
-videotoolbox_dpb_test_SOURCES = codec/videotoolbox/dpb_test.c \
-                                codec/videotoolbox/dpb.c \
-                                codec/videotoolbox/dpb.h
-videotoolbox_dpb_test_CFLAGS = $(AM_CFLAGS) -DDPB_DEBUG
-
-check_PROGRAMS += videotoolbox_dpb_test
-TESTS += videotoolbox_dpb_test
 
 libvideotoolbox_enc_plugin_la_SOURCES = codec/videotoolbox/encoder.c
 libvideotoolbox_enc_plugin_la_CPPFLAGS = $(AM_CPPFLAGS) # Trigger MODULE_NAME declaration

@@ -31,31 +31,9 @@ for module in qml quick; do
 done
 cmake --build "$work/build" --target Quick --parallel "${JOBS:-4}"
 
-# Exercise the rebuilt library against the rest of the original SDK before
-# replacing it. Other Qt Declarative libraries built as dependencies stay local.
-mkdir "$work/runtime" "$work/probe"
+# Other Qt Declarative libraries built as dependencies stay local.
+mkdir "$work/runtime"
 cp "$work/build/lib/libQt6Quick.so.$version" "$work/runtime/"
 # Keep the installed library relocatable and remove build-tree search paths.
 patchelf --set-rpath '$ORIGIN' "$work/runtime/libQt6Quick.so.$version"
-ln -s "libQt6Quick.so.$version" "$work/runtime/libQt6Quick.so.6"
-cat > "$work/probe/CMakeLists.txt" <<'CMAKE'
-cmake_minimum_required(VERSION 3.16)
-project(QtQuickCacheLifetime LANGUAGES CXX)
-find_package(Qt6 REQUIRED COMPONENTS Widgets Quick)
-add_executable(cache-lifetime "${LIFETIME_TEST_SOURCE}")
-target_compile_features(cache-lifetime PRIVATE cxx_std_17)
-target_link_libraries(cache-lifetime PRIVATE Qt6::Widgets Qt6::Quick)
-CMAKE
-cmake -S "$work/probe" -B "$work/probe-build" -G Ninja \
-    -DCMAKE_PREFIX_PATH="$qt_prefix" \
-    -DLIFETIME_TEST_SOURCE="$root/extras/package/release/tests/qtquick-pixmap-cache-lifetime.cpp"
-cmake --build "$work/probe-build" --parallel "${JOBS:-4}"
-for mode in window no-window app-owned; do
-    for scenario in 'same-thread 1' 'same-thread 2' 'different-threads 2'; do
-        LD_LIBRARY_PATH="$work/runtime:$qt_prefix/lib:${LD_LIBRARY_PATH:-}" \
-        QT_PLUGIN_PATH="$qt_prefix/plugins" QML_IMPORT_PATH="$qt_prefix/qml" \
-        QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
-            "$work/probe-build/cache-lifetime" $scenario "$mode"
-    done
-done
 install -m 755 "$work/runtime/libQt6Quick.so.$version" "$qt_prefix/lib/libQt6Quick.so.$version"

@@ -2,16 +2,13 @@
 
 This standalone helper accepts interleaved stereo signed 16-bit little-endian PCM at 44,100 Hz on stdin. It uses [cidermill-airplay 0.8.1](https://crates.io/crates/cidermill-airplay/0.8.1) for transient authentication, encrypted control, realtime stereo PCM audio and NTP timing. The helper is licensed under GPL-3.0-or-later. See [COPYING](COPYING) and the pinned [dependency graph](Cargo.lock). Keep this executable separate from the VLC plugins. Include applicable licenses and corresponding source when distributing a build.
 
-## Build and test
+## Build
 
 Run inside this directory with stable Rust 1.89 or newer.
 
 ```sh
 cargo +stable build --release --locked
-cargo +stable test --release --locked --offline
 ```
-
-The offline tests validate endpoint parsing, short reads, packet boundaries, signed samples, stereo alignment, final padding, timing request filtering, event acknowledgements, ALAC encoding and a sealed LPCM packet round trip. They do not contact a receiver. Receiver compatibility, real-time playback and latency need separate hardware testing.
 
 ## Integration
 
@@ -28,12 +25,7 @@ helper alongside the plugin directory under the same application prefix.
 
 ```sh
 install -Dm755 target/release/vlccraft-airplay2 "$prefix/lib/vlc/vlccraft-airplay2"
-./test-pipe.sh "$prefix"
 ```
-
-The pipe test uses a disposable helper, a generated 48 kHz mono tone and
-a loopback address. It checks stereo resampling and rejects a failed
-handshake without contacting any receiver. Run it on an isolated test prefix.
 
 After restarting VLCCraft, open the renderer menu. Look for **AirPlay 2**
 and the **audio only** label. Discovery requires Avahi, the stream plugin,
@@ -126,9 +118,9 @@ The sender has no desktop or system audio capture input in this mode.
 
 [build-video.sh](build-video.sh) takes a writable VLCCraft install prefix.
 It downloads and checksum-verifies [Doubletake 0.7.0](https://github.com/omarroth/doubletake/releases/tag/v0.7.0),
-applies the local dialog and timing patch, runs the dialog tests and
+applies the local dialog and timing patch and
 installs the helper with its licenses. Use Go 1.25+, make, patch, curl,
-Zenity, Qt 6 Widgets and Test, a C++17 compiler, FDK-AAC and GStreamer development packages. Install the base, good,
+Zenity, Qt 6 Widgets, a C++17 compiler, FDK-AAC and GStreamer development packages. Install the base, good,
 bad, ugly, libav and optional VA plugins. No daemon is needed.
 
 Enter the current TV code in the four masked Qt cells. Paste and leading
@@ -139,7 +131,7 @@ Pairing keys are saved privately under the user's Doubletake configuration.
 
 To isolate pairing from disc startup, run the installed sender with an
 explicit receiver address. This requests a fresh pairing even if a saved
-one exists. Use a separate XDG configuration directory for regression tests.
+one exists.
 No movie, microphone or desktop capture is needed.
 
 ```bash
@@ -197,15 +189,6 @@ The VAAPI probe opens a 4K P010 encoder before committing. Unknown
 receivers, audio-first inputs or a failed probe keep the standard path.
 The helper feeds encoded HEVC and stereo PCM to the packetizer.
 Bit depth alone cannot establish HDR display mode.
-
-For an isolated A/B test, set `VLCCRAFT_AIRPLAY_VAAPI_TEST=1` with
-`VLCCRAFT_AIRPLAY_MAIN10=0` or `1`. Never use those overrides in a
-normal disc detection or automatic quality test.
-
-For a seek test, note the sender PID and connection, skip forward to dialogue
-and then back. Verify the same connection stays open, both tracks resume
-and the sender log shows `Continuing AirPlay session after seek` without
-another pairing or a timestamp error. Check lip sync on the receiver.
 
 ### Linux receiver checks
 

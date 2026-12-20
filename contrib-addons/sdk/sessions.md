@@ -59,8 +59,6 @@ store, redirect, or insecure fallback.
 
 The request schema is [session-requests.schema.json](session-requests.schema.json).
 It does not grant permission; the host also checks each call.
-`test-session-schema.py` checks the schema against example requests. It needs
-Python 3.10 or later and `jsonschema` 4.23.0.
 
 The host supplies an opaque session reference after approval. Send it through
 the normal SDK host-call envelope:

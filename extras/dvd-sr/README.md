@@ -60,87 +60,10 @@ The matrix kernels keep all seven layers and the original 32-channel weights. Th
 
 [PianoNic LiveActionSR Balanced](https://huggingface.co/PianoNic/LiveActionSR-2x/blob/323758788f666034f36e1d7e6628db7816e31ef3/balanced.json) and [Quality](https://huggingface.co/PianoNic/LiveActionSR-2x/blob/323758788f666034f36e1d7e6628db7816e31ef3/quality.json) are MIT licensed. See LICENSE.LiveActionSR and NOTICE.md. To regenerate the shared constants, download those files and run `python3 extras/dvd-sr/convert.py balanced.json` and `python3 extras/dvd-sr/convert.py quality.json` from the repository root. The converter verifies SHA-256 before writing. Playback needs no Python or model downloads.
 
-## Verification
-
-Run `pwsh -File extras/dvd-sr/test_shader.ps1` with LLVM-MinGW on PATH. The D3D11 WARP test covers both texture view types, odd visible sizes, padding, deadline shutdown and reactivation. The standalone executable also accepts input and output filenames for a 720×576 raw 8-bit luma hardware probe producing 1440×1152 float32 samples. Append the model name (balanced or quality), then optionally 720p for a 1280×720 input and 2560×1440 output. Use tail for 720×82 with a two-row final band. For a 720×576 input use nv12 to test the padded 736-wide decoder layout. On Intel run test_matrix.ps1 with -OpenCLInclude pointing at the directory containing CL/cl_d3d11.h to compare the actual Intel path against the original D3D11 shader. The 720p probe also alternates textured and flat NV12 frames through every queue slot twice and checks reuse against synchronous output.
-
-On Linux with Vulkan and libplacebo development files, run from the repository root.
-
-    cc -Imodules/video_output/libplacebo extras/dvd-sr/test_placebo.c -lplacebo -o test-liveaction
-    ./test-liveaction
-    ./test-liveaction quality
-    ./test-liveaction balanced 1280 720
-    ./test-liveaction quality 720 576
-    ./test-liveaction quality 1280 720
-    cc -O2 -Imodules/video_output/libplacebo extras/dvd-sr/test_precision.c -lplacebo -lm -o test-precision
-    ./test-precision
-
-The optional size arguments time three batches of 32 renders after setup, with a GPU finish at each batch boundary. This measures throughput on a synthetic edge pattern. The precision test compares 2,940 luma values against the double-precision network, including non-aligned workgroups. Use real playback to assess frame deadlines.
-
-### Picture quality on real video
-
-`compare_upscalers.py` measures how close each Linux engine comes to a
-higher-resolution original. It takes the most detailed frames of a film,
-shrinks them to half size, optionally compresses them with H.264 like a
-low-resolution stream, doubles them with standard scaling, LiveActionSR
-Balanced and Quality (`upscale_luma.c`, the player's shaders) and AMD
-VideoSR (the player's bridge), and reports PSNR, SSIM and a detail ratio
-(below 1 softer, above 1 sharper than the original). Use a 4K film to test
-1080p input and a 1080p film for 540p input. Keep frames and films private;
-commit only the numbers.
-
-    cc -O2 -Imodules/video_output/libplacebo extras/dvd-sr/upscale_luma.c -lplacebo -o upscale_luma
-    python3 -I extras/dvd-sr/compare_upscalers.py --video FILM --tool ./upscale_luma \
-        --amd ~/.local/lib/vlccraft/videosr/libvlccraft_videosr.so --crf 23
-
-For the AMD desktop, verify the Vulkan adapter is Radeon. Launch with `--vout=libplacebo -vvv`, select upscaling and compare identical scenes on and off. Check the LiveActionSR badge, seek, fullscreen, window resizing, disc menus and a low-resolution stream. Compare steady-state frame losses, audio losses and GPU load separately from title transitions. Check HDR passthrough with enhancement enabled and confirm that an explicit user shader takes priority. Software Vulkan only verifies the shader.
-
-### Linux playback timing
-
-See the [playback benchmark guide](../../doc/playback-benchmarks.md) for setup, sampling and reporting.
-
-Build this optional probe against the same libraries as the player. Use a private
-directory for logs. Set LD_PRELOAD only for the benchmark command.
-
-    cc -O2 -fPIC -shared extras/dvd-sr/linux_timing.c -Wl,--no-as-needed -lavcodec -lva -lplacebo -ldl -o timing.so
-    LD_PRELOAD="$PWD/timing.so" vlccraft --no-one-instance --vout=pl -vv "$MEDIA" 2>player.log
-    python3 extras/dvd-sr/analyze_timing.py player.log
-    python3 -m unittest discover -s extras/dvd-sr -p test_analyze_timing.py
-
-For phase durations and counters append a JSONL file of single-session MCP
-history samples to the analyzer command. The timing log records monotonic
-microseconds and elapsed wall time per call. Codec calls include buffering,
-EAGAIN and waits. Uploads include overlay planes. Renderer calls submit
-asynchronous work. These durations cannot be added to obtain GPU time per
-frame. Compare runs with the same instrumentation and check uninstrumented
-playback separately because logging itself can affect pacing.
+## Direct surface import on Linux
 
 On a Linux build with libva and libplacebo 7, set VLCCRAFT_VA_DMABUF=1
 for one player launch to test direct VA surface import. Look for
 `VA-API DMA-BUF import active` and check for later fallback. If a driver
 rejects export or a layout is unsupported after negotiation, the renderer
 tries VAImage upload. Leave the variable unset to use normal conversion.
-
-### Native AMD VideoSR capability check on Linux
-
-Build the standalone probe with AMF 1.5.3 headers. Point AMF_LIB at the
-directory containing libamfrt64.so.1 from a licensed Linux AMF runtime.
-Use the system loader path instead if the runtime is already installed.
-
-    c++ -std=c++17 -O2 extras/dvd-sr/probe_amf.cpp -ldl -o /tmp/probe-amf
-    LD_LIBRARY_PATH="$AMF_LIB" timeout 15 /tmp/probe-amf 1.0
-    LD_LIBRARY_PATH="$AMF_LIB" timeout 15 /tmp/probe-amf 1.1
-
-On December 17, 2026, an RX 9070 XT with RADV and Mesa 26.3.2 loaded
-private copies of the [AMD Linux runtime](https://repo.radeon.com/amf/).
-25.20-399 returned AMF_NOT_SUPPORTED creating HQScaler. With 26.20.618-1
-and the Radeon ICD, VideoSR 1.0 produced a 1440×1152 NV12 frame from a
-720×576 input and passed the asymmetric luma check. Version 1.1 failed
-at QueryOutput with a Windows-only diagnostic. Both runs warned about
-missing VK_AMD_device_coherent_memory. Test a real frame before offering
-the mode. Component creation alone would incorrectly advertise 1.1.
-
-This is a capability check. Before changing defaults, measure sustained
-playback including transfer costs against LiveActionSR with the
-[benchmark guide](../../doc/playback-benchmarks.md). Keep AMD runtime
-binaries outside this repository.

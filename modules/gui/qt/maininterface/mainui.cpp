@@ -44,9 +44,6 @@
 
 #include <memory>
 
-#ifdef VLC_ADDON_TEST_DRIVER
-#include "addons/addon_test_driver.hpp"
-#endif
 
 #include "dialogs/toolbar/controlbar_profile_model.hpp"
 #include "dialogs/toolbar/controlbar_profile.hpp"
@@ -642,53 +639,6 @@ void MainUI::registerQMLTypes()
             // A queue-fill session reacts to queue changes only.
             connect(nativeQueue, &vlc::addons::AddonNativeQueueStore::revisionChanged, discovery, &vlc::addons::AddonDiscoveryService::noteQueueChanged);
             qmlRegisterSingletonInstance<vlc::addons::AddonDiscoveryService>(uri, versionMajor, versionMinor, "AddonDiscovery", discovery);
-#ifdef VLC_ADDON_TEST_DRIVER
-            if (auto* driver = vlc::addons::AddonTestDriver::create(addonManager, packageSummaries, discovery, this)) {
-                connect(m_mainCtx, &MainCtx::addonWorkRetiring, driver, [driver] { driver->close(); }, Qt::DirectConnection);
-                driver->setMetadataReport([this, service = QPointer<AddonMetadataService>(metadataService)] {
-                    bool owned = false;
-                    vlc_metadata_backend_t* current = vlc_metadata_owner_Hold(VLC_OBJECT(m_intf), &owned);
-                    vlc_metadata_backend_t* ours = service ? service->holdCoreBackend() : nullptr;
-                    const bool same = current && current == ours;
-                    if (current) vlc_metadata_backend_Release(current);
-                    if (ours) vlc_metadata_backend_Release(ours);
-                    return QVariantMap{{QStringLiteral("owned"), owned}, {QStringLiteral("ownerIsThisWindow"), same},
-                        {QStringLiteral("ownerActive"), m_metadataOwner && m_metadataOwner->active()},
-                        {QStringLiteral("coreRequests"), service ? qint64(service->coreRequestCount()) : -1}};
-                });
-                // What the player gets: the registry's panels, as QML reads them.
-                driver->setPanelsReport([registry = QPointer<vlc::addons::AddonUiRegistry>(findChild<vlc::addons::AddonUiRegistry*>()),
-                                         series = QPointer<SeriesModel>(findChild<SeriesModel*>(QStringLiteral("redesignSeriesModel")))](const QString& argument) {
-                    if (!registry) return QVariantMap{{QStringLiteral("registry"), false}};
-                    const auto verb = argument.section(QLatin1Char(' '), 0, 0), value = argument.section(QLatin1Char(' '), 1);
-                    if (verb == QLatin1String("open")) {
-                        // As the player's panel frame opens one: a session,
-                        // its owner, then the panel's media context.
-                        const auto session = registry->createSession(value, {}, {{QStringLiteral("surface"), QStringLiteral("player.panels@1")}});
-                        if (session.isEmpty()) return QVariantMap{{QStringLiteral("session"), QString()}};
-                        auto* owner = new QObject(registry);
-                        owner->setObjectName(QStringLiteral("driverPanel:") + session);
-                        connect(registry, &vlc::addons::AddonUiRegistry::sessionFailed, owner, [owner, session](const QString& id) {
-                            if (id == session) owner->setProperty("failed", true);
-                        });
-                        const bool bound = registry->bindSessionOwner(session, owner);
-                        return QVariantMap{{QStringLiteral("session"), session}, {QStringLiteral("bound"), bound},
-                            {QStringLiteral("attached"), registry->attachPanelSession(session)}};
-                    }
-                    if (verb == QLatin1String("state")) {
-                        auto* owner = registry->findChild<QObject*>(QStringLiteral("driverPanel:") + value);
-                        return QVariantMap{{QStringLiteral("descriptor"), registry->session(value)},
-                            {QStringLiteral("failed"), owner && owner->property("failed").toBool()}};
-                    }
-                    QVariantMap result{{QStringLiteral("registry"), true}, {QStringLiteral("available"), registry->available()},
-                        {QStringLiteral("siblingsWanted"), registry->siblingsWanted()}, {QStringLiteral("panels"), registry->panels()}};
-                    if (series)
-                        result.insert(QStringLiteral("series"), QVariantMap{{QStringLiteral("available"), series->available()},
-                            {QStringLiteral("loading"), series->loading()}, {QStringLiteral("siblings"), qint64(series->siblings().size())}});
-                    return result;
-                });
-            }
-#endif
         }
         qmlRegisterType<vlc::addons::AddonVisualizerSurface>(uri, versionMajor, versionMinor, "AddonVisualizerSurface");
         auto* subtitleSources = new SubtitleSourceService(this);

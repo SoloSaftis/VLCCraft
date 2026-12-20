@@ -26,30 +26,6 @@ LIBVLC_SAMPLES = \
 	libvlc/player.c \
 	$(NULL)
 
-# Check that samples that depends only on LibVLC can build
-AUTOMAKE_OPTIONS = subdir-objects
-AM_LDFLAGS = -no-install $(LDFLAGS_vlc) -L../src/ -lvlccore -L../lib -lvlc
-
-samples_libvlc_example_SOURCES = libvlc/example.c
-samples_libvlc_thumbnailer_SOURCES = libvlc/thumbnailer.c
-samples_libvlc_downloader_SOURCES = libvlc/downloader.c
-samples_libvlc_http_auth_SOURCES = libvlc/http_auth.c
-samples_libvlc_parser_SOURCES = libvlc/parser.c
-samples_libvlc_media_discoverer_SOURCES = libvlc/media_discoverer.c
-samples_libvlc_renderer_discoverer_SOURCES = libvlc/renderer_discoverer.c
-samples_libvlc_player_SOURCES = libvlc/player.c
-
-check_PROGRAMS = \
-	samples_libvlc_example \
-	samples_libvlc_thumbnailer \
-	samples_libvlc_downloader \
-	samples_libvlc_http_auth \
-	samples_libvlc_parser \
-	samples_libvlc_media_discoverer \
-	samples_libvlc_renderer_discoverer \
-	samples_libvlc_player \
-	$(NULL)
-
 nobase_doc_DATA = $(LIBVLC_SAMPLES)
 
 doc_DATA = \
@@ -96,7 +72,6 @@ EXTRA_DIST = subtitle-identification.md \
 	$(man1_MANS) \
 	$(LIBVLC_SAMPLES) \
 	fortunes.txt \
-	release-howto.txt \
 	Doxyfile.in \
 	lirc/example.lircrc \
 	skins/skins-howto.txt \

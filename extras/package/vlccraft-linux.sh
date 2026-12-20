@@ -26,7 +26,7 @@ install -m644 "$src/share/icons/vlccraft.svg" "$app/share/icons/vlccraft.svg"
 if test -x "$app/lib/vlc/vlccraft-airplay2"; then
     air="$app/share/vlccraft/airplay2"
     mkdir -p "$air"
-    for entry in COPYING README.md Cargo.lock Cargo.toml src test-pipe.sh video.sh video-helper test-video.sh build-video.sh export-shader.c doubletake.patch dialog_test.go pin-dialog.cpp test-pin-dialog.cpp test-adaptive.sh test-switch.sh test-repeat.sh; do
+    for entry in COPYING README.md Cargo.lock Cargo.toml src video.sh video-helper build-video.sh export-shader.c doubletake.patch pin-dialog.cpp; do
         cp -R "$src/extras/airplay2/$entry" "$air/"
     done
     mkdir -p "$air/weights/libplacebo"

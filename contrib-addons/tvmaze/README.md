@@ -8,18 +8,14 @@ The request sequence uses the show, season list, and season episode list. This r
 
 The app can supply this package as a trusted distribution package. This trust comes from the app distribution. It does not prove the identity of a Git publisher. The host preserves an installed version, user disable state, settings, and provider order. A later user-approved Git release can replace a distribution snapshot.
 
-## Build and tests
+## Build
 
 Use Rust stable with the `wasm32-unknown-unknown` target.
 
 ```sh
-RUSTUP_TOOLCHAIN=stable cargo test --locked
 sh build.sh
-python3 tests/test_worker.py --worker /absolute/path/to/vlccraft-addon-worker
 ```
 
-`dist/addon.wasm` is the package module. Tests use synthetic HTTP data. They cover identity conflicts, ambiguous replies, cancellation, response limits, and rate limits. They do not use a live service.
-
-On 27 October 2026, a separate live probe passed through the shared owner, add-on manager, package worker, and host network broker. It obtained a public episode title and its source credit. The probe source is `modules/gui/qt/tests/addon_metadata_probe.cpp`. The live result does not guarantee future service access.
+`dist/addon.wasm` is the package module.
 
 The [official TVmaze API](https://www.tvmaze.com/api) defines the routes and data terms. This example uses the app development repository as its source. For a separate Git release, put the complete source and build files at its repository root. Set `source` to that repository. Use a release tag that agrees with `version`.

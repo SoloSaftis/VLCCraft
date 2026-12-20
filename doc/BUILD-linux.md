@@ -1,12 +1,6 @@
 # Building vlccraft on Linux (Meson)
 
-> Status on CachyOS: configure, full default build,
-> headless playback, native Wayland playback, and a staged
-> install are validated (see "Validation" below). The Qt
-> suite stands at 41 pass / 1 fail with one explicit
-> remaining failure; no live installation has been
-> performed. For portable release packaging with the media library, see
-> [RELEASING.md](RELEASING.md). The source build below disables the media library,
+> The source build below disables the media library,
 > so expect that feature difference from release packages. Prebuilt builds are
 > available from the
 > [Releases page](https://github.com/SoloSaftis/VLCCraft/releases).
@@ -134,27 +128,6 @@ export VLC_ADDON_BUILD_RESERVE_BYTES=1500000000
 
 The build starts only if the free space is at least the sum of these values.
 The script does not remove files. The default values are zero, which omits this check.
-
-Do these tests from a configured native build:
-
-```sh
-meson test -C build-linux test_qt_addon_packages test_qt_addon_runtime \
-    test_qt_addon_metadata test_qt_addon_broker test_qt_subtitle_sources \
-    test_qt_addon_ui_registry test_qt_addon_metadata_service \
-    test_qt_addon_discovery test_qt_addon_theme test_qt_addon_sessions \
-    test_qt_addon_audio_analysis test_src_misc_metadata_backend \
-    --print-errorlogs
-```
-
-Meson supplies the worker to the runtime test. The QML tests include
-`tst_AddonUi`, `tst_AddonTheme`, `tst_AddonIntegration`, `tst_AddonInstaller` and
-`tst_AddonTrackPreparation`, `tst_AddonThemeSelection` and `tst_AddonThemeHost`.
-Also do the full Qt tests and the release checks
-for each target platform.
-
-The standalone CMake tests accept `-DVLC_BUILD_DIR=<configured native build>`.
-This setting adds the native metadata service tests, C bridge tests and provider probe.
-The C bridge tests use the real core library. Build that library before the CMake tests.
 
 ## Configure and build
 
@@ -355,79 +328,3 @@ env QT_QPA_PLATFORM=xcb \
     XDG_CACHE_HOME="$test_root/cache" \
     ./build-linux/bin/vlccraft-static --embedded-video
 ```
-
-## Tests
-
-`meson compile` does not build test executables (they are
-`build_by_default: false`), while plain `meson test`
-silently rebuilds prerequisites with an uncapped Ninja. So
-build the test targets with the job cap first, then run with
-`--no-rebuild`. Start with a small smoke subset:
-
-```sh
-meson compile -C build-linux -j2 base_model_test test_qt_track_folder_rules
-env QT_QPA_PLATFORM=offscreen \
-    XDG_CONFIG_HOME="$test_root/config" \
-    XDG_DATA_HOME="$test_root/data" \
-    XDG_CACHE_HOME="$test_root/cache" \
-    meson test -C build-linux --no-rebuild \
-        base_model_test test_qt_track_folder_rules
-```
-
-Offscreen plus throwaway XDG dirs keeps this headless and
-isolated; offscreen alone is not proof of either.
-
-For the full Qt suite (`VLC:qt`, 42 registrations), build
-all test prerequisites capped first — this builds every
-test's prerequisites, not just Qt's, so it is the larger
-build — then run with `--no-rebuild`:
-
-```sh
-ninja -C build-linux -j2 meson-test-prereq
-env QT_QPA_PLATFORM=offscreen \
-    XDG_CONFIG_HOME="$test_root/config" \
-    XDG_DATA_HOME="$test_root/data" \
-    XDG_CACHE_HOME="$test_root/cache" \
-    meson test -C build-linux --no-rebuild --suite VLC:qt --num-processes 2
-```
-
-## Validation
-
-Environment: CachyOS x86_64 (Hyprland), Qt 6.12.0,
-GCC 16.2.1, Meson 1.12.1. Configure flags:
-`--buildtype=debugoptimized --wrap-mode=nofallback
--Dqt=enabled -Dmedialibrary=disabled -Dtests=auto`
-(800 targets, 164 tests registered, 42 Qt registrations,
-both media-library tests correctly omitted).
-
-| Check | Result |
-| --- | --- |
-| Full default build | Pass |
-| Build-tree `--version` | Exit 0, 4.0.0-dev |
-| Headless playback (2 s FFV1 + PCM Matroska sample, dummy intf/vout/aout, `--play-and-exit`) | Exit 0, avcodec + araw decoders to end-of-stream |
-| Same sample from staged install (per-process `LD_LIBRARY_PATH`) | Exit 0 |
-| Staged `meson install --destdir` | Succeeds, payload staged under `DESTDIR` with live prefix absent; staged `bin/vlccraft` has no RPATH/RUNPATH and needs the loader paths |
-| Native Wayland Qt playback (`--intf=qt`, dummy audio, silent 8 s FFV1 clip, `--play-and-exit`) | Exit 0, own Wayland window (not XWayland), `qt_wayland` + `egl_wl` in logs, end-of-stream |
-| Qt suite (`VLC:qt`, 42) | 41 pass / 1 fail (see below) |
-
-The GUI check used a first-run flag plus throwaway state,
-e.g. `--no-qt-privacy-ask` with isolated XDG directories.
-Silent video only: not an HDR, hardware-decode, or real
-audio-hardware test, and no provider streams or media
-library were exercised. The headless check likewise tests
-decoding, not PipeWire or speaker output.
-
-Remaining failure: `tst_RedesignLibrary ::
-JuxtopposedLibrary :: test_breadcrumbsKeepHiddenAncestorsAvailable`
-(`tst_RedesignLibrary.qml:426`, `menu.opened` false instead
-of true); 51 other cases in that file pass, and the failure
-reproduces in a sequential rerun with fresh isolated state.
-Production and test QML sources are unmodified by this
-work. Root cause is not confirmed, so no claim is made
-about flakiness, environment, or production code — the
-failure is recorded as-is and the assertion is left
-untouched. A Meson test-registration fix for the subtitle
-scanner test (plugin path plus module dependencies) is
-included in this contribution; no production UI or codec
-code is changed, and the baseline is therefore not fully
-green.

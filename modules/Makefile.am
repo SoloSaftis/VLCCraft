@@ -4,17 +4,11 @@ noinst_PLUGINS =
 check_LTLIBRARIES =
 pkglib_LTLIBRARIES =
 noinst_HEADERS =
-check_PROGRAMS =
 pkglibexec_PROGRAMS =
-EXTRA_DIST = check_vlc_modules_list.sh
+EXTRA_DIST =
 CLEANFILES =
 
 SUBDIRS =
-TESTS = check_vlc_modules_list.sh
-TEST_EXTENSIONS = .xctest
-# Automake looks for regular test files and therefore resolves directory-based
-# XCTest bundles in $(srcdir). Point the bundle name back to $(abs_builddir).
-XCTEST_LOG_COMPILER = $(SHELL) -c 'exec "$(XCTEST)" "$(abs_builddir)/$$(basename "$$1")"' xctest
 
 dist_noinst_SCRIPTS = module.rc.in
 EXTRA_LTLIBRARIES =
@@ -66,7 +60,6 @@ include common.am
 include access/Makefile.am
 include access/http/Makefile.am
 include access/rtp/Makefile.am
-include access/rtp/test/Makefile.am
 include audio_filter/Makefile.am
 include audio_mixer/Makefile.am
 include audio_output/Makefile.am

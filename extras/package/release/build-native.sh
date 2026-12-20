@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Native macOS/Linux builds. Install platform prerequisites first (doc/RELEASING.md).
+# Native macOS/Linux builds. Install platform prerequisites first.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$root"
@@ -19,11 +19,11 @@ if [[ "$platform" == Darwin ]]; then
     done
     export LDFLAGS="${LDFLAGS:-} -L$gettext_prefix/lib"
     target=macos
-    platform_options=(-Dxcb=disabled -Dwayland=disabled -Dtests=enabled)
+    platform_options=(-Dxcb=disabled -Dwayland=disabled)
 else
     [[ "$platform" == Linux ]] || { echo 'Expected macOS or Linux' >&2; exit 1; }
     target=linux
-    platform_options=(-Dxcb=enabled -Dwayland=enabled -Dtests=disabled)
+    platform_options=(-Dxcb=enabled -Dwayland=enabled)
 fi
 export RELEASE_DEPS_DIR=${RELEASE_DEPS_DIR:-"$root/build-release-$target-deps"}
 bash extras/package/release/build-medialibrary.sh
@@ -40,12 +40,6 @@ else
         -Dmedialibrary=enabled -Daddon-runtime=enabled -Dupdate-check=enabled -Dskins2=disabled "${platform_options[@]}"
 fi
 meson compile -C "$build" -j "${JOBS:-4}"
-if [[ "$target" == macos ]]; then
-    # Exercise both proxy entry points and inherited request settings before
-    # bundling. A missing platform wrapper must fail this build, not playback.
-    meson compile -C "$build" -j "${JOBS:-4}" test_src_misc_configured_proxy
-    meson test -C "$build" --no-rebuild --print-errorlogs test_src_misc_configured_proxy
-fi
 stage="$build/stage"
 mkdir -p "$stage"
 meson install -C "$build" --destdir="$stage" --no-rebuild

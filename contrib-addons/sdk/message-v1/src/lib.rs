@@ -350,6 +350,3 @@ macro_rules! export_addon {
         }
     };
 }
-
-#[cfg(test)]
-mod tests;

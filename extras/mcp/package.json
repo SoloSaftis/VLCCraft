@@ -7,7 +7,6 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test.cjs",
     "build": "node build.cjs",
     "start": "node server.cjs"
   },

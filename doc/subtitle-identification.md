@@ -84,15 +84,7 @@ media targets remain manual choices. Existing manual selections are preserved.
 An identity match with no release evidence is labeled as release-uncertain; it
 does not promise synchronization.
 
-## Validation and extension
-
-`test_media_identity.cpp` is a fixture corpus for parsing, identity conflicts,
-release ranking, ambiguity, Unicode, explicit IDs, and fingerprint vectors.
-`test_subtitle_sources.cpp` uses a local server for structured requests, fallback,
-hash scoping, pagination, cancellation, and the existing download/cache behavior.
-`test_ml_model.cpp` covers native metadata and asynchronous provider-aware
-matching. `tst_RedesignTrackAssignments.qml` covers corrections, draft preservation,
-match explanations, and the details editor at small window sizes and scaling.
+## Extension
 
 This is a bounded native parser, not a claim to recognize every scene filename.
 No Python/JavaScript runtime or new metadata provider is required. Additional
@@ -157,7 +149,3 @@ artwork and directory changes invalidate previews, including folder cards,
 recent items, playlist media and saved sidebar shortcuts. The resolver also
 emits source and matching explanations for consumers. Existing remote
 thumbnails are retained; artwork discovery does not introduce remote searches.
-
-Regression coverage lives in `test_artwork_discovery.cpp`, the shared identity
-corpus, native library/resolver tests, folder-model tests and the library QML
-suite.

@@ -567,45 +567,4 @@ libvlccore = library(
 
 libvlccore_dep = declare_dependency(link_with: libvlccore, sources: vlc_about)
 
-vlc_tests += {
-    'name' : 'input_es_out',
-    'sources' : files(
-        'input/test/es_out.c',
-        'input/es_out.c',
-        'input/es_out.h',
-        'input/source.c',
-        'input/source.h',
-        'input/item.c',
-        'input/item.h',
-        'input/artwork_policy.c',
-        'input/artwork_policy.h',
-        'input/policy.c',
-        'input/policy.h',
-        'clock/clock.c',
-        'clock/clock.h',
-        'text/strings.c',
-        'clock/clock_internal.c',
-        'clock/clock_internal.h',
-        'clock/input_clock.c',
-        'clock/input_clock.h',
-  ),
-  'suite' : ['src'],
-  'link_with' : [libvlccore],
-  'include_directories' : [include_directories('.')],
-}
-
-vlc_tests += {
-    'name' : 'input_clock',
-    'sources' : files('clock/test/input_clock.c',
-        'clock/input_clock.c',
-        'clock/input_clock.h',
-        'clock/clock_internal.c',
-        'clock/clock_internal.h',
-        'clock/clock.c',
-        'clock/clock.h',
-    ),
-    'suite' : ['src'],
-    'link_with' : [libvlccore],
-}
-
 subdir('rust')

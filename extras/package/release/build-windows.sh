@@ -23,7 +23,7 @@ cd "$work"
 # Target executables need a Windows host; Wine may not work under ARM emulation.
 export VLC_NO_EXE_WRAPPER=1
 export VLC_BUILD_TRACE=0
-export MCONFIGFLAGS="${MCONFIGFLAGS:-} -Dmedialibrary=enabled -Dtests=disabled -Dnsis=enabled -Dwix=disabled"
+export MCONFIGFLAGS="${MCONFIGFLAGS:-} -Dmedialibrary=enabled -Dnsis=enabled -Dwix=disabled"
 unset VLC_USE_CACHED_DEPENDENCIES VLC_BUILD_DEPENDENCIES_ONLY
 if [[ "$mode" == --dependencies-only ]]; then
     : "${RELEASE_DEPS_CACHE_KEY:?A cache key is required for the separate dependency phase}"

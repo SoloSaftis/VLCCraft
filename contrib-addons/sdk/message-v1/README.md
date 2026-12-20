@@ -16,6 +16,4 @@ The credential view contains only `{ "present": true }` or `{ "present": false }
 
 The SDK does not grant authority. The native host validates each effect, the installed release, the account, and the active invocation. The worker also applies memory, fuel, and message limits.
 
-The fixture runner reads `HAKONE_ADDON_WORKER` and `HAKONE_ADDON_SDK_FIXTURE`. Set both to absolute paths. The second path selects the compiled `hakone_message_sdk_fixture.wasm` file.
-
-Run `RUSTUP_AUTO_INSTALL=0 RUSTUP_TOOLCHAIN=stable cargo test --locked --manifest-path contrib-addons/sdk/message-v1/Cargo.toml` for the unit suite. The separate worker fixture exercises the real Wasm ABI. Refer to [the terminology list](../terminology.md) for English terms.
+Refer to [the terminology list](../terminology.md) for English terms.

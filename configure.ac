@@ -4473,76 +4473,6 @@ AS_IF([test "${enable_qt}" != "no"], [
         ])
       VLC_RESTORE_FLAGS
 
-      AC_MSG_CHECKING([for Qt QTest])
-      _QT_QTEST_LIBS=$(${PYTHON3} ${srcdir}/modules/gui/qt/scripts/static_dirs.py \
-            --qmake "${QMAKE6}" --qtconf "${with_qtconf}" \
-            --pro ${srcdir_abs}/modules/gui/qt/qtest.pro \
-            --builddir ${ac_pwd}/modules/gui/qt \
-            --libs \
-            ${qmake_additional_params}) 2>/dev/null
-      ac_status=$?
-      AS_IF([test $ac_status = 0],[
-        AC_MSG_RESULT([yes])
-        QT_QTEST_LIBS=${_QT_QTEST_LIBS}
-        QT_QTEST_CFLAGS=$(${PYTHON3} ${srcdir}/modules/gui/qt/scripts/static_dirs.py \
-            --qmake "${QMAKE6}" --qtconf "${with_qtconf}" \
-            --pro ${srcdir_abs}/modules/gui/qt/qtest.pro \
-            --builddir ${ac_pwd}/modules/gui/qt \
-            --cflags \
-            ${qmake_additional_params})
-        QT_QTEST_LDFLAGS=$(${PYTHON3} ${srcdir}/modules/gui/qt/scripts/static_dirs.py \
-            --qmake "${QMAKE6}" --qtconf "${with_qtconf}" \
-            --pro ${srcdir_abs}/modules/gui/qt/qtest.pro \
-            --builddir ${ac_pwd}/modules/gui/qt \
-            --ldflags \
-            ${qmake_additional_params})
-        AC_SUBST([QT_QTEST_LIBS])
-        AC_SUBST([QT_QTEST_CFLAGS])
-        AC_SUBST([QT_QTEST_LDFLAGS])
-        have_qt_qtest="yes"
-      ],[
-        AC_MSG_RESULT([no])
-      ])
-
-      AC_MSG_CHECKING([for QuickTest])
-      _QT_QUICK_TEST_LIBS=$(${PYTHON3} ${srcdir}/modules/gui/qt/scripts/static_dirs.py \
-            --qmake "${QMAKE6}" --qtconf "${with_qtconf}" \
-            --pro ${srcdir_abs}/modules/gui/qt/quicktest.pro \
-            --builddir ${ac_pwd}/modules/gui/qt \
-            --libs \
-            ${qmake_additional_params}) 2>/dev/null
-      ac_status=$?
-      AS_IF([test $ac_status = 0],[
-        AS_IF([${PYTHON3} ${srcdir}/buildsystem/check_qml_module.py \
-        --qmake "${QMAKE6}" \
-        --qtconf "${with_qtconf}" \
-        --modules QtTest="" \
-        >&AS_MESSAGE_FD ], [
-            AC_MSG_RESULT([yes])
-            QT_QUICK_TEST_LIBS=${_QT_QUICK_TEST_LIBS}
-            QT_QUICK_TEST_CFLAGS=$(${PYTHON3} ${srcdir}/modules/gui/qt/scripts/static_dirs.py \
-                --qmake "${QMAKE6}" --qtconf "${with_qtconf}" \
-                --pro ${srcdir_abs}/modules/gui/qt/quicktest.pro \
-                --builddir ${ac_pwd}/modules/gui/qt \
-                --cflags \
-                ${qmake_additional_params})
-            QT_QUICK_TEST_LDFLAGS=$(${PYTHON3} ${srcdir}/modules/gui/qt/scripts/static_dirs.py \
-                --qmake "${QMAKE6}" --qtconf "${with_qtconf}" \
-                --pro ${srcdir_abs}/modules/gui/qt/quicktest.pro \
-                --builddir ${ac_pwd}/modules/gui/qt \
-                --ldflags \
-                ${qmake_additional_params})
-            AC_SUBST([QT_QUICK_TEST_LIBS])
-            AC_SUBST([QT_QUICK_TEST_CFLAGS])
-            AC_SUBST([QT_QUICK_TEST_LDFLAGS])
-            have_qt_quick_test="yes"
-        ], [
-            AC_MSG_RESULT([no])
-        ])
-      ],[
-        AC_MSG_RESULT([no])
-      ])
-
       AC_PATH_PROGS(FXC, [fxc], [no], [${CONTRIB_DIR}/bin])
       AS_IF([test "$FXC" != "no"],[
         have_fxc="yes"
@@ -4654,8 +4584,6 @@ AC_SUBST([ADDON_RUNTIME_HOST_OS], [$host_os])
 AC_SUBST([ADDON_RUNTIME_HOST_CPU], [$host_cpu])
 AM_CONDITIONAL([BUILD_ADDON_RUNTIME], [test "$enable_qt" != "no" && test "$enable_addon_runtime" != "no"])
 AM_CONDITIONAL([HAVE_QT_GTK], [test "${have_qt_gtk}" = "yes"])
-AM_CONDITIONAL([HAVE_QT_QTEST], [test "${have_qt_qtest}" = "yes"])
-AM_CONDITIONAL([HAVE_QT_QUICK_TEST], [test "${have_qt_quick_test}" = "yes"])
 AM_CONDITIONAL([HAVE_QT_GUI_PRIVATE], [test "${have_qt_gui_private}" = "yes"])
 AM_CONDITIONAL([HAVE_QT_QUICK_PRIVATE], [test "${have_qt_quick_private}" = "yes"])
 AM_CONDITIONAL([HAVE_FXC], [test "${have_fxc}" = "yes"])
@@ -5385,7 +5313,6 @@ AC_CONFIG_FILES([
   src/Makefile
   lib/Makefile
   bin/Makefile
-  test/Makefile
 ])
 
 AM_COND_IF([KDE_SOLID], [

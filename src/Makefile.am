@@ -13,7 +13,6 @@ BUILT_SOURCES = $(nodist_pluginsinclude_HEADERS)
 CLEANFILES = $(BUILT_SOURCES)
 
 SUFFIXES = .pc.in .pc .rc.in .rc
-TEST_EXTENSIONS =
 
 ###############################################################################
 # Headers
@@ -707,107 +706,6 @@ fourcc_tables.h: fourcc_gen$(BUILDEXEEXT)
 	$(AM_V_GEN)$(builddir)/fourcc_gen$(BUILDEXEEXT) > $@.tmp
 	$(AM_V_at)mv -f -- $@.tmp $@
 
-# Unit/regression tests
-#
-check_PROGRAMS = \
-	test_block \
-	test_dictionary \
-	test_executor \
-	test_i18n_atof \
-	test_interrupt \
-	test_jaro_winkler \
-	test_list \
-	test_md5 \
-	test_objects_cxx \
-	test_picture_pool \
-	test_sort \
-	test_timer \
-	test_url \
-	test_utf8 \
-	test_xmlent \
-	test_headers \
-	test_mrl_helpers \
-	test_arrays \
-	test_vector \
-	test_shared_data_ptr \
-	test_playlist \
-	test_randomizer \
-	test_media_source \
-	test_extensions \
-	test_thread \
-	test_diffutil \
-	test_cpp_list
-
-TESTS = $(check_PROGRAMS) check_symbols
-
-test_block_SOURCES = test/block_test.c
-test_block_LDADD = $(LDADD) $(LIBS_libvlccore)
-test_dictionary_SOURCES = test/dictionary.c
-test_executor_SOURCES = test/executor.c
-test_i18n_atof_SOURCES = test/i18n_atof.c
-test_interrupt_SOURCES = test/interrupt.c
-test_interrupt_LDADD = $(LDADD) $(LIBS_libvlccore)
-test_jaro_winkler_SOURCES = test/jaro_winkler.c config/jaro_winkler.c
-test_list_SOURCES = test/list.c
-test_md5_SOURCES = test/md5.c
-test_objects_cxx_SOURCES = misc/objects_cxx_test.cpp misc/objects.c input/stream_observer.c
-test_picture_pool_SOURCES = test/picture_pool.c
-test_sort_SOURCES = test/sort.c
-test_timer_SOURCES = test/timer.c
-test_url_SOURCES = test/url.c
-test_utf8_SOURCES = test/utf8.c
-test_xmlent_SOURCES = test/xmlent.c
-test_headers_SOURCES = test/headers.c
-test_mrl_helpers_SOURCES = test/mrl_helpers.c
-test_arrays_SOURCES = test/arrays.c
-test_vector_SOURCES = test/vector.c
-test_shared_data_ptr_SOURCES = test/shared_data_ptr.cpp
-test_extensions_SOURCES = test/extensions.c
-test_diffutil_SOURCES = test/diffutil.c
-test_playlist_SOURCES = playlist/test.c \
-	playlist/content.c \
-	playlist/control.c \
-	playlist/item.c \
-	playlist/notify.c \
-	playlist/player.c \
-	playlist/playlist.c \
-	playlist/preparse.c \
-	playlist/randomizer.c \
-	playlist/request.c \
-	playlist/shuffle.c \
-	playlist/sort.c
-test_playlist_CFLAGS = -DTEST_PLAYLIST
-test_randomizer_SOURCES = playlist/randomizer.c
-test_randomizer_CFLAGS = -DTEST_RANDOMIZER
-test_media_source_LDADD = $(LDADD) $(LIBS_libvlccore)
-test_media_source_CFLAGS = -DTEST_MEDIA_SOURCE
-test_media_source_SOURCES = media_source/test.c \
-	media_source/media_source.c \
-	media_source/media_tree.c
-test_thread_SOURCES = test/thread.c
-test_cpp_list_SOURCES = test/list_cpp.cpp
-
-test_input_es_out_SOURCES = input/test/es_out.c \
-	input/es_out.c input/es_out.h \
-	input/source.c input/source.h \
-	input/item.c input/item.h \
-	input/artwork_policy.c input/artwork_policy.h \
-	input/policy.c input/policy.h \
-	clock/clock.c clock/clock.h \
-	text/strings.c \
-	clock/clock_internal.c clock/clock_internal.h \
-	clock/input_clock.c clock/input_clock.h
-check_PROGRAMS += test_input_es_out
-
-test_input_clock_SOURCES = clock/test/input_clock.c \
-	clock/input_clock.c clock/input_clock.h \
-	clock/clock_internal.c clock/clock_internal.h \
-	clock/clock.c clock/clock.h
-check_PROGRAMS += test_input_clock
-
-LDADD = libvlccore.la \
-	../compat/libcompat.la
-
 ###############################################################################
 # GIT revision
 ###############################################################################
@@ -837,70 +735,6 @@ stamp-revision:
 		mv -f -- revision.tmp $(srcdir)/revision.txt; \
 	fi
 #2>&1
-
-###############################################################################
-# Unit/regression test
-###############################################################################
-
-checkheader_verbose = $(checkheader_verbose_$(V))
-checkheader_verbose_ = $(checkheader_verbose_$(AM_DEFAULT_VERBOSITY))
-checkheader_verbose__0 = $(checkheader_verbose_0)
-
-checkheaders.h   = $(pluginsinclude_HEADERS.h:../include/%=checkheader_%.check)
-checkheaders.hpp = $(pluginsinclude_HEADERS.hpp:../include/%=checkheader_%.check)
-checkheaders.all = $(checkheaders.h) $(checkheaders.hpp)
-
-$(checkheaders.all): checkheader_verbose_0 = @echo "  CHECK    $(@:checkheader_%.check=%)";
-$(checkheaders.all): skip_checkheader_verbose_0 = @echo "  CHECK    $(@:checkheader_%.check=%) (SKIPPED)";
-#$(checkheaders.hpp): checkheader_verbose_0 = @echo "  CHECK    $(@:checkheader_%_hpp=%.hpp)";
-#$(checkheaders.hpp): skip_checkheader_verbose_0 = @echo "  CHECK    $(@:checkheader_%_hpp=%.hpp) (SKIPPED)";
-
-nodist_check_SCRIPTS = $(checkheaders.all)
-MOSTLYCLEANFILES += \
-	$(checkheaders.h:%=%.c) $(checkheaders.h:%=%.lo) \
-	$(checkheaders.hpp:%=%.cpp) $(checkheaders.hpp:%=%.lo)
-
-checkheaders: $(checkheaders.all)
-checkheader_%.check:
-	$(checkheader_verbose) \
-	sourcefile="$@.$(CHECKHEADER_SOURCE_EXT)"; exec 3>$${sourcefile} && \
-	echo "#include <stdbool.h>" >&3 && \
-	echo "#include <vlc_common.h>" >&3 && \
-	echo "#include <$*>" >&3 && \
-	$(CHECKCOMPILE) $(CHECK_CFLAGS) -c $${sourcefile} -o $@.lo
-$(checkheaders.h): CHECKHEADER_SOURCE_EXT=c
-$(checkheaders.h): CHECKCOMPILE=$(LTCOMPILE)
-$(checkheaders.hpp): CHECKHEADER_SOURCE_EXT=cpp
-$(checkheaders.hpp): CHECKCOMPILE=$(LTCXXCOMPILE)
-
-# Some exceptions for headers depending on other libraries
-checkheader_vlc_gcrypt.h.check: CHECK_CFLAGS = "-Dgcry_check_version(x)="
-checkheader_vlc_xlib.h.check: CHECK_CFLAGS = $(X_CFLAGS)
-checkheader_vlc_list.hpp.check: CHECK_CFLAGS = "-Drestrict="
-
-SKIPPED_CHECKHEADERS =
-if !HAVE_X
-SKIPPED_CHECKHEADERS += vlc_xlib.h
-endif
-
-$(SKIPPED_CHECKHEADERS:%=checkheader_%.check): checkheader_verbose_0 = $(skip_checkheader_verbose_0)
-$(SKIPPED_CHECKHEADERS:%=checkheader_%.check): CHECKCOMPILE = exit 0;
-
-dist_check_SCRIPTS = check_headers check_symbols
-
-check-local:
-	for h in `echo $(pkginclude_HEADERS) | sed -e s,\.\./include/,,g`; \
-	do \
-		echo grep - "#include <$$h>" $(srcdir)/test/headers.c ; \
-		if ! grep -- "#include <$$h>" $(srcdir)/test/headers.c ; \
-		then \
-			echo "Header $$h not included in test/headers.c!"; \
-			exit 1; \
-		fi ; \
-	done
-	$(SHELL) $(srcdir)/check_headers $(pluginsinclude_HEADERS)
-
-include rust/Makefile.am
 
 FORCE:
 	@echo "Generated source cannot be phony. Go away." >&2

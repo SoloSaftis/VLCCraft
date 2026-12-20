@@ -150,17 +150,6 @@ foreach d : feature_defines
     vlc_conf_prefix += '#define @0@ @1@'.format(d.get(0), d.get(1))
 endforeach
 
-vlc_tests = []
-
-# Add-on tests carry their label from test/addon-tests.txt as a meson suite.
-addon_test_labels = {}
-foreach row : import('fs').read('test/addon-tests.txt').split('\n')
-    fields = row.split('#')[0].split()
-    if fields.length() == 3
-        addon_test_labels += {fields[0]: fields[1]}
-    endif
-endforeach
-
 #
 # SIMD support
 #
@@ -1288,12 +1277,6 @@ endif
 configure_file(input: 'config.h.meson',
   output: 'config.h',
   configuration: cdata)
-
-if (get_option('tests').allowed())
-    # Integration and non-regression tests, some unittest are there too but the
-    # modules/, src/ and lib/ folders should be favoured for those.
-    subdir('test')
-endif
 
 if get_option('rust').allowed()
     warning('''

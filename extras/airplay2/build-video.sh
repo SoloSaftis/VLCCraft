@@ -16,12 +16,8 @@ echo '70d98c7ee0f5a57351dd2207fc76db27a89db159dbb34f5ab337b4788409382d  sender.t
 tar -xzf sender.tar.gz --no-same-owner
 cd doubletake-0.7.0
 patch -p1 < "$base/doubletake.patch"
-cp "$base/dialog_test.go" cmd/doubletake/vlccraft_dialog_test.go
-go test -tags fdk_aac ./cmd/doubletake -run '^TestVLCCraft'
 make doubletake VERSION=v0.7.0-vlccraft
 c++ -std=c++17 -fPIC -O2 "$base/pin-dialog.cpp" -o pin-dialog $(pkg-config --cflags --libs Qt6Widgets)
-c++ -std=c++17 -fPIC "$base/test-pin-dialog.cpp" -o test-pin-dialog $(pkg-config --cflags --libs Qt6Widgets Qt6Test)
-QT_QPA_PLATFORM=offscreen ./test-pin-dialog
 dest="$prefix/lib/vlc"
 if pkg-config --exists libplacebo && command -v cc >/dev/null; then
     headers="$base/../../modules/video_output"

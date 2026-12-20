@@ -100,9 +100,6 @@ unique feature/operation pairs when the status arrays differ. Use the native
 package validator for those rules. A valid schema result does not authorize a
 provider operation.
 
-`test-metadata-completion-schema.py` checks the schema against example
-policies. It needs Python 3.10 or later and `jsonschema` 4.23.0.
-
 ## Receipt scope
 
 A receipt applies to one invocation of one provider, for the same media,

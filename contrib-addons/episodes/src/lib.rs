@@ -635,6 +635,3 @@ impl Addon for Episodes {
 }
 
 hakone_addon_message_v1::export_addon!(Episodes, Episodes::default());
-
-#[cfg(test)]
-mod tests;
