@@ -46,6 +46,11 @@ package() {
     local app="$srcdir/vlccraft"
     test -x "$app/vlccraft" && test -x "$app/bin/vlccraft" || return 1
     test -f "$app/lib/vlc/plugins/gui/libqt_plugin.so" || return 1
+    # Container formats users expect: refuse a build without MKV, MPEG-TS and the TS muxer.
+    local plugin
+    for plugin in demux/libmkv_plugin.so demux/libts_plugin.so mux/libmux_ts_plugin.so; do
+        test -f "$app/lib/vlc/plugins/$plugin" || { echo "Missing plugin $plugin" >&2; return 1; }
+    done
     test -x "$app/libexec/vlc/videosr/probe.py" &&
         test -s "$app/libexec/vlc/videosr/libvlccraft_videosr.so" &&
         test -s "$app/libexec/vlc/videosr/verify_amd_videosr.py" || return 1

@@ -29,8 +29,8 @@ QString rootPath(const QString& input)
     const QFileInfo info(input);
     return info.isDir() ? info.canonicalFilePath() : QString{};
 }
-QString stampPath(const QString& root) { return QDir(root).filePath(QStringLiteral("hakone-authority.stamp")); }
-QString fencePath(const QString& root) { return QDir(root).filePath(QStringLiteral("hakone-authority.fence")); }
+QString stampPath(const QString& root) { return QDir(root).filePath(QStringLiteral("vlccraft-authority.stamp")); }
+QString fencePath(const QString& root) { return QDir(root).filePath(QStringLiteral("vlccraft-authority.fence")); }
 bool fail(QString* error, const char* message) { if (error) *error = QString::fromLatin1(message); return false; }
 QByteArray encode(const Record& record)
 {
@@ -120,7 +120,7 @@ struct StoreProfileGeneration::State {
     std::atomic_bool open{true};
     const QString root;
     QLockFile owner;
-    explicit State(QString directory) : root(std::move(directory)), owner(QDir(root).filePath(QStringLiteral("hakone-authority.owner.lock"))) {
+    explicit State(QString directory) : root(std::move(directory)), owner(QDir(root).filePath(QStringLiteral("vlccraft-authority.owner.lock"))) {
         owner.setStaleLockTime(0);
     }
 };

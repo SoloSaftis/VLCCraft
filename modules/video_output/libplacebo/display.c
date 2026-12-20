@@ -29,6 +29,9 @@
 
 #include <vlc_common.h>
 #include <vlc_threads.h>
+#include <vlc_atomic.h>
+#include <vlc_dialog.h>
+#include <vlc_interrupt.h>
 #include <vlc_plugin.h>
 #include <vlc_vout_display.h>
 #include <vlc_fs.h>
@@ -104,11 +107,27 @@ typedef struct vout_display_sys_t
     int scale_mode;
     unsigned skipped;
     vlc_tick_t previous_pts;
+    // An engine that is unavailable or failed to render. Being too slow is
+    // not a failure: the user is asked instead (scale_answer).
     bool scale_failed;
+    /* Never switch upscaling off unasked. When it keeps missing deadlines,
+     * automatic mode first drops from LiveActionSR Quality to Balanced by
+     * itself (scale_level 1); after that the user is asked once per
+     * playback. "vlccraft-scale-ask" on the video output is 1 while the
+     * question is open, 5 when it also offers the lighter step; a remote
+     * control answers with 2 (keep), 3 (turn off) or 4 (lighter). */
+    int scale_level;
+    atomic_int scale_answer;
+    int scale_ask_mode;
+    bool scale_ask_lighter, scale_ask_shown;
+    vlc_interrupt_t *scale_ask_intr;
+    vlc_thread_t scale_ask_thread;
     unsigned late_frames, scale_frames;
     bool overloaded;
     char last_status[128];
 } vout_display_sys_t;
+
+enum { SCALE_NOT_ASKED, SCALE_ASKING, SCALE_KEEP, SCALE_OFF, SCALE_LIGHTER };
 
 // Display callbacks
 static void PictureRender(vout_display_t *, picture_t *, const vlc_render_subpicture *, vlc_tick_t);
@@ -211,6 +230,8 @@ static int Open(vout_display_t *vd,
     vd->info.subpicture_chromas = subfmts;
     vd->ops = &ops;
     var_Create(vlc_object_parent(vd), "vlccraft-hdr-status", VLC_VAR_STRING);
+    var_Create(vlc_object_parent(vd), "vlccraft-scale-ask", VLC_VAR_INTEGER);
+    atomic_init(&sys->scale_answer, SCALE_NOT_ASKED);
 
     UpdateParams(vd);
     (void) context;
@@ -228,6 +249,14 @@ static void Close(vout_display_t *vd)
     var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", "");
     var_Destroy(vlc_object_parent(vd), "vlccraft-hdr-status");
     vout_display_sys_t *sys = vd->sys;
+    if (sys->scale_ask_intr) {
+        vlc_interrupt_kill(sys->scale_ask_intr);
+        vlc_join(sys->scale_ask_thread, NULL);
+        vlc_interrupt_destroy(sys->scale_ask_intr);
+        sys->scale_ask_intr = NULL;
+    }
+    var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 0);
+    var_Destroy(vlc_object_parent(vd), "vlccraft-scale-ask");
     pl_gpu gpu = sys->pl->gpu;
 
 #ifdef __linux__
@@ -265,6 +294,34 @@ static void Close(vout_display_t *vd)
     free(sys->hook_path);
 
     vlc_placebo_Release(sys->pl);
+}
+
+// Same texts and buttons as AskSlowScale in win32/direct3d11.cpp, so the
+// translations are shared. Runs on its own thread: rendering never waits.
+static void *AskSlowScale(void *data)
+{
+    vout_display_t *vd = data;
+    vout_display_sys_t *sys = vd->sys;
+    vlc_thread_set_name("vlc-pl-ask");
+    vlc_interrupt_set(sys->scale_ask_intr);
+    const bool lighter = sys->scale_ask_lighter;
+    const int answer = vlc_dialog_wait_question(vd, VLC_DIALOG_QUESTION_WARNING,
+        _("Keep upscaling"), _("Turn upscaling off"),
+        lighter ? _("Use lighter upscaling") : NULL,
+        _("AI upscaling is too slow"), "%s", lighter ?
+        _("The graphics processor cannot upscale this video in time, so "
+          "pictures are late or lost and playback may stutter. You can keep "
+          "upscaling, use a lighter upscaling step or turn it off for this "
+          "video.") :
+        _("The graphics processor cannot upscale this video in time, so "
+          "pictures are late or lost and playback may stutter. You can keep "
+          "upscaling or turn it off for this video."));
+    vlc_interrupt_set(NULL);
+    // A remote control may have answered first.
+    int asking = SCALE_ASKING;
+    atomic_compare_exchange_strong(&sys->scale_answer, &asking,
+        answer == 1 ? SCALE_OFF : answer == 2 && lighter ? SCALE_LIGHTER : SCALE_KEEP);
+    return NULL;
 }
 
 // Report the rendered surface, not the requested mode or a claim about
@@ -388,6 +445,22 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     } else
         sys->hdrplus_active = false;
 
+    if (sys->scale_ask_shown) {
+        // The question is open: take an answer from a remote control, and
+        // clear the flag once it is answered from either side.
+        const int64_t remote = var_GetInteger(vlc_object_parent(vd), "vlccraft-scale-ask");
+        int asking = SCALE_ASKING;
+        if ((remote == 2 || remote == 3 || (remote == 4 && sys->scale_ask_lighter)) &&
+            atomic_compare_exchange_strong(&sys->scale_answer, &asking,
+                remote == 3 ? SCALE_OFF : remote == 4 ? SCALE_LIGHTER : SCALE_KEEP))
+            vlc_interrupt_kill(sys->scale_ask_intr); // closes the dialog
+        else if (remote == 4 && !sys->scale_ask_lighter)
+            var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 1); // not offered
+        if (atomic_load(&sys->scale_answer) != SCALE_ASKING) {
+            var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 0);
+            sys->scale_ask_shown = false;
+        }
+    }
     const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
     const bool vendor = mode == 4 || mode == 5;
     const char *engine = mode == 5 ? "NVIDIA VideoSR" : vendor ? "AMD VideoSR" : "LiveActionSR";
@@ -608,16 +681,41 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     // Preserve user shaders and HDR. The network expects a separate,
     // uncropped luma plane, with no decoder padding in its coordinates.
     const unsigned w = vd->fmt->i_visible_width, h = vd->fmt->i_visible_height;
-    const bool requested = mode && w && h && w <= 1280 && h <= 1280 &&
-        (w <= 720 || h <= 720) && vd->place->width > w && vd->place->height > h;
+    // LiveActionSR doubles any source below 8K; the texture test below
+    // refuses what the GPU cannot hold. The AMD and NVIDIA bridges take
+    // 8-bit sources up to 1280x720 (their own limit, see extras/dvd-sr).
+    const bool fits = vendor ? w <= 1280 && h <= 1280 && (w <= 720 || h <= 720)
+                             : w < 7680 && h < 4320;
+    const bool requested = mode && w && h && fits &&
+        vd->place->width > w && vd->place->height > h;
     const vlc_tick_t interval = vd->fmt->i_frame_rate && vd->fmt->i_frame_rate_base
         ? vlc_tick_from_samples(vd->fmt->i_frame_rate_base, vd->fmt->i_frame_rate) : 0;
-    // Automatic reserves the wider network for film-rate sources.
-    const bool quality = mode == 3 || (mode == 2 && interval >= VLC_TICK_FROM_MS(33));
-    const bool eligible = requested && !sys->hook && !sys->dovi_active && !sys->hdrplus_active &&
+    if (mode != sys->scale_mode && atomic_load(&sys->scale_answer) != SCALE_ASKING) {
+        // A mode picked in the menu starts normally, also after "off".
+        atomic_store(&sys->scale_answer, SCALE_NOT_ASKED);
+        sys->scale_level = 0;
+    }
+    const int answer = atomic_load(&sys->scale_answer);
+    const bool lighter = answer == SCALE_LIGHTER && mode == sys->scale_ask_mode;
+    // Automatic reserves the wider network for film-rate sources, until it
+    // proves too slow for them (scale_level).
+    // The networks work on intermediate pictures 4 (Balanced) or 8 (Quality)
+    // times as wide as the source. Vulkan render targets stop at 16384 on
+    // common GPUs, below the texture limit, so test both.
+    const int tex_limit = __MIN(gpu->limits.max_tex_2d_dim, 16384);
+    const bool quality_fits = gpu->glsl.compute && 8 * (int64_t)w <= tex_limit;
+    const bool balanced_fits = gpu->glsl.compute && 4 * (int64_t)w <= tex_limit;
+    // A source too wide for Quality uses Balanced, as an unavailable engine would.
+    const bool quality = !lighter && quality_fits && (mode == 3 ||
+        (mode == 2 && !sys->scale_level && interval >= VLC_TICK_FROM_MS(33)));
+    // The vendor bridges read 8-bit bytes; LiveActionSR samples through
+    // HOOKED_mul, so 10-bit planes work too.
+    const vlc_fourcc_t chroma = vd->fmt->i_chroma;
+    const bool eligible = requested && answer != SCALE_OFF && !sys->hook &&
+        !sys->dovi_active && !sys->hdrplus_active &&
         !pl_color_space_is_hdr(&img.color) && img.num_planes >= 2 &&
-        (vd->fmt->i_chroma == VLC_CODEC_I420 || vd->fmt->i_chroma == VLC_CODEC_YV12 ||
-         storage.i_chroma == VLC_CODEC_NV12) &&
+        (chroma == VLC_CODEC_I420 || chroma == VLC_CODEC_YV12 || storage.i_chroma == VLC_CODEC_NV12 ||
+         (!vendor && (chroma == VLC_CODEC_I420_10L || storage.i_chroma == VLC_CODEC_P010))) &&
         img.crop.x0 == 0 && img.crop.y0 == 0 && img.crop.x1 == w && img.crop.y1 == h &&
         (luma.pixels ? luma.width == (int)w && luma.height == (int)h :
          img.planes[0].texture->params.w == (int)w && img.planes[0].texture->params.h == (int)h);
@@ -640,7 +738,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     }
     const struct pl_hook **hook = &sys->liveaction[quality];
     if (!vendor && eligible && !*hook && !sys->scale_failed) {
-        if (gpu->glsl.compute && gpu->limits.max_tex_2d_dim >= (quality ? 8 : 4)*w)
+        if (quality ? quality_fits : balanced_fits)
             *hook = LoadLiveAction(gpu, quality);
         if (!*hook) {
             sys->scale_failed = true;
@@ -687,6 +785,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         goto done;
     }
     ReportHdr(vd, &img.color, &target.color, active ? (vendor ? mode : quality ? 3 : 1) : requested ? -1 : 0);
+    bool slow = false;
     if (active) {
         // Ignore seeks and isolated gaps. A decoder can skip frames before
         // the ordinary display deadline check ever sees them.
@@ -696,8 +795,8 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             pts - sys->previous_pts < VLC_TICK_FROM_MS(250) &&
             vlc_tick_now() - start > interval) {
             if (++sys->skipped >= 3) {
-                sys->scale_failed = true;
-                msg_Warn(vd, "Disabling %s after repeated skipped frames", engine);
+                msg_Warn(vd, "GPU upscaling keeps skipping frames");
+                slow = true;
             }
         } else
             sys->skipped = 0;
@@ -708,12 +807,52 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
             sys->late_frames++;
         if (++sys->scale_frames == 25) {
             if (sys->overloaded && sys->late_frames >= 4) {
-                msg_Warn(vd, "Disabling %s after repeated missed deadlines", engine);
-                sys->scale_failed = true;
+                msg_Warn(vd, "GPU upscaling keeps missing deadlines");
+                slow = true;
             }
             sys->overloaded = sys->late_frames >= 4;
             sys->scale_frames = sys->late_frames = 0;
         }
+    }
+    if (slow) {
+        const char *slow_name = vendor ? engine : quality ? "LiveActionSR Quality" : "LiveActionSR Balanced";
+        if (mode == 2 && quality && !sys->scale_level &&
+            atomic_load(&sys->scale_answer) == SCALE_NOT_ASKED) {
+            // Linux's first step: automatic mode drops to Balanced unasked.
+            sys->scale_level = 1;
+            msg_Warn(vd, "%s misses deadlines, switching to LiveActionSR Balanced", slow_name);
+        } else if (atomic_load(&sys->scale_answer) == SCALE_NOT_ASKED) {
+            // Only LiveActionSR Quality has a lighter step (Balanced). The
+            // AMD and NVIDIA engines have no smaller target, so their
+            // question has two buttons.
+            if (sys->scale_ask_intr) {
+                // An earlier question, answered before the mode changed.
+                vlc_interrupt_kill(sys->scale_ask_intr);
+                vlc_join(sys->scale_ask_thread, NULL);
+                vlc_interrupt_destroy(sys->scale_ask_intr);
+            }
+            sys->scale_ask_lighter = quality;
+            sys->scale_ask_mode = mode;
+            sys->scale_ask_intr = vlc_interrupt_create();
+            // Set before the thread starts: it may answer at once.
+            atomic_store(&sys->scale_answer, SCALE_ASKING);
+            if (sys->scale_ask_intr &&
+                vlc_clone(&sys->scale_ask_thread, AskSlowScale, vd) == 0) {
+                var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask",
+                               sys->scale_ask_lighter ? 5 : 1);
+                sys->scale_ask_shown = true;
+                msg_Warn(vd, "%s misses deadlines, asking whether to keep it", slow_name);
+            } else {
+                if (sys->scale_ask_intr)
+                    vlc_interrupt_destroy(sys->scale_ask_intr);
+                sys->scale_ask_intr = NULL;
+                atomic_store(&sys->scale_answer, SCALE_KEEP);
+            }
+        }
+        // keepGoing(): clear the counters after any decision.
+        sys->skipped = 0;
+        sys->overloaded = false;
+        sys->scale_frames = sys->late_frames = 0;
     }
 
     /* Work on the final display, after scaling, color management and overlays.

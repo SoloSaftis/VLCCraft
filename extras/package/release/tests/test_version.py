@@ -129,8 +129,8 @@ class VersionTests(unittest.TestCase):
             (root / 'meson.build').write_text("project('VLC', version: '4.0.0-dev')\n"
                                               "vlccraft_version = '1.0.0-beta.2'\n"
                                               "vlc_update_generation = 1\n")
-            configure = ('AC_INIT([vlc], [4.0.0-dev])\nHAKONE_VERSION={}\nHAKONE_VERSION_MAJOR=1\n'
-                         'HAKONE_VERSION_MINOR=0\nHAKONE_VERSION_REVISION=0\nHAKONE_VERSION_DEV={}\n'
+            configure = ('AC_INIT([vlc], [4.0.0-dev])\nVLCCRAFT_VERSION={}\nVLCCRAFT_VERSION_MAJOR=1\n'
+                         'VLCCRAFT_VERSION_MINOR=0\nVLCCRAFT_VERSION_REVISION=0\nVLCCRAFT_VERSION_DEV={}\n'
                          'UPDATE_GENERATION=1\n')
             (root / 'configure.ac').write_text(configure.format('1.0.0-beta.2', 'beta.2'))
             self.assertEqual(version.source_version(root)['version'], '1.0.0-beta.2')

@@ -338,7 +338,7 @@ AboutDialog::AboutDialog(qt_intf_t *intf) : QVLCDialog(nullptr, intf)
         copyTimer->stop();
         ui.copyFeedback->clear();
         ui.MainBlabla->setHtml("<html><head/><body>" +
-        qtr( "<p>VLCCraft Media Player is a free and open source media player, encoder, and streamer. VLCCraft is built on Hakone and on VLC media player, which is made by the volunteers of the <a href=\"https://www.videolan.org/\"><span style=\" text-decoration: underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>VLCCraft uses its internal codecs, works on essentially every popular platform, and can read almost all files, CDs, DVDs, network streams, capture cards and other media formats!</p><p><a href=\"https://hakone.org/\"><span style=\" text-decoration: underline; color:#0057ae;\">Help and join us!</span></a>" ).remove(QStringLiteral("color:#0057ae;")) +
+        qtr( "<p>VLCCraft Media Player is a free and open source media player, encoder, and streamer. VLCCraft is built on Hakone and on VLC media player, which is made by the volunteers of the <a href=\"https://www.videolan.org/\"><span style=\" text-decoration: underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>VLCCraft uses its internal codecs, works on essentially every popular platform, and can read almost all files, CDs, DVDs, network streams, capture cards and other media formats!</p><p><a href=\"https://github.com/SoloSaftis/VLCCraft/\"><span style=\" text-decoration: underline; color:#0057ae;\">Help and join us!</span></a>" ).remove(QStringLiteral("color:#0057ae;")) +
         "</p>" + AboutModel::getDesignAttribution() + "</body> </html>");
         colorBrowserLinks(ui.MainBlabla, palette().color(QPalette::Link));
         updateUpdateButton();
@@ -685,7 +685,7 @@ void UpdateModel::startCheck(bool explicitCheck, bool inlineCheck)
         emit explicitCheckChanged();
     }
     d->release.reset();
-    auto installed = vlc::updates::Version::parse(QStringLiteral(HAKONE_VERSION));
+    auto installed = vlc::updates::Version::parse(QStringLiteral(VLCCRAFT_VERSION));
     if (installed)
         installed->generation = PACKAGE_UPDATE_GENERATION;
     d->status = installed ? Checking : CheckFailed;
@@ -955,7 +955,7 @@ void UpdateDialog::updateUI()
         break;
     case UpdateModel::UpToDate:
         ui.updateTitle->setText(qtr("No update is available"));
-        ui.updateSummary->setText(qtr("No newer compatible release is available for VLCCraft %1.").arg(QStringLiteral(HAKONE_VERSION)));
+        ui.updateSummary->setText(qtr("No newer compatible release is available for VLCCraft %1.").arg(QStringLiteral(VLCCRAFT_VERSION)));
         break;
     case UpdateModel::CheckFailed:
         ui.updateTitle->setText(qtr("Cannot check for updates"));
@@ -971,7 +971,7 @@ void UpdateDialog::updateUI()
         break;
     case UpdateModel::Unchecked:
         ui.updateTitle->setText(qtr("VLCCraft updates"));
-        ui.updateSummary->setText(qtr("Installed version: %1\nCheck for a new version of VLCCraft.").arg(QStringLiteral(HAKONE_VERSION)));
+        ui.updateSummary->setText(qtr("Installed version: %1\nCheck for a new version of VLCCraft.").arg(QStringLiteral(VLCCRAFT_VERSION)));
         break;
     }
     ui.updateFeedback->setVisible(available && m_feedback != None);

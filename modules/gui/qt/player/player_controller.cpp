@@ -528,6 +528,18 @@ static  void on_player_current_media_changed(vlc_player_t *, input_item_t *new_m
         that->m_playbackRestorePosition = -1.;
         emit q->playbackRestoreQueried();
 
+        // A disc menu's flags must not outlive the disc: an item without its
+        // own title list (a plain file) never sends a title change, and the
+        // disc navigation pad stayed on screen. The new item's titles, if
+        // any, arrive after this and set the flags again.
+        if (that->m_isMenu || that->m_isInteractive || that->m_hasMenu)
+        {
+            that->m_isMenu = that->m_isInteractive = that->m_hasMenu = false;
+            emit q->isMenuChanged(false);
+            emit q->isInteractiveChanged(false);
+            emit q->hasMenuChanged(false);
+        }
+
         emit q->inputChanged(true);
     });
 }

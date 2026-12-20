@@ -290,7 +290,7 @@ private slots:
         auto writer = G::prepareWriter(root.path(), preparation, &status); QVERIFY(writer);
         QCOMPARE(f.arbiter.receive(writerId, f.begin(writerId), tick).send.size(), 2);
         one.fence.reset(); QVERIFY(f.arbiter.receive(writerId, f.ack(writerId), tick).send.isEmpty());
-        StoreProcessFence::Status fenceStatus; QVERIFY(!StoreProcessFence::acquire(root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Replacement, &fenceStatus)); QCOMPARE(fenceStatus, StoreProcessFence::Status::Busy);
+        StoreProcessFence::Status fenceStatus; QVERIFY(!StoreProcessFence::acquire(root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Replacement, &fenceStatus)); QCOMPARE(fenceStatus, StoreProcessFence::Status::Busy);
         two.fence.reset(); const auto grant = f.arbiter.receive(joiningId, f.ack(joiningId), tick); QCOMPARE(grant.send.first().kind, K::Grant); ticketLive = true;
         G::Ticket ticket{initial.epoch, nonce('w'), {[&] { return ticketLive; }, [&] { return tick; }, 1000}};
         const auto written = writer->write(ticket, [&](const auto& context, auto*) { return context.current() && save(root.filePath(QStringLiteral("value")), "new") ? G::Change::Applied : G::Change::NeedsRecovery; });

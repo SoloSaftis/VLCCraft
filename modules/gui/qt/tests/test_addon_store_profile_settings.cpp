@@ -167,7 +167,7 @@ private slots:
         QCOMPARE(read(fixture.root.filePath(name(operation))), before);
         QLockFile storeLock(fixture.root.filePath(QStringLiteral("store.lock"))); QVERIFY(!storeLock.tryLock(0));
         StoreProcessFence::Status status;
-        QVERIFY(!StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Peer, &status));
+        QVERIFY(!StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Peer, &status));
         QCOMPARE(status, StoreProcessFence::Status::Busy);
         { std::lock_guard<std::mutex> lock(mutex); released = true; changed.notify_all(); }
         writer.join(); QCOMPARE(result.status, Status::Ready); QVERIFY(result.applied);
@@ -263,11 +263,11 @@ private slots:
         { std::unique_lock<std::mutex> lock(mutex); QVERIFY(changed.wait_for(lock, std::chrono::seconds(3), [&] { return entered; })); }
         QLockFile storeLock(fixture.root.filePath(QStringLiteral("store.lock"))); QVERIFY(storeLock.tryLock(0)); storeLock.unlock();
         StoreProcessFence::Status status;
-        QVERIFY(!StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Peer, &status));
+        QVERIFY(!StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Peer, &status));
         QCOMPARE(status, StoreProcessFence::Status::Busy);
         { std::lock_guard<std::mutex> lock(mutex); released = true; changed.notify_all(); }
         writer.join(); QCOMPARE(result.status, Status::Ready); QVERIFY(result.applied);
-        QVERIFY(StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Peer, &status));
+        QVERIFY(StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Peer, &status));
     }
 };
 int main(int argc, char** argv) {

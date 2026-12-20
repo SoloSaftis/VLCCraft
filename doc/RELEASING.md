@@ -365,7 +365,7 @@ tags, packages, the updater and the app's own version displays use vlccraft's
 version. Use the numeric version without a codename.
 
 Before tagging, update `vlccraft_version` in `meson.build` and `configure.ac`'s
-`HAKONE_VERSION` / `HAKONE_VERSION_*` fields together. Add
+`VLCCRAFT_VERSION` / `VLCCRAFT_VERSION_*` fields together. Add
 `doc/releases/<version>.md`, then run:
 
 ```sh

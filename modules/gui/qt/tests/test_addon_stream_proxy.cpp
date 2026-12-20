@@ -301,7 +301,7 @@ private slots:
         QVERIFY(start(proxy)); const auto result=get(proxy->uri(),{{"User-Agent","untrusted-client-name"}});
         QCOMPARE(result.status,200); QCOMPARE(result.body,body); QCOMPARE(result.error,QNetworkReply::NoError); QVERIFY(pinned.load());
         std::lock_guard<std::mutex> lock(server.state->mutex); QVERIFY(server.state->seen.first().contains("Host: media.example\r\n"));
-        QVERIFY(server.state->seen.first().contains("User-Agent: Hakone-Contained-Media/1\r\n"));
+        QVERIFY(server.state->seen.first().contains("User-Agent: VLCCraft-Contained-Media/1\r\n"));
         QVERIFY(!server.state->seen.first().contains("untrusted-client-name")); QVERIFY(!result.headers.contains("Location"));
     }
     void privateDnsAndWrongCertificateNeverSendAnHttpRequest() {

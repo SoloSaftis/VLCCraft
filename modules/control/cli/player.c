@@ -35,6 +35,7 @@
 #include <vlc_vout.h>
 #include <vlc_playlist.h>
 #include <vlc_player.h>
+#include <vlc_charset.h>
 
 #include "cli.h"
 
@@ -157,7 +158,7 @@ static const struct vlc_player_aout_cbs player_aout_cbs =
 static int ParseFloat(const char *str, float *out)
 {
     char *end;
-    *out = strtof(str, &end);
+    *out = vlc_strtof_c(str, &end); /* remote commands use a dot in any locale */
     if (*end != '\0' && *out == 0.f)
         return -EINVAL; /* No valid data parsed. */
     if (unlikely(!isfinite(*out)))
@@ -341,7 +342,7 @@ static int PlayerSeek(struct cli_client *cl, const char *const *args,
     }
 
     char *end;
-    double value = strtod(args[1], &end);
+    double value = vlc_strtod_c(args[1], &end);
     bool relative = args[1][0] == '-' || args[1][0] == '+';
     bool pct = *end == '%';
 

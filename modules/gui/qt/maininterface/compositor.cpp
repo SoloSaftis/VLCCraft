@@ -17,6 +17,8 @@
  *****************************************************************************/
 
 #include "compositor.hpp"
+
+#include <memory>
 #include "compositor_dummy.hpp"
 #include "mainctx.hpp"
 #include "video_window_handler.hpp"
@@ -326,9 +328,17 @@ bool CompositorVideo::commonGUICreateImpl(QWindow* window, CompositorVideo::Flag
         assert(qGuiApp);
         if (qGuiApp->platformName().startsWith(QLatin1String("wayland")) && Q_LIKELY(!window->isActive()))
         {
-            connect(window, &QWindow::activeChanged, this, [this, window = QPointer(window)]() {
+            // The handler can run during shutdown, after the main context is
+            // gone (crash on quit while the window was never active). Act only
+            // on a real activation, with both objects still alive.
+            auto once = std::make_shared<QMetaObject::Connection>();
+            *once = connect(window, &QWindow::activeChanged, this,
+                            [this, once, window = QPointer(window), ctx = QPointer<MainCtx>(m_mainCtx)]() {
+               if (!window || !ctx || !window->isActive())
+                   return;
+               disconnect(*once);
                setBlurBehind(window, true);
-            }, Qt::SingleShotConnection);
+            });
         }
         else
 #endif
