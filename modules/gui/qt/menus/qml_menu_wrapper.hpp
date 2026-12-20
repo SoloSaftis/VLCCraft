@@ -210,6 +210,9 @@ public:
 public:
     explicit QmlMenuBar(QObject *parent = nullptr);
 
+    // The player has an Episodes panel for the current item: the Playback
+    // menu then starts with an entry that opens it.
+    Q_PROPERTY(bool episodesAvailable MEMBER m_episodesAvailable FINAL)
 
     Q_INVOKABLE static QString menuEntryTitle(MenuEntry entry);
 
@@ -247,6 +250,7 @@ private:
     void setupMenuEntry(QMenu* menu, MenuEntry entry);
     std::unique_ptr<QMenu> m_menu;
     QQuickItem* m_button = nullptr;
+    bool m_episodesAvailable = false;
     friend class QmlMenuBarMenu;
 };
 
