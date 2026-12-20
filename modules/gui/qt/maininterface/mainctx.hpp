@@ -610,6 +610,7 @@ protected slots:
 
 signals:
     void videoSRChanged();
+    void scaleRequested(const QString& mode);
     void discActionsCancelled();
     void linuxDiscTrayFinished(const QString& error);
     // Close native and Qt posting gates before the app waits for joined work.

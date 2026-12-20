@@ -14,8 +14,8 @@ changes from VLC and Hakone.
 The player is named VLCCraft. The executable, desktop file and settings directory keep the lowercase name `vlccraft`. The name Hakone is
 kept where it belongs to Hakone: credits and copyright lines, Hakone's web
 addresses, and the names used by its add-on system (`x-hakone-...` manifest
-keys, `org.hakone....` add-on ids, the `hakone-addon-worker` program), so
-add-ons written for Hakone keep their format. The add-on system and the
+keys, `org.hakone....` add-on ids), so add-ons written for Hakone keep their
+format. The program that runs add-ons is named `vlccraft-addon-worker`. The add-on system and the
 update check are switched off in the build described below; if switched on
 they still talk to Hakone's servers.
 

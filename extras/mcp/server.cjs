@@ -86,8 +86,9 @@ command('key','Run a named player action, including disc-menu, nav-up/down/left/
 command('quality','Read the playback quality: output surface, source and shown size, upscaled size, the AI upscaler in use and its state '+
     '(active, starting, fallback or standard), then the upscaling mode and whether the "AI upscaling is too slow" question is waiting.');
 command('upscale','Set the AI upscaling mode for this player: off, auto (the graphics driver upscaler), balanced or quality (LiveActionSR); '+
-    'amd and nvidia exist on Linux only. Use keep or stop to answer the "AI upscaling is too slow" question. Omit mode to read it.',
-    {mode:z.enum(['off','auto','balanced','quality','amd','nvidia','keep','stop']).optional()},a=>a.mode===undefined?[]:[a.mode]);
+    'amd and nvidia exist on Linux only. With the player window open the mode is saved as its AI & MCP menu setting. '+
+    'Use keep, lighter or stop to answer the "AI upscaling is too slow" question; lighter exists only when the question offers it. Omit mode to read it.',
+    {mode:z.enum(['off','auto','balanced','quality','amd','nvidia','keep','lighter','stop']).optional()},a=>a.mode===undefined?[]:[a.mode]);
 function discURL(drive, format='bluray', mode='menus') {
     if (!/^(?:[A-Za-z]:|\/dev\/sr\d+)$/.test(drive)) throw Error('Set VLCCRAFT_DISC to a drive such as E: or /dev/sr0');
     if (!['dvd','bluray','cdda','vcd','dvda'].includes(format) || !['menus','direct'].includes(mode)) throw Error('Unknown disc format or mode');

@@ -19,15 +19,15 @@ class AddonRuntimeCheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             for executable, worker, module in (
-                ("AppDir/AppRun", "AppDir/usr/bin/hakone-addon-worker", "AppDir/usr/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm"),
-                ("vlccraft.app/Contents/MacOS/vlccraft", "vlccraft.app/Contents/MacOS/hakone-addon-worker", "vlccraft.app/Contents/Resources/share/addons/reference/thesubtitledb/dist/addon.wasm"),
-                ("vlccraft-win64/vlccraft.exe", "vlccraft-win64/hakone-addon-worker.exe", "vlccraft-win64/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm"),
-                ("usr/bin/vlccraft", "usr/bin/hakone-addon-worker", "usr/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm")
+                ("AppDir/AppRun", "AppDir/usr/bin/vlccraft-addon-worker", "AppDir/usr/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm"),
+                ("vlccraft.app/Contents/MacOS/vlccraft", "vlccraft.app/Contents/MacOS/vlccraft-addon-worker", "vlccraft.app/Contents/Resources/share/addons/reference/thesubtitledb/dist/addon.wasm"),
+                ("vlccraft-win64/vlccraft.exe", "vlccraft-win64/vlccraft-addon-worker.exe", "vlccraft-win64/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm"),
+                ("usr/bin/vlccraft", "usr/bin/vlccraft-addon-worker", "usr/share/vlc/addons/reference/thesubtitledb/dist/addon.wasm")
             ):
                 self.assertEqual(check.installation_files(root / executable), (root / worker, root / module))
 
     def files(self, root):
-        worker, module = root / "hakone-addon-worker", root / "addon.wasm"
+        worker, module = root / "vlccraft-addon-worker", root / "addon.wasm"
         worker.write_bytes(b"worker-fixture")
         module.write_bytes(b"\0asm")
         return worker, module
