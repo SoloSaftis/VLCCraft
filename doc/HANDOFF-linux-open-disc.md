@@ -1,9 +1,90 @@
-# Hand-off to Linux: Open Disc panel, AI upscaling rules, MCP server
+# Hand-off to Linux: finishing 1.1.0
 
-Written 20 December 2026 from the Windows side, last updated for the final Windows 1.1.0
-build (merged into `master`). Delete this file when the Linux side
-has handled it. Three subjects: the Open Disc panel, the new AI upscaling
-rules, and notes for the MCP server.
+Written 20 December 2026 from the Windows side. Windows 1.1.0 is final at
+revision `e6c626fde6b` (merged into `master`, release `1.1.0-windows`). The
+owner now wants the Linux version finished to the same level. Delete this
+file when the Linux side has handled it.
+
+## Start here: order of work
+
+1. **Build `master` on Linux and run the tests.** The Windows work changed
+   shared code that was never built on Linux: `modules/control/cli/cli.c`
+   (commands `upscale` and `quality`), `modules/access/bluray.c` (two debug
+   lines), `modules/gui/qt/maininterface/mainctx.cpp` and
+   `RedesignPlayer.qml`. Run `npm test` in `extras/mcp`; its Linux-only
+   test is skipped on Windows.
+2. **Open Disc panel** on Linux (section "What the owner wants" below).
+3. **AI upscaling rules** on Linux: no size limit, ask instead of switching
+   off, serve `vlccraft-scale-ask` (sections "AI upscaling" and "MCP server").
+4. **The open items below** that are in shared code (C and D).
+5. Test with AMD and NVIDIA graphics if the hardware is at hand, then make
+   the Linux 1.1.0 release.
+
+## Open items and how to fix them
+
+These are the known weak points of the final Windows build. Windows 1.1.0
+is closed, so a Windows fix goes into a later build; where the fix is in
+shared code, Linux gets it by doing it.
+
+**A. 1080p to 4K is at the limit of a small GPU.** On an Intel Arc 140T the
+model uses 75 to 90% of the Compute engine; 1080p24 usually holds, 1080p30
+often brings up the question. The model's cost follows the number of output
+pixels, so the fix is a smaller target, not a faster path:
+- add a middle step. When the upscaler misses deadlines, first lower its
+  target to 1.5 times the source (1080p to 2880×1620) and let the normal
+  scaler do the rest, and only ask the question if that is still too slow;
+- add a third button to the question, "Use lighter upscaling", for the
+  same step;
+- remember the step per source size and frame rate for the session, so the
+  next video of the same kind starts at the level that held.
+On Windows the target is the `dstWidth, dstHeight` pair passed to
+`D3D11_NativeScale`. On Linux the same idea applies to the vendor engines
+in `modules/video_output/libplacebo/display.c`. Not built, not measured.
+
+**B. HDR video and software-decoded 10-bit video are not upscaled.**
+- Software-decoded 10-bit (Windows): the same trick as for 8-bit. Ask for
+  P010 instead of I420 10-bit in `SelectOutputFormat`, then the picture
+  reaches the driver. On Intel that gives the driver's video scaler, not
+  the AI model.
+- HDR: the Intel driver runs no AI model on 10-bit pictures at all, so
+  there is nothing to switch on for Intel. LiveActionSR replaces only the
+  luma plane and was made for SDR; running it on PQ luma is possible but
+  the result must be judged by eye on an HDR display before it is offered.
+  Suggested: keep HDR excluded by default, add it as an experiment behind
+  a setting, and let the owner compare. RTX and AMD: check what the
+  current drivers offer for HDR; not looked into.
+
+**C. A mode set through MCP is temporary (shared code).** `upscale` writes
+`vlccraft-video-scale` directly, and the interface sends its own setting
+again when playback starts or stops. Fix: make the interface the only
+owner. Let `upscale` set a request variable on the libvlc object (for
+example `vlccraft-scale-request`), have `MainCtx` listen to it and update
+the same properties the menu uses (`upscaleEnabled`, `upscaleMethod` in
+`RedesignPlayer.qml`). Then the menu shows the remote change and it
+survives the next item. Without an interface (`-I dummy`), keep the direct
+write.
+
+**D. The Intel VSR menu entry on mixed graphics (Windows).** The entry
+appears when any display adapter is Intel, but the player may run on
+another vendor's adapter. Fix: have the Direct3D output publish the vendor
+of the adapter it really uses (a variable next to `vlccraft-hdr-status`),
+and name the entry from that: Intel VSR, RTX VSR or AMD VideoSR. The Linux
+probe (`MainCtx::probeVideoSR`) already works per device.
+
+**E. Not tested.**
+- Linux build of the shared code: step 1 above.
+- NVIDIA and AMD upscalers with the new sizing: needs the hardware. Until
+  someone has tried them, say so in the release notes, as Windows does.
+- `vlccraft_disc` with a real DVD, Audio CD or Video CD: put one in the
+  drive, set `VLCCRAFT_DISC`, and call the tool once per format. Only the
+  location building is tested.
+- MSIX install (Windows): the package is signed with a throw-away test
+  certificate that must not be added to the Trusted Root store of a real
+  computer. Test it in Windows Sandbox or a virtual machine, or sign with
+  a real code-signing certificate.
+
+The sections below give the detail: the Open Disc panel, the AI upscaling
+rules as built on Windows, and the MCP tools.
 It replaces an earlier version of this hand-off that described the disc's
 own menu during playback; that was not what the owner meant.
 
