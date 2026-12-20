@@ -771,3 +771,20 @@ All endurance runners completed with zero failed cycles. The desktop
 tests exercised an isolated KWin compositor and generated files. The
 results do not guarantee that all devices or input combinations are free
 of stalls. Keep the hardware receiver and HDMI tests separate.
+
+## AMD VideoSR with the Windows rules (1.1.0, revision 0b08cced6c5)
+
+Automatic now uses a verified AMD bridge first and LiveActionSR for video
+it cannot take. The bridge takes even-sized video of any size below 8K,
+8-bit and 10-bit (P010 surface), cropped or not.
+
+| Check | Result |
+|---|---|
+| Bridge verifier (DVD, 720p, 1080p, 10-bit 1080p) | passed |
+| Bridge host-to-host time, RX 9070 | 720p 1.0 ms, 1080p 2.0 ms, 1440p 4.0 ms (median) |
+| MCP session, 1 round and disc | 102 of 102 |
+| Automatic on 720p, 1080p, 10-bit 1080p, 1440p60, cropped 1080p | AMD VideoSR active, no slowness question |
+| Clean container, package and archive | installed and started |
+
+A bridge installed before this revision keeps working, limited to 8-bit
+video up to 1280×720; Automatic then uses LiveActionSR for the rest.
