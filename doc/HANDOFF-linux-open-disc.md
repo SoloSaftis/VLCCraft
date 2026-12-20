@@ -606,6 +606,14 @@ Not tested:
   that must not be added to the Trusted Root store of a real computer;
   test it in Windows Sandbox or a virtual machine.
 
+**Run the same stability script on Linux.** It is now in the repository
+as `extras/package/release/playback-remote-stability.cjs`, with six
+scenarios (files, question, controls, window, buttons, disc);
+[linux-stability.md](linux-stability.md), section "Remote-control
+stability run", says how to run it, what each scenario checks, which two
+need a small helper on Linux, and what Windows scored. Add the Linux
+results to that section.
+
 Seen and not fixed: the log line "main error: buffer deadlock prevented"
 appears when a UHD disc starts or is left (six times in the disc run), and
 "hardware acceleration picture allocation failed" once during quick item
