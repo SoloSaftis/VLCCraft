@@ -4,49 +4,90 @@
 
 **Play a disc at your desk. Send the next episode to the living room.**
 
-A desktop media player built on VLC 4, with disc navigation, GPU upscaling and live playback statistics.
+A desktop media player built on VLC 4, with disc navigation,<br>
+GPU upscaling and live playback statistics.
 
-[Downloads](https://github.com/SoloSaftis/VLCCraft/releases) · [Casting](#wireless-playback) · [Playback quality](#playback-quality) · [Music visualizers](#audio-visualizations) · [Install on Linux](#installing-on-linux) · [Install on Windows](#installing-on-windows) · [Build on Linux](#building-on-arch-linux--cachyos)
+<br>
 
-<a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Google Cast" height="42"></a>
-&nbsp;&nbsp;
-<a href="#wireless-playback"><img src="doc/badges/airplay.svg" alt="Apple AirPlay 2" height="42"></a>
-&nbsp;&nbsp;
-<a href="#wireless-playback"><img src="doc/badges/dlna.png" alt="DLNA and UPnP" height="42"></a>
+<a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Google Cast" height="44"></a>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="#wireless-playback"><img src="doc/badges/airplay.svg" alt="Apple AirPlay 2" height="44"></a>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="#wireless-playback"><img src="doc/badges/dlna.png" alt="DLNA and UPnP" height="44"></a>
 
-<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux and Windows, and DLNA/UPnP casting on Linux. No endorsement or certification by Google, Apple, the Digital Living Network Alliance or the Open Connectivity Foundation.</sub>
+<br>
+
+**[Downloads](https://github.com/SoloSaftis/VLCCraft/releases)** &nbsp;·&nbsp;
+[Casting](#wireless-playback) &nbsp;·&nbsp;
+[Playback quality](#playback-quality) &nbsp;·&nbsp;
+[Music visualizers](#audio-visualizations)
+
+[Install on Linux](#installing-on-linux) &nbsp;·&nbsp;
+[Install on Windows](#installing-on-windows) &nbsp;·&nbsp;
+[Build on Linux](#building-on-arch-linux--cachyos)
+
+<br>
+
+<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux and Windows, and DLNA/UPnP casting on Linux.<br>
+No endorsement or certification by Google, Apple, the Digital Living Network Alliance or the Open Connectivity Foundation.</sub>
 
 </div>
 
+<br>
+
 ![VLCCraft opening screen with Open media centered over a mountain sunset](doc/screenshots/idle.png)
+
+<br>
 
 ## Start watching
 
 | Platform | Get the player |
 | --- | --- |
-| **Linux · x86-64** | [VLCCraft 1.1.1 for Linux](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.1-linux) for Arch Linux and CachyOS, Debian 13 and Fedora. See [installing on Linux](#installing-on-linux) |
-| **Windows · x64** | [VLCCraft 1.1.0 for Windows](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0-windows) as a portable ZIP or MSIX installer. See [installing on Windows](#installing-on-windows) and [HDR setup](#hdr-on-windows-11) |
+| **Linux** · x86-64 | [VLCCraft 1.1.1](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.1-linux) for Arch Linux, CachyOS, Debian 13 and Fedora 45 · [How to install](#installing-on-linux) |
+| **Windows** · x64 | [VLCCraft 1.1.0](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0-windows) as a portable ZIP or MSIX installer · [How to install](#installing-on-windows) · [HDR setup](#hdr-on-windows-11) |
 
-Choose **Open media** for a file or **Open Disc** for a DVD or Blu-ray. For a TV series, let the disc scan finish, then open **Episodes**. When a disc can be identified, VLCCraft adds episode names to the playlist numbers.
+**Open a file or a disc.** Choose **Open media** for a file or **Open Disc** for a DVD or Blu-ray.
 
-Use **Repeat** on the bottom bar to cycle through the queue, one item and off. To practice a scene or replay a line, click **A–B** at the start and again at the end. Click a third time to clear the loop. Segment looping requires seekable media.
+**TV series on disc.** Let the disc scan finish, then open **Episodes**. When a disc can be identified, VLCCraft adds episode names to the playlist numbers.
+
+**Repeat and loop.** **Repeat** on the bottom bar cycles through the queue, one item and off. To practice a scene or replay a line, click **A–B** at the start and again at the end; click a third time to clear the loop. Segment looping requires seekable media.
+
+<br>
 
 ### Wireless playback
 
-1. Put the player and receiver on the same network. Open **Cast** and wait for discovery to finish.
-2. Select the receiver, then choose **Google Cast**, **AirPlay 2** or **DLNA**. The menu lists the modes advertised by each receiver. When the TV shows a four-digit AirPlay code, type it into the box that opens on the computer. The pairing is remembered. On Windows, allow the player and its sender programs when Windows Firewall asks, then select the receiver again.
-3. For discs, choose the episode or feature locally. Check the upper-right panel for the outgoing format, encoder target and measured throughput. Select **This computer** to return to local playback.
+<p>
+<img src="doc/badges/google-cast.png" alt="Google Cast" height="32">
+&nbsp;&nbsp;
+<img src="doc/badges/airplay.svg" alt="Apple AirPlay 2" height="32">
+&nbsp;&nbsp;
+<img src="doc/badges/dlna.png" alt="DLNA and UPnP" height="32">
+</p>
+
+1. Put the player and the receiver on the same network.
+2. Open **Cast** and wait for discovery to finish.
+3. Select the receiver, then choose **Google Cast**, **AirPlay 2** or **DLNA**. The menu lists the modes each receiver offers.
+4. If the TV shows a four-digit AirPlay code, type it into the box that opens on the computer. The pairing is remembered.
+5. Select **This computer** to return to local playback.
+
+On Windows, allow the player and its sender programs when Windows Firewall asks, then select the receiver again.
+
+For discs, choose the episode or feature locally. The upper-right panel shows the outgoing format, the encoder target and the measured throughput.
 
 | Output | What to expect |
 | --- | --- |
-| **Google Cast** | Video and audio on a compatible TV or streamer, or audio on supported speakers and receivers |
-| **AirPlay 2** | [Video with audio or an audio-only connection](extras/airplay2/README.md#video-and-audio), depending on the receiver |
-| **DLNA** (Linux) | Video and audio on a DLNA TV, or audio on a DLNA receiver or speaker. Pause, seeking and the title reach the TV. Files the device lists are sent unchanged; others are converted to a format it lists, or to MPEG-2 video and LPCM audio, which every DLNA certified device plays |
-| **4K UHD** | Choose **Recording, Casting & Streaming Out → Casting → Cast quality → 4K UHD (2160p)**. The PC can scale video and encode HEVC with stereo sound. Choose **Medium** for a less demanding stream. |
+| **Google Cast** | Video and audio on a compatible TV or streamer, or audio on supported speakers and receivers. |
+| **AirPlay 2** | [Video with audio, or audio only](extras/airplay2/README.md#video-and-audio), depending on the receiver. |
+| **DLNA** · Linux | Video and audio on a DLNA TV, or audio on a DLNA receiver or speaker. Pause, seeking and the title reach the TV. |
+| **4K UHD** | Choose **Recording, Casting & Streaming Out → Casting → Cast quality → 4K UHD (2160p)**. The PC can scale video and encode HEVC with stereo sound. **Medium** is less demanding. |
 
-A 4K stream can come from an upscaled source. The source resolution and the outgoing resolution are listed separately. Receiver support, network speed and available encoding hardware determine which modes work. See [disc compatibility](doc/bluray-playback.md#remote-playback-from-linux).
+**How DLNA picks a format.** Files the device lists are sent unchanged. Others are converted to a format it lists, or to MPEG-2 video and LPCM audio, which every DLNA certified device plays.
 
-Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc. DLNA is a trademark of the Digital Living Network Alliance. UPnP is a trademark of the Open Connectivity Foundation.
+**4K and upscaling.** A 4K stream can come from an upscaled source; the source and outgoing resolutions are listed separately. Receiver support, network speed and the available encoding hardware decide which modes work. See [disc compatibility](doc/bluray-playback.md#remote-playback-from-linux).
+
+<sub>Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc. DLNA is a trademark of the Digital Living Network Alliance. UPnP is a trademark of the Open Connectivity Foundation.</sub>
+
+<br>
 
 ## Inside the player
 
