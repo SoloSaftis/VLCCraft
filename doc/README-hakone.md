@@ -64,8 +64,8 @@ Add-ons are sandboxed packages that the player runs in a separate process,
 with only the permissions you accept. Hakone ships with a few add-ons turned
 on, and you can find more on [addons.hakone.org](https://addons.hakone.org/).
 
-To write your own, start with [contrib-addons/README.md](contrib-addons/README.md)
-and the [add-on SDK](contrib-addons/sdk/README.md).
+To write your own, start with [contrib-addons/README.md](../contrib-addons/README.md)
+and the [add-on SDK](../contrib-addons/sdk/README.md).
 
 ## Building from source
 
@@ -74,7 +74,7 @@ and the [add-on SDK](contrib-addons/sdk/README.md).
 - [Windows](BUILD-win32.md)
 
 Release packaging and the `1.0.0-beta.N` version scheme are described in
-[doc/RELEASING.md](RELEASING.md).
+[doc/RELEASING.md](https://github.com/hakone-org/hakone/blob/master/doc/RELEASING.md).
 
 ## Contributing
 
@@ -84,7 +84,7 @@ Report bugs and request features in the
 as pull requests.
 
 The interface is written in C++ and QML on Qt and lives in
-[modules/gui/qt](modules/gui/qt). Most of the engine is C, with some C++,
+[modules/gui/qt](../modules/gui/qt). Most of the engine is C, with some C++,
 Objective-C, assembly and Rust.
 
 Help is welcome with code, packaging, documentation, design, translations
@@ -109,7 +109,7 @@ CC BY 4.0 notice apply to the original design; the software licenses are
 described below.
 
 The interface uses [Inter](https://rsms.me/inter/) by Rasmus Andersson and contributors.
-The bundled fonts use the [SIL Open Font License 1.1](modules/gui/qt/fonts/LICENSE.txt).
+The bundled fonts use the [SIL Open Font License 1.1](../modules/gui/qt/fonts/LICENSE.txt).
 
 ## License
 
@@ -119,8 +119,8 @@ it is de facto GPLv3, because of the licenses of its dependencies.
 libVLC, the engine, is released under the LGPLv2 *(or later)* license.
 
 Hakone is a modified version of VLC media player, and VLC's copyright and
-license notices still apply. See [COPYING](COPYING), [COPYING.LIB](COPYING.LIB),
-[AUTHORS](AUTHORS) and [THANKS](THANKS).
+license notices still apply. See [COPYING](../COPYING), [COPYING.LIB](../COPYING.LIB),
+[AUTHORS](../AUTHORS) and [THANKS](../THANKS).
 
 ## Source code layout
 
