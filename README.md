@@ -6,13 +6,15 @@
 
 A desktop media player built on VLC 4, with disc navigation, GPU upscaling and live playback statistics.
 
-[Downloads](https://github.com/SoloSaftis/VLCCraft/releases) · [Casting](#wireless-playback) · [Playback quality](#playback-quality) · [Music visualizers](#audio-visualizations) · [Install on Windows](#installing-on-windows) · [Build on Linux](#building-on-arch-linux--cachyos)
+[Downloads](https://github.com/SoloSaftis/VLCCraft/releases) · [Casting](#wireless-playback) · [Playback quality](#playback-quality) · [Music visualizers](#audio-visualizations) · [Install on Linux](#installing-on-linux) · [Install on Windows](#installing-on-windows) · [Build on Linux](#building-on-arch-linux--cachyos)
 
 <a href="#wireless-playback"><img src="doc/badges/google-cast.png" alt="Google Cast" height="42"></a>
 &nbsp;&nbsp;
 <a href="#wireless-playback"><img src="doc/badges/airplay.svg" alt="Apple AirPlay 2" height="42"></a>
+&nbsp;&nbsp;
+<a href="#wireless-playback"><img src="doc/badges/dlna.png" alt="DLNA and UPnP" height="42"></a>
 
-<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux and Windows. No endorsement or certification by Google or Apple.</sub>
+<sub>Unofficial Google Cast and AirPlay 2 integrations for Linux and Windows, and DLNA/UPnP casting on Linux. No endorsement or certification by Google, Apple, the Digital Living Network Alliance or the Open Connectivity Foundation.</sub>
 
 </div>
 
@@ -22,7 +24,7 @@ A desktop media player built on VLC 4, with disc navigation, GPU upscaling and l
 
 | Platform | Get the player |
 | --- | --- |
-| **Linux · x86-64** | [VLCCraft 1.1.0 and installation notes](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0) for Arch Linux and CachyOS |
+| **Linux · x86-64** | [VLCCraft 1.1.1 for Linux](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.1-linux) for Arch Linux and CachyOS, Debian 13 and Fedora. See [installing on Linux](#installing-on-linux) |
 | **Windows · x64** | [VLCCraft 1.1.0 for Windows](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0-windows) as a portable ZIP or MSIX installer. See [installing on Windows](#installing-on-windows) and [HDR setup](#hdr-on-windows-11) |
 
 Choose **Open media** for a file or **Open Disc** for a DVD or Blu-ray. For a TV series, let the disc scan finish, then open **Episodes**. When a disc can be identified, VLCCraft adds episode names to the playlist numbers.
@@ -32,18 +34,19 @@ Use **Repeat** on the bottom bar to cycle through the queue, one item and off. T
 ### Wireless playback
 
 1. Put the player and receiver on the same network. Open **Cast** and wait for discovery to finish.
-2. Select the receiver, then choose **Google Cast** or **AirPlay 2**. The menu lists the modes advertised by each receiver. When the TV shows a four-digit AirPlay code, type it into the box that opens on the computer. The pairing is remembered. On Windows, allow the player and its sender programs when Windows Firewall asks, then select the receiver again.
+2. Select the receiver, then choose **Google Cast**, **AirPlay 2** or **DLNA**. The menu lists the modes advertised by each receiver. When the TV shows a four-digit AirPlay code, type it into the box that opens on the computer. The pairing is remembered. On Windows, allow the player and its sender programs when Windows Firewall asks, then select the receiver again.
 3. For discs, choose the episode or feature locally. Check the upper-right panel for the outgoing format, encoder target and measured throughput. Select **This computer** to return to local playback.
 
 | Output | What to expect |
 | --- | --- |
 | **Google Cast** | Video and audio on a compatible TV or streamer, or audio on supported speakers and receivers |
 | **AirPlay 2** | [Video with audio or an audio-only connection](extras/airplay2/README.md#video-and-audio), depending on the receiver |
+| **DLNA** (Linux) | Video and audio on a DLNA TV, or audio on a DLNA receiver or speaker. Pause, seeking and the title reach the TV. Files the device lists are sent unchanged; others are converted to a format it lists, or to MPEG-2 video and LPCM audio, which every DLNA certified device plays |
 | **4K UHD** | Choose **Recording, Casting & Streaming Out → Casting → Cast quality → 4K UHD (2160p)**. The PC can scale video and encode HEVC with stereo sound. Choose **Medium** for a less demanding stream. |
 
 A 4K stream can come from an upscaled source. The source resolution and the outgoing resolution are listed separately. Receiver support, network speed and available encoding hardware determine which modes work. See [disc compatibility](doc/bluray-playback.md#remote-playback-from-linux).
 
-Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc.
+Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc. DLNA is a trademark of the Digital Living Network Alliance. UPnP is a trademark of the Open Connectivity Foundation.
 
 ## Inside the player
 
@@ -186,6 +189,59 @@ make install DESTDIR="$PWD/stage"
 
 Run it from the build tree with `./vlccraft`, or from the prefix with
 `install/bin/vlccraft`.
+
+## Installing on Linux
+
+Download the files for your distribution and `SHA256SUMS` from the
+[Linux release page](https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.1-linux)
+into one folder, open a terminal there and check them first:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+### Arch Linux and CachyOS
+
+```sh
+sudo pacman -U ./vlccraft-1.1.1-1-x86_64.pkg.tar.zst
+```
+
+To install without root, extract the `arch-linux` archive and run
+`vlccraft/install-user.sh vlccraft-1.1.1-arch-linux-x86_64.tar.gz`. It installs
+into `~/.local/opt/vlccraft` and keeps the previous version.
+
+### Debian 13 (trixie)
+
+```sh
+sudo apt install ./vlccraft_1.1.1-1_amd64.deb
+```
+
+Write the `./`, or apt looks for a package of that name in the repositories.
+Everything the player needs comes from Debian's main repository. See the
+[Debian package notes](extras/package/debian/README.md).
+
+### Fedora 45
+
+Fedora's own `ffmpeg-free` cannot play H.264, HEVC and several other formats.
+Enable RPM Fusion free and switch to its full FFmpeg first, then install:
+
+```sh
+sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
+sudo dnf swap ffmpeg-free ffmpeg --allowerasing
+sudo dnf install ./vlccraft-1.1.1-1.fc45.x86_64.rpm
+```
+
+See the [Fedora package notes](extras/package/fedora/README.md).
+
+### Check the installation
+
+```sh
+bash /opt/vlccraft/share/vlccraft/tools/check-vlccraft.sh
+```
+
+It checks the player, its plugins and add-ons, AirPlay and DLNA casting
+against stand-in receivers, in about three minutes and without opening a
+window. See [`tools/README.md`](tools/README.md) for more checks.
 
 ## Installing on Windows
 
