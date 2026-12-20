@@ -1,7 +1,7 @@
 # Hand-off to Linux: Open Disc panel, AI upscaling rules, MCP server
 
-Written 20 December 2026 from the Windows side, last updated at revision
-`3514ee8ac60` (merged into `master`). Delete this file when the Linux side
+Written 20 December 2026 from the Windows side, last updated for the final Windows 1.1.0
+build (merged into `master`). Delete this file when the Linux side
 has handled it. Three subjects: the Open Disc panel, the new AI upscaling
 rules, and notes for the MCP server.
 It replaces an earlier version of this hand-off that described the disc's
@@ -110,6 +110,18 @@ has the old rules and should follow.
    command as Automatic (`0x00720004`, mode 2).
 5. The menu entry "Other video (source ≤ 720p)" reads "Other video" on
    Windows. Linux still shows the old text because its limit is unchanged.
+6. **Software-decoded video uses Intel VSR too.** With an Intel adapter the
+   Direct3D output asks for NV12 instead of I420 for 8-bit 4:2:0 software
+   pictures (`SelectOutputFormat`), so the driver upscaler can take them.
+   Before, such video fell to LiveActionSR at about 86% 3D load.
+7. **Intel VSR is fed from a copy.** `D3D11_NativeScale` copies the decoder
+   surface to a texture of its own before the driver upscales it. Measured
+   over three runs each: 3D load 21 to 28% against 56 to 64% for 1080p24,
+   and the question appeared in 1 of 6 runs against 4 of 6.
+8. **10-bit video is named honestly.** For P010 the Intel driver used its
+   video processing engine and no compute at all, so the engine name is
+   "Intel video scaling", not "Intel VSR". Whether the picture differs from
+   plain scaling was not compared.
 
 Where the Windows code is:
 
@@ -148,44 +160,46 @@ Measured on Windows, Intel Arc 140T, 4K display, test patterns:
 - LiveActionSR Balanced and Quality on 1080p: too slow, showed the question.
 
 Not checked on Windows: RTX VSR and AMD VideoSR with the new sizing, sources
-above 1080p, how the picture looks (only the log and the late-picture counts
-were read), and the Intel VSR menu row on screen. HDR video is still not
-upscaled by either engine. When the user chooses to keep a slow upscaler,
-the log still prints "GPU upscaling disabled after repeated missed
-deadlines" each time the counters trip; that line is then wrong.
+above 1080p, and how the picture looks (only the log, the late-picture
+counts and the GPU engine load were read). HDR video is still not upscaled
+by either engine. Software-decoded 10-bit video is not upscaled either.
+The two log lines that said "GPU upscaling disabled after repeated ..." now
+say "GPU upscaling keeps missing deadlines" and "keeps skipping frames",
+because the upscaler is no longer switched off there.
 
-## Notes for the MCP server
+## MCP server: three new tools
 
-`extras/mcp/server.cjs` was not changed. It offers the remote-control
-commands, the `key` tool with the 114 action names in `actions.json`, and
-companion tools such as `bluray`, `sessions`, `watch` and `logout`. The work
-above shows four things a client cannot do yet. None of them is built; they
-are proposals for whoever takes the MCP server next.
+Built and tested on Windows. The player side is in shared code
+(`modules/control/cli/cli.c`), so Linux gets the commands too, but **the
+Linux build of this code was not run.**
 
-1. **AI upscaling cannot be controlled or read.** The interface sends the
-   scale commands as raw hotkey values (`0x00720000` off, `0x00720001`
-   Balanced, `0x00720004` driver upscaler, `0x00720005` Quality, and on
-   Linux `0x00720006` AMD and `0x00720007` NVIDIA). They have no action
-   names, so the `key` tool cannot send them. Proposed: an `upscale` tool
-   with `mode` of off, auto, balanced or quality (plus the vendor modes where
-   they exist) that sets `vlccraft-video-scale`, and returns the current
-   engine and state.
-2. **The quality status is not exposed.** The video output publishes
-   `vlccraft-hdr-status` ("surface|source → shown|upscaled size|engine|state",
-   with state active, starting, fallback or standard). Proposed: a read-only
-   `quality` tool that returns it, so a client can tell "fallback" from
-   "active" without reading the screen.
-3. **The slow-upscaler question is invisible to a client.** A client that
-   starts playback cannot see or answer it. Proposed: report a pending
-   question in `status` or `quality`, and let the `upscale` tool answer it
-   (keep or off). How the question behaves in a player without an interface
-   was not tested.
-4. **Only Blu-ray discs can be opened.** The `bluray` tool builds a
-   `bluray://` location from `VLCCRAFT_DISC`. The Open Disc panel also plays
-   DVD, Audio CD, VCD and DVD-Audio. Proposed: a `disc` tool with `format`
-   and `mode` (menus or skip), using the same locations as the panel
-   (`dvd://`, `dvdsimple://`, `cdda://`, `vcd://`, `dvda://`), still limited
-   to the one drive the host allowed.
+- Remote control command `quality` and tool `vlccraft_quality`: three
+  lines, `status:` (the `vlccraft-hdr-status` string of the video output,
+  or `none`), `mode:` and `question:` (`pending` or `none`).
+- Remote control command `upscale [mode]` and tool `vlccraft_upscale`:
+  `off`, `balanced`, `auto`, `quality`, and on Linux `amd` and `nvidia`,
+  written straight to `vlccraft-video-scale` (0, 1, 2, 3, 4, 5). Without an
+  argument it prints the mode. `keep` and `stop` answer the "AI upscaling
+  is too slow" question.
+- Tool `vlccraft_disc` with `format` (dvd, bluray, cdda, vcd, dvda) and
+  `mode` (menus, direct), limited to the drive in `VLCCRAFT_DISC`. It builds
+  the same locations as the Open Disc panel, and `dvd:///dev/sr0` style
+  locations for a Linux device. Only the location building is tested; no
+  DVD, CD or VCD was played through it.
 
-If any of these is added, update the command count in
-`extras/mcp/README.md` and the tests in `extras/mcp/test.cjs`.
+How the question is answered remotely: the Direct3D output creates the
+integer variable `vlccraft-scale-ask` on the video output object. It is 1
+while the question is open; a client writes 2 (keep) or 3 (turn off), the
+output takes the answer on the next picture, closes the dialog and sets the
+variable back to 0. **When Linux adds the question to
+`modules/video_output/libplacebo/display.c`, it should create and serve the
+same variable**, and then `quality` and `upscale keep|stop` work unchanged.
+Until then `question:` is always `none` on Linux.
+
+Known limit: the mode set by `upscale` lasts for the current playback. The
+interface sends its own AI & MCP setting again when playback starts or
+stops, and the menu does not show the remote change.
+
+`extras/mcp/README.md` describes the tools; `extras/mcp/test.cjs` covers
+the location building, the tool count and the refusals. The MCP server now
+has 57 commands and six companion tools.

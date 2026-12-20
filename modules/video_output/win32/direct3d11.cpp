@@ -144,6 +144,10 @@ typedef struct vout_display_sys_t
     std::atomic<int>         scaleAnswer { ScaleNotAsked };
     vlc_interrupt_t          *scaleAskIntr = nullptr;
     vlc_thread_t             scaleAskThread;
+    // "vlccraft-scale-ask" on the video output: 1 while the question is
+    // open; a remote control answers with 2 (keep) or 3 (turn off).
+    bool                     reportAsk = false;
+    bool                     scaleAskShown = false;
 #endif
     bool                     place_changed = false;
 
@@ -670,6 +674,7 @@ static int OpenGeneric(vout_display_t *vd,
         var_Create(vd, "vlccraft-d3d11-depth", VLC_VAR_INTEGER);
 #endif
     sys->reportHdr = var_Create(vlc_object_parent(vd), "vlccraft-hdr-status", VLC_VAR_STRING) == VLC_SUCCESS;
+    sys->reportAsk = var_Create(vlc_object_parent(vd), "vlccraft-scale-ask", VLC_VAR_INTEGER) == VLC_SUCCESS;
     char *psz_hdr = var_InheritString(vd, "d3d11-hdr-mode");
     sys->hdrMode = HdrModeFromString(vlc_object_logger(vd), psz_hdr);
     free(psz_hdr);
@@ -804,7 +809,10 @@ static void *AskSlowScale(void *data)
           "pictures are late or lost and playback may stutter. You can keep "
           "upscaling or turn it off for this video."));
     vlc_interrupt_set(NULL);
-    sys->scaleAnswer = answer == 1 ? vout_display_sys_t::ScaleOff : vout_display_sys_t::ScaleKeep;
+    // A remote control may have answered first.
+    int asking = vout_display_sys_t::ScaleAsking;
+    sys->scaleAnswer.compare_exchange_strong(asking,
+        answer == 1 ? vout_display_sys_t::ScaleOff : vout_display_sys_t::ScaleKeep);
     return NULL;
 }
 #endif
@@ -827,6 +835,11 @@ static void Close(vout_display_t *vd)
     {
         var_SetString(vlc_object_parent(vd), "vlccraft-hdr-status", "");
         var_Destroy(vlc_object_parent(vd), "vlccraft-hdr-status");
+    }
+    if (sys->reportAsk)
+    {
+        var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 0);
+        var_Destroy(vlc_object_parent(vd), "vlccraft-scale-ask");
     }
     Direct3D11Close(vd);
     delete sys;
@@ -1166,6 +1179,19 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
     using Scale = vout_display_sys_t::Scale;
     Scale scaleStatus = Scale::Standard;
     ID3D11ShaderResourceView *scaled[DXGI_MAX_SHADER_VIEW] = {};
+    if (sys->scaleAskShown) {
+        // The question is open: take an answer from a remote control, and
+        // clear the flag once it is answered from either side.
+        const int64_t remote = var_GetInteger(vlc_object_parent(vd), "vlccraft-scale-ask");
+        int asking = vout_display_sys_t::ScaleAsking;
+        if ((remote == 2 || remote == 3) && sys->scaleAnswer.compare_exchange_strong(asking,
+                remote == 3 ? vout_display_sys_t::ScaleOff : vout_display_sys_t::ScaleKeep))
+            vlc_interrupt_kill(sys->scaleAskIntr); // closes the dialog
+        if (sys->scaleAnswer != vout_display_sys_t::ScaleAsking) {
+            var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 0);
+            sys->scaleAskShown = false;
+        }
+    }
     if (sys->swapCb == D3D11_LocalSwapchainSwap && sys->upscaleMode == upscale_LinearSampler &&
         sys->projection_mode == PROJECTION_MODE_RECTANGULAR && !sys->tonemapProc &&
         src.i_visible_width && src.i_visible_height && !src.i_x_offset && !src.i_y_offset &&
@@ -1290,9 +1316,14 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
                 // Do not switch an upscaler off unasked.
                 if (sys->scaleAnswer == vout_display_sys_t::ScaleNotAsked) {
                     sys->scaleAskIntr = vlc_interrupt_create();
+                    // Set before the thread starts: it may answer at once.
+                    sys->scaleAnswer = vout_display_sys_t::ScaleAsking;
                     if (sys->scaleAskIntr &&
                         vlc_clone(&sys->scaleAskThread, AskSlowScale, vd) == 0) {
-                        sys->scaleAnswer = vout_display_sys_t::ScaleAsking;
+                        if (sys->reportAsk) {
+                            var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 1);
+                            sys->scaleAskShown = true;
+                        }
                         msg_Warn(vd, "%s misses deadlines, asking whether to keep it", slowName);
                     } else {
                         if (sys->scaleAskIntr) vlc_interrupt_destroy(sys->scaleAskIntr);
@@ -1574,6 +1605,20 @@ static const d3d_format_t *SelectOutputFormat(vout_display_t *vd, const video_fo
     }
     else
     {
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+        // Intel VSR takes NV12 pictures. Have software-decoded 8-bit 4:2:0
+        // video delivered as NV12 so that the driver upscaler can be used
+        // instead of the much heavier LiveActionSR. The upscaling mode is
+        // not known yet when the display opens, so this does not depend
+        // on it.
+        if (sys->d3d_dev->adapterDesc.VendorId == GPU_MANUFACTURER_INTEL &&
+            (fmt->i_chroma == VLC_CODEC_I420 || fmt->i_chroma == VLC_CODEC_YV12))
+        {
+            res = GetDirectRenderingFormat(vd, VLC_CODEC_NV12);
+            if (res != nullptr)
+                return res;
+        }
+#endif
         // look for the requested pixel format first
         res = GetDirectRenderingFormat(vd, fmt->i_chroma);
         if (res != nullptr)

@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {Client} = require('@modelcontextprotocol/sdk/client/index.js');
 const {StdioClientTransport} = require('@modelcontextprotocol/sdk/client/stdio.js');
-const {commands,blurayURL} = require('./server.cjs');
+const {commands,blurayURL,discURL} = require('./server.cjs');
 const {mediaURL,Player} = require('./player.cjs');
 
 test('native command and hotkey coverage',()=>{
@@ -30,6 +30,17 @@ test('Blu-ray movie selection is per item and restricted to an optical drive pat
     assert.equal(blurayURL('/dev/sr0','movie'), 'bluray:///dev/sr0?play=main');
     for (const drive of ['', 'E:/?play=main', '/dev/sr0/../sda', 'E:\nquit', '//server/share'])
         assert.throws(()=>blurayURL(drive,'movie'));
+    assert.equal(discURL('E:','dvd'), 'dvd:///E:/');
+    assert.equal(discURL('E:','dvd','direct'), 'dvdsimple:///E:/');
+    assert.equal(discURL('E:','bluray','direct'), 'bluray:///E:/?play=main');
+    assert.equal(discURL('E:','cdda'), 'cdda:///E:/');
+    assert.equal(discURL('E:','cdda','direct'), 'cdda:///E:/');
+    assert.equal(discURL('E:','vcd'), 'vcd:///E:/');
+    assert.equal(discURL('E:','dvda'), 'dvda:///E:/');
+    assert.equal(discURL('/dev/sr0','dvd'), 'dvd:///dev/sr0');
+    assert.equal(discURL('/dev/sr0','dvd','direct'), 'dvdsimple:///dev/sr0');
+    for (const [drive,format,mode] of [['','dvd'],['E:','http'],['E:','dvd','movie'],['E:/x','dvd'],['E:','file'],['//server/share','cdda']])
+        assert.throws(()=>discURL(drive,format,mode));
 });
 
 test('restrict paths, links and control characters',async t=>{
@@ -61,8 +72,9 @@ test('MCP stdio negotiation and denial paths',async t=>{
              VLCCRAFT_MEDIA_ROOTS:process.env.VLCCRAFT_MEDIA_ROOTS || '',VLCCRAFT_ALLOW_WRITES:'0'}}));
     t.after(()=>client.close());
     const call = (name,args={})=>client.callTool({name:'vlccraft_'+name,arguments:args});
-    assert.equal((await client.listTools()).tools.length,commands.size+5);
-    for (const [name,args] of [['bluray',{mode:'movie\nquit'}],['bluray',{drive:'D:'}],['add',{file:'smb://example'}],['key',{action:'quit\nplay'}],
+    assert.equal((await client.listTools()).tools.length,commands.size+6);
+    for (const [name,args] of [['bluray',{mode:'movie\nquit'}],['bluray',{drive:'D:'}],['disc',{format:'http'}],['disc',{format:'dvd',drive:'D:'}],
+        ['disc',{format:'dvd'}],['upscale',{mode:'max'}],['upscale',{mode:'auto\nquit'}],['quality',{extra:1}],['add',{file:'smb://example'}],['key',{action:'quit\nplay'}],
         ['key',{action:'snapshot'}],['record',{}],['seek',{percent:true,value:101}],['volume',{value:3}]])
         assert.equal((await call(name,args)).isError,true);
     const run = async (name,args)=>{
