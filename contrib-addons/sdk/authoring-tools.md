@@ -68,5 +68,8 @@ with its declared initial state. The images use the app's own components.
 - `discovery-source`: pages, search, suggestions and a change feed.
 - `theme`: a data-only theme.
 
+`tools/check-templates.py` builds each one, runs its unit tests and
+self-test, and validates the package.
+
 For a player panel, start from the bundled [Episodes](https://github.com/hakone-org/hakone/tree/master/contrib-addons/episodes) package and the
 [player panel guide](player-panels.md).

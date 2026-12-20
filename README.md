@@ -213,7 +213,7 @@ The MSIX holds the same files and adds a Start menu entry and clean removal thro
 
 ## Platform launchers
 
-[Windows playback notes](extras/package/release/windows/) · [Linux launcher notes](extras/package/release/linux/)
+[Windows playback notes](extras/package/release/windows/) · [Linux launcher notes](extras/package/release/linux/) · [Check tools](tools/README.md)
 
 ## HDR on Windows 11
 
@@ -222,6 +222,8 @@ Enable HDR for the playback display in Windows, set video output to Direct3D 11 
 If **Use HDR** is unavailable while duplicating displays, press **Win+P**, choose **Extend**, then select the playback monitor in **Settings > System > Display > HDR**. Move the player there before opening the clip. DirectComposition can accept HDR10 metadata while the desktop is still SDR.
 
 The badge reports the source and Direct3D render surface. **HDR10** means both use PQ with BT.2020 primaries. **HDR10 → SDR** indicates conversion to standard range. Windows and the graphics driver control the physical output. Check the display's signal information separately. A 12-bit connection can carry HDR10 video.
+
+To check from a player log that HDR10 reached the display, use [`tools/display/check-windows-hdr-log.ps1`](tools/README.md#display).
 
 ### GPU music visualizers on Windows
 

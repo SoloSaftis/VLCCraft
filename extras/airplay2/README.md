@@ -20,6 +20,10 @@ This is stereo audio output only. The receiver adds latency. There is no video m
 
 ## VLCCraft on Linux
 
+To check the AirPlay audio and video path of an installed player without a TV, run
+[`tools/check-vlccraft.sh`](../../tools/README.md), or the single checks in
+`tools/airplay/`.
+
 Build the Linux stream output and Avahi plugins, then install the optional
 helper alongside the plugin directory under the same application prefix.
 

@@ -234,3 +234,9 @@ This uses the existing title scan and leaves all titles accessible.
 This heuristic cannot identify every edition or commentary track. If the
 scan finds more than twelve movie candidates, it keeps the original
 selection. Disc menus still follow the authored navigation.
+
+## Checking disc playback
+
+[`tools/bluray/`](../tools/README.md#blu-ray) has a Linux check that a disc's
+episode names are found, with and without menus, and Windows checks of a
+player log from a menu session or an episodic disc.

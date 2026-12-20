@@ -44,6 +44,12 @@ Switch modes to retry. Bridges installed before 1.1.0 stay limited to
 8-bit video up to 1280×720 until the installer runs again. No AMD driver
 libraries are linked into the main executable.
 
+To check whether AMD's runtime on this PC offers VideoSR without starting
+the player, build and run
+[`tools/upscaling/check-amd-videosr-support.cpp`](../../tools/README.md#upscaling-linux).
+The same folder has tools that compare picture quality of the Linux upscalers
+and measure their timing.
+
 ## Intel acceleration on Windows
 
 With Khronos OpenCL headers available at build time, Quality probes the D3D11 device for Intel subgroup matrix support. OpenCL is loaded dynamically from System32. Unsupported hardware or driver initialization failures retain the Direct3D Quality shader. Look for "LiveActionSR Quality Intel XMX active" in the log and verify that no subsequent fallback occurred.

@@ -17,6 +17,9 @@ for part in share/vlccraft mcp; do
     if test -d "$prefix/$part"; then cp -a "$prefix/$part" "$app/$part"; fi
 done
 cp "$src/COPYING" "$src/COPYING.LIB" "$src/AUTHORS" "$src/THANKS" "$app/"
+# Check tools for the installed player (tools/README.md).
+mkdir -p "$app/share/vlccraft"
+cp -R "$src/tools" "$app/share/vlccraft/tools"
 # Ship the application icons so the package can register a menu icon.
 mkdir -p "$app/share/icons"
 for size in 16x16 32x32 48x48 128x128 256x256; do
