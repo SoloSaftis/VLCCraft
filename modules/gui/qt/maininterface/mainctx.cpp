@@ -88,6 +88,9 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QTimer>
+#ifdef _WIN32
+# include <windows.h>
+#endif
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #endif
@@ -193,6 +196,14 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
         (settings->value("video/dvdNeural2x", false).toBool() ||
          settings->value("video/lowResNeural2x", settings->value("video/streamNeural2x", false)).toBool()))
         probeVideoSR();
+#ifdef _WIN32
+    /* Bit 4: an Intel graphics adapter, whose driver provides Intel VSR. */
+    DISPLAY_DEVICEW adapter;
+    adapter.cb = sizeof(adapter);
+    for (DWORD i = 0; EnumDisplayDevicesW(NULL, i, &adapter, 0); ++i)
+        if (QString::fromWCharArray(adapter.DeviceID).contains(QLatin1String("VEN_8086"), Qt::CaseInsensitive))
+            m_videoSRMask |= 4;
+#endif
     m_colorScheme = new ColorSchemeModel(this);
     connect(m_colorScheme, &ColorSchemeModel::currentChanged, this, [this]() {
         settings->setValue(QStringLiteral("MainWindow/color-scheme-index"), m_colorScheme->currentIndex());
