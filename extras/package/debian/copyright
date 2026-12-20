@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: VLCCraft
+Source: https://github.com/SoloSaftis/VLCCraft
+
+Files: *
+Copyright: VLCCraft authors, VideoLAN and VLC authors
+License: GPL-2.0-or-later
+ On Debian systems the full text of the GNU General Public License version 2
+ is in /usr/share/common-licenses/GPL-2. Notices and licenses of the bundled
+ libraries, the Java runtime, Doubletake, the add-ons and LiveActionSR are in
+ /opt/vlccraft/share/vlccraft/licenses, /opt/vlccraft/share/licenses,
+ /opt/vlccraft/jre/legal and the folders next to each component.

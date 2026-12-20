@@ -1,5 +1,5 @@
 #!/bin/sh
-# Package a trusted native Arch/CachyOS or Fedora install including its private media libraries.
+# Package a trusted native Arch/CachyOS, Debian or Fedora install including its private media libraries.
 set -eu
 prefix=${1:?pass the directory containing bin/vlccraft from a staged install}
 test -x "$prefix/bin/vlccraft"
@@ -60,8 +60,9 @@ find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name vlcc
 install -m644 "$src/extras/package/arch/bluray-match.py" "$app/libexec/vlc/vlccraft-disc-match.py"
 "$src/extras/package/arch/runtime.sh" relocate "$app"
 "$src/extras/package/arch/runtime.sh" audit "$app"
-# Fedora passes its own BD-J runtime script (extras/package/fedora/bdj.sh).
-"${VLCCRAFT_BDJ:-$src/extras/package/arch/bdj.sh}" "$app"
+# Debian and Fedora pass their own Blu-ray menu runtime script
+# (extras/package/debian/bdj.sh, extras/package/fedora/bdj.sh).
+"${VLCCRAFT_BDJ_SCRIPT:-$src/extras/package/arch/bdj.sh}" "$app"
 cat > "$app/vlccraft" <<'LAUNCH'
 #!/bin/sh
 set -eu
