@@ -4,11 +4,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 !define PRODUCT_NAME "vlccraft Media Player"
-!define VERSION @HAKONE_VERSION@
-!define PRODUCT_VERSION @HAKONE_VERSION@
+!define VERSION @VLCCRAFT_VERSION@
+!define PRODUCT_VERSION @VLCCRAFT_VERSION@
 !define PRODUCT_GROUP "vlccraft"
 !define PRODUCT_PUBLISHER "vlccraft"
-!define PRODUCT_WEB_SITE "https://hakone.org/"
+!define PRODUCT_WEB_SITE "https://github.com/SoloSaftis/VLCCraft/"
 !define PRODUCT_DIR_REGKEY "Software\vlccraft"
 !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
@@ -799,9 +799,9 @@ Section -Post
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
     "Publisher" "${PRODUCT_PUBLISHER}"
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
-    "VersionMajor"  "@HAKONE_VERSION_MAJOR@"
+    "VersionMajor"  "@VLCCRAFT_VERSION_MAJOR@"
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" \
-    "VersionMinor" "@HAKONE_VERSION_MINOR@"
+    "VersionMinor" "@VLCCRAFT_VERSION_MINOR@"
 SectionEnd
 
 ;;;;;;;;;;;;;;;;;;;;;;;;

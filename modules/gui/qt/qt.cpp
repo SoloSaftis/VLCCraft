@@ -1572,7 +1572,7 @@ static void *Thread( void *obj )
 #endif
 
     app.setApplicationDisplayName( qtr("VLCCraft Media Player") );
-    app.setApplicationVersion( QString::fromUtf8(HAKONE_VERSION_MESSAGE) );
+    app.setApplicationVersion( QString::fromUtf8(VLCCRAFT_VERSION_MESSAGE) );
 
     app.setWindowIcon( QVLCAppIcon() );
 

@@ -8,8 +8,8 @@
 > performed. For portable release packaging with the media library, see
 > [RELEASING.md](RELEASING.md). The source build below disables the media library,
 > so expect that feature difference from release packages. Prebuilt builds are
-> available from [hakone.org](https://hakone.org/) and the
-> [Releases page](https://github.com/hakone-org/hakone/releases).
+> available from the
+> [Releases page](https://github.com/SoloSaftis/VLCCraft/releases).
 
 This guide uses **Meson** and the current build definitions
 (root `meson.build` requires Meson `>= 1.10.0`). Note that
@@ -167,7 +167,7 @@ From the parent of your checkout, so the build directory
 ends up beside (not inside) the source tree:
 
 ```sh
-git clone https://github.com/hakone-org/hakone.git
+git clone https://github.com/SoloSaftis/VLCCraft.git
 meson setup build-linux vlccraft \
     --buildtype=debugoptimized --wrap-mode=nofallback \
     --prefix="$HOME/.local/vlccraft-dev" \

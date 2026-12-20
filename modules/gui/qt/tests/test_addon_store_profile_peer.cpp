@@ -38,7 +38,7 @@ struct Fixture {
     }
     bool admit() { return peer->admit(stamp, fence()); }
     bool exclusive() {
-        StoreProcessFence::Status status; return bool(StoreProcessFence::acquire(root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Replacement, &status));
+        StoreProcessFence::Status status; return bool(StoreProcessFence::acquire(root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Replacement, &status));
     }
 };
 struct Child {
@@ -184,11 +184,11 @@ private slots:
         const auto current = control(); auto writer = G::prepareWriter(root.path(), current, &status); QVERIFY(writer); QVERIFY(peer.send("r"));
         QCOMPARE(peer.line(), QByteArray("closed")); QCOMPARE(peer.line(), QByteArray("cancelling"));
         StoreProcessFence::Status fenceStatus;
-        QVERIFY(!StoreProcessFence::acquire(root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Replacement, &fenceStatus)); QCOMPARE(fenceStatus, StoreProcessFence::Status::Busy);
+        QVERIFY(!StoreProcessFence::acquire(root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Replacement, &fenceStatus)); QCOMPARE(fenceStatus, StoreProcessFence::Status::Busy);
         QVERIFY(peer.send("d")); QCOMPARE(peer.line(), QByteArray("drained"));
         const auto changed = writer->write({initial.epoch, QByteArray(16, 'w'), current}, [](const auto& context, auto*) { return context.current() ? G::Change::Applied : G::Change::NeedsRecovery; }); QCOMPARE(changed.status, G::Status::Ready);
         QVERIFY(peer.send("j")); QCOMPARE(peer.line(), QByteArray("rejoined"));
-        QVERIFY(!StoreProcessFence::acquire(root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Replacement, &fenceStatus)); QCOMPARE(fenceStatus, StoreProcessFence::Status::Busy);
+        QVERIFY(!StoreProcessFence::acquire(root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Replacement, &fenceStatus)); QCOMPARE(fenceStatus, StoreProcessFence::Status::Busy);
         QVERIFY(peer.send("x")); QVERIFY(peer.process.waitForFinished(3000)); QCOMPARE(peer.process.exitStatus(), QProcess::NormalExit); QCOMPARE(peer.process.exitCode(), 0); QVERIFY(peer.process.readAllStandardError().isEmpty());
         QCOMPARE(coordinator->recover(control(), [](const auto&, auto*) { return true; }).status, G::Status::Ready);
     }

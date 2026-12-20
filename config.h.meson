@@ -551,19 +551,19 @@
 #mesondefine VERSION_MESSAGE
 
 /* vlccraft version */
-#mesondefine HAKONE_VERSION
+#mesondefine VLCCRAFT_VERSION
 
 /* vlccraft version and codename */
-#mesondefine HAKONE_VERSION_MESSAGE
+#mesondefine VLCCRAFT_VERSION_MESSAGE
 
 /* vlccraft version major number */
-#mesondefine HAKONE_VERSION_MAJOR
+#mesondefine VLCCRAFT_VERSION_MAJOR
 
 /* vlccraft version minor number */
-#mesondefine HAKONE_VERSION_MINOR
+#mesondefine VLCCRAFT_VERSION_MINOR
 
 /* vlccraft version revision number */
-#mesondefine HAKONE_VERSION_REVISION
+#mesondefine VLCCRAFT_VERSION_REVISION
 
 /* compiler */
 #mesondefine VLC_COMPILER

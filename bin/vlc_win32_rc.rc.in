@@ -1,5 +1,5 @@
-#define VERSION_NUMBER @HAKONE_VERSION_MAJOR@,@HAKONE_VERSION_MINOR@,@HAKONE_VERSION_REVISION@,0
-#define VERSION_NUMBER_STR "@HAKONE_VERSION_MAJOR@,@HAKONE_VERSION_MINOR@,@HAKONE_VERSION_REVISION@,0"
+#define VERSION_NUMBER @VLCCRAFT_VERSION_MAJOR@,@VLCCRAFT_VERSION_MINOR@,@VLCCRAFT_VERSION_REVISION@,0
+#define VERSION_NUMBER_STR "@VLCCRAFT_VERSION_MAJOR@,@VLCCRAFT_VERSION_MINOR@,@VLCCRAFT_VERSION_REVISION@,0"
 
 #include <winuser.h>
 
@@ -20,7 +20,7 @@ BEGIN
       VALUE "ProductVersion", VERSION_NUMBER_STR
       VALUE "InternalName", "vlccraft"
       VALUE "OriginalFilename", "vlccraft.exe"
-      VALUE "FileVersion", "@HAKONE_VERSION@"
+      VALUE "FileVersion", "@VLCCRAFT_VERSION@"
       VALUE "FileDescription", "vlccraft Media Player"
       VALUE "LegalCopyright", "Copyright \251 @COPYRIGHT_YEARS@ VideoLAN and VLC Authors"
       VALUE "LegalTrademarks", "VLC media player, VideoLAN and x264 are registered trademarks from VideoLAN"

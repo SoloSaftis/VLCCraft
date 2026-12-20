@@ -7,9 +7,9 @@
     <?define SupportURL = "https://github.com/SoloSaftis/VLCCraft" ?>
     <?define UpdatesURL = "https://github.com/SoloSaftis/VLCCraft" ?>
 
-    <?define VerMajor = "@HAKONE_VERSION_MAJOR@" ?>
-    <?define VerMinor = "@HAKONE_VERSION_MINOR@" ?>
-    <?define VerPatch = "@HAKONE_VERSION_REVISION@" ?>
+    <?define VerMajor = "@VLCCRAFT_VERSION_MAJOR@" ?>
+    <?define VerMinor = "@VLCCRAFT_VERSION_MINOR@" ?>
+    <?define VerPatch = "@VLCCRAFT_VERSION_REVISION@" ?>
     <?define VerExtra = "0" ?>
     <?define Version = "$(var.VerMajor).$(var.VerMinor).$(var.VerPatch)" ?>
     <?define VersionLong = "$(var.Version).$(var.VerExtra)" ?>

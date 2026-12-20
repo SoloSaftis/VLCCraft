@@ -168,7 +168,7 @@ int main(int argc, const char *argv[])
         /* This message clutters error logs. It is printed only on a TTY.
          * Fortunately, LibVLC prints version info with -vv anyway. */
         fprintf (stderr, "VLCCraft Media Player %s (revision %s)\n",
-                 HAKONE_VERSION_MESSAGE, libvlc_get_changeset());
+                 VLCCRAFT_VERSION_MESSAGE, libvlc_get_changeset());
 
     sigset_t set;
 
@@ -245,7 +245,7 @@ int main(int argc, const char *argv[])
 
     int ret = 1;
     libvlc_SetExitHandler(vlc->p_libvlc_int, vlc_kill, &self);
-    libvlc_set_app_id (vlc, "vlccraft", HAKONE_VERSION, "vlccraft");
+    libvlc_set_app_id (vlc, "vlccraft", VLCCRAFT_VERSION, "vlccraft");
     libvlc_set_user_agent (vlc, "VLCCraft Media Player", "VLC/"PACKAGE_VERSION);
 
     if (libvlc_InternalAddIntf (vlc->p_libvlc_int, NULL))

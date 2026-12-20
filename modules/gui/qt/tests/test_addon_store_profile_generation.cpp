@@ -26,7 +26,7 @@ bool save(const QString& path, const QByteArray& data) {
     QSaveFile file(path); return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit();
 }
 QByteArray read(const QString& path) { QFile file(path); return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{}; }
-QString stampPath(const QString& root) { return root + QStringLiteral("/hakone-authority.stamp"); }
+QString stampPath(const QString& root) { return root + QStringLiteral("/vlccraft-authority.stamp"); }
 QString dataPath(const QString& root) { return root + QStringLiteral("/state.data"); }
 QByteArray statusName(Status value) {
     switch (value) {
@@ -141,7 +141,7 @@ private slots:
         const auto result = writer->write(ticket, [&](const auto& context, auto*) {
             QLockFile lock(fixture.root.filePath(QStringLiteral("store.lock")));
             StoreProcessFence::Status fenceStatus;
-            const auto peer = StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Peer, &fenceStatus);
+            const auto peer = StoreProcessFence::acquire(fixture.root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Peer, &fenceStatus);
             const auto nested = writer->write(ticket, [](const auto&, auto*) { return Generation::Change::Applied; });
             nestedRefused = nested.status == Status::Error && context.current();
             guarded = context.current() && !lock.tryLock(0) && !peer && fenceStatus == StoreProcessFence::Status::Busy;
@@ -264,7 +264,7 @@ private slots:
         const auto result = owner->recover(control(), [&](const auto& context, auto*) {
             QLockFile probe(root.filePath(QStringLiteral("store.lock")));
             StoreProcessFence::Status fenceStatus;
-            const auto peer = StoreProcessFence::acquire(root.filePath(QStringLiteral("hakone-authority.fence")), StoreProcessFence::Mode::Peer, &fenceStatus);
+            const auto peer = StoreProcessFence::acquire(root.filePath(QStringLiteral("vlccraft-authority.fence")), StoreProcessFence::Mode::Peer, &fenceStatus);
             guarded = context.current() && context.directory() == root.path() && !probe.tryLock(0) && !peer && fenceStatus == StoreProcessFence::Status::Busy;
             const auto bytes = read(stampPath(root.path())); closed = bytes.size() == 88 && quint8(bytes.at(8)) == 2;
             return guarded && closed;

@@ -117,7 +117,7 @@ static int vlclua_version( lua_State *L )
  *****************************************************************************/
 static int vlclua_app_version( lua_State *L )
 {
-    lua_pushstring( L, HAKONE_VERSION_MESSAGE );
+    lua_pushstring( L, VLCCRAFT_VERSION_MESSAGE );
     return 1;
 }
 
