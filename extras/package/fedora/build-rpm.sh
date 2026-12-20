@@ -317,7 +317,7 @@ step_assemble() {
     mkdir -p "$work/out"
     cd "$work/out"
     rm -f vlccraft-linux-x86_64.tar.gz*
-    VLCCRAFT_BDJ="$here/bdj.sh" AMF_LICENSE=/usr/share/licenses/AMF-devel/LICENSE.txt \
+    VLCCRAFT_BDJ_SCRIPT="$here/bdj.sh" AMF_LICENSE=/usr/share/licenses/AMF-devel/LICENSE.txt \
         bash "$src/extras/package/vlccraft-linux.sh" "$app"
 }
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Fedora counterpart of extras/package/arch/bdj.sh: the private Java runtime for
 # Blu-ray menus, libbluray with its BD-J jars, and libaacs/libbdplus, all in the
-# package's own folders. Called by vlccraft-linux.sh through VLCCRAFT_BDJ.
+# package's own folders. Called by vlccraft-linux.sh through VLCCRAFT_BDJ_SCRIPT.
 set -euo pipefail
 app=$(realpath "${1:?package root}")
 tmp=$(mktemp -d)
