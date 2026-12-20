@@ -191,7 +191,7 @@ static int Help(struct cli_client *cl, const char *const *args, size_t count,
     msg_rc("%s", _("| record [on|off] . . . . . . . . . . toggle recording"));
     msg_rc("%s", _("| strack [X] . . . . . . . . .  set/get subtitle track"));
     msg_rc("%s", _("| key [hotkey name] . . . . . .  simulate hotkey press"));
-    msg_rc("%s", _("| upscale [mode|keep|stop]  . . set/get AI upscaling"));
+    msg_rc("%s", _("| upscale [mode|keep|lighter|stop]  set/get AI upscaling"));
     msg_rc("%s", _("| quality . . . . . . . . . show the playback quality"));
     msg_rc(  "| ");
     msg_rc("%s", _("| help . . . . . . . . . . . . . . . this help message"));
@@ -288,7 +288,8 @@ static vout_thread_t *HoldVout(intf_thread_t *intf)
 static bool ScaleQuestionPending(vout_thread_t *vout)
 {
     return var_Type(vout, "vlccraft-scale-ask") != 0 &&
-           var_GetInteger(vout, "vlccraft-scale-ask") == 1;
+           (var_GetInteger(vout, "vlccraft-scale-ask") == 1 ||
+            var_GetInteger(vout, "vlccraft-scale-ask") == 5);
 }
 
 static const char *ScaleModeName(vlc_object_t *vlc)
@@ -315,12 +316,17 @@ static int Upscale(struct cli_client *cl, const char *const *args, size_t n,
         return VLC_EGENERIC;
 
     const bool keep = !strcmp(args[1], "keep");
-    if (keep || !strcmp(args[1], "stop"))
+    const bool lighter = !strcmp(args[1], "lighter");
+    if (keep || lighter || !strcmp(args[1], "stop"))
     {   /* Answer the "AI upscaling is too slow" question. */
         vout_thread_t *vout = HoldVout(intf);
         const bool pending = vout != NULL && ScaleQuestionPending(vout);
-        if (pending)
-            var_SetInteger(vout, "vlccraft-scale-ask", keep ? 2 : 3);
+        /* 5: the question also offers the lighter step. */
+        const bool refused = pending && lighter &&
+            var_GetInteger(vout, "vlccraft-scale-ask") != 5;
+        if (pending && !refused)
+            var_SetInteger(vout, "vlccraft-scale-ask",
+                           keep ? 2 : lighter ? 4 : 3);
         if (vout != NULL)
             vout_Release(vout);
         if (!pending)
@@ -328,7 +334,12 @@ static int Upscale(struct cli_client *cl, const char *const *args, size_t n,
             cli_printf(cl, "No upscaling question is waiting for an answer");
             return VLC_EGENERIC;
         }
-        cli_printf(cl, "answered: %s", keep ? "keep" : "stop");
+        if (refused)
+        {
+            cli_printf(cl, "This question offers no lighter upscaling step");
+            return VLC_EGENERIC;
+        }
+        cli_printf(cl, "answered: %s", keep ? "keep" : lighter ? "lighter" : "stop");
         return 0;
     }
 
@@ -344,6 +355,13 @@ static int Upscale(struct cli_client *cl, const char *const *args, size_t n,
             if (i > 3)
                 break; /* the vendor modes are Linux only */
 #endif
+            if (var_Type(vlc, "vlccraft-scale-request") != 0)
+            {   /* The interface owns the setting: its menu shows the
+                 * change and applies it to the following items too. */
+                var_SetString(vlc, "vlccraft-scale-request", scale_modes[i]);
+                cli_printf(cl, "requested: %s", scale_modes[i]);
+                return 0;
+            }
             var_SetInteger(vlc, "vlccraft-video-scale", i);
             cli_printf(cl, "mode: %s", scale_modes[i]);
             return 0;
@@ -358,20 +376,22 @@ static int Quality(struct cli_client *cl, const char *const *args, size_t n,
     intf_thread_t *intf = data;
     vout_thread_t *vout = HoldVout(intf);
     char *status = NULL;
-    bool pending = false;
+    bool pending = false, lighter = false;
 
     if (vout != NULL)
     {
         if (var_Type(vout, "vlccraft-hdr-status") != 0)
             status = var_GetString(vout, "vlccraft-hdr-status");
         pending = ScaleQuestionPending(vout);
+        lighter = pending && var_GetInteger(vout, "vlccraft-scale-ask") == 5;
         vout_Release(vout);
     }
     /* surface|source -> shown size|upscaled size|engine|state */
     cli_printf(cl, "status: %s", status != NULL && *status ? status : "none");
     cli_printf(cl, "mode: %s",
                ScaleModeName(VLC_OBJECT(vlc_object_instance(intf))));
-    cli_printf(cl, "question: %s", pending ? "pending" : "none");
+    cli_printf(cl, "question: %s", lighter ? "pending, lighter step offered"
+                                 : pending ? "pending" : "none");
     free(status);
     (void) args; (void) n;
     return 0;

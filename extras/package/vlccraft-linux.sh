@@ -9,7 +9,7 @@ trap 'rm -rf "$temp"' EXIT
 app="$temp/vlccraft"
 mkdir -p "$app/bin" "$app/share"
 cp "$prefix/bin/vlccraft" "$app/bin/"
-if test -x "$prefix/bin/hakone-addon-worker"; then cp "$prefix/bin/hakone-addon-worker" "$app/bin/"; fi
+if test -x "$prefix/bin/vlccraft-addon-worker"; then cp "$prefix/bin/vlccraft-addon-worker" "$app/bin/"; fi
 cp -a "$prefix/lib" "$prefix/libexec" "$app/"
 install -m755 "$src/extras/package/cast-preflight" "$app/lib/vlc/cast-preflight"
 cp -a "$prefix/share/vlc" "$prefix/share/locale" "$app/share/"
@@ -53,7 +53,7 @@ if test -n "${NVVFX_INCLUDE:-}"; then
 fi
 rm -rf "$app/lib/pkgconfig"
 find "$app/lib" -type f \( -name '*.la' -o -name '*.a' -o -name plugins.dat \) -delete
-find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name hakone-addon-worker -o -name 'vlccraft*' ! -name '*.py' ! -name vlccraft-airplay-video -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
+find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name vlccraft-addon-worker -o -name 'vlccraft*' ! -name '*.py' ! -name vlccraft-airplay-video -o -name 'vlc-*' \) -exec strip --strip-unneeded {} +
 install -m644 "$src/extras/package/arch/bluray-match.py" "$app/libexec/vlc/vlccraft-disc-match.py"
 "$src/extras/package/arch/runtime.sh" relocate "$app"
 "$src/extras/package/arch/runtime.sh" audit "$app"

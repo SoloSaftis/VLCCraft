@@ -64,6 +64,10 @@
 #include "dialogs/help/help.hpp"
 
 #include <QKeyEvent>
+#ifdef _WIN32
+# include <windows.h>
+# include <dxgi.h>
+#endif
 
 #include <QUrl>
 #include <QDate>
@@ -109,6 +113,9 @@ static int IntfShowCB( vlc_object_t *p_this, const char *psz_variable,
 static int IntfBossCB( vlc_object_t *p_this, const char *psz_variable,
                        vlc_value_t old_val, vlc_value_t new_val, void *param );
 static int IntfRaiseMainCB( vlc_object_t *p_this, const char *psz_variable,
+                           vlc_value_t old_val, vlc_value_t new_val,
+                           void *param );
+static int ScaleRequestCB( vlc_object_t *p_this, const char *psz_variable,
                            vlc_value_t old_val, vlc_value_t new_val,
                            void *param );
 
@@ -194,12 +201,30 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
          settings->value("video/lowResNeural2x", settings->value("video/streamNeural2x", false)).toBool()))
         probeVideoSR();
 #ifdef _WIN32
-    /* Bit 4: an Intel graphics adapter, whose driver provides Intel VSR. */
-    DISPLAY_DEVICEW adapter;
-    adapter.cb = sizeof(adapter);
-    for (DWORD i = 0; EnumDisplayDevicesW(NULL, i, &adapter, 0); ++i)
-        if (QString::fromWCharArray(adapter.DeviceID).contains(QLatin1String("VEN_8086"), Qt::CaseInsensitive))
-            m_videoSRMask |= 4;
+    /* The driver upscaler of the adapter that Direct3D uses by default,
+     * which is the first one: bit 4 Intel VSR, bit 8 RTX VSR, bit 16 AMD
+     * VideoSR. A computer can have adapters of several vendors. */
+    if (HMODULE dxgi = LoadLibraryExW(L"dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32))
+    {
+        typedef HRESULT (WINAPI *CreateFactory)(REFIID, void **);
+        const auto create = reinterpret_cast<CreateFactory>(
+            reinterpret_cast<void *>(GetProcAddress(dxgi, "CreateDXGIFactory1")));
+        IDXGIFactory1 *factory = nullptr;
+        if (create && SUCCEEDED(create(__uuidof(IDXGIFactory1), reinterpret_cast<void **>(&factory))) && factory)
+        {
+            IDXGIAdapter *first = nullptr;
+            DXGI_ADAPTER_DESC desc;
+            if (SUCCEEDED(factory->EnumAdapters(0, &first)) && first)
+            {
+                if (SUCCEEDED(first->GetDesc(&desc)))
+                    m_videoSRMask |= desc.VendorId == 0x8086 ? 4 : desc.VendorId == 0x10de ? 8
+                                   : desc.VendorId == 0x1002 ? 16 : 0;
+                first->Release();
+            }
+            factory->Release();
+        }
+        FreeLibrary(dxgi);
+    }
 #endif
     m_colorScheme = new ColorSchemeModel(this);
     connect(m_colorScheme, &ColorSchemeModel::currentChanged, this, [this]() {
@@ -308,6 +333,10 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     var_AddCallback( libvlc, "intf-toggle-fscontrol", IntfShowCB, p_intf );
     var_AddCallback( libvlc, "intf-boss", IntfBossCB, p_intf );
     var_AddCallback( libvlc, "intf-show", IntfRaiseMainCB, p_intf );
+    /* A remote control asks for an AI upscaling mode here, so that the
+     * interface stays the one owner of that setting. */
+    var_Create( libvlc, "vlccraft-scale-request", VLC_VAR_STRING );
+    var_AddCallback( libvlc, "vlccraft-scale-request", ScaleRequestCB, this );
 
     /* Register callback for the intf-popupmenu variable */
     var_AddCallback( libvlc, "intf-popupmenu", PopupMenuCB, p_intf );
@@ -414,6 +443,8 @@ MainCtx::~MainCtx()
     libvlc_int_t* libvlc = vlc_object_instance(p_intf);
     var_DelCallback( libvlc, "intf-boss", IntfBossCB, p_intf );
     var_DelCallback( libvlc, "intf-show", IntfRaiseMainCB, p_intf );
+    var_DelCallback( libvlc, "vlccraft-scale-request", ScaleRequestCB, this );
+    var_Destroy( libvlc, "vlccraft-scale-request" );
     var_DelCallback( libvlc, "intf-toggle-fscontrol", IntfShowCB, p_intf );
     var_DelCallback( libvlc, "intf-popupmenu", PopupMenuCB, p_intf );
 
@@ -1283,6 +1314,21 @@ static int IntfRaiseMainCB( vlc_object_t *, const char *,
 {
     qt_intf_t *p_intf = (qt_intf_t *)param;
     p_intf->p_mi->emitRaise();
+
+    return VLC_SUCCESS;
+}
+
+/*****************************************************************************
+ * ScaleRequestCB: a remote control asked for an AI upscaling mode.
+ *****************************************************************************/
+static int ScaleRequestCB( vlc_object_t *, const char *,
+                           vlc_value_t, vlc_value_t new_val, void *param )
+{
+    MainCtx *mi = static_cast<MainCtx *>(param);
+    const QString mode = QString::fromUtf8(new_val.psz_string ? new_val.psz_string : "");
+    QMetaObject::invokeMethod(mi, [mi, mode]() {
+        emit mi->scaleRequested(mode);
+    }, Qt::QueuedConnection);
 
     return VLC_SUCCESS;
 }
