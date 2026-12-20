@@ -404,6 +404,45 @@ the steps existed. That is why step 1 was added.
   "AMD VideoSR"; the saved method stays `intel`. Bits 1 and 2 belong to
   the Linux probe (`MainCtx::probeVideoSR`), which is unchanged.
 
+### 4.7 Intel graphics on Linux
+
+Nothing here was tried; it is a list of what to find out, in the order
+that costs least.
+
+Windows reaches Intel's model through the Direct3D 11 video processor
+(the driver's own extension). Linux has no such entry in the player today:
+mode 2 on Linux is LiveActionSR, and the menu shows no driver upscaler for
+Intel there (`videoSRMask` bit 4 is set on Windows only).
+
+1. **LiveActionSR on Intel is the path that exists.** It is a Vulkan
+   shader and should run on Intel's Mesa driver (ANV). The Windows numbers
+   are the warning: on an Arc 140T, Balanced was too slow for 1080p and
+   Quality far too slow, while 720p and below is where it fits. So after
+   task 1 of 4.4 expect the question often on Intel at 1080p. Measure
+   720p and 1080p at 24 and 60 frames per second on the Intel machine and
+   write the numbers into this file.
+2. **Find out whether Intel's driver scaler can be used.** Two places to
+   look, neither verified:
+   - VA-API video processing of the iHD driver (`intel-media-driver`):
+     `vainfo` must list `VAEntrypointVideoProc`; its scaling has a
+     high-quality mode. This is a conventional scaler like "Intel video
+     scaling" on Windows, not the AI model. The player already has VA-API
+     filters in `modules/hw/vaapi/`; check what they offer before writing
+     anything new.
+   - Intel VPL: newer headers have an AI super resolution setting for
+     video processing. Check in the installed VPL headers and runtime
+     whether it exists and whether the Linux runtime accepts it on the
+     target GPU. If it does not, stop there and say so.
+3. **Only if step 2 finds something that works:** add it as mode 2's
+   engine for Intel on Linux, give it the names of section 7 ("Intel VSR"
+   for the AI model, "Intel video scaling" for the plain scaler), set bit
+   4 of `videoSRMask` on Linux when it is usable, and give it the same
+   steps and question as 4.2. A free target size makes the 1.5 and 1.25
+   steps possible, as on Windows.
+4. **If step 2 finds nothing:** leave the menu as it is, keep LiveActionSR
+   as the only engine on Intel, and tell the owner; do not show an
+   "Intel VSR" entry that is LiveActionSR underneath.
+
 ## 5. Remote control and MCP server
 
 The player side is in `modules/control/cli/cli.c`, which Linux has never
