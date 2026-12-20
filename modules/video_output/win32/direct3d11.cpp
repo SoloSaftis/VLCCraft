@@ -29,6 +29,8 @@
 #include <vlc_common.h>
 #include <vlc_plugin.h>
 #include <vlc_vout_display.h>
+#include <vlc_dialog.h>
+#include <vlc_interrupt.h>
 
 #include <vlc/libvlc.h>
 #include <vlc/libvlc_picture.h>
@@ -37,6 +39,7 @@
 #include <vlc/libvlc_media_player.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <math.h>
 #include <new>
@@ -135,6 +138,12 @@ typedef struct vout_display_sys_t
     int                      lastScaleMode = 0;
     d3d11_scaler             *nativeScale = nullptr;
     bool                     nativeUnavailable = false;
+    /* The driver upscaler has no size limit. When it misses deadlines the
+     * user is asked once per playback whether to go on or turn it off. */
+    enum { ScaleNotAsked, ScaleAsking, ScaleKeep, ScaleOff };
+    std::atomic<int>         scaleAnswer { ScaleNotAsked };
+    vlc_interrupt_t          *scaleAskIntr = nullptr;
+    vlc_thread_t             scaleAskThread;
 #endif
     bool                     place_changed = false;
 
@@ -781,10 +790,35 @@ static int OpenDrawable(vout_display_t *vd,
     return OpenGeneric(vd, fmtp, context);
 }
 
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+static void *AskSlowScale(void *data)
+{
+    vout_display_t *vd = static_cast<vout_display_t *>(data);
+    vout_display_sys_t *sys = static_cast<vout_display_sys_t *>(vd->sys);
+    vlc_thread_set_name("vlc-d3d11-ask");
+    vlc_interrupt_set(sys->scaleAskIntr);
+    const int answer = vlc_dialog_wait_question(vd, VLC_DIALOG_QUESTION_WARNING,
+        _("Keep upscaling"), _("Turn upscaling off"), NULL,
+        _("AI upscaling is too slow"), "%s",
+        _("The graphics processor cannot upscale this video in time, so "
+          "pictures are late or lost and playback may stutter. You can keep "
+          "upscaling or turn it off for this video."));
+    vlc_interrupt_set(NULL);
+    sys->scaleAnswer = answer == 1 ? vout_display_sys_t::ScaleOff : vout_display_sys_t::ScaleKeep;
+    return NULL;
+}
+#endif
+
 static void Close(vout_display_t *vd)
 {
     vout_display_sys_t *sys = static_cast<vout_display_sys_t *>(vd->sys);
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if (sys->scaleAskIntr) {
+        vlc_interrupt_kill(sys->scaleAskIntr);
+        vlc_join(sys->scaleAskThread, NULL);
+        vlc_interrupt_destroy(sys->scaleAskIntr);
+        sys->scaleAskIntr = nullptr;
+    }
     sys->qualityScale.disable(vd);
     if (sys->nativeScale) D3D11_UpscalerDestroy(sys->nativeScale);
     CommonWindowClean(sys->video_wnd);
@@ -1157,7 +1191,8 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
             sys->nativeScale = nullptr;
             sys->nativeUnavailable = false;
         }
-        if (mode == 2 && !sys->nativeUnavailable && !sys->neuralScale.fallback()) {
+        const bool declined = sys->scaleAnswer == vout_display_sys_t::ScaleOff;
+        if (mode == 2 && !declined && !sys->nativeUnavailable && !sys->neuralScale.fallback()) {
             engine = D3D11_NativeScale(VLC_OBJECT(vd), sys->d3d_dev, &sys->nativeScale,
                 sys->picQuad.generic.textureFormat, &src,
                 vd->place->width, vd->place->height, renderSrc[0], scaled);
@@ -1169,7 +1204,7 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
                                    : "Native video upscaling unavailable for this picture");
             }
         }
-        if (mode && !engine && small) {
+        if (mode && !engine && small && !declined) {
             scaled[0] = quality ? sys->qualityScale.run(vd, sys->d3d_dev, renderSrc[0], src, picture)
                                 : sys->neuralScale.run(vd, sys->d3d_dev, renderSrc[0], src);
             scaled[1] = renderSrc[1];
@@ -1247,8 +1282,25 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         const auto elapsed = vlc_tick_now() - scaleStart;
         if (quality)
             sys->qualityScale.budget(vd, date, picture->date, interval, elapsed);
-        else
+        else {
             sys->neuralScale.budget(vd, date, picture->date, interval, elapsed);
+            if (engine && sys->neuralScale.fallback()) {
+                // Do not switch the driver upscaler off unasked.
+                if (sys->scaleAnswer == vout_display_sys_t::ScaleNotAsked) {
+                    sys->scaleAskIntr = vlc_interrupt_create();
+                    if (sys->scaleAskIntr &&
+                        vlc_clone(&sys->scaleAskThread, AskSlowScale, vd) == 0) {
+                        sys->scaleAnswer = vout_display_sys_t::ScaleAsking;
+                        msg_Warn(vd, "%s misses deadlines, asking whether to keep it", engine);
+                    } else {
+                        if (sys->scaleAskIntr) vlc_interrupt_destroy(sys->scaleAskIntr);
+                        sys->scaleAskIntr = nullptr;
+                        sys->scaleAnswer = vout_display_sys_t::ScaleKeep;
+                    }
+                }
+                sys->neuralScale.keepGoing();
+            }
+        }
     }
 #endif
     if (sys->frameReady)
