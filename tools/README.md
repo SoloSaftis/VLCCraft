@@ -12,7 +12,7 @@ need the source tree and are marked below.
 ## Check everything at once (Linux)
 
 ```sh
-bash tools/check-vlccraft.sh                 # about a minute, no window
+bash tools/check-vlccraft.sh                 # about three minutes, no window
 bash tools/check-vlccraft.sh --full          # adds the long playback scenarios
 ```
 
@@ -73,6 +73,30 @@ nothing is sent over the network. They need FFmpeg.
 | `airplay/check-video-stream.sh PREFIX` | Video in MP4, MKV and WebM (H.264, MPEG-2, VP9, MPEG-4) is converted to H.264 with stereo AAC for the video sender. |
 | `airplay/check-repeat-playback.sh PREFIX` | A repeated playlist plays three times over one session, with timestamps that keep counting up. |
 | `airplay/check-4k-encoder-bitrate.sh PREFIX CLIP` | The hardware (VAAPI) encoder adjusts its bitrate when the receiver falls behind or catches up. `CLIP` is a 54-second 3840×2160 clip at 23.976 fps with audio. |
+
+## DLNA (Linux)
+
+`dlna/check-dlna-stream.sh` replaces the TV with a local stand-in,
+`dlna/dlna-test-renderer.py`, that answers the UPnP control calls and fetches
+the stream the way a TV does. Nothing is sent over the network. It needs
+Python 3 and FFmpeg.
+
+```sh
+bash tools/dlna/check-dlna-stream.sh PREFIX
+```
+
+| Check | What it checks |
+| --- | --- |
+| `dlna-tv-remux` | A file the TV can play is sent unchanged, with the DLNA headers, the title, and at playback speed. |
+| `dlna-pause-resume` | Pausing and resuming the player pauses and resumes the TV. |
+| `dlna-tv-convert` | A file the TV cannot play (VP9 with Opus) is converted to a format the TV listed. |
+| `dlna-audio-receiver` | An audio-only receiver gets only the audio. |
+| `dlna-minimal-video`, `dlna-minimal-audio` | A device that lists only what every DLNA certified device must play gets MPEG-2 video and LPCM audio. |
+| `dlna-seek` | Seeking gives the TV a new stream from the new position. |
+
+To see the stand-in in the player's cast menu, start it with your computer's
+address: `python3 tools/dlna/dlna-test-renderer.py 49152 /tmp/tv --announce
+192.168.1.20`. `--kind audio` makes it an audio-only receiver.
 
 ## Blu-ray
 

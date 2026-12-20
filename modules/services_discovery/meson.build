@@ -58,6 +58,7 @@ if upnp_dep.found()
         'upnp-wrapper.cpp',
         '../stream_out/renderer_common.cpp',
         '../stream_out/dlna/dlna.cpp',
+        '../stream_out/dlna/dlna_demux.cpp',
     )
 
     if not get_option('upnp_server').disabled()

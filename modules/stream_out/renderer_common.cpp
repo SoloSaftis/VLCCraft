@@ -42,6 +42,13 @@ std::string
 GetVencOption( sout_stream_t *p_stream, vlc_fourcc_t *p_codec_video,
         const video_format_t *p_vid, int i_quality );
 
+std::string GetVencMPEG2Option( sout_stream_t * /* p_stream */,
+                                const video_format_t * /* p_vid */,
+                                int /* i_quality */ )
+{
+    return "venc=avcodec{codec=mpeg2video},vb=8000";
+}
+
 std::string GetVencVPXOption( sout_stream_t * /* p_stream */,
                                       const video_format_t * /* p_vid */,
                                       int /* i_quality */ );
@@ -80,6 +87,14 @@ std::map<vlc_fourcc_t, std::vector<venc_options>> opts = {
         VLC_CODEC_VP8,
         {
             { GetVencVPXOption }
+        }
+    },
+    {
+        /* FFmpeg's own MPEG-2 encoder is in every build. DLNA requires every
+         * certified video renderer to play MPEG-2, so this always works. */
+        VLC_CODEC_MP2V,
+        {
+            { GetVencMPEG2Option }
         }
     },
 };

@@ -102,9 +102,9 @@ namespace DLNA
 class MediaRenderer
 {
 public:
-    MediaRenderer(sout_stream_t *p_stream, UpnpInstanceWrapper *upnp,
+    MediaRenderer(vlc_object_t *obj, UpnpInstanceWrapper *upnp,
             std::string base_url, std::string device_url)
-        : parent(p_stream)
+        : parent(obj)
         , base_url(base_url)
         , device_url(device_url)
         , handle(upnp->handle())
@@ -114,7 +114,7 @@ public:
     {
     }
 
-    sout_stream_t       *parent;
+    vlc_object_t        *parent;
     std::string         base_url;
     std::string         device_url;
     UpnpClient_Handle   handle;
@@ -128,12 +128,17 @@ public:
                     std::list<std::pair<const char*, const char*>> arguments);
 
     int Play(const char *speed);
+    int Pause();
     int Stop();
     std::vector<protocol_info_t> GetProtocolInfo();
     int PrepareForConnection(const char* protocol_str);
     int ConnectionComplete();
-    int SetAVTransportURI(const char* uri, const protocol_info_t& proto);
+    int SetAVTransportURI(const char* uri, const protocol_info_t& proto,
+                          const std::string &title);
 };
+
+/* The renderer can show video when it accepts at least one video format. */
+bool HasVideoSink(const std::vector<protocol_info_t> &protocols);
 
 }
 #endif /* DLNA_H */

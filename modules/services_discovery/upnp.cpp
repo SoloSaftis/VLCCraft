@@ -33,6 +33,8 @@
 #endif
 
 #include "upnp.hpp"
+#include "../stream_out/dlna/dlna.hpp"
+#include "../stream_out/dlna/dlna_shared.hpp"
 
 #include <vlc_access.h>
 #include <vlc_arrays.h>
@@ -173,6 +175,25 @@ vlc_module_begin()
         add_string(SOUT_CFG_PREFIX "base_url", NULL, BASE_URL_TEXT, BASE_URL_LONGTEXT)
         add_string(SOUT_CFG_PREFIX "url", NULL, URL_TEXT, URL_LONGTEXT)
         add_renderer_opts(SOUT_CFG_PREFIX)
+
+    /* The access the DLNA output's mux writes the paced stream into. */
+    add_submodule()
+        set_shortname("dlna_http")
+        set_description(N_("UPnP/DLNA renderer stream"))
+        set_capability("sout access", 0)
+        add_shortcut("dlna_http")
+        set_subcategory(SUBCAT_SOUT_ACO)
+        set_callbacks(DLNA::OpenAccess, DLNA::CloseAccess)
+
+    /* Passes pause and the title to the DLNA output, as cc_demux does for
+     * Google Cast. */
+    add_submodule()
+        set_shortname("dlna_demux")
+        set_description(N_("UPnP/DLNA demux filter"))
+        set_capability("demux_filter", 0)
+        add_shortcut("dlna_demux")
+        set_subcategory(SUBCAT_INPUT_DEMUX)
+        set_callbacks(DLNA::OpenDemuxFilter, DLNA::CloseDemuxFilter)
 
 #ifdef ENABLE_UPNP_SERVER
     add_submodule()
@@ -1406,8 +1427,10 @@ MediaRendererDesc::~MediaRendererDesc()
         vlc_renderer_item_release(inputItem);
 }
 
-MediaRendererList::MediaRendererList(vlc_renderer_discovery_t *p_rd)
+MediaRendererList::MediaRendererList(vlc_renderer_discovery_t *p_rd,
+                                     UpnpInstanceWrapper *upnp)
     : m_rd( p_rd )
+    , m_upnp( upnp )
 {
 }
 
@@ -1422,14 +1445,29 @@ bool MediaRendererList::addRenderer(MediaRendererDesc *desc)
 
     char *extra_sout;
 
-    if (asprintf(&extra_sout, "base_url=%s,url=%s", desc->base_url.c_str(),
-                        desc->location.c_str()) < 0)
+    /* Ask the renderer what it plays, as Google Cast and AirPlay receivers
+     * say, so the menu offers Audio Only or Video + Audio. A renderer that
+     * does not answer keeps both. */
+    int flags = VLC_RENDERER_CAN_AUDIO | VLC_RENDERER_CAN_VIDEO;
+    try {
+        DLNA::MediaRenderer probe(VLC_OBJECT(m_rd), m_upnp,
+                                  desc->base_url, desc->location);
+        const auto protocols = probe.GetProtocolInfo();
+        if (!protocols.empty() && !DLNA::HasVideoSink(protocols))
+            flags = VLC_RENDERER_CAN_AUDIO;
+    } catch (const std::exception &) {
+    }
+
+    if (asprintf(&extra_sout, "%sbase_url=%s,url=%s",
+                 /* Option chains read only the no- form of a boolean. */
+                 flags & VLC_RENDERER_CAN_VIDEO ? "" : "no-video,",
+                 desc->base_url.c_str(), desc->location.c_str()) < 0)
         return false;
     desc->inputItem = vlc_renderer_item_new("stream_out_dlna",
                                             desc->friendlyName.c_str(),
                                             psz_url,
                                             extra_sout,
-                                            NULL, "", 3);
+                                            "dlna_demux", NULL, flags);
     free(extra_sout);
     if ( !desc->inputItem )
         return false;
@@ -1611,7 +1649,7 @@ try
     if ( !p_sys->p_upnp )
         return VLC_EGENERIC;
 
-    p_sys->p_renderer_list = std::make_shared<RD::MediaRendererList>( p_rd );
+    p_sys->p_renderer_list = std::make_shared<RD::MediaRendererList>( p_rd, p_sys->p_upnp );
     p_sys->p_upnp->addListener( p_sys->p_renderer_list );
 
     if( vlc_clone( &p_sys->thread, SearchThread, (void*)p_rd ) )

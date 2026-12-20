@@ -42,7 +42,9 @@ libupnp_plugin_la_SOURCES = services_discovery/upnp.cpp services_discovery/upnp.
 	stream_out/dlna/profile_names.hpp \
 	stream_out/dlna/dlna_common.hpp \
 	stream_out/dlna/dlna.hpp \
-	stream_out/dlna/dlna.cpp
+	stream_out/dlna/dlna_shared.hpp \
+	stream_out/dlna/dlna.cpp \
+	stream_out/dlna/dlna_demux.cpp
 if ENABLE_UPNP_SERVER
 libupnp_plugin_la_SOURCES += \
 	control/upnp_server/cds/Object.hpp \

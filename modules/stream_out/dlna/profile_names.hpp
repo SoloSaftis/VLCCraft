@@ -167,6 +167,29 @@ const dlna_profile_t default_video_profile = {
     VLC_CODEC_MP4A,
 };
 
+/**
+ * The formats every DLNA certified renderer must play: MPEG-2 video in a
+ * program stream for video, LPCM for audio. Used when the renderer's list
+ * offers nothing VLCCraft can convert to.
+ */
+const dlna_profile_t mandatory_video_profile = {
+    "MPEG_PS_PAL",
+    "ps",
+    "video/mpeg",
+    DLNA_CLASS_AV,
+    VLC_CODEC_MP2V,
+    VLC_CODEC_A52,
+};
+
+const dlna_profile_t mandatory_audio_profile = {
+    "LPCM",
+    "raw",
+    "audio/L16;rate=48000;channels=2",
+    DLNA_CLASS_AUDIO,
+    VLC_CODEC_NONE,
+    VLC_CODEC_S16B,
+};
+
 const dlna_profile_t default_image_profile = {
     "JPEG_MED",
     "jpg",
@@ -241,7 +264,7 @@ static const std::vector<dlna_profile_t> dlna_profile_list = {
     },
     {
         "MP3",
-        "ts",
+        "raw",
         "audio/mpeg",
         DLNA_CLASS_AUDIO,
         VLC_CODEC_NONE,
@@ -249,7 +272,7 @@ static const std::vector<dlna_profile_t> dlna_profile_list = {
     },
     {
         "MP3",
-        "ts",
+        "raw",
         "audio/mpeg",
         DLNA_CLASS_AUDIO,
         VLC_CODEC_NONE,
@@ -257,7 +280,7 @@ static const std::vector<dlna_profile_t> dlna_profile_list = {
     },
     {
         "MP3X",
-        "ts",
+        "raw",
         "audio/mpeg",
         DLNA_CLASS_AUDIO,
         VLC_CODEC_NONE,
@@ -265,14 +288,39 @@ static const std::vector<dlna_profile_t> dlna_profile_list = {
     },
     {
         "MP3X",
-        "ts",
+        "raw",
         "audio/mpeg",
         DLNA_CLASS_AUDIO,
         VLC_CODEC_NONE,
         VLC_CODEC_MP3,
     },
 
+    mandatory_audio_profile,
+
     //------ Video Profiles ------//
+
+    mandatory_video_profile,
+    {
+        "MPEG_PS_NTSC",
+        "ps",
+        "video/mpeg",
+        VLC_CODEC_MP2V,
+        VLC_CODEC_A52,
+    },
+    {
+        "MPEG_PS_PAL",
+        "ps",
+        "video/mpeg",
+        VLC_CODEC_MP2V,
+        VLC_CODEC_MP2,
+    },
+    {
+        "MPEG_PS_NTSC",
+        "ps",
+        "video/mpeg",
+        VLC_CODEC_MP2V,
+        VLC_CODEC_MP2,
+    },
 
     /**
      * MPEG-2 HD/SD video wrapped in MPEG-2 transport stream as constrained by

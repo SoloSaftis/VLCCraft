@@ -302,10 +302,14 @@ static QString receiverName(const vlc_renderer_item_t *item)
 {
     QString name = QString::fromUtf8(vlc_renderer_item_name(item)).simplified();
     const QByteArray type(vlc_renderer_item_type(item));
-    if (type != "chromecast" && type != "airplay2" && type != "airplay-video")
+    if (type != "chromecast" && type != "airplay2" && type != "airplay-video"
+        && type != "stream_out_dlna")
         return name;
     if (type.startsWith("airplay"))
         name.remove(QRegularExpression(QStringLiteral("^AirPlay (?:2|Video) • ")));
+    // DLNA TVs often put their kind in front: "[TV] Samsung ...", "[AV] ...".
+    if (type == "stream_out_dlna")
+        name.remove(QRegularExpression(QStringLiteral("^\\[[A-Za-z]{1,8}\\]\\s*")));
 
     // Prefer a manufacturer and model over a receiver's serial suffix, but
     // keep a user-assigned room name instead of a generic model in brackets.

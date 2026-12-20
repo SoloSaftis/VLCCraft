@@ -145,7 +145,7 @@ struct MediaRendererDesc
 class MediaRendererList : public UpnpInstanceWrapper::Listener
 {
 public:
-    MediaRendererList( vlc_renderer_discovery_t *p_rd );
+    MediaRendererList( vlc_renderer_discovery_t *p_rd, UpnpInstanceWrapper *upnp );
     ~MediaRendererList();
 
     bool addRenderer(MediaRendererDesc *desc );
@@ -160,6 +160,7 @@ private:
 
 private:
     vlc_renderer_discovery_t* const m_rd;
+    UpnpInstanceWrapper* const m_upnp;
     std::vector<MediaRendererDesc*> m_list;
 
 };

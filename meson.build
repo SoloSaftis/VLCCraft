@@ -7,7 +7,7 @@ vlc_copyright_years = '1996-2026'
 vlc_version_codename = 'Otto Chriek'
 # The project version above is the LibVLC and core version, kept in step with
 # upstream VLC. vlccraft's own version, codename and update generation follow.
-vlccraft_version = '1.1.0'
+vlccraft_version = '1.1.1'
 vlc_update_generation = 1
 
 # LibVLC library (ABI) version

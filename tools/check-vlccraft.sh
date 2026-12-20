@@ -9,7 +9,7 @@
 # installation it belongs to, then ~/.local/opt/vlccraft, then /opt/vlccraft.
 #
 # By default every check runs without a window, in a temporary profile, and
-# takes about a minute. --full also runs the long playback scenarios, which
+# takes about three minutes. --full also runs the long playback scenarios, which
 # open the player window for several minutes; leave the computer alone while
 # they run. Nothing is sent over the network and no settings are changed.
 set -uo pipefail
@@ -82,6 +82,19 @@ else
     run airplay-audio bash "$tools/airplay/check-audio-stream.sh" "$prefix"
     run airplay-video bash "$tools/airplay/check-video-stream.sh" "$prefix"
     run airplay-repeat bash "$tools/airplay/check-repeat-playback.sh" "$prefix"
+fi
+
+# DLNA casting against a stand-in renderer on this computer.
+if ! have ffmpeg || ! have ffprobe || ! have python3; then
+    skip dlna "needs python3, ffmpeg and ffprobe"
+else
+    dlna() {
+        local out
+        out=$(bash "$tools/dlna/check-dlna-stream.sh" "$prefix" 2>&1); local rc=$?
+        printf '%s\n' "$out"
+        return $rc
+    }
+    run dlna dlna
 fi
 
 probe=$prefix/libexec/vlc/videosr/probe.py
