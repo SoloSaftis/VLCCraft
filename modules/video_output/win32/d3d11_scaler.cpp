@@ -834,6 +834,10 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
     // the source size. The decoder aligns its surfaces (e.g. 720 -> 736):
     // scale the allocation by the same factor and crop both rectangles to
     // the visible picture, which preserves normalized quad coordinates.
+    // Measured on an Arc 140T: for 10-bit pictures the driver uses its
+    // video scaler, not the super resolution model. Name it as it is.
+    if (dev->adapterDesc.VendorId == GPU_MANUFACTURER_INTEL && desc.Format == DXGI_FORMAT_P010)
+        name = "Intel video scaling";
     dstWidth &= ~1u;
     dstHeight &= ~1u;
     if (dstWidth <= src->i_visible_width || dstHeight <= src->i_visible_height)
@@ -883,8 +887,20 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
         picture.slice_index = view.Texture2DArray.FirstArraySlice;
     // Some deinterlacers supply SRV-only textures. VideoProcessor input
     // requires compatible bind flags. Keep this copy entirely on the GPU.
-    if (!(desc.BindFlags & (D3D11_BIND_DECODER | D3D11_BIND_RENDER_TARGET |
+    // The Intel driver is also given a copy of a decoder surface: measured
+    // on an Arc 140T, upscaling straight from the decoder's texture array
+    // more than doubled the 3D engine load (57% against 25% for 1080p24)
+    // and made 1080p30 miss its deadlines.
+    if (dev->adapterDesc.VendorId == GPU_MANUFACTURER_INTEL ||
+        !(desc.BindFlags & (D3D11_BIND_DECODER | D3D11_BIND_RENDER_TARGET |
                             D3D11_BIND_VIDEO_ENCODER | D3D11_BIND_UNORDERED_ACCESS))) {
+        if ((*slot)->nativeInput) {
+            // The copy must match the source it is filled from.
+            D3D11_TEXTURE2D_DESC have;
+            (*slot)->nativeInput->GetDesc(&have);
+            if (have.Format != desc.Format || have.Width != desc.Width || have.Height != desc.Height)
+                (*slot)->nativeInput.Reset();
+        }
         if (!(*slot)->nativeInput) {
             desc.ArraySize = 1;
             desc.BindFlags = D3D11_BIND_DECODER;

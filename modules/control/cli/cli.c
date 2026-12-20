@@ -53,6 +53,8 @@
 #include <vlc_plugin.h>
 #include <vlc_interface.h>
 #include <vlc_player.h>
+#include <vlc_playlist.h>
+#include <vlc_vout.h>
 #include <vlc_actions.h>
 #include <vlc_fs.h>
 #include <vlc_network.h>
@@ -189,6 +191,8 @@ static int Help(struct cli_client *cl, const char *const *args, size_t count,
     msg_rc("%s", _("| record [on|off] . . . . . . . . . . toggle recording"));
     msg_rc("%s", _("| strack [X] . . . . . . . . .  set/get subtitle track"));
     msg_rc("%s", _("| key [hotkey name] . . . . . .  simulate hotkey press"));
+    msg_rc("%s", _("| upscale [mode|keep|stop]  . . set/get AI upscaling"));
+    msg_rc("%s", _("| quality . . . . . . . . . show the playback quality"));
     msg_rc(  "| ");
     msg_rc("%s", _("| help . . . . . . . . . . . . . . . this help message"));
     msg_rc("%s", _("| logout . . . . . . .  exit (if in socket connection)"));
@@ -270,6 +274,109 @@ static int KeyAction(struct cli_client *cl, const char *const *args, size_t n,
     return 0;
 }
 
+/* AI upscaling: the mode is one setting for the whole player. The video
+ * output reports what it does with it and whether it is asking the user. */
+static const char *const scale_modes[] =
+    { "off", "balanced", "auto", "quality", "amd", "nvidia" };
+
+static vout_thread_t *HoldVout(intf_thread_t *intf)
+{
+    return vlc_player_vout_Hold(
+        vlc_playlist_GetPlayer(vlc_intf_GetMainPlaylist(intf)));
+}
+
+static bool ScaleQuestionPending(vout_thread_t *vout)
+{
+    return var_Type(vout, "vlccraft-scale-ask") != 0 &&
+           var_GetInteger(vout, "vlccraft-scale-ask") == 1;
+}
+
+static const char *ScaleModeName(vlc_object_t *vlc)
+{
+    if (var_Type(vlc, "vlccraft-video-scale") == 0)
+        return "unavailable";
+    const int64_t mode = var_GetInteger(vlc, "vlccraft-video-scale");
+    return mode >= 0 && (size_t)mode < ARRAY_SIZE(scale_modes)
+        ? scale_modes[mode] : "off";
+}
+
+static int Upscale(struct cli_client *cl, const char *const *args, size_t n,
+                   void *data)
+{
+    intf_thread_t *intf = data;
+    vlc_object_t *vlc = VLC_OBJECT(vlc_object_instance(intf));
+
+    if (n == 1)
+    {
+        cli_printf(cl, "mode: %s", ScaleModeName(vlc));
+        return 0;
+    }
+    if (n != 2)
+        return VLC_EGENERIC;
+
+    const bool keep = !strcmp(args[1], "keep");
+    if (keep || !strcmp(args[1], "stop"))
+    {   /* Answer the "AI upscaling is too slow" question. */
+        vout_thread_t *vout = HoldVout(intf);
+        const bool pending = vout != NULL && ScaleQuestionPending(vout);
+        if (pending)
+            var_SetInteger(vout, "vlccraft-scale-ask", keep ? 2 : 3);
+        if (vout != NULL)
+            vout_Release(vout);
+        if (!pending)
+        {
+            cli_printf(cl, "No upscaling question is waiting for an answer");
+            return VLC_EGENERIC;
+        }
+        cli_printf(cl, "answered: %s", keep ? "keep" : "stop");
+        return 0;
+    }
+
+    if (var_Type(vlc, "vlccraft-video-scale") == 0)
+    {
+        cli_printf(cl, "AI upscaling is unavailable in this player");
+        return VLC_EGENERIC;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(scale_modes); i++)
+        if (!strcmp(args[1], scale_modes[i]))
+        {
+#ifndef __linux__
+            if (i > 3)
+                break; /* the vendor modes are Linux only */
+#endif
+            var_SetInteger(vlc, "vlccraft-video-scale", i);
+            cli_printf(cl, "mode: %s", scale_modes[i]);
+            return 0;
+        }
+    cli_printf(cl, "Unknown upscaling mode");
+    return VLC_EGENERIC;
+}
+
+static int Quality(struct cli_client *cl, const char *const *args, size_t n,
+                   void *data)
+{
+    intf_thread_t *intf = data;
+    vout_thread_t *vout = HoldVout(intf);
+    char *status = NULL;
+    bool pending = false;
+
+    if (vout != NULL)
+    {
+        if (var_Type(vout, "vlccraft-hdr-status") != 0)
+            status = var_GetString(vout, "vlccraft-hdr-status");
+        pending = ScaleQuestionPending(vout);
+        vout_Release(vout);
+    }
+    /* surface|source -> shown size|upscaled size|engine|state */
+    cli_printf(cl, "status: %s", status != NULL && *status ? status : "none");
+    cli_printf(cl, "mode: %s",
+               ScaleModeName(VLC_OBJECT(vlc_object_instance(intf))));
+    cli_printf(cl, "question: %s", pending ? "pending" : "none");
+    free(status);
+    (void) args; (void) n;
+    return 0;
+}
+
 static const struct cli_handler cmds[] =
 {
     { "longhelp", Help },
@@ -283,6 +390,8 @@ static const struct cli_handler cmds[] =
     { "intf", Intf },
     { "key", KeyAction },
     { "hotkey", KeyAction },
+    { "upscale", Upscale },
+    { "quality", Quality },
 };
 
 static int Process(intf_thread_t *intf, struct cli_client *cl, const char *line)

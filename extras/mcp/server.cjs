@@ -83,15 +83,31 @@ command('key','Run a named player action, including disc-menu, nav-up/down/left/
         if (!writes && /^(record|snapshot|set-bookmark)/.test(a.action)) throw Error('File writes disabled by host');
         return ['key-'+a.action];
     });
-function blurayURL(drive, mode='menus') {
+command('quality','Read the playback quality: output surface, source and shown size, upscaled size, the AI upscaler in use and its state '+
+    '(active, starting, fallback or standard), then the upscaling mode and whether the "AI upscaling is too slow" question is waiting.');
+command('upscale','Set the AI upscaling mode for this player: off, auto (the graphics driver upscaler), balanced or quality (LiveActionSR); '+
+    'amd and nvidia exist on Linux only. Use keep or stop to answer the "AI upscaling is too slow" question. Omit mode to read it.',
+    {mode:z.enum(['off','auto','balanced','quality','amd','nvidia','keep','stop']).optional()},a=>a.mode===undefined?[]:[a.mode]);
+function discURL(drive, format='bluray', mode='menus') {
     if (!/^(?:[A-Za-z]:|\/dev\/sr\d+)$/.test(drive)) throw Error('Set VLCCRAFT_DISC to a drive such as E: or /dev/sr0');
-    const url = drive.startsWith('/') ? 'bluray://'+drive : 'bluray:///'+drive+'/';
-    return mode === 'movie' ? url+'?play=main' : url;
+    if (!['dvd','bluray','cdda','vcd','dvda'].includes(format) || !['menus','direct'].includes(mode)) throw Error('Unknown disc format or mode');
+    // The same locations as the player's Open Disc panel.
+    const scheme = format === 'dvd' && mode === 'direct' ? 'dvdsimple' : format;
+    const url = drive.startsWith('/') ? scheme+'://'+drive : scheme+':///'+drive+'/';
+    return format === 'bluray' && mode === 'direct' ? url+'?play=main' : url;
+}
+function blurayURL(drive, mode='menus') {
+    return discURL(drive,'bluray',mode === 'movie' ? 'direct' : 'menus');
 }
 
 tool('bluray','Play the authorized Blu-ray with menus by default, or start the main movie directly',
     {mode:z.enum(['menus','movie']).default('menus')},({mode},signal)=>{
     return player.run(['add',blurayURL(env.VLCCRAFT_DISC || '',mode)],signal);
+});
+tool('disc','Play the disc in the authorized drive: dvd, bluray, cdda (Audio CD), vcd or dvda (DVD-Audio). '+
+    'Menus by default; direct skips the menus of a DVD or Blu-ray.',
+    {format:z.enum(['dvd','bluray','cdda','vcd','dvda']),mode:z.enum(['menus','direct']).default('menus')},({format,mode},signal)=>{
+    return player.run(['add',discURL(env.VLCCRAFT_DISC || '',format,mode)],signal);
 });
 tool('sessions','Recent Linux and Windows playback counters across player instances. No media names. An old open row can mean paused, stalled or interrupted playback.',
     {limit:z.int().min(1).max(128).default(20)},a=>JSON.stringify(history(a.limit)),true);
@@ -115,4 +131,4 @@ if (require.main === module) {
     for (const sig of ['SIGTERM','SIGINT']) process.once(sig,()=>{player.close(); server.close(); process.stdin.pause();});
     server.connect(new StdioServerTransport()).catch(()=>{player.close();process.exitCode=1;});
 }
-module.exports = {commands,blurayURL};
+module.exports = {commands,blurayURL,discURL};

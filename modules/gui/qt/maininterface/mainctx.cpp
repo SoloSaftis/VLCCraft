@@ -88,9 +88,6 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QTimer>
-#ifdef _WIN32
-# include <windows.h>
-#endif
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #endif
