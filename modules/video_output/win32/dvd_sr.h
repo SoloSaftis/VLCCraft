@@ -371,7 +371,10 @@ public:
         static_cast<ID3D11Texture2D *>(resource.Get())->GetDesc(&desc);
         const bool planar = desc.Format == DXGI_FORMAT_R8_UNORM &&
             (fmt.i_chroma == VLC_CODEC_I420 || fmt.i_chroma == VLC_CODEC_YV12);
-        if (desc.Width > 1344 || desc.Height > 1344 || desc.Width < fmt.i_visible_width ||
+        // Any source below 8K. The result is twice the source size, which
+        // keeps it inside the largest Direct3D 11 texture.
+        if (fmt.i_visible_width >= 7680 || fmt.i_visible_height >= 4320 ||
+            desc.Width > 8192 || desc.Height > 8192 || desc.Width < fmt.i_visible_width ||
             desc.Height < fmt.i_visible_height ||
             (!planar && desc.Format != DXGI_FORMAT_NV12 && desc.Format != DXGI_FORMAT_P010))
             return nullptr;
