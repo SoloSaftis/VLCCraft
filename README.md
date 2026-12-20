@@ -274,6 +274,43 @@ sudo dnf install ./vlccraft-1.1.1-1.fc45.x86_64.rpm
 
 See the [Fedora package notes](extras/package/fedora/README.md).
 
+### Firewall
+
+Casting needs the receiver to reach the computer. Debian has no firewall by
+default, and Fedora Workstation already allows these ports. With a firewall
+that blocks incoming connections, such as ufw on Arch Linux or CachyOS, allow
+them from your receivers only:
+
+| Casting | Allow in from the receiver |
+| --- | --- |
+| **Google Cast** | TCP 8010 |
+| **AirPlay 2** | UDP 8011–8012 |
+| **DLNA** | TCP 7070, and UDP for the answers to the device search |
+
+Discovery itself (multicast DNS on UDP 5353, SSDP on UDP 1900) is usually
+allowed already. With ufw, replace `192.168.1.50` with the receiver's address
+and repeat for each receiver:
+
+```sh
+sudo ufw allow in proto tcp from 192.168.1.50 to any port 8010 comment 'VLCCraft Google Cast'
+sudo ufw allow in proto udp from 192.168.1.50 to any port 8011:8012 comment 'VLCCraft AirPlay'
+sudo ufw allow in proto tcp from 192.168.1.50 to any port 7070 comment 'VLCCraft DLNA'
+sudo ufw allow in proto udp from 192.168.1.50 comment 'VLCCraft DLNA discovery'
+```
+
+With firewalld:
+
+```sh
+sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=192.168.1.50 port port=8010 protocol=tcp accept'
+sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=192.168.1.50 port port=8011-8012 protocol=udp accept'
+sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=192.168.1.50 port port=7070 protocol=tcp accept'
+sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=192.168.1.50 protocol value=udp accept'
+sudo firewall-cmd --reload
+```
+
+If a receiver is missing from **Cast**, or it is listed but never starts
+playing, check these rules first.
+
 ### Check the installation
 
 ```sh
