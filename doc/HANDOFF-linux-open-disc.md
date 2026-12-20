@@ -196,7 +196,11 @@ variable back to 0. **When Linux adds the question to
 same variable**, and then `quality` and `upscale keep|stop` work unchanged.
 Until then `question:` is always `none` on Linux.
 
-Known limit: the mode set by `upscale` lasts for the current playback. The
+Known limits: a remote answer is taken when the next picture is shown, so
+while playback is paused the dialog stays on screen. The Intel VSR menu
+entry appears whenever an Intel display adapter exists; on a computer where
+Direct3D runs on another vendor's adapter it selects that vendor's driver
+upscaler instead. The mode set by `upscale` lasts for the current playback. The
 interface sends its own AI & MCP setting again when playback starts or
 stops, and the menu does not show the remote change.
 

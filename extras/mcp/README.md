@@ -29,7 +29,7 @@ Try asking the client to check `vlccraft_connection`, open a movie by absolute p
 
 `vlccraft_quality` returns three lines. `status` is `surface|source size → shown size|upscaled size|engine|state`, where state is `active`, `starting`, `fallback` or `standard` and the middle fields are empty when nothing is upscaled; it is `none` when no video is shown. `mode` is the upscaling mode. `question` is `pending` while the player asks whether to keep an upscaler that is too slow.
 
-`vlccraft_upscale` sets the mode: `off`, `auto` (the graphics driver upscaler, such as Intel VSR), `balanced` or `quality` (LiveActionSR); `amd` and `nvidia` exist on Linux only. Without a mode it reads the current one. `keep` and `stop` answer the pending question, which also closes it on screen; `stop` turns upscaling off for that video. The mode set here lasts for the current playback: the player window applies its own AI & MCP setting again when playback starts or stops. The question exists on Windows.
+`vlccraft_upscale` sets the mode: `off`, `auto` (the graphics driver upscaler, such as Intel VSR), `balanced` or `quality` (LiveActionSR); `amd` and `nvidia` exist on Linux only. Without a mode it reads the current one. `keep` and `stop` answer the pending question, which also closes it on screen when the next picture is shown; `stop` turns upscaling off for that video. The mode set here lasts for the current playback: the player window applies its own AI & MCP setting again when playback starts or stops. The question exists on Windows.
 
 ## Scope
 
