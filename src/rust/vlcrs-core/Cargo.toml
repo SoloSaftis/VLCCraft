@@ -12,6 +12,3 @@ libc = "0.2.184"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(vlccore_not_linked)'] }
-
-[dev-dependencies]
-vlcrs-macros.workspace = true

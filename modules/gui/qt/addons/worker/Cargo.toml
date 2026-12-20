@@ -17,9 +17,6 @@ wasmtime = { version = "=50.0.0", default-features = false, features = ["craneli
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 
-[dev-dependencies]
-wat = "1.0"
-
 [profile.release]
 strip = true
 opt-level = "s"

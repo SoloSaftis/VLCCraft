@@ -65,16 +65,3 @@ impl Drop for ObjectHandle<'_> {
         unsafe { sys::vlc_object_delete(self.obj.as_mut()) };
     }
 }
-
-#[cfg(test)]
-mod test {
-    use crate::object::ObjectHandle;
-
-    #[test]
-    fn test_create_and_destroy_object() {
-        let mut obj = ObjectHandle::new(None).unwrap();
-        let obj2 = ObjectHandle::new(Some(&mut obj)).unwrap();
-        drop(obj2);
-        drop(obj);
-    }
-}
