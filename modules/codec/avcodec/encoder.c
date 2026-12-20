@@ -41,6 +41,10 @@
 #include <vlc_dialog.h>
 #include <vlc_avcodec.h>
 #include <vlc_cpu.h>
+#include <vlc_charset.h>
+#if !defined _WIN32
+# include <locale.h>
+#endif
 
 #include <libavcodec/avcodec.h>
 #include <libavutil/hwcontext.h>
@@ -281,11 +285,35 @@ static void add_av_option_int( encoder_t *p_enc, AVDictionary** pp_dict, const c
 
 static void add_av_option_float( encoder_t *p_enc, AVDictionary** pp_dict, const char* psz_name, float f_value )
 {
-    char buff[128];
-    if ( snprintf( buff, sizeof(buff), "%f", f_value ) < 0 )
+    /* FFmpeg reads option values with a decimal point: format them in the
+     * C locale, not the user's (which may use a decimal comma). */
+    char *buff;
+    if ( vlc_asprintf_c( &buff, "%f", f_value ) < 0 )
         return;
     if( av_dict_set( pp_dict, psz_name, buff, 0 ) < 0 )
         msg_Warn( p_enc, "Failed to set encoder option %s", psz_name );
+    free( buff );
+}
+
+/* FFmpeg parses option strings with strtod(), which follows the thread's
+ * numeric locale. Open the encoder in the C locale so that values such as
+ * "1.0" are accepted whatever the user's language. */
+static int open_codec_c_locale( AVCodecContext *ctx, const AVCodec *codec,
+                                AVDictionary **options )
+{
+    locale_t loc = newlocale( LC_NUMERIC_MASK, "C", NULL );
+    locale_t oldloc = uselocale( loc );
+
+    vlc_avcodec_lock();
+    int ret = avcodec_open2( ctx, codec, options );
+    vlc_avcodec_unlock();
+
+    if( loc != (locale_t)0 )
+    {
+        uselocale( oldloc );
+        freelocale( loc );
+    }
+    return ret;
 }
 
 #ifdef _WIN32
@@ -1193,9 +1221,7 @@ int InitVideoEnc( vlc_object_t *p_this )
         free(psz_opts);
     }
 
-    vlc_avcodec_lock();
-    ret = avcodec_open2( p_context, p_codec, options ? &options : NULL );
-    vlc_avcodec_unlock();
+    ret = open_codec_c_locale( p_context, p_codec, options ? &options : NULL );
 
     AVDictionaryEntry *t = NULL;
     while ((t = av_dict_get(options, "", t, AV_DICT_IGNORE_SUFFIX))) {
@@ -1282,9 +1308,7 @@ errmsg:
         }
 
         p_context->codec = NULL;
-        vlc_avcodec_lock();
-        ret = avcodec_open2( p_context, p_codec, options ? &options : NULL );
-        vlc_avcodec_unlock();
+        ret = open_codec_c_locale( p_context, p_codec, options ? &options : NULL );
         if( ret )
             goto errmsg;
     }

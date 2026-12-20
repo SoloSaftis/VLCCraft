@@ -92,6 +92,7 @@ bash tools/dlna/check-dlna-stream.sh PREFIX
 | `dlna-tv-convert` | A file the TV cannot play (VP9 with Opus) is converted to a format the TV listed. |
 | `dlna-audio-receiver` | An audio-only receiver gets only the audio. |
 | `dlna-minimal-video`, `dlna-minimal-audio` | A device that lists only what every DLNA certified device must play gets MPEG-2 video and LPCM audio. |
+| `dlna-decimal-comma` | The MPEG-2 conversion also works when the system language writes decimals with a comma. Skipped when no such locale is installed. |
 | `dlna-seek` | Seeking gives the TV a new stream from the new position. |
 
 To see the stand-in in the player's cast menu, start it with your computer's

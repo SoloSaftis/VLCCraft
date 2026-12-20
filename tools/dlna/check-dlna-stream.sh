@@ -30,6 +30,7 @@ export QT_QPA_PLATFORM=offscreen
 failed=0
 pass() { printf 'PASS   %-30s %s\n' "$1" "${2:-}"; }
 fail() { printf 'FAIL   %-30s %s\n' "$1" "${2:-}"; failed=1; }
+skip() { printf 'SKIP   %-30s %s\n' "$1" "${2:-}"; }
 
 clip() {   # clip NAME SECONDS VIDEO-ARGS AUDIO-ARGS
     ffmpeg -nostdin -v error -f lavfi -i "testsrc2=size=1280x720:rate=25" \
@@ -49,7 +50,7 @@ run() {   # run KIND CLIP CONTROL-SCRIPT; sets $d to the result folder
     # Commands for the player's command line interface go through a pipe
     # that stays open until the player exits.
     mkfifo "$dir/control"
-    timeout -k 5 90 "$prefix/vlccraft" -I cli --rc-fake-tty -vv --no-one-instance \
+    timeout -k 5 90 env ${numeric:+LC_NUMERIC=$numeric} "$prefix/vlccraft" -I cli --rc-fake-tty -vv --no-one-instance \
         --no-media-library --play-and-exit --demux-filter=dlna_demux \
         --sout-renderer-show-perf-warning=0 \
         --sout "#dlna{ip=127.0.0.1,port=$port,url=http://127.0.0.1:$port/desc.xml,base_url=http://127.0.0.1:$port/$video}" \
@@ -133,6 +134,18 @@ run minimal "Test Clip H264.mp4" ":"
 report dlna-minimal-video "$(check minimal "$d" "Test Clip H264.mp4" ac3,mpeg2video)"
 run minimal "Test Song.flac" ":"
 report dlna-minimal-audio "$(check minimal "$d" "Test Song.flac" pcm_s16be)"
+
+# Conversion must not depend on the system language: FFmpeg reads encoder
+# settings with a decimal point, which a decimal-comma locale breaks unless
+# the player shields it. Needs such a locale installed on the computer.
+numeric=$(locale -a 2>/dev/null | grep -m1 -iE '^(de_DE|nb_NO|fr_FR|es_ES|it_IT|nl_NL|pl_PL|ru_RU|pt_BR|sv_SE)\.utf-?8$' || true)
+if [[ -n $numeric ]]; then
+    run minimal "Test Clip H264.mp4" ":"
+    report dlna-decimal-comma "$(check minimal "$d" "Test Clip H264.mp4" ac3,mpeg2video | sed "s/\$/, LC_NUMERIC=$numeric/")"
+else
+    skip dlna-decimal-comma "no decimal-comma locale installed"
+fi
+numeric=
 
 # Seeking gives the renderer a new stream that starts at the new position.
 run tv "Test Clip H264.mp4" "sleep 4; echo seek 9"
