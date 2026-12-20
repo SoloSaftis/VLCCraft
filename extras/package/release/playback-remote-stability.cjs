@@ -9,7 +9,8 @@
 //        --log <file> [--disc <mrl>] [--disc-film <mrl>] [--film-size <text>]
 //        [--capture "<command>"] [--window "<command>"]
 //        [--buttons "<command>"] [--arg <player option>]...
-//        files|question|disc|window|controls|buttons
+//        [--minutes <n>] [--modes <list>]
+//        files|question|disc|window|controls|buttons|upscale
 //
 // --clips      folder with the test files named in CLIPS below
 // --disc       disc address for the disc scenario, e.g. bluray:///dev/sr0
@@ -28,6 +29,10 @@
 //              missing), dismiss (close open pop-up menus). Built in on
 //              Windows (UI Automation). On Linux AT-SPI offers the same.
 // --arg        extra option for the player, may be given several times
+// --minutes    length of the upscale scenario (default 15)
+// --files      only these test files in the upscale scenario, comma separated
+// --modes      upscaling modes it cycles through, comma separated (default
+//              auto,balanced,quality and on Linux also amd)
 //
 // Exit status 0 when every check passed. Run with the player closed, and
 // with an isolated profile if the scenario changes saved settings.
@@ -56,8 +61,8 @@ while (rest.length) {
     else if (a.startsWith('--')) opt[a.slice(2)] = rest.shift();
     else which = a;
 }
-if (!opt.player || !opt.clips || !opt.log || !['files', 'question', 'disc', 'window', 'controls', 'buttons'].includes(which)) {
-    console.error('usage: --player <exe> --clips <folder> --log <file> [--disc <mrl>] [--capture "<cmd>"] [--arg <option>]... files|question|disc');
+if (!opt.player || !opt.clips || !opt.log || !['files', 'question', 'disc', 'window', 'controls', 'buttons', 'upscale'].includes(which)) {
+    console.error('usage: --player <exe> --clips <folder> --log <file> [--disc <mrl>] [--capture "<cmd>"] [--arg <option>]... files|question|disc|window|controls|buttons|upscale');
     process.exit(2);
 }
 const missing = Object.keys(CLIPS).filter(n => !fs.existsSync(path.join(opt.clips, n)));
@@ -198,6 +203,70 @@ const tests = {
         await add(clip('film1080p60.mp4'));
         check('question appears again for the new playback', !asked || await waitFor(pending, 25, 1000));
         check('exit with the question open', (await quit()) === 0);
+    },
+    // AI upscaling over time: every mode on every kind of eligible file
+    // (720p, 1080p, 10-bit, 60 fps, another shape, cropped), shown
+    // fullscreen and sampled every 2 s. Upscaling has to stay active, the
+    // picture has to move and few frames may be lost. A "too slow"
+    // question is answered "keep" and counted.
+    async upscale() {
+        const minutes = +opt.minutes || 15;
+        const modes = (opt.modes || 'auto,balanced,quality' + (process.platform === 'linux' ? ',amd' : '')).split(',');
+        const files = [['film720p24.mp4'], ['film1080p24.mp4'], ['hevc10_1080p24.mp4'], ['film1080p60.mp4'],
+                       ['h264_1920x800.mkv'], ['long1080p24.mp4', '4:3']];
+        const only = opt.files ? opt.files.split(',') : null;
+        const combos = files.filter(f => !only || only.includes(f[0])).flatMap(f => modes.map(m => [m, ...f]));
+        const segment = Math.max(20000, minutes * 60000 / combos.length);
+        const end = Date.now() + minutes * 60000;
+        const total = Object.fromEntries(modes.map(m => [m, {segments: 0, samples: 0, active: 0, engines: new Set(),
+            displayed: 0, lost: 0, questions: 0, stuck: 0, standard: 0}]));
+        // On Linux LiveActionSR does not take cropped video (only the AMD
+        // bridge does): those segments must play with standard scaling.
+        const standardOnly = (mode, crop) => crop && process.platform === 'linux' && ['balanced', 'quality'].includes(mode);
+        const counter = (text, name) => +((new RegExp(name + ' *: *(\\d+)').exec(text) || [])[1] || 0);
+        start(['--fullscreen']);
+        await sleep(5000);
+        await ask('loop on');
+        // Every combination once, then more rounds until the time is up.
+        for (let i = 0; (i < combos.length || Date.now() < end) && alive(); i++) {
+            const [mode, f, crop] = combos[i % combos.length], t = total[mode], begun = Date.now();
+            await add(clip(f)); await ask('upscale ' + mode, 800);
+            if (crop) await ask('vcrop ' + crop, 800);
+            await sleep(4000);
+            const stop = begun + segment - 1500;
+            let last = await time();
+            const seen = {};
+            while (Date.now() < stop && alive()) {
+                await sleep(2000);
+                const st = await status(), now = await time();
+                const m = /\|([^|]*)\|(standard|active|fallback)/.exec(st);
+                if (standardOnly(mode, crop)) t.standard++;
+                else {
+                    t.samples++;
+                    if (m && m[2] === 'active') { t.active++; t.engines.add(m[1]); }
+                }
+                const key = m ? (m[1] || '-') + ' ' + m[2] : 'no status';
+                seen[key] = (seen[key] || 0) + 1;
+                if (/question: pending/.test(st)) { t.questions++; await ask('upscale keep', 800); }
+                // A looping clip may start over; only a frozen clock counts.
+                if (now === last) t.stuck++;
+                last = now;
+            }
+            const stats = await ask('stats', 800);
+            t.displayed += counter(stats, 'frames displayed'); t.lost += counter(stats, 'frames lost');
+            t.segments++;
+            console.log(`     ${mode} ${f}${crop ? ' crop ' + crop : ''}: ${Object.entries(seen).map(([k, v]) => v + '× ' + k).join(', ')}`);
+            if (crop) await ask('vcrop 16:9', 800);
+        }
+        for (const [mode, t] of Object.entries(total)) {
+            const active = t.samples ? t.active / t.samples : 0, lost = t.displayed ? t.lost / t.displayed : 1;
+            const info = `${t.segments} segments, active ${(100 * active).toFixed(1)}% of ${t.samples} samples (${[...t.engines].join(', ')}), ` +
+                `${t.lost} of ${t.displayed} frames lost, ${t.questions} questions, ${t.stuck} frozen samples` +
+                (t.standard ? `, ${t.standard} samples of cropped video with standard scaling as expected` : '');
+            check(`upscale ${mode}: stays active, playback moves`, t.segments > 0 && active >= 0.9 && t.stuck <= 1, info);
+            check(`upscale ${mode}: at most 1% of frames lost`, lost <= 0.01, info);
+        }
+        check('clean exit', (await quit()) === 0);
     },
     // Disc menu, file, main film, file: nothing of the disc may stay on
     // screen. Look at the captures; the checks only prove playback goes on.

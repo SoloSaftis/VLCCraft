@@ -137,7 +137,10 @@ title and a cached 720p60 playlist. Start windowed and enlarge approximately
 two seconds into playback. Compare the same fitted video rectangle. Sample
 a matched scene by looping a frame from the same timestamp on both players
 and excluding controls and letterbox bars. Differences in brightness or
-edges alone cannot establish fidelity without a higher-resolution reference.
+edges alone cannot establish fidelity without a higher-resolution reference:
+for that, use the [picture-quality comparison](../extras/dvd-sr/README.md#picture-quality-on-real-video).
+For stability over time run the `upscale` scenario of the
+[remote-control stability run](linux-stability.md#remote-control-stability-run).
 
 For energy measurements identify the Radeon card through its PCI address.
 Sample `gpu_busy_percent`, `hwmon/hwmon*/freq1_input` (sclk, Hz) and

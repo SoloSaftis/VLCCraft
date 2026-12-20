@@ -99,8 +99,8 @@ This test cannot establish sustained TV performance or speaker timing.
 
 `extras/package/release/playback-remote-stability.cjs` drives the installed
 player through its remote control (`--extraintf=rc --rc-stdio`) and checks
-the answers. It was written and run on Windows on 20 December 2026 and has
-**not been run on Linux**. It needs Node.js 18 or newer and eight test files
+the answers. It was written on Windows on 20 December 2026 and has since
+been run on Linux too (results below). It needs Node.js 18 or newer and eight test files
 with fixed names; run the script without them and it prints what each has to
 be. It exits with 0 only when every check passed, and ends with a count of
 the error lines in the player's log.
@@ -114,6 +114,7 @@ run controls
 run window  --window  "$HOME/bin/player-window {pid} {action} {w} {h}"
 run buttons --buttons "$HOME/bin/player-buttons {pid} {action} '{name}'"
 run disc    --disc bluray:///dev/sr0 --film-size 2160 --capture "$HOME/bin/player-capture {pid} {out}"
+run upscale --minutes 15
 ```
 
 Use an isolated profile: `files`, `question`, `controls` and `window` change
@@ -122,6 +123,7 @@ the saved upscaling mode, and `buttons` presses Mute.
 | Scenario | What it does | Checks |
 | --- | --- | ---: |
 | `files` | Seven kinds of file in a row (1080p24, 1920×800, 10-bit, HDR10, 720p, interlaced MPEG-2, 1080p60), then 25 fast seeks, pause and resume, speed 2 and 0.5, 10 frame steps, 6 fullscreen toggles, 9 upscaling mode changes, 8 stop and play cycles, 12 quick item switches, a seek past the end | 18 |
+| `upscale` | AI upscaling over time (`--minutes`, default 15): every mode (`auto`, `balanced`, `quality`, on Linux also `amd`) on 720p, 1080p, 10-bit 1080p, 1080p60, 1920×800 and cropped 1080p, fullscreen, sampled every 2 s. A "too slow" question is answered "keep" and counted. On Linux, cropped video with LiveActionSR must play with standard scaling (only AMD VideoSR takes cropped video); `--files` limits the files | 2 per mode + exit |
 | `question` | The "too slow" question appears on 1080p60 with upscaling on, goes away when another item opens, comes again for the next playback, and the player leaves cleanly with it open. On a machine where the upscaler keeps up the first check fails and says so; that is a result to record, not a fault | 4 |
 | `controls` | Every playback command of the remote control: volume, devices, tracks, information, speed, aspect, crop, zoom, fullscreen, repeat, loop, random, next, previous, goto, pause, frame, seek, stop, play, upscaling, clear | 10 |
 | `window` | From outside the player: 8 window sizes (the shown picture size must follow), 30 size changes in a row, maximize and restore, 4 s minimized (time must go on), size changes while paused (position must hold), fullscreen mixed with size changes, sizes with upscaling on, sizes while another item opens | 12 |
@@ -788,3 +790,36 @@ it cannot take. The bridge takes even-sized video of any size below 8K,
 
 A bridge installed before this revision keeps working, limited to 8-bit
 video up to 1280×720; Automatic then uses LiveActionSR for the rest.
+
+## Upscaling soak and picture quality (1.1.0, revision 0b08cced6c5)
+
+`upscale` scenario, 15 minutes, installed release archive, invisible KWin
+screen at 3840×2160 (no sound server, so audio is not covered). Every mode
+on 720p, 1080p, 10-bit 1080p, 1080p60, 1920×800 and cropped 1080p:
+
+| Mode | Engine seen | Active samples | Frames lost | Questions |
+|---|---|---|---|---|
+| auto | AMD VideoSR | 70 of 70 | 2 of 5935 | 0 |
+| amd | AMD VideoSR | 60 of 60 | 0 of 5083 | 0 |
+| balanced | LiveActionSR Balanced | 50 of 50 (+10 cropped, standard as expected) | 1 of 5087 | 0 |
+| quality | LiveActionSR Quality | 50 of 50 (+10 cropped, standard as expected) | 0 of 5085 | 0 |
+
+9 of 9 checks, clean exit, no crash.
+
+Picture quality, `compare_upscalers.py` on the 12 most detailed of 60
+frames of a 1080p Blu-ray film, shrunk to 960×540 and doubled again (PSNR
+in dB against the original; SSIM in the same order was within 0.003):
+
+| Half-size input | Standard | LiveActionSR Balanced | LiveActionSR Quality | AMD VideoSR |
+|---|---|---|---|---|
+| uncompressed | 42.67 | 42.24 | 42.22 | 42.56 |
+| H.264 CRF 18 | 39.96 | 40.33 | 40.36 | 40.07 |
+| H.264 CRF 23 | 38.13 | 38.50 | 38.57 | 38.25 |
+| H.264 CRF 28 | 35.91 | 36.19 | 36.26 | 36.00 |
+
+On compressed input, the usual case, LiveActionSR comes closest to the
+original, then AMD VideoSR, then standard scaling; all differences are
+below 0.5 dB and hard to see. AMD VideoSR gives the softest picture
+(detail ratio 0.59 to 0.70 against 0.66 to 0.85 for LiveActionSR) at a
+fraction of LiveActionSR's GPU cost. One film only, 540p input: a 4K source
+is needed to measure 1080p input.

@@ -77,6 +77,22 @@ On Linux with Vulkan and libplacebo development files, run from the repository r
 
 The optional size arguments time three batches of 32 renders after setup, with a GPU finish at each batch boundary. This measures throughput on a synthetic edge pattern. The precision test compares 2,940 luma values against the double-precision network, including non-aligned workgroups. Use real playback to assess frame deadlines.
 
+### Picture quality on real video
+
+`compare_upscalers.py` measures how close each Linux engine comes to a
+higher-resolution original. It takes the most detailed frames of a film,
+shrinks them to half size, optionally compresses them with H.264 like a
+low-resolution stream, doubles them with standard scaling, LiveActionSR
+Balanced and Quality (`upscale_luma.c`, the player's shaders) and AMD
+VideoSR (the player's bridge), and reports PSNR, SSIM and a detail ratio
+(below 1 softer, above 1 sharper than the original). Use a 4K film to test
+1080p input and a 1080p film for 540p input. Keep frames and films private;
+commit only the numbers.
+
+    cc -O2 -Imodules/video_output/libplacebo extras/dvd-sr/upscale_luma.c -lplacebo -o upscale_luma
+    python3 -I extras/dvd-sr/compare_upscalers.py --video FILM --tool ./upscale_luma \
+        --amd ~/.local/lib/vlccraft/videosr/libvlccraft_videosr.so --crf 23
+
 For the AMD desktop, verify the Vulkan adapter is Radeon. Launch with `--vout=libplacebo -vvv`, select upscaling and compare identical scenes on and off. Check the LiveActionSR badge, seek, fullscreen, window resizing, disc menus and a low-resolution stream. Compare steady-state frame losses, audio losses and GPU load separately from title transitions. Check HDR passthrough with enhancement enabled and confirm that an explicit user shader takes priority. Software Vulkan only verifies the shader.
 
 ### Linux playback timing
