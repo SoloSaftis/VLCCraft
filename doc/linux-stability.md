@@ -193,6 +193,30 @@ not reached on this card (it kept up in every run with that clip). The
 first seek on the UHD disc takes a few seconds while the 10-second disc
 buffer refills; later seeks are immediate.
 
+### Full run on the installed release archive, 20 December 2026
+
+The PC's own installation replaced by the published archive through
+`extras/package/arch/install-user.sh` (revision `4614a9c5a9c`), same
+hardware and invisible screen as above:
+
+| Part | Result |
+| --- | --- |
+| MCP session (`vlccraft_*` tools only, 3 rounds of 7 files with AMD VideoSR, LiveActionSR Quality and Balanced, seeks, tracks, zoom, aspect, volume, rate, frame, stop and play, sessions and watch, then the UHD disc film with a 10-minute seek and a chapter, then a file) | 224 of 224 |
+| `files` / `controls` / `disc` | 18 of 18 / 10 of 10 / 7 of 7 |
+| `question` | 3 of 4 (the GPU keeps up, as above) |
+| `playback-soak.sh`, 900 s | 163 of 163 cycles, exit 0; peak RSS 304 MB after 1 minute, 360 MB after 7, 370 MB at the end |
+
+Log errors were the missing sound server of the isolated session, "buffer
+deadlock prevented" (51 in `files`, as on Windows) and two VA-API frame
+pool retries. HDR10 sources report `fallback` with an AI mode chosen: AI
+upscaling skips HDR by design.
+
+The earlier development installation lacked `libexec/vlc/videosr`
+(probe and AMD bridge), the private Java runtime and the AirPlay files, so
+AMD VideoSR was hidden and the player fell back to Automatic. Install the
+archive with `install-user.sh`, which refuses an incomplete archive, rather
+than `make install`.
+
 ## Desktop and disc matrix
 
 1. Test the installed launcher in KDE with a fresh profile and the existing
