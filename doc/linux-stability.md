@@ -95,6 +95,72 @@ the starting budget. Require successful decoding, equal packet counts and
 on detailed footage as well. Encoder targets differ from payload rates.
 This test cannot establish sustained TV performance or speaker timing.
 
+## Remote-control stability run
+
+`extras/package/release/playback-remote-stability.cjs` drives the installed
+player through its remote control (`--extraintf=rc --rc-stdio`) and checks
+the answers. It was written and run on Windows on 20 December 2026 and has
+**not been run on Linux**. It needs Node.js 18 or newer and eight test files
+with fixed names; run the script without them and it prints what each has to
+be. It exits with 0 only when every check passed, and ends with a count of
+the error lines in the player's log.
+
+```bash
+t=extras/package/release/playback-remote-stability.cjs
+run() { node "$t" --player "$PREFIX/bin/vlccraft" --clips "$CLIPS" --log "$profile/$1.log" "${@:2}" "$1"; }
+run files
+run question
+run controls
+run window  --window  "$HOME/bin/player-window {pid} {action} {w} {h}"
+run buttons --buttons "$HOME/bin/player-buttons {pid} {action} '{name}'"
+run disc    --disc bluray:///dev/sr0 --film-size 2160 --capture "$HOME/bin/player-capture {pid} {out}"
+```
+
+Use an isolated profile: `files`, `question`, `controls` and `window` change
+the saved upscaling mode, and `buttons` presses Mute.
+
+| Scenario | What it does | Checks |
+| --- | --- | ---: |
+| `files` | Seven kinds of file in a row (1080p24, 1920×800, 10-bit, HDR10, 720p, interlaced MPEG-2, 1080p60), then 25 fast seeks, pause and resume, speed 2 and 0.5, 10 frame steps, 6 fullscreen toggles, 9 upscaling mode changes, 8 stop and play cycles, 12 quick item switches, a seek past the end | 18 |
+| `question` | The "too slow" question appears on 1080p60 with upscaling on, goes away when another item opens, comes again for the next playback, and the player leaves cleanly with it open. On a machine where the upscaler keeps up the first check fails and says so; that is a result to record, not a fault | 4 |
+| `controls` | Every playback command of the remote control: volume, devices, tracks, information, speed, aspect, crop, zoom, fullscreen, repeat, loop, random, next, previous, goto, pause, frame, seek, stop, play, upscaling, clear | 10 |
+| `window` | From outside the player: 8 window sizes (the shown picture size must follow), 30 size changes in a row, maximize and restore, 4 s minimized (time must go on), size changes while paused (position must hold), fullscreen mixed with size changes, sizes with upscaling on, sizes while another item opens | 12 |
+| `buttons` | Lists every enabled button of the window through the accessibility interface, presses each twice, closes any menu that opens, and asks the player for an answer after each press. Then a film must play and the buttons must still be there | 6 |
+| `disc` | Disc menu, then a file of another shape, then the disc's main film, a seek 10 minutes ahead, the next chapter, then a file again | 7 |
+
+Two scenarios need a helper on Linux, because the script only has them built
+in for Windows:
+
+- `--window`: a command that changes the player's window. It receives the
+  process id, an action (`size`, `maximize`, `minimize`, `restore`) and a
+  width and height. On X11 `xdotool` or `wmctrl` can do this; under Wayland
+  use what the compositor offers (KWin scripting on Plasma) and record which
+  was used. If no helper can be written for a session type, do the same
+  steps by hand and say so.
+- `--buttons`: a command with three actions, `list` (print the name of each
+  enabled button, one per line), `press` (press the named button, print
+  `pressed` or `missing`) and `dismiss` (close open pop-up menus). AT-SPI
+  offers this on Linux. Check first that the player's buttons show up there
+  at all; if they do not, that is an accessibility fault worth its own row.
+
+Look at the three captures of the `disc` scenario yourself. The checks prove
+that playback goes on; only the pictures show whether anything of the disc
+menu is still drawn over the file (the fault fixed in `src/input/decoder.c`
+on 20 December 2026).
+
+Results on Windows 11, Intel Arc 140T, revision `3b9650a8157`: files 18 of
+18, question 4 of 4, controls 10 of 10, window 12 of 12, buttons 6 of 6 with
+14 buttons, disc 7 of 7. Seen in the logs and not fixed: "buffer deadlock
+prevented" when a UHD disc starts or is left, and once
+"hardware acceleration picture allocation failed" during quick item
+switches; playback went on. One disc run failed the chapter check because
+the script asked too early; the check now waits for the disc to settle.
+
+Not covered by the script: the look of anything, sound, casting, the
+question's buttons (press them by hand or through the MCP tool, section 4
+of the [hand-off](HANDOFF-linux-open-disc.md)), and the Episodes entry of
+the Playback menu.
+
 ## Desktop and disc matrix
 
 1. Test the installed launcher in KDE with a fresh profile and the existing
