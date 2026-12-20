@@ -813,7 +813,8 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
 #endif
         default: return nullptr;
     }
-    if (!input || format->formatTexture != DXGI_FORMAT_NV12)
+    // 8-bit and 10-bit pictures as the hardware decoders deliver them.
+    if (!input || (format->formatTexture != DXGI_FORMAT_NV12 && format->formatTexture != DXGI_FORMAT_P010))
         return nullptr;
     D3D11_SHADER_RESOURCE_VIEW_DESC view;
     input->GetDesc(&view);
@@ -825,7 +826,7 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
     auto texture = static_cast<ID3D11Texture2D *>(resource.Get());
     D3D11_TEXTURE2D_DESC desc;
     texture->GetDesc(&desc);
-    if (desc.Format != DXGI_FORMAT_NV12 || desc.Width < src->i_visible_width ||
+    if (desc.Format != format->formatTexture || desc.Width < src->i_visible_width ||
         desc.Height < src->i_visible_height ||
         desc.MipLevels != 1 || desc.SampleDesc.Count != 1)
         return nullptr;
@@ -855,8 +856,9 @@ const char *D3D11_NativeScale(vlc_object_t *obj, d3d11_device_t *dev, d3d11_scal
         (*slot)->visibleHeight = src->i_visible_height;
         place.width = dstWidth;
         place.height = dstHeight;
-        msg_Dbg(obj, "%s input %ux%u on %ux%u NV12, output %ux%u on %ux%u, flags %#x", name,
+        msg_Dbg(obj, "%s input %ux%u on %ux%u %s, output %ux%u on %ux%u, flags %#x", name,
                 src->i_visible_width, src->i_visible_height, desc.Width, desc.Height,
+                desc.Format == DXGI_FORMAT_P010 ? "P010" : "NV12",
                 dstWidth, dstHeight, w, h, desc.BindFlags);
         video_format_t quad{}, inputFmt = *src;
         inputFmt.i_width = desc.Width;
