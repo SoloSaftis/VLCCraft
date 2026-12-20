@@ -45,7 +45,7 @@ QString crossUserUnavailable() {
 }
 #define REQUIRE_CROSS_USER() do { const auto reason = crossUserUnavailable(); if (!reason.isEmpty()) QSKIP(qPrintable(reason)); } while (false)
 #endif
-QString secretFile(const QString& profile) { return QDir(profile).filePath(QStringLiteral("hakone-authority.endpoint")); }
+QString secretFile(const QString& profile) { return QDir(profile).filePath(QStringLiteral("vlccraft-authority.endpoint")); }
 bool rawConnect(QLocalSocket& socket, const E& endpoint) {
 #ifdef Q_OS_WIN
     const QString name = QStringLiteral("\\\\.\\pipe\\") + endpoint.address();
@@ -135,12 +135,12 @@ private slots:
         char user[1024] = {};
         const auto length = confstr(_CS_DARWIN_USER_TEMP_DIR, user, sizeof(user));
         QVERIFY(length > 0 && length <= sizeof(user));
-        const auto userParent = QDir(QDir::cleanPath(QFile::decodeName(user))).filePath(QStringLiteral("hakone")) + QLatin1Char('/');
+        const auto userParent = QDir(QDir::cleanPath(QFile::decodeName(user))).filePath(QStringLiteral("vlccraft")) + QLatin1Char('/');
         QVERIFY2(fallback->address().startsWith(userParent)
-                 || fallback->address().startsWith(QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/hakone-")),
+                 || fallback->address().startsWith(QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/vlccraft-")),
                  qPrintable(fallback->address()));
 #else
-        QVERIFY2(fallback->address().startsWith(QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/hakone-")),
+        QVERIFY2(fallback->address().startsWith(QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/vlccraft-")),
                  qPrintable(fallback->address()));
 #endif
         // A short runtime directory is still the first choice.
@@ -149,7 +149,7 @@ private slots:
         qputenv("XDG_RUNTIME_DIR", QFile::encodeName(shortRuntime.path()));
         const auto preferred = E::forProfile(profile.path());
         QVERIFY(preferred);
-        QVERIFY(preferred->address().startsWith(QDir(shortRuntime.path()).filePath(QStringLiteral("hakone")) + QLatin1Char('/')));
+        QVERIFY(preferred->address().startsWith(QDir(shortRuntime.path()).filePath(QStringLiteral("vlccraft")) + QLatin1Char('/')));
     }
 #endif
     void endpointIsCanonicalAndProfileScoped() {
@@ -162,8 +162,8 @@ private slots:
         QTemporaryDir root, runtime; QVERIFY(!QFileInfo::exists(secretFile(root.path())));
         const auto first = E::forProfile(root.path(), runtime.path()); QVERIFY(first);
         QFile secret(secretFile(root.path())); QVERIFY(secret.open(QIODevice::ReadOnly));
-        const auto bytes = secret.readAll(); QCOMPARE(bytes.size(), qsizetype(40)); QVERIFY(bytes.startsWith("HAKONEE1"));
-        QCOMPARE(QDir(root.path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("hakone-authority.endpoint")});
+        const auto bytes = secret.readAll(); QCOMPARE(bytes.size(), qsizetype(40)); QVERIFY(bytes.startsWith("VLCCRFE1"));
+        QCOMPARE(QDir(root.path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("vlccraft-authority.endpoint")});
 #ifndef Q_OS_WIN
         struct stat info{}; QVERIFY(::stat(QFile::encodeName(secret.fileName()).constData(), &info) == 0); QCOMPARE(info.st_mode & 0777, mode_t(0600));
 #endif
@@ -176,7 +176,7 @@ private slots:
         for (int i = 0; i < count; ++i) threads.emplace_back([&, i] { ++ready; while (ready.load() < count) std::this_thread::yield(); const auto endpoint = E::forProfile(root.path(), runtime.path()); if (endpoint) results[i] = endpoint->address(); });
         for (auto& thread : threads) thread.join();
         for (const auto& result : results) { QVERIFY(!result.isEmpty()); QCOMPARE(result, results.front()); }
-        QCOMPARE(QDir(root.path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("hakone-authority.endpoint")});
+        QCOMPARE(QDir(root.path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("vlccraft-authority.endpoint")});
     }
     void theSecretChangesTheName() {
         QTemporaryDir first, runtime; const auto before = E::forProfile(first.path(), runtime.path()); QVERIFY(before);
@@ -185,8 +185,8 @@ private slots:
     }
     void aDamagedSecretIsRefusedAndKept_data() {
         QTest::addColumn<QByteArray>("bytes");
-        QTest::newRow("short") << QByteArray("HAKONEE1"); QTest::newRow("magic") << QByteArray(40, 'x');
-        QTest::newRow("zero") << (QByteArray("HAKONEE1") + QByteArray(32, '\0')); QTest::newRow("long") << (QByteArray("HAKONEE1") + QByteArray(33, 'a'));
+        QTest::newRow("short") << QByteArray("VLCCRFE1"); QTest::newRow("magic") << QByteArray(40, 'x');
+        QTest::newRow("zero") << (QByteArray("VLCCRFE1") + QByteArray(32, '\0')); QTest::newRow("long") << (QByteArray("VLCCRFE1") + QByteArray(33, 'a'));
     }
     void aDamagedSecretIsRefusedAndKept() {
         QFETCH(QByteArray, bytes); QTemporaryDir root, runtime; QFile file(secretFile(root.path()));
@@ -211,7 +211,7 @@ private slots:
         qputenv("XDG_RUNTIME_DIR", QFile::encodeName(xdg.path()));
         const auto endpoint = E::forProfile(root.path()); QVERIFY(endpoint);
         const auto parent = QFileInfo(endpoint->address()).absolutePath();
-        QCOMPARE(parent, QDir(xdg.path()).filePath(QStringLiteral("hakone")));
+        QCOMPARE(parent, QDir(xdg.path()).filePath(QStringLiteral("vlccraft")));
         struct stat info{}; QVERIFY(::lstat(QFile::encodeName(parent).constData(), &info) == 0);
         QVERIFY(S_ISDIR(info.st_mode)); QCOMPARE(info.st_mode & 0777, mode_t(0700));
         L listener([](std::unique_ptr<S> socket) { socket.release()->deleteLater(); }); QVERIFY(listener.listen(*endpoint));
@@ -227,7 +227,7 @@ private slots:
         const auto fallback = QFileInfo(endpoint->address()).absolutePath();
         const auto cleanup = qScopeGuard([&] { if (fallback.startsWith(QStringLiteral("/tmp/hakone-"))) QDir(fallback).removeRecursively(); });
 #ifndef Q_OS_DARWIN
-        QVERIFY(fallback.startsWith(QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/hakone-")));
+        QVERIFY(fallback.startsWith(QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/vlccraft-")));
         QVERIFY(!fallback.contains(QStringLiteral("hakone-ipc-")));
 #endif
         QVERIFY(::chmod(QFile::encodeName(parent.path()).constData(), 0755) == 0); qputenv("XDG_RUNTIME_DIR", QFile::encodeName(parent.path()));

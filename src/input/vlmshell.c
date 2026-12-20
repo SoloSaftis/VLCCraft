@@ -1052,7 +1052,7 @@ VLC_MALLOC static char *Save( vlm_t *vlm )
 {
     const char *psz_header = "\n"
                              "# vlccraft Media Player VLM command batch\n"
-                             "# https://hakone.org/\n\n" ;
+                             "# https://github.com/SoloSaftis/VLCCraft/\n\n" ;
 
     struct vlc_memstream stream;
 

@@ -95,10 +95,10 @@ bool privateDirectory(const QString& directory, bool create = true)
 // The endpoint secret makes the local name unpredictable for other users.
 // It is not an access credential: same-user checks still decide admission.
 constexpr qsizetype SecretSize = 40;
-QString secretPath(const QString& root) { return QDir(root).filePath(QStringLiteral("hakone-authority.endpoint")); }
+QString secretPath(const QString& root) { return QDir(root).filePath(QStringLiteral("vlccraft-authority.endpoint")); }
 bool validSecret(const QByteArray& bytes)
 {
-    return bytes.size() == SecretSize && bytes.first(8) == QByteArrayLiteral("HAKONEE1")
+    return bytes.size() == SecretSize && bytes.first(8) == QByteArrayLiteral("VLCCRFE1")
         && bytes.sliced(8) != QByteArray(SecretSize - 8, '\0');
 }
 #ifdef Q_OS_WIN
@@ -185,7 +185,7 @@ QByteArray endpointSecret(const QString& root)
         if (!missing || attempt) return {};
         quint32 random[(SecretSize - 8) / 4] = {};
         QRandomGenerator::system()->fillRange(random);
-        auto created = QByteArrayLiteral("HAKONEE1");
+        auto created = QByteArrayLiteral("VLCCRFE1");
         created.append(reinterpret_cast<const char*>(random), sizeof(random));
         if (!validSecret(created)) return {};
         publishSecret(path, created);
@@ -201,7 +201,7 @@ QString runtimeParent(const QString& requested, const QByteArray& digest, const 
     if (!requested.isEmpty()) return fits(requested) && privateDirectory(requested) ? requested : QString{};
     const auto xdg = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (QDir::isAbsolutePath(xdg) && privateDirectory(xdg, false)) {
-        const auto child = QDir(xdg).filePath(QStringLiteral("hakone"));
+        const auto child = QDir(xdg).filePath(QStringLiteral("vlccraft"));
         if (fits(child) && privateDirectory(child)) return child;
     }
 #ifdef Q_OS_DARWIN
@@ -210,14 +210,14 @@ QString runtimeParent(const QString& requested, const QByteArray& digest, const 
     if (length > 0 && length <= sizeof(temporary)) {
         const auto user = QFile::decodeName(temporary);
         if (QDir::isAbsolutePath(user) && privateDirectory(QDir::cleanPath(user), false)) {
-            const auto child = QDir(QDir::cleanPath(user)).filePath(QStringLiteral("hakone"));
+            const auto child = QDir(QDir::cleanPath(user)).filePath(QStringLiteral("vlccraft"));
             if (fits(child) && privateDirectory(child)) return child;
         }
     }
 #endif
     // Last fallback. The secret-derived name cannot be created in advance
     // by another user, and privateDirectory() still refuses a foreign one.
-    const auto fallback = QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/hakone-")
+    const auto fallback = QDir(QStringLiteral("/tmp")).canonicalPath() + QStringLiteral("/vlccraft-")
         + QString::fromLatin1(digest.toHex().sliced(32, 16));
     return fits(fallback) && privateDirectory(fallback) ? fallback : QString{};
 }
@@ -243,16 +243,16 @@ std::optional<StoreProfileEndpoint> StoreProfileEndpoint::forProfile(const QStri
     const auto secret = endpointSecret(profile.canonicalFilePath());
     if (!validSecret(secret)) return {};
     QCryptographicHash hash(QCryptographicHash::Sha256);
-    hash.addData(QByteArrayLiteral("HAKONE-IPC-2"));
+    hash.addData(QByteArrayLiteral("VLCCRAFT-IPC-2"));
     QByteArray length(4, '\0'); qToBigEndian<quint32>(quint32(identity.size()), length.data()); hash.addData(length); hash.addData(identity);
     hash.addData(secret.sliced(8));
     hash.addData(canonical.toUtf8());
     const auto digest = hash.result();
 #ifdef Q_OS_WIN
     Q_UNUSED(runtime);
-    QString address = QStringLiteral("hakone-profile-") + QString::fromLatin1(digest.toHex().first(32));
+    QString address = QStringLiteral("vlccraft-profile-") + QString::fromLatin1(digest.toHex().first(32));
 #else
-    const auto name = QStringLiteral("hakone-") + QString::fromLatin1(digest.toHex().first(32));
+    const auto name = QStringLiteral("vlccraft-") + QString::fromLatin1(digest.toHex().first(32));
     const auto fits = [&name](const QString& parent) {
         return QFile::encodeName(QDir(parent).filePath(name)).size() < qsizetype(sizeof(sockaddr_un::sun_path));
     };

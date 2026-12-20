@@ -112,7 +112,7 @@ typedef NS_ENUM(NSUInteger, VLCAboutPage) {
     [self.revisionTextField setStringValue: [NSString stringWithFormat:@"Compiled by %s with %@ (%s %s)", VLC_CompileBy(), compiler, __DATE__, __TIME__]];
 
     /* Setup the nameversion field */
-    [self.nameVersionTextField setStringValue: [NSString stringWithFormat:@"Version %s (%s)", HAKONE_VERSION_MESSAGE, PLATFORM]];
+    [self.nameVersionTextField setStringValue: [NSString stringWithFormat:@"Version %s (%s)", VLCCRAFT_VERSION_MESSAGE, PLATFORM]];
 
     NSMutableArray *tmpArray = [NSMutableArray arrayWithArray: [toNSStr(psz_authors) componentsSeparatedByString:@"\n\n"]];
     NSUInteger count = [tmpArray count];
@@ -132,7 +132,7 @@ typedef NS_ENUM(NSUInteger, VLCAboutPage) {
                                  "underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>vlccraft uses "
                                  "its internal codecs, works on essentially every popular platform, and can "
                                  "read almost all files, CDs, DVDs, network streams, capture cards and other "
-                                 "media formats!</p><p><a href=\"https://hakone.org/\"><span style=\" "
+                                 "media formats!</p><p><a href=\"https://github.com/SoloSaftis/VLCCraft/\"><span style=\" "
                                  "text-decoration: underline; color:#0057ae;\">Help and join us!</span></a>"));
 
     NSString *joinUsWithStyle = [NSString stringWithFormat:@"<div style=\"text-align:left;font-family: -apple-system, Helvetica Neue;\">%@</div>", joinus];

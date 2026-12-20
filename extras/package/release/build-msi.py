@@ -25,8 +25,8 @@ REQUIRED = ('vlccraft.exe', 'vlccraft-addon-worker.exe', 'libvlc.dll', 'libvlcco
 
 
 def config_wxi(package, info):
-    values = dict(HAKONE_VERSION_MAJOR=info['major'], HAKONE_VERSION_MINOR=info['minor'],
-                  HAKONE_VERSION_REVISION=info['patch'], WINDOWS_ARCH='x64',
+    values = dict(VLCCRAFT_VERSION_MAJOR=info['major'], VLCCRAFT_VERSION_MINOR=info['minor'],
+                  VLCCRAFT_VERSION_REVISION=info['patch'], WINDOWS_ARCH='x64',
                   PREFIX_PATH=str(package.resolve()).rstrip('\\/') + '\\',
                   HAVE_NLS_TRUE='' if (package / 'locale').is_dir() else '#',
                   BUILD_SKINS_TRUE='' if (package / 'skins').is_dir() else '#')

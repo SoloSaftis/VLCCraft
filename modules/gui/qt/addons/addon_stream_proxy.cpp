@@ -280,7 +280,7 @@ struct AddonStreamProxy::Worker::Connection : QObject {
         connect(remote,&QSslSocket::encrypted,this,[this,plan] {
             if (!current() || !remoteWatch) { reject(502); return; }
             QByteArray bytes = request.method + ' ' + plan->target + " HTTP/1.1\r\nHost: " + plan->host
-                + "\r\nUser-Agent: Hakone-Contained-Media/1\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n";
+                + "\r\nUser-Agent: VLCCraft-Contained-Media/1\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n";
             if (requestedRange) bytes += "Range: " + Http::rangeHeader(*requestedRange) + "\r\n";
             if (!request.ifRange.isEmpty()) bytes += "If-Range: " + request.ifRange + "\r\n";
             if (!request.ifMatch.isEmpty()) bytes += "If-Match: " + request.ifMatch + "\r\n";

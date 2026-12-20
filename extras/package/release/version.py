@@ -25,15 +25,15 @@ def source_version(root=ROOT):
     """vlccraft's own version. LibVLC keeps the upstream project version."""
     meson = re.search(r"^vlccraft_version = '([^']+)'$", (root / 'meson.build').read_text(), re.MULTILINE)
     configure = (root / 'configure.ac').read_text()
-    autoconf = re.search(r'^HAKONE_VERSION=(.*)$', configure, re.MULTILINE)
+    autoconf = re.search(r'^VLCCRAFT_VERSION=(.*)$', configure, re.MULTILINE)
     if not meson or not autoconf or meson[1] != autoconf[1]:
         raise ValueError('Meson and Autoconf vlccraft versions must agree')
     info = parse_version(meson[1])
     for name, expected in (('MAJOR', info['major']), ('MINOR', info['minor']),
                            ('REVISION', info['patch']), ('DEV', info['prerelease'])):
-        value = re.search(rf'^HAKONE_VERSION_{name}=(.*)$', configure, re.MULTILINE)
+        value = re.search(rf'^VLCCRAFT_VERSION_{name}=(.*)$', configure, re.MULTILINE)
         if not value or value[1].strip("\"'") != str(expected):
-            raise ValueError(f'Autoconf HAKONE_VERSION_{name} must match {info["version"]}')
+            raise ValueError(f'Autoconf VLCCRAFT_VERSION_{name} must match {info["version"]}')
     info['generation'] = source_generation(root)
     return info
 

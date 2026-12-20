@@ -16,12 +16,12 @@ build-npapi: package-win-install
 endif
 
 if HAVE_ARM64
-WINVERSION=vlccraft-$(HAKONE_VERSION)-winarm64
+WINVERSION=vlccraft-$(VLCCRAFT_VERSION)-winarm64
 else
 if HAVE_WIN64
-WINVERSION=vlccraft-$(HAKONE_VERSION)-win64
+WINVERSION=vlccraft-$(VLCCRAFT_VERSION)-win64
 else
-WINVERSION=vlccraft-$(HAKONE_VERSION)-win32
+WINVERSION=vlccraft-$(VLCCRAFT_VERSION)-win32
 endif
 endif
 

@@ -157,9 +157,41 @@ switches; playback went on. One disc run failed the chapter check because
 the script asked too early; the check now waits for the disc to settle.
 
 Not covered by the script: the look of anything, sound, casting, the
-question's buttons (press them by hand or through the MCP tool, section 4
-of the [hand-off](HANDOFF-linux-open-disc.md)), and the Episodes entry of
+question's buttons (press them by hand or through the MCP tool
+`vlccraft_upscale`), and the Episodes entry of
 the Playback menu.
+
+### Linux results, 20 December 2026
+
+CachyOS, KDE Plasma, Radeon RX 9070 (Mesa RADV), installed build of the
+1.1.0 sources, run on an invisible 3840×2160 KWin screen with a private
+profile and no sound device: files 18 of 18, controls 10 of 10, disc 7 of 7
+(UHD disc with a disc menu; captures checked: no disc menu graphics and
+no disc navigation pad over the following file), question 3 of 4. The
+failed question check is a hardware result: LiveActionSR Balanced keeps up
+with 1080p60 → 2160p on this card. `window` and `buttons` were not run
+(no helpers written for Wayland).
+
+Faults found and fixed during these runs:
+
+- Quitting while a video played crashed on Wayland when the window had not
+  been active (deferred blur handler after shutdown, `compositor.cpp`).
+  1.0.1 had the same crash.
+- `vzoom 0.5` and other decimal remote commands failed with locales that
+  use a decimal comma (`cli/player.c` now parses with a dot always).
+- LiveActionSR Quality failed silently on sources wider than 2048 pixels:
+  its intermediate picture exceeded the 16384-pixel render target limit.
+  Such sources now use Balanced (`libplacebo/display.c`).
+- The disc navigation pad stayed over a file opened after a disc menu
+  (`player_controller.cpp` clears the menu flags on a new item).
+
+The slow-upscaling question on Linux: forced with LiveActionSR Quality on
+1080p60, it appeared with the lighter step offered; `keep` and `stop`
+answered through the remote control worked, a second answer was refused,
+and `stop` left the video at standard scaling ("fallback"). `lighter` was
+not reached on this card (it kept up in every run with that clip). The
+first seek on the UHD disc takes a few seconds while the 10-second disc
+buffer refills; later seeks are immediate.
 
 ## Desktop and disc matrix
 

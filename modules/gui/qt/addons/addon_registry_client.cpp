@@ -113,7 +113,7 @@ quint64 AddonRegistryClient::get(const QString& path, const QUrlQuery& query, qs
     request.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
     request.setRawHeader("Accept", "application/json");
     const auto version = QCoreApplication::applicationVersion();
-    request.setHeader(QNetworkRequest::UserAgentHeader, version.isEmpty() ? QStringLiteral("Hakone") : QStringLiteral("Hakone/") + version);
+    request.setHeader(QNetworkRequest::UserAgentHeader, version.isEmpty() ? QStringLiteral("VLCCraft") : QStringLiteral("VLCCraft/") + version);
     if (!etag.isEmpty()) request.setRawHeader("If-None-Match", etag);
 
     auto* reply = m_network.get(request);

@@ -1533,7 +1533,7 @@ void DialogsProvider::discKeysDialog(const QString &reason)
 
 void DialogsProvider::openDiscDialog()
 {
-#ifdef _WIN32
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__))
     if (isSignalConnected(QMetaMethod::fromSignal(&DialogsProvider::showRedesignDisc))) {
         emit showRedesignDisc();
         return;

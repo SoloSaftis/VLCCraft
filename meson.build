@@ -1043,11 +1043,11 @@ cdata.set_quoted('PACKAGE_VERSION', vlc_version)
 cdata.set('PACKAGE_UPDATE_GENERATION', vlc_update_generation)
 cdata.set_quoted('VERSION_MESSAGE', f'@vlc_version@ @vlc_version_codename@')
 
-cdata.set_quoted('HAKONE_VERSION', vlccraft_version)
-cdata.set_quoted('HAKONE_VERSION_MESSAGE', vlccraft_version)
-cdata.set('HAKONE_VERSION_MAJOR',    vlccraft_version_major)
-cdata.set('HAKONE_VERSION_MINOR',    vlccraft_version_minor)
-cdata.set('HAKONE_VERSION_REVISION', vlccraft_version_revision)
+cdata.set_quoted('VLCCRAFT_VERSION', vlccraft_version)
+cdata.set_quoted('VLCCRAFT_VERSION_MESSAGE', vlccraft_version)
+cdata.set('VLCCRAFT_VERSION_MAJOR',    vlccraft_version_major)
+cdata.set('VLCCRAFT_VERSION_MINOR',    vlccraft_version_minor)
+cdata.set('VLCCRAFT_VERSION_REVISION', vlccraft_version_revision)
 
 cdata.set('VERSION_MAJOR',      vlc_version_major)
 cdata.set('VERSION_MINOR',      vlc_version_minor)
@@ -1260,7 +1260,7 @@ if host_system == 'windows'
     rc_conf = configuration_data()
     rc_conf.merge_from(cdata)
     rc_conf.set('VERSION', vlc_version)
-    rc_conf.set('HAKONE_VERSION', vlccraft_version)
+    rc_conf.set('VLCCRAFT_VERSION', vlccraft_version)
     rc_conf.set('COPYRIGHT_YEARS', vlc_copyright_years)
 endif
 

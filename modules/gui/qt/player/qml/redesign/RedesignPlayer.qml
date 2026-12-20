@@ -913,19 +913,40 @@ FocusScope {
         case "about": DialogsProvider.aboutDialog(); break
         }
     }
-    function playDisc(letter, kind, skipMenus) {
-        if (pendingEject || !/^[A-Z]$/.test(letter) || !["dvd", "bluray", "cdda", "vcd", "dvda"].includes(kind)) return
+    // drive: a Windows drive letter, or on Linux a token from MainCtx.linuxDiscDrives().
+    function playDisc(drive, kind, skipMenus) {
+        if (discBusy || !["dvd", "bluray", "cdda", "vcd", "dvda"].includes(kind)) return
+        let location
+        if (Qt.platform.os === "linux") {
+            location = MainCtx.linuxDiscPath(drive)
+            if (!location) return discError(qsTr("Drive changed. Reopen the Disc menu."))
+        } else {
+            if (!/^[A-Z]$/.test(drive)) return
+            location = "/" + drive + ":/"
+        }
         const scheme = kind === "dvd" && skipMenus ? "dvdsimple" : kind
         const suffix = kind === "bluray" && skipMenus ? "?play=main" : ""
         MainCtx.setSettingValue("disc/lastFormat", kind)
-        MainPlaylistController.append([scheme + ":///" + letter + ":/" + suffix], true)
+        MainPlaylistController.append([scheme + "://" + location + suffix], true)
+    }
+    readonly property bool discBusy: pendingEject !== 0 || linuxTrayBusy || linuxPendingToken !== ""
+    // [{name, drive}] for the Open Disc panel: "E:"/"E" on Windows, "/dev/sr0"/token on Linux.
+    function discPickerDrives() {
+        if (Qt.platform.os === "linux")
+            return MainCtx.linuxDiscDrives().map(token => ({name: "/dev/" + token.split("-")[0], drive: token}))
+        return discDrives().map(letter => ({name: letter + ":", drive: letter}))
+    }
+    function refreshDiscPicker() {
+        const drives = discPickerDrives()
+        driveBox.drives = drives
+        driveBox.model = drives.map(row => row.name)
+        driveBox.currentIndex = driveBox.count ? 0 : -1
     }
 
     function showDiscDialog() {
-        if (Qt.platform.os !== "windows") { DialogsProvider.openDiscDialog(); return }
+        if (!["windows", "linux"].includes(Qt.platform.os)) { DialogsProvider.openAdvancedDiscDialog(); return }
         if (discPicker.visible) return
-        driveBox.model = discDrives().map(letter => letter + ":")
-        driveBox.currentIndex = driveBox.count ? 0 : -1
+        refreshDiscPicker()
         formatBox.currentIndex = Math.max(0, formatBox.schemes.indexOf(MainCtx.settingValue("disc/lastFormat", "dvd")))
         discPicker.open()
     }
@@ -956,11 +977,11 @@ FocusScope {
         DiscControls.Overlay.modal: Rectangle { color: "#80000000" }
         onOpened: formatBox.forceActiveFocus()
         function play(skip) {
-            if (!visible || driveBox.currentIndex < 0 || rootPlayer.pendingEject) return
-            const letter = driveBox.currentText.charAt(0)
+            if (!visible || driveBox.currentIndex < 0 || rootPlayer.discBusy) return
+            const drive = driveBox.drives[driveBox.currentIndex].drive
             const kind = formatBox.schemes[formatBox.currentIndex]
             accept()
-            rootPlayer.playDisc(letter, kind, skip)
+            rootPlayer.playDisc(drive, kind, skip)
         }
         component DiscButton: RedesignButton {
             scaleFactor: view.scaleFactor; lightTheme: view.lightTheme; accentColor: view.accentColor
@@ -992,6 +1013,7 @@ FocusScope {
                 }
                 DiscChoice {
                     id: driveBox
+                    property var drives: []
                     Accessible.name: qsTr("Disc drive")
                     enabled: count > 0
                     displayText: count ? currentText : qsTr("No drive found. Insert a disc and refresh.")
@@ -1001,10 +1023,7 @@ FocusScope {
                     spacing: discPicker.paletteTheme.dp(8)
                     DiscButton {
                         caption: qsTr("Refresh")
-                        onClicked: {
-                            driveBox.model = rootPlayer.discDrives().map(letter => letter + ":")
-                            driveBox.currentIndex = driveBox.count ? 0 : -1
-                        }
+                        onClicked: rootPlayer.refreshDiscPicker()
                     }
                     DiscButton {
                         caption: qsTr("Advanced…")
@@ -1022,12 +1041,12 @@ FocusScope {
                     DiscButton {
                         visible: formatBox.currentIndex < 2
                         caption: qsTr("Skip menus")
-                        enabled: driveBox.count > 0 && !rootPlayer.pendingEject
+                        enabled: driveBox.count > 0 && !rootPlayer.discBusy
                         onClicked: discPicker.play(true)
                     }
                     DiscButton {
                         caption: formatBox.currentIndex < 2 ? qsTr("Play with menus") : qsTr("Play")
-                        enabled: driveBox.count > 0 && !rootPlayer.pendingEject
+                        enabled: driveBox.count > 0 && !rootPlayer.discBusy
                         primaryAction: true
                         onClicked: discPicker.play(false)
                     }
@@ -1333,7 +1352,7 @@ FocusScope {
                         {id: "ai-upscale", text: rootPlayer.upscaleOn ? qsTr("Turn AI upscaling off") : qsTr("Turn AI upscaling on")},
                         {text: qsTr("AI sources"), children: [
                             {id: "dvd-upscale", text: qsTr("DVD video"), checked: rootPlayer.dvdUpscale},
-                            {id: "video-upscale", text: Qt.platform.os === "windows" ? qsTr("Other video") : qsTr("Other video (source ≤ 720p)"), checked: rootPlayer.videoUpscale}
+                            {id: "video-upscale", text: qsTr("Other video"), checked: rootPlayer.videoUpscale}
                         ]},
                         {text: qsTr("Preferred AI mode"), children: [
                             {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod) && !(rootPlayer.amdAvailable && rootPlayer.upscaleMethod === "amd") && !(rootPlayer.nvidiaAvailable && rootPlayer.upscaleMethod === "nvidia") && !(rootPlayer.intelAvailable && rootPlayer.upscaleMethod === "intel")},
