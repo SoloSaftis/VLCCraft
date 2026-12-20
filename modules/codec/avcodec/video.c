@@ -91,6 +91,14 @@ typedef struct
     bool b_show_corrupted;
     bool b_from_preroll;
     bool b_hardware_only;
+    /* The video output refused the hardware decoder after
+     * avcodec_get_hw_frames_parameters() ran on a frame-threaded context.
+     * FFmpeg keeps the hwaccel private data of that thread context until its
+     * next get_format, and asserts on it when the software fallback passes
+     * the next packet to that thread (pthread_frame.c). Restart the decoder
+     * in software instead. */
+    atomic_bool va_refused;
+    bool no_hwaccel; /* software only, after such a restart */
     /* Some codecs carry their whole state (image canvas and/or palette) forward
      * as deltas and have no recoverable keyframes. Never drop frames for those,
      * regardless of lateness. */
@@ -801,6 +809,8 @@ static int ffmpeg_OpenVa(decoder_t *p_dec, AVCodecContext *p_context,
 
     if (decoder_UpdateVideoOutput(p_dec, cfg.vctx_out))
     {
+        if (p_context->active_thread_type & FF_THREAD_FRAME)
+            atomic_store(&p_sys->va_refused, true);
         vlc_va_Delete(va, p_context);
         return VLC_EGENERIC; /* Unsupported codec profile or such */
     }
@@ -914,6 +924,9 @@ int InitVideoHwDec( vlc_object_t *obj )
 
     if (p_dec->fmt_in->i_codec != VLC_CODEC_AV1)
         return VLC_EGENERIC;
+    if (var_Type(p_dec, "avcodec-va-refused") != 0 &&
+        var_GetBool(p_dec, "avcodec-va-refused"))
+        return VLC_EGENERIC;
 
     decoder_sys_t *p_sys = calloc(1, sizeof(*p_sys));
     if( unlikely(p_sys == NULL) )
@@ -935,6 +948,8 @@ int InitVideoHwDec( vlc_object_t *obj )
     p_sys->p_codec = p_codec;
     p_sys->pix_fmt = AV_PIX_FMT_NONE;
     p_sys->b_hardware_only = true;
+    atomic_init(&p_sys->va_refused, false);
+    p_sys->no_hwaccel = false;
 
     int res = InitVideoDecCommon( p_dec );
     if (res != VLC_SUCCESS)
@@ -996,6 +1011,9 @@ int InitVideoDec( vlc_object_t *obj )
     p_sys->profile = -1;
     p_sys->level = -1;
     p_sys->b_hardware_only = false;
+    atomic_init(&p_sys->va_refused, false);
+    p_sys->no_hwaccel = var_Type(p_dec, "avcodec-va-refused") != 0 &&
+                        var_GetBool(p_dec, "avcodec-va-refused");
 
     return InitVideoDecCommon( p_dec );
 }
@@ -1753,6 +1771,18 @@ static int DecodeVideo( decoder_t *p_dec, block_t *p_block )
     decoder_sys_t *p_sys = p_dec->p_sys;
     block_t **pp_block = p_block ? &p_block : NULL /* drain signal */;
 
+    if( !p_sys->no_hwaccel && atomic_load(&p_sys->va_refused) )
+    {
+        /* See va_refused: the core reloads this module and passes the same
+         * block again. */
+        if( var_Type(p_dec, "avcodec-va-refused") == 0 )
+            var_Create(p_dec, "avcodec-va-refused", VLC_VAR_BOOL);
+        var_SetBool(p_dec, "avcodec-va-refused", true);
+        msg_Warn(p_dec, "video output refused hardware decoding, "
+                 "restarting the decoder in software");
+        return VLCDEC_RELOAD;
+    }
+
     if( p_block &&
         p_block->i_flags & (BLOCK_FLAG_DISCONTINUITY|BLOCK_FLAG_CORRUPTED) )
     {
@@ -2159,7 +2189,7 @@ no_reuse:
     p_sys->profile = p_context->profile;
     p_sys->level = p_context->level;
 
-    if (!can_hwaccel)
+    if (!can_hwaccel || p_sys->no_hwaccel)
         return swfmt;
 
     const AVPixFmtDescriptor *src_desc = av_pix_fmt_desc_get(swfmt);

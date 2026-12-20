@@ -31,3 +31,9 @@ Seen on Linux, not changed: `extras/package/release/tests/test_msi.py`
 `candle.exe` calls, while `build-msi.py` now makes 8 since "Build the
 Windows MSI with every folder of the package". Update the test or the
 script on Windows, where the MSI can be checked.
+
+Added later on 20 December 2026, shared code:
+
+| File | Change | Windows effect |
+|---|---|---|
+| `modules/codec/avcodec/video.c` | When the video output refuses a hardware decoder after `avcodec_get_hw_frames_parameters()` ran on a frame-threaded context, the decoder asks the core to reload it and continues in software (`VLCDEC_RELOAD`, variable `avcodec-va-refused`). FFmpeg 9 otherwise aborts (`pthread_frame.c`, `hwaccel_threadsafe` assertion) when the software fallback reaches that thread again. Seen on Linux with no usable window; 1.0.1 has the same abort. | The same path exists for D3D11VA/DXVA2 when the output refuses the decoder: check one playback with hardware decoding and one with the output forced to something that cannot take D3D11 surfaces |

@@ -128,20 +128,28 @@ the saved upscaling mode, and `buttons` presses Mute.
 | `buttons` | Lists every enabled button of the window through the accessibility interface, presses each twice, closes any menu that opens, and asks the player for an answer after each press. Then a film must play and the buttons must still be there | 6 |
 | `disc` | Disc menu, then a file of another shape, then the disc's main film, a seek 10 minutes ahead, the next chapter, then a file again | 7 |
 
-Two scenarios need a helper on Linux, because the script only has them built
-in for Windows:
+On Linux the `window` and `buttons` scenarios use the helpers in
+`extras/package/release/linux/` (written 20 December 2026 for Plasma on
+Wayland):
 
-- `--window`: a command that changes the player's window. It receives the
-  process id, an action (`size`, `maximize`, `minimize`, `restore`) and a
-  width and height. On X11 `xdotool` or `wmctrl` can do this; under Wayland
-  use what the compositor offers (KWin scripting on Plasma) and record which
-  was used. If no helper can be written for a session type, do the same
-  steps by hand and say so.
-- `--buttons`: a command with three actions, `list` (print the name of each
-  enabled button, one per line), `press` (press the named button, print
-  `pressed` or `missing`) and `dismiss` (close open pop-up menus). AT-SPI
-  offers this on Linux. Check first that the player's buttons show up there
-  at all; if they do not, that is an accessibility fault worth its own row.
+- `player-window-kwin.sh {pid} {action} {w} {h}` changes the window through
+  KWin scripting over D-Bus (`qdbus6`).
+- `player-buttons-atspi.py {pid} {action} '{name}'` lists and presses the
+  enabled buttons through AT-SPI (`python-gobject`, `at-spi2-core`), like
+  the Windows helper: hidden buttons count, because the controls hide in
+  fullscreen. `dismiss` sends Escape when a pop-up is open.
+
+```bash
+h=extras/package/release/linux
+run window  --arg --no-qt-privacy-ask --window "$h/player-window-kwin.sh {pid} {action} {w} {h}"
+run buttons --arg --no-qt-privacy-ask --buttons "$h/player-buttons-atspi.py {pid} {action} '{name}'"
+```
+
+Start the player with `QT_ACCESSIBILITY=1 QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
+In a private D-Bus session (the invisible test screen) the accessibility
+registry is not activated by systemd; start `/usr/lib/at-spi-bus-launcher
+--launch-immediately` and `/usr/lib/at-spi2-registryd` first.
+`--no-qt-privacy-ask` keeps the first-start window and its buttons away.
 
 Look at the three captures of the `disc` scenario yourself. The checks prove
 that playback goes on; only the pictures show whether anything of the disc

@@ -90,9 +90,11 @@ echo "Checked $plugins plugins: $version"
 
 # Swap in, keep the previous installation.
 mkdir -p -- "$(dirname "$prefix")"
+kept=
 if test -e "$prefix"; then
     rm -rf -- "$prefix.previous"
     mv -- "$prefix" "$prefix.previous"
+    kept=" (previous installation: $prefix.previous)"
 fi
 mv -- "$new" "$prefix"
 trap - EXIT
@@ -118,4 +120,4 @@ if ((launcher)); then
     install -Dm644 "$prefix/share/icons/vlccraft.svg" "$data/icons/hicolor/scalable/apps/vlccraft.svg"
     echo "Launcher: $bin/vlccraft"
 fi
-echo "Installed in $prefix (previous installation: $prefix.previous)."
+echo "Installed in $prefix$kept."

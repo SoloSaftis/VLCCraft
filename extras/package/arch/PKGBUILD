@@ -1,7 +1,7 @@
 # Local repack of a trusted, freshly staged Arch build. See README.md.
 pkgname=vlccraft
 pkgver=1.1.0
-pkgrel=2
+pkgrel=3
 install=vlccraft.install
 pkgdesc='Native multimedia player with private media plugins'
 arch=(x86_64)
