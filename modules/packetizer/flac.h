@@ -181,8 +181,12 @@ static inline int FLAC_ParseSyncInfo(const uint8_t *p_buf, unsigned i_buf,
         blocksize = 576 << (blocksize - 2);
     }
 
+    /* The last frame of a fixed-blocksize stream may be shorter than the
+     * stream's block size (FFmpeg codes 1152 this way), as FLAC_CheckFrameInfo
+     * already allows for frames whose size is written out in the header. */
     if (stream_info && !blocksize_hint)
-        if (blocksize < stream_info->min_blocksize ||
+        if ((blocksize < stream_info->min_blocksize &&
+             stream_info->min_blocksize != stream_info->max_blocksize) ||
             blocksize > stream_info->max_blocksize)
             return 0;
 
