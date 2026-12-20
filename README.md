@@ -126,7 +126,7 @@ over a system VLC.
 
 For media plugins that should survive system package cleanup, use the
 [private runtime and pacman package instructions](extras/package/arch/README.md).
-The [Linux playback handoff](doc/linux-amd-2026-12-17.md) records tested
+The [Linux playback notes](doc/linux-amd-2026-12-17.md) records tested
 hardware, scaling modes, diagnostics and outstanding hardware checks.
 
 ```sh
@@ -289,7 +289,7 @@ If automatic detection fails, select the Java home directory in the
 Blu-ray settings where available. For the tested Windows configuration
 use `--qt-compositor=platform --vout=direct3d11 --d3d11-hdr-mode=auto --hw-dec --audio --disc-caching=3000 --bluray-menu`.
 
-See [Blu-ray checks and Linux handoff](doc/bluray-playback.md) for test
+See [Blu-ray checks on Linux](doc/bluray-playback.md) for test
 commands, playback results and remaining Java shutdown warnings.
 
 ## HDR on Wayland
