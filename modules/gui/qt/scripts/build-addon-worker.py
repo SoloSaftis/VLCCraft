@@ -41,8 +41,8 @@ def check_free_space(paths, minimum, reserve):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", choices=("hakone-addon-worker", "vlccraft-bluray-episodes", "vlccraft-disc-match", "vlccraft-airplay2"),
-                        default="hakone-addon-worker")
+    parser.add_argument("--binary", choices=("vlccraft-addon-worker", "vlccraft-bluray-episodes", "vlccraft-disc-match", "vlccraft-airplay2"),
+                        default="vlccraft-addon-worker")
     parser.add_argument("--cargo", default="cargo")
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)

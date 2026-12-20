@@ -98,8 +98,8 @@ runs:
       id: worker-cache
       uses: actions/cache@v4
       with:
-        path: ${{ runner.temp }}/hakone-addon-worker/bin
-        key: hakone-addon-worker-${{ runner.os }}-${{ runner.arch }}-${{ inputs.core-repository }}-${{ inputs.worker-ref || format('sdk-v{0}', steps.manifest.outputs.sdk-version) }}
+        path: ${{ runner.temp }}/vlccraft-addon-worker/bin
+        key: vlccraft-addon-worker-${{ runner.os }}-${{ runner.arch }}-${{ inputs.core-repository }}-${{ inputs.worker-ref || format('sdk-v{0}', steps.manifest.outputs.sdk-version) }}
 
     - name: Build the worker
       if: steps.manifest.outputs.worker == 'true' && steps.worker-cache.outputs.cache-hit != 'true'
@@ -107,19 +107,19 @@ runs:
       run: |
         ref="${{ inputs.worker-ref }}"
         [ -n "$ref" ] || ref="sdk-v${{ steps.manifest.outputs.sdk-version }}"
-        source="$RUNNER_TEMP/hakone-addon-worker/source"
+        source="$RUNNER_TEMP/vlccraft-addon-worker/source"
         # Only the worker folder of the app source, at the SDK's release.
         git clone --quiet --depth 1 --filter=blob:none --sparse --branch "$ref" \
           "https://github.com/${{ inputs.core-repository }}.git" "$source"
         git -C "$source" sparse-checkout set modules/gui/qt/addons/worker
         cargo build --locked --release --manifest-path "$source/modules/gui/qt/addons/worker/Cargo.toml" \
-          --target-dir "$RUNNER_TEMP/hakone-addon-worker/target"
-        mkdir -p "$RUNNER_TEMP/hakone-addon-worker/bin"
-        cp "$RUNNER_TEMP/hakone-addon-worker/target/release/hakone-addon-worker" "$RUNNER_TEMP/hakone-addon-worker/bin/"
+          --target-dir "$RUNNER_TEMP/vlccraft-addon-worker/target"
+        mkdir -p "$RUNNER_TEMP/vlccraft-addon-worker/bin"
+        cp "$RUNNER_TEMP/vlccraft-addon-worker/target/release/vlccraft-addon-worker" "$RUNNER_TEMP/vlccraft-addon-worker/bin/"
 
     - name: Run the worker tests
       if: steps.manifest.outputs.worker == 'true'
       shell: bash
       working-directory: ${{ inputs.package }}
       run: |
-        "$HAKONE_ADDON_PYTHON" -B tests/test_worker.py --worker "$RUNNER_TEMP/hakone-addon-worker/bin/hakone-addon-worker"
+        "$HAKONE_ADDON_PYTHON" -B tests/test_worker.py --worker "$RUNNER_TEMP/vlccraft-addon-worker/bin/vlccraft-addon-worker"
