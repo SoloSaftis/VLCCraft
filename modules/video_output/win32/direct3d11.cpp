@@ -1174,10 +1174,9 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         vd->place->height > src.i_visible_height)
     {
         // The graphics driver scales a source of any size to the display.
-        // The LiveActionSR models double the picture and stay with sources
-        // up to 720p.
-        const bool small = std::max(src.i_visible_width, src.i_visible_height) <= 1280 &&
-                           std::min(src.i_visible_width, src.i_visible_height) <= 720;
+        // The LiveActionSR models double the picture and take any source
+        // below 8K.
+        const bool small = src.i_visible_width < 7680 && src.i_visible_height < 4320;
         const int wanted = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
         const int mode = small || wanted == 2 ? wanted : 0;
         quality = mode == 3;
@@ -1282,23 +1281,27 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         const auto elapsed = vlc_tick_now() - scaleStart;
         if (quality)
             sys->qualityScale.budget(vd, date, picture->date, interval, elapsed);
-        else {
+        else
             sys->neuralScale.budget(vd, date, picture->date, interval, elapsed);
-            if (engine && sys->neuralScale.fallback()) {
-                // Do not switch the driver upscaler off unasked.
+        {
+            const bool slow = quality ? sys->qualityScale.fallback() : sys->neuralScale.fallback();
+            const char *slowName = engine ? engine : quality ? "LiveActionSR Quality" : "LiveActionSR Balanced";
+            if (slow) {
+                // Do not switch an upscaler off unasked.
                 if (sys->scaleAnswer == vout_display_sys_t::ScaleNotAsked) {
                     sys->scaleAskIntr = vlc_interrupt_create();
                     if (sys->scaleAskIntr &&
                         vlc_clone(&sys->scaleAskThread, AskSlowScale, vd) == 0) {
                         sys->scaleAnswer = vout_display_sys_t::ScaleAsking;
-                        msg_Warn(vd, "%s misses deadlines, asking whether to keep it", engine);
+                        msg_Warn(vd, "%s misses deadlines, asking whether to keep it", slowName);
                     } else {
                         if (sys->scaleAskIntr) vlc_interrupt_destroy(sys->scaleAskIntr);
                         sys->scaleAskIntr = nullptr;
                         sys->scaleAnswer = vout_display_sys_t::ScaleKeep;
                     }
                 }
-                sys->neuralScale.keepGoing();
+                if (quality) sys->qualityScale.keepGoing();
+                else sys->neuralScale.keepGoing();
             }
         }
     }
