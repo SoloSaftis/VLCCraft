@@ -1138,6 +1138,9 @@ FocusScope {
     readonly property int scaleCommand: !requestUpscale ? 0x00720000 :
         upscaleMethod === "nvidia" && nvidiaAvailable ? 0x00720007 :
         upscaleMethod === "amd" && amdAvailable ? 0x00720006 :
+        // Automatic uses a verified AMD VideoSR first, as Windows does with
+        // the driver upscaler, and LiveActionSR for what it cannot take.
+        amdAvailable && !["balanced", "quality"].includes(upscaleMethod) ? 0x00720008 :
         upscaleMethod === "quality" ? 0x00720005 :
         upscaleMethod === "balanced" ? 0x00720001 : 0x00720004
     onScaleCommandChanged: MainCtx.sendVLCHotkey(scaleCommand)

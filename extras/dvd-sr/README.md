@@ -6,7 +6,7 @@ Windows uses one method for both source switches. **Automatic GPU upscaling** tr
 
 Only one enhancement engine processes a frame. The original synthetic model is retired. LiveActionSR runs seven convolutions and reconstructs four luma samples per source pixel. Chroma uses normal scaling. Decoded luma can differ from the training color matrix and range. Playback quality reports the engine and intermediate dimensions. On Windows and Linux the badge shows source and fitted video area even when enhanced scaling falls back to standard scaling. A 1280×720 source can pass through a 2560×1440 LiveActionSR step and fill a 3840×2160 display. The fitted area can be smaller in a window or when aspect ratios differ. The Screen row describes the monitor, not the model output.
 
-The controls target enlarged SDR video through 1280×720 including portrait, local files and streams. Menus, HDR and unsupported formats retain normal playback. Linux currently requires uncropped I420, YV12 or NV12 and compute support. On Windows ordinary scaling continues during background shader compilation. At least four frames over 3 ms late in each of two consecutive 25-frame windows disable enhancement until reset. On Windows the guard also detects three consecutive timestamp gaps over 1.5 frame intervals when rendering takes longer than one frame. Gaps of 250 ms or more reset the count. These checks measure render timing and source intervals, not final scanout.
+The controls target enlarged SDR video below 8K, including portrait, local files and streams. NVIDIA VideoSR on Linux stops at 1280×720. Menus, HDR and unsupported formats retain normal playback. On Linux, LiveActionSR requires uncropped 8-bit or 10-bit I420, YV12, NV12 or P010 and compute support; the AMD VideoSR bridge also takes cropped video of any size. On Windows ordinary scaling continues during background shader compilation. At least four frames over 3 ms late in each of two consecutive 25-frame windows disable enhancement until reset. On Windows the guard also detects three consecutive timestamp gaps over 1.5 frame intervals when rendering takes longer than one frame. Gaps of 250 ms or more reset the count. These checks measure render timing and source intervals, not final scanout.
 
 ## Enable AMD VideoSR on Linux
 
@@ -21,21 +21,28 @@ updates. Run from the repository root as the player user.
     AMF_LIB=/path/to/opt/amf/lib/x86_64-linux-gnu \
         bash extras/dvd-sr/install-amd-videosr.sh
 
-The installer builds the bridge, tests alternating NV12 frames and writes
-a verified copy under `~/.local/lib/vlccraft/videosr`. The application
-package excludes the runtime. Restart the player. Select **AI & MCP →
-Preferred AI mode → AMD VideoSR 1.0**, enable the desired **AI sources**
-and check that upscaling is on. Enlarge the picture to see the active
-engine. Automatic still selects LiveActionSR. To disable the integration,
-quit the player and move the videosr directory outside that path.
+The installer builds the bridge, tests alternating 8-bit frames up to
+2560×1440 and 10-bit 1080p frames, and writes a verified copy under
+`~/.local/lib/vlccraft/videosr`. The application package excludes the
+runtime. Restart the player. **Automatic** then uses AMD VideoSR for every
+video it can take and LiveActionSR for the rest, as Windows does with the
+driver upscalers. **AI & MCP → Preferred AI mode → AMD VideoSR 1.0** uses
+AMD VideoSR only. Enlarge the picture to see the active engine. To disable
+the integration, quit the player and move the videosr directory outside
+that path.
 
 The bridge processes luma at twice the source dimensions with neutral
-chroma. Libplacebo scales the original chroma, composites subtitles and
-fits the image to the output. Host copies are included in playback timings.
-Use even-sized, uncropped, eligible SDR video with host-accessible 8-bit
-luma. Leave direct VA surface import off. Unsupported frames, runtime
-failure or repeated missed deadlines retain standard scaling. Switch modes
-to retry. No AMD driver libraries are linked into the main executable.
+chroma. Libplacebo scales the original chroma, applies any crop, composites
+subtitles and fits the image to the output. Host copies are included in
+playback timings: on an RX 9070 a 1080p frame takes about 2 ms and a 1440p
+frame about 4 ms. The bridge takes even-sized SDR video of any size below
+8K with host-accessible 8-bit or 10-bit (I420 10-bit or P010) luma, cropped
+or not. Leave direct VA surface import off. In Automatic, a video the
+bridge cannot take uses LiveActionSR; in AMD-only mode, unsupported frames,
+runtime failure or repeated missed deadlines retain standard scaling.
+Switch modes to retry. Bridges installed before 1.1.0 stay limited to
+8-bit video up to 1280×720 until the installer runs again. No AMD driver
+libraries are linked into the main executable.
 
 ## Intel acceleration on Windows
 

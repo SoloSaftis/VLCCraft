@@ -103,6 +103,7 @@ typedef struct vout_display_sys_t
     const struct pl_hook *liveaction[2];
 #ifdef __linux__
     struct vendor_scaler vendor;
+    bool vendor_failed; // Automatic: AMD refused this video, use LiveActionSR
 #endif
     int scale_mode;
     unsigned skipped;
@@ -462,7 +463,19 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         }
     }
     const int mode = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
-    const bool vendor = mode == 4 || mode == 5;
+    // 6 is Automatic with a verified AMD bridge: AMD VideoSR takes the frames
+    // it can, LiveActionSR the rest, like the driver upscalers on Windows.
+    const bool automatic = mode == 2 || mode == 6;
+    const vlc_fourcc_t chroma = vd->fmt->i_chroma;
+    // The AMD bridge reads host luma: 8-bit bytes, or 10-bit samples shifted
+    // to the P010 layout. NVIDIA's bridge takes 8-bit only.
+    const int vendor_shift = chroma == VLC_CODEC_I420_10L ? 6 :
+        chroma == VLC_CODEC_P010 && storage.i_chroma == VLC_CODEC_P010 ? 0 : -1;
+    const bool vendor_input = storage.i_chroma == chroma &&
+        (chroma == VLC_CODEC_I420 || chroma == VLC_CODEC_YV12 || chroma == VLC_CODEC_NV12 ||
+         (mode != 5 && vendor_shift >= 0));
+    const bool vendor = mode == 4 || mode == 5 ||
+        (mode == 6 && !sys->vendor_failed && vendor_input);
     const char *engine = mode == 5 ? "NVIDIA VideoSR" : vendor ? "AMD VideoSR" : "LiveActionSR";
     // The vendor bridge reads the visible luma bytes directly. Keep their offset and pitch
     // for a possible fallback instead of uploading the same plane twice.
@@ -680,14 +693,20 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
 
     // Preserve user shaders and HDR. The network expects a separate,
     // uncropped luma plane, with no decoder padding in its coordinates.
+    // The AMD bridge doubles the whole plane and keeps the crop.
     const unsigned w = vd->fmt->i_visible_width, h = vd->fmt->i_visible_height;
-    // LiveActionSR doubles any source below 8K; the texture test below
-    // refuses what the GPU cannot hold. The AMD and NVIDIA bridges take
-    // 8-bit sources up to 1280x720 (their own limit, see extras/dvd-sr).
-    const bool fits = vendor ? w <= 1280 && h <= 1280 && (w <= 720 || h <= 720)
-                             : w < 7680 && h < 4320;
-    const bool requested = mode && w && h && fits &&
-        vd->place->width > w && vd->place->height > h;
+    const bool uncropped = img.crop.x0 == 0 && img.crop.y0 == 0 &&
+        img.crop.x1 == w && img.crop.y1 == h;
+    const bool cropped_ok = uncropped || (vendor && mode != 5 &&
+        img.crop.x0 >= 0 && img.crop.y0 >= 0 && img.crop.x1 <= w && img.crop.y1 <= h);
+    const float shown_w = img.crop.x1 - img.crop.x0, shown_h = img.crop.y1 - img.crop.y0;
+    // LiveActionSR and AMD VideoSR double any source below 8K; the texture
+    // test below refuses what the GPU cannot hold. NVIDIA's bridge takes
+    // 8-bit sources up to 1280x720 (its own limit, see extras/dvd-sr).
+    const bool fits = mode == 5 ? w <= 1280 && h <= 1280 && (w <= 720 || h <= 720)
+                                : w < 7680 && h < 4320;
+    const bool requested = mode && w && h && fits && shown_w > 0 && shown_h > 0 &&
+        vd->place->width > shown_w && vd->place->height > shown_h;
     const vlc_tick_t interval = vd->fmt->i_frame_rate && vd->fmt->i_frame_rate_base
         ? vlc_tick_from_samples(vd->fmt->i_frame_rate_base, vd->fmt->i_frame_rate) : 0;
     if (mode != sys->scale_mode && atomic_load(&sys->scale_answer) != SCALE_ASKING) {
@@ -706,17 +725,16 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     const bool quality_fits = gpu->glsl.compute && 8 * (int64_t)w <= tex_limit;
     const bool balanced_fits = gpu->glsl.compute && 4 * (int64_t)w <= tex_limit;
     // A source too wide for Quality uses Balanced, as an unavailable engine would.
-    const bool quality = !lighter && quality_fits && (mode == 3 ||
-        (mode == 2 && !sys->scale_level && interval >= VLC_TICK_FROM_MS(33)));
-    // The vendor bridges read 8-bit bytes; LiveActionSR samples through
-    // HOOKED_mul, so 10-bit planes work too.
-    const vlc_fourcc_t chroma = vd->fmt->i_chroma;
+    const bool quality = !vendor && !lighter && quality_fits && (mode == 3 ||
+        (automatic && !sys->scale_level && interval >= VLC_TICK_FROM_MS(33)));
+    // LiveActionSR samples through HOOKED_mul, so 10-bit planes work too.
     const bool eligible = requested && answer != SCALE_OFF && !sys->hook &&
         !sys->dovi_active && !sys->hdrplus_active &&
         !pl_color_space_is_hdr(&img.color) && img.num_planes >= 2 &&
-        (chroma == VLC_CODEC_I420 || chroma == VLC_CODEC_YV12 || storage.i_chroma == VLC_CODEC_NV12 ||
-         (!vendor && (chroma == VLC_CODEC_I420_10L || storage.i_chroma == VLC_CODEC_P010))) &&
-        img.crop.x0 == 0 && img.crop.y0 == 0 && img.crop.x1 == w && img.crop.y1 == h &&
+        (vendor ? vendor_input :
+         chroma == VLC_CODEC_I420 || chroma == VLC_CODEC_YV12 || storage.i_chroma == VLC_CODEC_NV12 ||
+         chroma == VLC_CODEC_I420_10L || storage.i_chroma == VLC_CODEC_P010) &&
+        cropped_ok &&
         (luma.pixels ? luma.width == (int)w && luma.height == (int)h :
          img.planes[0].texture->params.w == (int)w && img.planes[0].texture->params.h == (int)h);
     if (!eligible || mode != sys->scale_mode) {
@@ -733,6 +751,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
                 });
 #endif
             sys->scale_failed = false;
+            sys->vendor_failed = false;
         }
         sys->scale_mode = mode;
     }
@@ -751,11 +770,18 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
 #ifdef __linux__
     if (!vendor && sys->vendor.instance)
         vendor_close(&sys->vendor);
-    if (active && vendor && !vendor_render(&sys->vendor, gpu, &luma, w, h, &img, mode)) {
+    if (active && vendor && !vendor_render(&sys->vendor, gpu, &luma, w, h, vendor_shift, &img, mode)) {
         vendor_close(&sys->vendor);
-        sys->scale_failed = true;
         active = false;
-        msg_Warn(vd, "%s unavailable, keeping standard scaling", engine);
+        img = original;
+        if (mode == 6) {
+            // Automatic continues with LiveActionSR from the next frame.
+            sys->vendor_failed = true;
+            msg_Warn(vd, "%s cannot take this video, using LiveActionSR", engine);
+        } else {
+            sys->scale_failed = true;
+            msg_Warn(vd, "%s unavailable, keeping standard scaling", engine);
+        }
     }
 #endif
     if (active && !vendor) {
@@ -784,7 +810,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
         failed = true;
         goto done;
     }
-    ReportHdr(vd, &img.color, &target.color, active ? (vendor ? mode : quality ? 3 : 1) : requested ? -1 : 0);
+    ReportHdr(vd, &img.color, &target.color, active ? (vendor ? (mode == 5 ? 5 : 4) : quality ? 3 : 1) : requested ? -1 : 0);
     bool slow = false;
     if (active) {
         // Ignore seeks and isolated gaps. A decoder can skip frames before
@@ -816,7 +842,7 @@ static void PictureRender(vout_display_t *vd, picture_t *pic,
     }
     if (slow) {
         const char *slow_name = vendor ? engine : quality ? "LiveActionSR Quality" : "LiveActionSR Balanced";
-        if (mode == 2 && quality && !sys->scale_level &&
+        if (automatic && quality && !sys->scale_level &&
             atomic_load(&sys->scale_answer) == SCALE_NOT_ASKED) {
             // Linux's first step: automatic mode drops to Balanced unasked.
             sys->scale_level = 1;

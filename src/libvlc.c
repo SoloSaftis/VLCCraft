@@ -88,6 +88,8 @@ static int scaleKey(vlc_object_t *obj, const char *name, vlc_value_t old,
         var_SetInteger(obj, "vlccraft-video-scale", 5);
     if (value.i_int == KEY_VIDEO_SCALE_AMD)
         var_SetInteger(obj, "vlccraft-video-scale", 4);
+    if (value.i_int == KEY_VIDEO_SCALE_AUTO_AMD)
+        var_SetInteger(obj, "vlccraft-video-scale", 6);
 #endif
     if (value.i_int == KEY_NEURAL_SCALE_ON || value.i_int == KEY_NEURAL_SCALE_OFF ||
         value.i_int == KEY_VIDEO_SCALE_NATIVE || value.i_int == KEY_VIDEO_SCALE_QUALITY)

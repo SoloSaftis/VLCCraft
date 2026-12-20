@@ -20,6 +20,15 @@ lib.vsr_create.restype = c_void_p
 lib.vsr_scale.argtypes = [c_void_p, c_void_p, c_int, c_void_p, c_int]
 lib.vsr_destroy.argtypes = [c_void_p]
 lib.vsr_destroy.restype = None
+# AMD bridges from 1.1.0 take any even size and 10-bit luma. NVIDIA's
+# bridge and older AMD bridges stop at 1280x720 and 8-bit.
+try:
+    lib.vsr_create16.argtypes = [c_int, c_int, c_int]
+    lib.vsr_create16.restype = c_void_p
+    lib.vsr_probe_all.restype = c_int
+    full = True
+except AttributeError:
+    full = False
 
 
 class VideoSR(unittest.TestCase):
@@ -69,10 +78,32 @@ class VideoSR(unittest.TestCase):
         finally:
             lib.vsr_destroy(handle)
 
+    @unittest.skipUnless(full, "bridge without large and 10-bit support")
+    def test_large_and_deep(self):
+        self.assertEqual(lib.vsr_probe_all(), 0)
+        for shift in (-1, 0, 6):
+            self.assertFalse(lib.vsr_create16(1921, 1080, max(shift, 0)))
+        self.assertFalse(lib.vsr_create16(1920, 1080, 7))
+        # 10-bit 1080p with a pitch wider than the row, low-aligned samples.
+        w, h, pad = 1920, 1080, 16
+        handle = lib.vsr_create16(w, h, 6)
+        self.assertTrue(handle)
+        try:
+            from array import array
+            row = array("H", [100] * (w//2) + [900] * (w//2) + [0] * (pad//2)).tobytes()
+            dst = (c_ubyte * (2*2*w * 2*h))()
+            self.assertEqual(lib.vsr_scale(handle, row * h, 2*w + pad, dst, 4*w), 0)
+            out = array("H", bytes(dst[h * 4*w:(h+1) * 4*w]))
+            self.assertAlmostEqual(out[w//2], 100, delta=16)
+            self.assertAlmostEqual(out[3*w//2], 900, delta=16)
+            self.assertLessEqual(max(out), 1023)
+        finally:
+            lib.vsr_destroy(handle)
+
     @unittest.skipUnless(benchmark, "append --benchmark for hardware timings")
     def test_warm_latency(self):
         """Host to host time, including both transfers. No playback clock."""
-        for w, h in [(720, 576), (1280, 720)]:
+        for w, h in [(720, 576), (1280, 720)] + ([(1920, 1080), (2560, 1440)] if full else []):
             handle = lib.vsr_create(w, h)
             self.assertTrue(handle)
             try:

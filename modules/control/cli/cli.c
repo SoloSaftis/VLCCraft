@@ -277,7 +277,8 @@ static int KeyAction(struct cli_client *cl, const char *const *args, size_t n,
 /* AI upscaling: the mode is one setting for the whole player. The video
  * output reports what it does with it and whether it is asking the user. */
 static const char *const scale_modes[] =
-    { "off", "balanced", "auto", "quality", "amd", "nvidia" };
+    { "off", "balanced", "auto", "quality", "amd", "nvidia",
+      "auto" /* 6: Automatic with AMD VideoSR first; requests match 2 */ };
 
 static vout_thread_t *HoldVout(intf_thread_t *intf)
 {

@@ -124,6 +124,8 @@ libvlc_InternalActionsClean(libvlc_int_t *p_libvlc);
 #define KEY_VIDEO_SCALE_QUALITY  0x00720005
 #define KEY_VIDEO_SCALE_AMD      0x00720006
 #define KEY_VIDEO_SCALE_NVIDIA   0x00720007
+/* Automatic with a verified AMD bridge: AMD VideoSR first, then LiveActionSR. */
+#define KEY_VIDEO_SCALE_AUTO_AMD 0x00720008
 
 #define KEY_MOUSEWHEELUP     0x00F00000
 #define KEY_MOUSEWHEELDOWN   0x00F10000
