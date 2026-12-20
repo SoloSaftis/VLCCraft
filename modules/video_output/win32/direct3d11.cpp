@@ -82,6 +82,10 @@ static const char *const ppsz_upscale_mode[] = {
 static const char *const ppsz_upscale_mode_text[] = {
     N_("Linear Sampler"), N_("Point Sampler"), N_("Video Processor"), N_("Super Resolution") };
 
+#define HDR_UPSCALE_TEXT N_("AI upscaling of HDR video (experimental)")
+#define HDR_UPSCALE_LONGTEXT N_("Also upscale HDR video. The LiveActionSR " \
+    "models were made for standard dynamic range pictures, so the result " \
+    "on HDR video is not verified.")
 #define HDR_MODE_TEXT N_("HDR Output Mode")
 #define HDR_MODE_LONGTEXT N_("Use HDR output even if the source is SDR.")
 
@@ -103,6 +107,7 @@ vlc_module_begin ()
 
     add_string("d3d11-hdr-mode", "auto", HDR_MODE_TEXT, HDR_MODE_LONGTEXT)
         change_string_list(ppsz_hdr_mode, ppsz_hdr_mode_text)
+    add_bool("d3d11-hdr-upscale", false, HDR_UPSCALE_TEXT, HDR_UPSCALE_LONGTEXT)
 
     add_shortcut("direct3d11")
     set_callback_display(OpenDisplay, 300)
@@ -140,12 +145,26 @@ typedef struct vout_display_sys_t
     bool                     nativeUnavailable = false;
     /* The driver upscaler has no size limit. When it misses deadlines the
      * user is asked once per playback whether to go on or turn it off. */
-    enum { ScaleNotAsked, ScaleAsking, ScaleKeep, ScaleOff };
+    enum { ScaleNotAsked, ScaleAsking, ScaleKeep, ScaleOff, ScaleLighter };
+    /* The driver upscaler first targets the display size. When it falls
+     * behind, the target drops to 1.5 times the source without asking
+     * (level 1). The question's "lighter" answer goes to 1.25 times, or
+     * from LiveActionSR Quality to Balanced. */
+    int                      scaleLevel = 0;
+    bool                     scaleCanDrop = false;
+    bool                     scaleCanLighten = false;
+    bool                     scaleAskLighter = false;
+    // The mode the question was asked for: its "lighter" answer applies
+    // to that mode only.
+    int                      scaleAskMode = 0;
+    unsigned                 scaleOutWidth = 0, scaleOutHeight = 0;
+    bool                     hdrUpscale = false;
     std::atomic<int>         scaleAnswer { ScaleNotAsked };
     vlc_interrupt_t          *scaleAskIntr = nullptr;
     vlc_thread_t             scaleAskThread;
     // "vlccraft-scale-ask" on the video output: 1 while the question is
-    // open; a remote control answers with 2 (keep) or 3 (turn off).
+    // open, 5 when it also offers the lighter step; a remote control
+    // answers with 2 (keep), 3 (turn off) or 4 (lighter).
     bool                     reportAsk = false;
     bool                     scaleAskShown = false;
 #endif
@@ -675,6 +694,7 @@ static int OpenGeneric(vout_display_t *vd,
 #endif
     sys->reportHdr = var_Create(vlc_object_parent(vd), "vlccraft-hdr-status", VLC_VAR_STRING) == VLC_SUCCESS;
     sys->reportAsk = var_Create(vlc_object_parent(vd), "vlccraft-scale-ask", VLC_VAR_INTEGER) == VLC_SUCCESS;
+    sys->hdrUpscale = var_InheritBool(vd, "d3d11-hdr-upscale");
     char *psz_hdr = var_InheritString(vd, "d3d11-hdr-mode");
     sys->hdrMode = HdrModeFromString(vlc_object_logger(vd), psz_hdr);
     free(psz_hdr);
@@ -802,9 +822,15 @@ static void *AskSlowScale(void *data)
     vout_display_sys_t *sys = static_cast<vout_display_sys_t *>(vd->sys);
     vlc_thread_set_name("vlc-d3d11-ask");
     vlc_interrupt_set(sys->scaleAskIntr);
+    const bool lighter = sys->scaleAskLighter;
     const int answer = vlc_dialog_wait_question(vd, VLC_DIALOG_QUESTION_WARNING,
-        _("Keep upscaling"), _("Turn upscaling off"), NULL,
-        _("AI upscaling is too slow"), "%s",
+        _("Keep upscaling"), _("Turn upscaling off"),
+        lighter ? _("Use lighter upscaling") : NULL,
+        _("AI upscaling is too slow"), "%s", lighter ?
+        _("The graphics processor cannot upscale this video in time, so "
+          "pictures are late or lost and playback may stutter. You can keep "
+          "upscaling, use a lighter upscaling step or turn it off for this "
+          "video.") :
         _("The graphics processor cannot upscale this video in time, so "
           "pictures are late or lost and playback may stutter. You can keep "
           "upscaling or turn it off for this video."));
@@ -812,7 +838,8 @@ static void *AskSlowScale(void *data)
     // A remote control may have answered first.
     int asking = vout_display_sys_t::ScaleAsking;
     sys->scaleAnswer.compare_exchange_strong(asking,
-        answer == 1 ? vout_display_sys_t::ScaleOff : vout_display_sys_t::ScaleKeep);
+        answer == 1 ? vout_display_sys_t::ScaleOff :
+        answer == 2 && lighter ? vout_display_sys_t::ScaleLighter : vout_display_sys_t::ScaleKeep);
     return NULL;
 }
 #endif
@@ -1179,14 +1206,19 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
     using Scale = vout_display_sys_t::Scale;
     Scale scaleStatus = Scale::Standard;
     ID3D11ShaderResourceView *scaled[DXGI_MAX_SHADER_VIEW] = {};
+    unsigned outW = 0, outH = 0;
     if (sys->scaleAskShown) {
         // The question is open: take an answer from a remote control, and
         // clear the flag once it is answered from either side.
         const int64_t remote = var_GetInteger(vlc_object_parent(vd), "vlccraft-scale-ask");
         int asking = vout_display_sys_t::ScaleAsking;
-        if ((remote == 2 || remote == 3) && sys->scaleAnswer.compare_exchange_strong(asking,
-                remote == 3 ? vout_display_sys_t::ScaleOff : vout_display_sys_t::ScaleKeep))
+        if ((remote == 2 || remote == 3 || (remote == 4 && sys->scaleAskLighter)) &&
+            sys->scaleAnswer.compare_exchange_strong(asking,
+                remote == 3 ? vout_display_sys_t::ScaleOff :
+                remote == 4 ? vout_display_sys_t::ScaleLighter : vout_display_sys_t::ScaleKeep))
             vlc_interrupt_kill(sys->scaleAskIntr); // closes the dialog
+        else if (remote == 4 && !sys->scaleAskLighter)
+            var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 1); // not offered
         if (sys->scaleAnswer != vout_display_sys_t::ScaleAsking) {
             var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 0);
             sys->scaleAskShown = false;
@@ -1195,8 +1227,9 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
     if (sys->swapCb == D3D11_LocalSwapchainSwap && sys->upscaleMode == upscale_LinearSampler &&
         sys->projection_mode == PROJECTION_MODE_RECTANGULAR && !sys->tonemapProc &&
         src.i_visible_width && src.i_visible_height && !src.i_x_offset && !src.i_y_offset &&
-        src.transfer != TRANSFER_FUNC_SMPTE_ST2084 && src.transfer != TRANSFER_FUNC_HLG &&
-        !src.mastering.max_luminance && vd->place->width > src.i_visible_width &&
+        (sys->hdrUpscale || (src.transfer != TRANSFER_FUNC_SMPTE_ST2084 && src.transfer != TRANSFER_FUNC_HLG &&
+                             !src.mastering.max_luminance)) &&
+        vd->place->width > src.i_visible_width &&
         vd->place->height > src.i_visible_height)
     {
         // The graphics driver scales a source of any size to the display.
@@ -1204,8 +1237,27 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         // below 8K.
         const bool small = src.i_visible_width < 7680 && src.i_visible_height < 4320;
         const int wanted = var_GetInteger(vlc_object_instance(vd), "vlccraft-video-scale");
-        const int mode = small || wanted == 2 ? wanted : 0;
+        const bool lighter = sys->scaleAnswer == vout_display_sys_t::ScaleLighter &&
+                             wanted == sys->scaleAskMode;
+        int mode = small || wanted == 2 ? wanted : 0;
+        if (mode == 3 && lighter)
+            mode = 1; // LiveActionSR Balanced is the lighter model
         quality = mode == 3;
+        // The driver upscaler's target: the display size, or a multiple
+        // of the source in quarters once it has fallen behind.
+        outW = vd->place->width;
+        outH = vd->place->height;
+        const auto fits = [&](unsigned quarters) {
+            return (uint64_t)src.i_visible_width * quarters / 4 < outW &&
+                   (uint64_t)src.i_visible_height * quarters / 4 < outH;
+        };
+        const unsigned quarters = lighter ? 5 : sys->scaleLevel ? 6 : 0;
+        sys->scaleCanDrop = mode == 2 && !sys->scaleLevel && !lighter && fits(6);
+        sys->scaleCanLighten = mode == 2 && !lighter && fits(5);
+        if (quarters && fits(quarters)) {
+            outW = src.i_visible_width * quarters / 4;
+            outH = src.i_visible_height * quarters / 4;
+        }
         if (sys->lastScaleMode != mode) {
             sys->qualityScale.disable(vd);
             sys->neuralScale.disable(vd);
@@ -1220,7 +1272,7 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         if (mode == 2 && !declined && !sys->nativeUnavailable && !sys->neuralScale.fallback()) {
             engine = D3D11_NativeScale(VLC_OBJECT(vd), sys->d3d_dev, &sys->nativeScale,
                 sys->picQuad.generic.textureFormat, &src,
-                vd->place->width, vd->place->height, renderSrc[0], scaled);
+                outW, outH, renderSrc[0], scaled);
             if (!engine) {
                 if (sys->nativeScale) D3D11_UpscalerDestroy(sys->nativeScale);
                 sys->nativeScale = nullptr;
@@ -1250,6 +1302,7 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
     const unsigned dstWidth = vd->place->width, dstHeight = vd->place->height;
     const unsigned srcWidth = vd->source->i_visible_width, srcHeight = vd->source->i_visible_height;
     if (sys->reportHdr && (scaleStatus != sys->scaleStatus ||
+        outW != sys->scaleOutWidth || outH != sys->scaleOutHeight ||
         dstWidth != sys->scaleWidth || dstHeight != sys->scaleHeight ||
         srcWidth != sys->scaleSrcWidth || srcHeight != sys->scaleSrcHeight)) {
         sys->scaleSrcWidth = srcWidth;
@@ -1257,13 +1310,15 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
         sys->scaleWidth = dstWidth;
         sys->scaleHeight = dstHeight;
         sys->scaleStatus = scaleStatus;
+        sys->scaleOutWidth = outW;
+        sys->scaleOutHeight = outH;
         char status[192];
         if (enhanced) {
             const char *name = engine ? engine : quality ? "LiveActionSR Quality" : "LiveActionSR Balanced";
             snprintf(status, sizeof(status), "%s|%u×%u → %u×%u|%u×%u|%s|active", sys->surfaceStatus,
                      srcWidth, srcHeight, dstWidth, dstHeight,
-                     engine ? dstWidth & ~1u : 2*src.i_visible_width,
-                     engine ? dstHeight & ~1u : 2*src.i_visible_height, name);
+                     engine ? outW & ~1u : 2*src.i_visible_width,
+                     engine ? outH & ~1u : 2*src.i_visible_height, name);
         } else if (srcWidth && srcHeight && dstWidth && dstHeight &&
                    sys->projection_mode == PROJECTION_MODE_RECTANGULAR &&
                    sys->upscaleMode == upscale_LinearSampler) {
@@ -1313,15 +1368,25 @@ static void PreparePicture(vout_display_t *vd, picture_t *picture,
             const bool slow = quality ? sys->qualityScale.fallback() : sys->neuralScale.fallback();
             const char *slowName = engine ? engine : quality ? "LiveActionSR Quality" : "LiveActionSR Balanced";
             if (slow) {
-                // Do not switch an upscaler off unasked.
-                if (sys->scaleAnswer == vout_display_sys_t::ScaleNotAsked) {
+                // Do not switch an upscaler off unasked. The driver
+                // upscaler first gets a smaller target, which keeps most
+                // of the gain; the question comes if that is too slow too.
+                if (engine && sys->scaleCanDrop && sys->scaleAnswer == vout_display_sys_t::ScaleNotAsked) {
+                    sys->scaleLevel = 1;
+                    msg_Warn(vd, "%s misses deadlines, lowering its target to 1.5 times the source", slowName);
+                } else if (sys->scaleAnswer == vout_display_sys_t::ScaleNotAsked) {
+                    // A lighter step exists for the driver upscaler and
+                    // for LiveActionSR Quality, not for Balanced.
+                    sys->scaleAskLighter = engine ? sys->scaleCanLighten : quality;
+                    sys->scaleAskMode = engine ? 2 : quality ? 3 : 1;
                     sys->scaleAskIntr = vlc_interrupt_create();
                     // Set before the thread starts: it may answer at once.
                     sys->scaleAnswer = vout_display_sys_t::ScaleAsking;
                     if (sys->scaleAskIntr &&
                         vlc_clone(&sys->scaleAskThread, AskSlowScale, vd) == 0) {
                         if (sys->reportAsk) {
-                            var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask", 1);
+                            var_SetInteger(vlc_object_parent(vd), "vlccraft-scale-ask",
+                                           sys->scaleAskLighter ? 5 : 1);
                             sys->scaleAskShown = true;
                         }
                         msg_Warn(vd, "%s misses deadlines, asking whether to keep it", slowName);
@@ -1615,6 +1680,18 @@ static const d3d_format_t *SelectOutputFormat(vout_display_t *vd, const video_fo
             (fmt->i_chroma == VLC_CODEC_I420 || fmt->i_chroma == VLC_CODEC_YV12))
         {
             res = GetDirectRenderingFormat(vd, VLC_CODEC_NV12);
+            if (res != nullptr)
+                return res;
+        }
+        // The same for software-decoded 10-bit 4:2:0 video, which the
+        // driver takes as P010. HDR video only when its upscaling is on.
+        if (sys->d3d_dev->adapterDesc.VendorId == GPU_MANUFACTURER_INTEL &&
+            fmt->i_chroma == VLC_CODEC_I420_10L &&
+            (sys->hdrUpscale || (fmt->transfer != TRANSFER_FUNC_SMPTE_ST2084 &&
+                                 fmt->transfer != TRANSFER_FUNC_HLG &&
+                                 !fmt->mastering.max_luminance)))
+        {
+            res = GetDirectRenderingFormat(vd, VLC_CODEC_P010);
             if (res != nullptr)
                 return res;
         }

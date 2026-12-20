@@ -1,80 +1,134 @@
 # Hand-off to Linux: finishing 1.1.0
 
-Written 20 December 2026 from the Windows side. Windows 1.1.0 is final at
-revision `e6c626fde6b` (merged into `master`, release `1.1.0-windows`). The
-owner now wants the Linux version finished to the same level. Delete this
-file when the Linux side has handled it.
+Written 20 December 2026 from the Windows side, and updated the same day
+after a second round of Windows fixes. The owner now wants the Linux
+version finished to the same level. Delete this file when the Linux side
+has handled it.
 
 ## Start here: order of work
 
 1. **Build `master` on Linux and run the tests.** The Windows work changed
    shared code that was never built on Linux: `modules/control/cli/cli.c`
    (commands `upscale` and `quality`), `modules/access/bluray.c` (two debug
-   lines), `modules/gui/qt/maininterface/mainctx.cpp` and
-   `RedesignPlayer.qml`. Run `npm test` in `extras/mcp`; its Linux-only
-   test is skipped on Windows.
-2. **Open Disc panel** on Linux (section "What the owner wants" below).
-3. **AI upscaling rules** on Linux: no size limit, ask instead of switching
-   off, serve `vlccraft-scale-ask` (sections "AI upscaling" and "MCP server").
-4. **The open items below** that are in shared code (C and D).
+   lines), `modules/gui/qt/maininterface/mainctx.cpp` and `.hpp` (the
+   `vlccraft-scale-request` variable and the `scaleRequested` signal),
+   `RedesignPlayer.qml`, `RedesignPlayerView.qml`, and everything touched
+   by the worker rename below. Run `npm test` in `extras/mcp`; its
+   Linux-only test is skipped on Windows.
+2. **The add-on worker has a new name** (section below). Check that the
+   Linux build, the packages and the tests find `vlccraft-addon-worker`.
+3. **Open Disc panel** on Linux (section "What the owner wants" below).
+4. **AI upscaling rules** on Linux: no size limit, the lighter steps, ask
+   instead of switching off, serve `vlccraft-scale-ask` (sections "What
+   was built on Windows in the second round", "AI upscaling" and "MCP
+   server").
 5. Test with AMD and NVIDIA graphics if the hardware is at hand, then make
    the Linux 1.1.0 release.
 
-## Open items and how to fix them
+## The add-on worker is now `vlccraft-addon-worker`
 
-These are the known weak points of the final Windows build. Windows 1.1.0
-is closed, so a Windows fix goes into a later build; where the fix is in
-shared code, Linux gets it by doing it.
+The program that runs add-on modules in their own sandbox process was
+named `hakone-addon-worker`. It is now `vlccraft-addon-worker`
+(`vlccraft-addon-worker.exe` on Windows) everywhere: the Rust crate
+(`modules/gui/qt/addons/worker/Cargo.toml` and `Cargo.lock`), the path
+the player looks for (`modules/gui/qt/addons/addon_manager.cpp`), the
+automake, meson and CMake files, `scripts/build-addon-worker.py`, the
+release scripts (`extras/package/release/package.py`, `build-msi.py`,
+`package-linux.sh`, `addon_runtime_check.py` and their tests), the Arch
+package files, `extras/package/vlccraft-linux.sh`,
+`test/addon_app_smoke.py` and the documentation. 35 files, text
+replacement only.
 
-**A. 1080p to 4K is at the limit of a small GPU.** On an Intel Arc 140T the
-model uses 75 to 90% of the Compute engine; 1080p24 usually holds, 1080p30
-often brings up the question. The model's cost follows the number of output
-pixels, so the fix is a smaller target, not a faster path:
-- add a middle step. When the upscaler misses deadlines, first lower its
-  target to 1.5 times the source (1080p to 2880×1620) and let the normal
-  scaler do the rest, and only ask the question if that is still too slow;
-- add a third button to the question, "Use lighter upscaling", for the
-  same step;
-- remember the step per source size and frame rate for the session, so the
-  next video of the same kind starts at the level that held.
-On Windows the target is the `dstWidth, dstHeight` pair passed to
-`D3D11_NativeScale`. On Linux the same idea applies to the vendor engines
-in `modules/video_output/libplacebo/display.c`. Not built, not measured.
+Kept on purpose, so that add-ons written for Hakone still load: the add-on
+ids (`org.hakone.episodes`, `org.hakone.tvmaze`,
+`org.hakone.thesubtitledb`), the `x-hakone-...` manifest keys, and the
+environment variable `HAKONE_ADDON_WORKER` that the SDK fixture tests read.
 
-**B. HDR video and software-decoded 10-bit video are not upscaled.**
-- Software-decoded 10-bit (Windows): the same trick as for 8-bit. Ask for
-  P010 instead of I420 10-bit in `SelectOutputFormat`, then the picture
-  reaches the driver. On Intel that gives the driver's video scaler, not
-  the AI model.
-- HDR: the Intel driver runs no AI model on 10-bit pictures at all, so
-  there is nothing to switch on for Intel. LiveActionSR replaces only the
-  luma plane and was made for SDR; running it on PQ luma is possible but
-  the result must be judged by eye on an HDR display before it is offered.
-  Suggested: keep HDR excluded by default, add it as an experiment behind
-  a setting, and let the owner compare. RTX and AMD: check what the
-  current drivers offer for HDR; not looked into.
+Checked on Windows: the full build passes, the package contains
+`vlccraft-addon-worker.exe` and no longer the old name, and the player's
+log shows "Add-on helper launch 1: vlccraft-addon-worker.exe". **Not
+checked:** the Linux build and packages, the Python packaging tests, the
+MSI script, and an add-on actually doing its work through the renamed
+program. An existing Linux build directory still holds the old binary;
+build clean or delete it, so that no package picks up both.
 
-**C. A mode set through MCP is temporary (shared code).** `upscale` writes
-`vlccraft-video-scale` directly, and the interface sends its own setting
-again when playback starts or stops. Fix: make the interface the only
-owner. Let `upscale` set a request variable on the libvlc object (for
-example `vlccraft-scale-request`), have `MainCtx` listen to it and update
-the same properties the menu uses (`upscaleEnabled`, `upscaleMethod` in
-`RedesignPlayer.qml`). Then the menu shows the remote change and it
-survives the next item. Without an interface (`-I dummy`), keep the direct
-write.
+## What was built on Windows in the second round
 
-**D. The Intel VSR menu entry on mixed graphics (Windows).** The entry
-appears when any display adapter is Intel, but the player may run on
-another vendor's adapter. Fix: have the Direct3D output publish the vendor
-of the adapter it really uses (a variable next to `vlccraft-hdr-status`),
-and name the entry from that: Intel VSR, RTX VSR or AMD VideoSR. The Linux
-probe (`MainCtx::probeVideoSR`) already works per device.
+All of this is in `master`. Where it is in shared code, Linux has it after
+building; where it is in the Direct3D output, Linux needs its own version
+in `modules/video_output/libplacebo/display.c`.
 
-**E. Not tested.**
-- Linux build of the shared code: step 1 above.
-- NVIDIA and AMD upscalers with the new sizing: needs the hardware. Until
-  someone has tried them, say so in the release notes, as Windows does.
+**A. Lighter upscaling steps (Windows output; Linux to do).** The driver
+upscaler first targets the size the picture has on the display. When it
+misses deadlines it now lowers its target to 1.5 times the source
+(1080p to 2880×1620) without asking, and the normal scaler does the rest.
+Only if that is still too slow does the question come, and it has a third
+button, "Use lighter upscaling": 1.25 times the source for the driver
+upscaler, or Balanced instead of Quality for LiveActionSR. LiveActionSR
+Balanced has no lighter step, so its question keeps two buttons. Code:
+`scaleLevel`, `scaleCanDrop`, `scaleCanLighten`, `ScaleLighter` and
+`AskSlowScale` in `modules/video_output/win32/direct3d11.cpp`. Measured
+on an Arc 140T, 4K display: 1080p30 dropped to 2880×1620 and played on
+without a question (33 late pictures in 18 s, all around the change);
+1080p60 dropped, then asked, and each of the three answers did what it
+says. The "lighter" answer applies only to the mode it was asked for
+(`scaleAskMode`). Not built: remembering the step for the next video of
+the same kind.
+
+**B. Software-decoded 10-bit video reaches the driver (Windows).**
+`SelectOutputFormat` asks for P010 when the source is 10-bit 4:2:0 on an
+Intel adapter. Measured: 1080p 10-bit HEVC with hardware decoding off is
+scaled by "Intel video scaling" (the driver's video scaler, not the AI
+model), 2 late pictures in 14 s.
+
+**C. HDR upscaling as an experiment (Windows).** New option
+`--d3d11-hdr-upscale`, off by default. With it, HDR video goes through the
+same upscaling rules: LiveActionSR on the PQ luma, or the driver scaler in
+automatic mode. Measured on a 1080p HDR10 test pattern: off leaves HDR
+alone; on with Balanced reports "LiveActionSR Balanced active" (too slow
+on this GPU, it asks); on with the driver reports "Intel video scaling
+active". **Nobody has looked at the picture on an HDR display.** That is
+the point of the experiment, and it is the owner's call whether it becomes
+a menu entry. RTX and AMD with HDR: not looked into.
+
+**D. The player window owns the upscaling mode (shared code).** The
+interface creates the string variable `vlccraft-scale-request` on the
+libvlc object. `upscale <mode>` writes the mode name there and answers
+`requested: <mode>`; `MainCtx` emits `scaleRequested`, and
+`RedesignPlayer.qml` (`onScaleRequested`) updates `upscaleEnabled`,
+`upscaleMethod` and the DVD or video switch, and saves them as the menu
+does. Without the window (no such variable) the command writes
+`vlccraft-video-scale` as before and answers `mode: <mode>`. Tested on
+Windows through the MCP server: the mode changed, the setting was saved,
+and it was there after the run. **On Linux this needs a build and one
+test with `amd` or `nvidia`**, which the QML takes only when the probe
+found that engine. A request made before the player view has loaded is
+lost, and reading the mode straight after a request can still show the old
+one, because the window applies it on its own thread.
+
+**E. The driver upscaler's menu entry is named from the adapter in use
+(Windows).** `MainCtx` asks DXGI for the first adapter, which is the one
+Direct3D uses by default, and sets bit 4 (Intel), 8 (NVIDIA) or 16 (AMD)
+of `videoSRMask`. The entry reads Intel VSR, RTX VSR or AMD VideoSR; the
+saved method name stays `intel` for all three. Bits 1 and 2 are still the
+Linux probe's. Tested on Intel only. The AMD name is shown for any AMD
+adapter, also in a build without the AMF scaler, where the mode falls back
+to LiveActionSR.
+
+**F. The bars over the video are more see-through.** `playbackTint` in
+`RedesignPlayerView.qml` is now 0.58 on Windows as on Linux (it was 0.78);
+macOS keeps 0.78. The owner reported the bars as no longer transparent on
+Windows. Measured on the released build they were transparent but let only
+22% of the picture through; now 42%.
+
+## Still open
+
+- Linux build of the shared code and of the rename: steps 1 and 2 above.
+- The Linux output needs A, and the question itself, in
+  `modules/video_output/libplacebo/display.c`.
+- NVIDIA and AMD upscalers with the new sizing and steps: needs the
+  hardware. Until someone has tried them, say so in the release notes, as
+  Windows does.
 - `vlccraft_disc` with a real DVD, Audio CD or Video CD: put one in the
   drive, set `VLCCRAFT_DISC`, and call the tool once per format. Only the
   location building is tested.
@@ -214,8 +268,8 @@ Where the Windows code is:
   gets the destination size.
 - `modules/video_output/win32/dvd_sr.h`: the size test in `run`, and
   `keepGoing()`, which clears the missed-deadline counters.
-- `modules/gui/qt/maininterface/mainctx.cpp`: bit 4 of `videoSRMask` is set
-  on Windows when a display adapter has vendor 8086.
+- `modules/gui/qt/maininterface/mainctx.cpp`: bits 4, 8 and 16 of
+  `videoSRMask` are set on Windows from the first DXGI adapter's vendor.
 - `modules/gui/qt/player/qml/redesign/RedesignPlayer.qml`: `intelAvailable`
   and the `scale-intel` menu row.
 
@@ -242,8 +296,8 @@ Measured on Windows, Intel Arc 140T, 4K display, test patterns:
 
 Not checked on Windows: RTX VSR and AMD VideoSR with the new sizing, sources
 above 1080p, and how the picture looks (only the log, the late-picture
-counts and the GPU engine load were read). HDR video is still not upscaled
-by either engine. Software-decoded 10-bit video is not upscaled either.
+counts and the GPU engine load were read). HDR video is upscaled only with
+`--d3d11-hdr-upscale`.
 The two log lines that said "GPU upscaling disabled after repeated ..." now
 say "GPU upscaling keeps missing deadlines" and "keeps skipping frames",
 because the upscaler is no longer switched off there.
@@ -256,12 +310,14 @@ Linux build of this code was not run.**
 
 - Remote control command `quality` and tool `vlccraft_quality`: three
   lines, `status:` (the `vlccraft-hdr-status` string of the video output,
-  or `none`), `mode:` and `question:` (`pending` or `none`).
+  or `none`), `mode:` and `question:` (`pending`, `pending, lighter step offered` or
+  `none`).
 - Remote control command `upscale [mode]` and tool `vlccraft_upscale`:
   `off`, `balanced`, `auto`, `quality`, and on Linux `amd` and `nvidia`,
-  written straight to `vlccraft-video-scale` (0, 1, 2, 3, 4, 5). Without an
-  argument it prints the mode. `keep` and `stop` answer the "AI upscaling
-  is too slow" question.
+  sent to the player window through `vlccraft-scale-request`, or written
+  straight to `vlccraft-video-scale` (0, 1, 2, 3, 4, 5) when there is no
+  window. Without an argument it prints the mode. `keep`, `lighter` and
+  `stop` answer the "AI upscaling is too slow" question.
 - Tool `vlccraft_disc` with `format` (dvd, bluray, cdda, vcd, dvda) and
   `mode` (menus, direct), limited to the drive in `VLCCRAFT_DISC`. It builds
   the same locations as the Open Disc panel, and `dvd:///dev/sr0` style
@@ -270,20 +326,18 @@ Linux build of this code was not run.**
 
 How the question is answered remotely: the Direct3D output creates the
 integer variable `vlccraft-scale-ask` on the video output object. It is 1
-while the question is open; a client writes 2 (keep) or 3 (turn off), the
+while the question is open, or 5 when the question also offers the lighter
+step; a client writes 2 (keep), 3 (turn off) or 4 (lighter, only after a
+5), the
 output takes the answer on the next picture, closes the dialog and sets the
 variable back to 0. **When Linux adds the question to
 `modules/video_output/libplacebo/display.c`, it should create and serve the
-same variable**, and then `quality` and `upscale keep|stop` work unchanged.
+same variable**, and then `quality` and `upscale keep|lighter|stop` work unchanged.
 Until then `question:` is always `none` on Linux.
 
 Known limits: a remote answer is taken when the next picture is shown, so
-while playback is paused the dialog stays on screen. The Intel VSR menu
-entry appears whenever an Intel display adapter exists; on a computer where
-Direct3D runs on another vendor's adapter it selects that vendor's driver
-upscaler instead. The mode set by `upscale` lasts for the current playback. The
-interface sends its own AI & MCP setting again when playback starts or
-stops, and the menu does not show the remote change.
+while playback is paused the dialog stays on screen. In the player's pipe
+protocol the command and its argument are separated by a tab, not a space.
 
 `extras/mcp/README.md` describes the tools; `extras/mcp/test.cjs` covers
 the location building, the tool count and the refusals. The MCP server now

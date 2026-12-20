@@ -1061,7 +1061,37 @@ FocusScope {
     property bool videoUpscale: String(MainCtx.settingValue("video/lowResNeural2x", MainCtx.settingValue("video/streamNeural2x", false))) === "true"
     readonly property bool amdAvailable: Qt.platform.os === "linux" && (MainCtx.videoSRMask & 1) !== 0
     readonly property bool nvidiaAvailable: Qt.platform.os === "linux" && (MainCtx.videoSRMask & 2) !== 0
-    readonly property bool intelAvailable: Qt.platform.os === "windows" && (MainCtx.videoSRMask & 4) !== 0
+    // The driver upscaler of the graphics adapter the player runs on. The
+    // saved method name stays "intel" for every vendor.
+    readonly property bool intelAvailable: Qt.platform.os === "windows" && (MainCtx.videoSRMask & 28) !== 0
+    readonly property string driverScaleName: (MainCtx.videoSRMask & 8) ? qsTr("RTX VSR") : (MainCtx.videoSRMask & 16) ? qsTr("AMD VideoSR") : qsTr("Intel VSR")
+    Connections {
+        target: MainCtx
+        // A remote control (the MCP server) asked for a mode. Apply it
+        // through the same settings as the menu, so it shows and lasts.
+        function onScaleRequested(mode) {
+            if (mode === "off") {
+                rootPlayer.setUpscaleEnabled(false)
+                return
+            }
+            if (!["auto", "balanced", "quality", "amd", "nvidia"].includes(mode)) return
+            if (!rootPlayer.upscaleEnabled) rootPlayer.setUpscaleEnabled(true)
+            // DVDs and other video have their own switch in the menu.
+            if (/^dvd(simple|nav)?:/i.test(Player.url.toString())) {
+                if (!rootPlayer.dvdUpscale) {
+                    rootPlayer.dvdUpscale = true
+                    MainCtx.setSettingValue("video/dvdNeural2x", true)
+                }
+            } else if (!rootPlayer.videoUpscale) {
+                rootPlayer.videoUpscale = true
+                MainCtx.setSettingValue("video/lowResNeural2x", true)
+            }
+            // "auto" and the driver entry of the menu select the same mode.
+            if (mode === "auto" && rootPlayer.upscaleMethod === "intel") return
+            rootPlayer.upscaleMethod = mode
+            MainCtx.setSettingValue("video/upscaleMethod", mode)
+        }
+    }
     property string upscaleMethod: String(MainCtx.settingValue("video/upscaleMethod", "auto"))
     property bool upscaleEnabled: String(MainCtx.settingValue("video/upscaleEnabled", true)) === "true"
     readonly property bool upscaleOn: upscaleEnabled && (dvdUpscale || videoUpscale)
@@ -1308,7 +1338,7 @@ FocusScope {
                         {text: qsTr("Preferred AI mode"), children: [
                             {id: "scale-auto", text: qsTr("Automatic"), checked: !["balanced", "quality"].includes(rootPlayer.upscaleMethod) && !(rootPlayer.amdAvailable && rootPlayer.upscaleMethod === "amd") && !(rootPlayer.nvidiaAvailable && rootPlayer.upscaleMethod === "nvidia") && !(rootPlayer.intelAvailable && rootPlayer.upscaleMethod === "intel")},
                             ...(rootPlayer.intelAvailable ? [
-                                {id: "scale-intel", text: qsTr("Intel VSR"), checked: rootPlayer.upscaleMethod === "intel"}
+                                {id: "scale-intel", text: rootPlayer.driverScaleName, checked: rootPlayer.upscaleMethod === "intel"}
                             ] : []),
                             ...(rootPlayer.amdAvailable ? [
                                 {id: "scale-amd", text: qsTr("AMD VideoSR 1.0"), checked: rootPlayer.upscaleMethod === "amd"}

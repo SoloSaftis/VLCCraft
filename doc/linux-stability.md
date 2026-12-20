@@ -321,7 +321,7 @@ One run per condition cannot isolate drive, pairing or encoder costs.
   and Chromecast retry tests, `node --test modules/gui/qt/tests/test_linux_disc.mjs`,
   and the Rust test suites under `modules/access/bluray-episodes` and
   `contrib-addons/episodes`. The six portable Episodes worker tests also
-  require the staged Wasm package and hakone-addon-worker.
+  require the staged Wasm package and vlccraft-addon-worker.
 
 ### GUI seek regression on Google TV
 

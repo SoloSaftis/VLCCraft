@@ -135,9 +135,10 @@ FocusScope {
     property int fullscreenControlsSensitivity: 3
     // Video and artwork stay behind the bars even when desktop blur is off.
     readonly property bool playbackOverlay: started && !libraryExpanded && !minimalView
-    // Keep labels and icons opaque. Linux overlays need a lighter tint
-    // to leave the picture visible on dark disc menus.
-    readonly property real playbackTint: Qt.platform.os === "linux" ? 0.58 : 0.78
+    // Keep labels and icons opaque. A lighter tint leaves the picture
+    // visible behind the bars, also on dark scenes and disc menus. macOS
+    // keeps the darker tint it was designed with.
+    readonly property real playbackTint: Qt.platform.os === "osx" ? 0.78 : 0.58
     readonly property real chromeOpacity: playbackOverlay
         ? Math.max(0.1, Math.min(playbackTint, fullscreenControlsOpacity))
         : fullscreen ? Math.max(0.1, Math.min(1, fullscreenControlsOpacity)) : 1

@@ -34,7 +34,7 @@ prepare() {
             paths+=("$file")
         fi
     done < <(find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
-        \( -name '*.so*' -o -name 'vlc-*' -o -name hakone-addon-worker -o -name 'vlccraft*' \) -print0)
+        \( -name '*.so*' -o -name 'vlc-*' -o -name vlccraft-addon-worker -o -name 'vlccraft*' \) -print0)
     if (( ${#paths[@]} )); then
         command -v patchelf >/dev/null || { echo 'Legacy archive needs patchelf on PATH' >&2; return 1; }
         patchelf --set-rpath '' "${paths[@]}"
@@ -83,7 +83,7 @@ package() {
     # Only the read-only dependency scan runs outside fakeroot. Keep the
     # LD_PRELOAD/LD_LIBRARY_PATH pair intact for all packaging operations.
     find "$app/lib" "$app/bin" "$app/libexec/vlc" -type f \
-        \( -name '*.so*' -o -name 'vlc-*' -o -name hakone-addon-worker -o -name 'vlccraft*' \) ! -name vlccraft-airplay-video ! -name '*.py' -print0 >"$srcdir/binaries"
+        \( -name '*.so*' -o -name 'vlc-*' -o -name vlccraft-addon-worker -o -name 'vlccraft*' \) ! -name vlccraft-airplay-video ! -name '*.py' -print0 >"$srcdir/binaries"
     find "$app/jre/lib" -type f -name '*.so' -print0 >>"$srcdir/binaries"
     printf '%s\0' "$app/jre/bin/java" >>"$srcdir/binaries"
     env -u LD_PRELOAD LD_LIBRARY_PATH="$app/lib:$app/lib/vlc:$app/jre/lib:$app/jre/lib/server" \
