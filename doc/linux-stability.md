@@ -227,7 +227,7 @@ than `make install`.
 
 ### Final 1.1.0 Linux build, 20 December 2026
 
-Package release 3, revision `76f42e38714`, installed from the archive with
+The 1.1.0 release build (tested as revision `76f42e38714`; the release is that code plus this note), installed from the archive with
 `install-user.sh`, same PC and invisible screen (Vulkan, Mesa 26.3.2-3):
 MCP session 224 of 224 (AMD VideoSR active on 720p), `files` 18 of 18,
 `controls` 10 of 10, `disc` 7 of 7, `window` 12 of 12 and `buttons` 6 of 6
