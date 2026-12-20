@@ -515,7 +515,7 @@ public:
             pts - previousPts < VLC_TICK_FROM_MS(250) && elapsed > interval) {
             if (++skipped >= 3) {
                 failed = true;
-                msg_Warn(vd, "GPU upscaling disabled after repeated skipped frames");
+                msg_Warn(vd, "GPU upscaling keeps skipping frames");
             }
         } else
             skipped = 0;
@@ -528,7 +528,7 @@ public:
         if (++frames == 25) {
             if (slow >= 4 && overloaded) {
                 failed = true;
-                msg_Warn(vd, "GPU upscaling disabled after repeated missed deadlines");
+                msg_Warn(vd, "GPU upscaling keeps missing deadlines");
             }
             overloaded = slow >= 4;
             frames = slow = 0;
