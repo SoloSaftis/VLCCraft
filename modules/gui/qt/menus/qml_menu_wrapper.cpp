@@ -497,6 +497,16 @@ void QmlMenuBar::popupPlaybackMenu( QQuickItem* button )
 {
     popupMenuCommon(button, [this](QMenu* menu) {
         NavigMenu( m_ctx->getIntf(), menu );
+        if (m_episodesAvailable && !menu->actions().isEmpty())
+        {
+            QAction *first = menu->actions().constFirst();
+            QAction *episodes = new QAction(qtr("&Episodes"), menu);
+            connect(episodes, &QAction::triggered, this, [this]() {
+                emit customActionTriggered(QStringLiteral("episodes"));
+            });
+            menu->insertAction(first, episodes);
+            menu->insertSeparator(first);
+        }
     });
 }
 

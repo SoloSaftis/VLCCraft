@@ -1375,8 +1375,11 @@ FocusScope {
                 result.push({id: "addon:" + command.id, text: qsTr("Add-on: %1").arg(command.name || command.id)})
             return result
         }
+        // The same panel as the Episodes button of the control bar.
+        episodesAvailable: view.discEpisodes || view.panelShown(view.layoutModel.episodesPanel.slice(6))
         onCustomActionTriggered: id => {
-            if (id === "open-disc") rootPlayer.showDiscDialog()
+            if (id === "episodes") view.togglePanel(view.layoutModel.episodesPanel.slice(6))
+            else if (id === "open-disc") rootPlayer.showDiscDialog()
             else if (id === "disc-keys") DialogsProvider.discKeysDialog()
             else if (id === "bluray-help") DialogsProvider.blurayPlaybackHelp()
             else if (id.startsWith("linux-")) rootPlayer.linuxDiscAction(id)
