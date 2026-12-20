@@ -305,6 +305,8 @@ public:
 #endif
 
     bool fallback() const { return failed; }
+    /// The user chose to go on after missed deadlines: count from zero again.
+    void keepGoing() { failed = overloaded = false; slow = frames = skipped = 0; }
     bool starting() const
     {
 #ifdef VLCCRAFT_MATRIX_SR
