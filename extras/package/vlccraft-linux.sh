@@ -1,5 +1,5 @@
 #!/bin/sh
-# Package a trusted native Arch/CachyOS install including its private media libraries.
+# Package a trusted native Arch/CachyOS or Fedora install including its private media libraries.
 set -eu
 prefix=${1:?pass the directory containing bin/vlccraft from a staged install}
 test -x "$prefix/bin/vlccraft"
@@ -48,7 +48,7 @@ case "$amf" in /usr/include|/usr/include/) ;; *) amf_flags="-isystem $amf" ;; es
 # shellcheck disable=SC2086
 "${CXX:-c++}" -O2 -std=c++17 $amf_flags -fPIC -shared -fvisibility=hidden \
     "$sr/amd_videosr.cpp" -ldl -o "$vsr/libvlccraft_videosr.so"
-install -m644 "$amf/../share/licenses/amf-headers/LICENSE.txt" "$vsr/LICENSE.amf-headers"
+install -m644 "${AMF_LICENSE:-$amf/../share/licenses/amf-headers/LICENSE.txt}" "$vsr/LICENSE.amf-headers"
 install -m644 "$sr/verify_amd_videosr.py" "$sr/NOTICE.md" "$sr/LICENSE.LiveActionSR" "$sr/nvidia_videosr.cpp" "$vsr/"
 install -m755 "$sr/probe.py" "$sr/install-nvidia-videosr.sh" "$vsr/"
 if test -n "${NVVFX_INCLUDE:-}"; then
@@ -60,7 +60,8 @@ find "$app/lib" "$app/libexec" "$app/bin" -type f \( -name '*.so*' -o -name vlcc
 install -m644 "$src/extras/package/arch/bluray-match.py" "$app/libexec/vlc/vlccraft-disc-match.py"
 "$src/extras/package/arch/runtime.sh" relocate "$app"
 "$src/extras/package/arch/runtime.sh" audit "$app"
-"$src/extras/package/arch/bdj.sh" "$app"
+# Fedora passes its own BD-J runtime script (extras/package/fedora/bdj.sh).
+"${VLCCRAFT_BDJ:-$src/extras/package/arch/bdj.sh}" "$app"
 cat > "$app/vlccraft" <<'LAUNCH'
 #!/bin/sh
 set -eu
