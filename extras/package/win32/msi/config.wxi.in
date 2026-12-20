@@ -1,11 +1,11 @@
 <?xml version='1.0'?>
 <Include>
     <?define ShortProductName = "vlccraft" ?>
-    <?define ProductName = "vlccraft Media Player" ?>
-    <?define Manufacturer = "vlccraft" ?>
-    <?define AboutURL = "https://hakone.org/" ?>
-    <?define SupportURL = "https://hakone.org/" ?>
-    <?define UpdatesURL = "https://hakone.org/" ?>
+    <?define ProductName = "VLCCraft Media Player" ?>
+    <?define Manufacturer = "VLCCraft" ?>
+    <?define AboutURL = "https://github.com/SoloSaftis/VLCCraft" ?>
+    <?define SupportURL = "https://github.com/SoloSaftis/VLCCraft" ?>
+    <?define UpdatesURL = "https://github.com/SoloSaftis/VLCCraft" ?>
 
     <?define VerMajor = "@HAKONE_VERSION_MAJOR@" ?>
     <?define VerMinor = "@HAKONE_VERSION_MINOR@" ?>
@@ -41,7 +41,7 @@
         <?define PlatformProgramFilesFolder = "ProgramFiles64Folder" ?>
     <?endif ?>
 
-    <?define AppFolder = "vlccraft" ?>
+    <?define AppFolder = "VLCCraft" ?>
 
 
     <?define BaseGuid = "f47ce203-4aca-4e52-9f0f-16c4ab24a7" ?>

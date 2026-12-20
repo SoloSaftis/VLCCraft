@@ -269,7 +269,7 @@
                 <Shortcut Id="VLCCleanShortcut" Name="Reset $(var.ProductName) preferences and cache files" Target="[APPLICATIONFOLDER]vlccraft.exe" Arguments="--reset-config --reset-plugins-cache vlc://quit" />
                 <Shortcut Id="NEWSShortcut" Name="Release Notes" Target="[APPLICATIONFOLDER]NEWS.txt" />
                 <util:InternetShortcut Id="WebsiteShortcut" Name="VLCCraft website" Target="https://github.com/SoloSaftis/VLCCraft"/>
-                <util:InternetShortcut Id="DocumentationShortcut" Name="Documentation" Target="https://hakone.org/"/>
+                <util:InternetShortcut Id="DocumentationShortcut" Name="Documentation" Target="https://github.com/SoloSaftis/VLCCraft#readme"/>
                 <!-- RegistryValue which serves as KeyPath -->
                 <RegistryValue Root="HKCU"
                                Key="Software\vlccraft"
