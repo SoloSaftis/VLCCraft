@@ -20,7 +20,7 @@ from version import ROOT, validate_tag
 
 MSI_SOURCES = ROOT / 'extras/package/win32/msi'
 # The heat fragments product.wxs references, by folder.
-FOLDERS = ('Plugins', 'Visualization', 'Locale', 'Lua', 'Skins', 'Hrtfs', 'Share', 'Licenses')
+FOLDERS = ('Plugins', 'Visualization', 'Locale', 'Lua', 'Skins', 'Hrtfs', 'Licenses')
 REQUIRED = ('vlccraft.exe', 'vlccraft-addon-worker.exe', 'libvlc.dll', 'libvlccore.dll', 'vlccraft.ico', 'plugins', 'lua')
 
 
@@ -45,6 +45,27 @@ def heat(package, work, name, *extra):
     return output
 
 
+def other_folders(package, work):
+    """Every folder product.wxs has no group of its own for (add-ons, the
+    AirPlay sender, the MCP server, share) goes into CompShareGroup, so the
+    installer has the same files as the portable package."""
+    known = {name.lower() for name in FOLDERS}
+    sources, groups = [], []
+    for folder in sorted(package.iterdir()):
+        if not folder.is_dir() or folder.name.lower() in known:
+            continue
+        name = 'Other' + re.sub(r'[^A-Za-z0-9]', '', folder.name).capitalize()
+        sources.append(heat(package, work, name, '--dir', str(folder)))
+        groups.append(f'Comp{name}Group')
+    refs = ''.join(f'            <ComponentGroupRef Id="{group}"/>\n' for group in groups)
+    share = work / 'Share.fragment.wxs'
+    share.write_text('<?xml version="1.0" encoding="utf-8"?>\n'
+                     '<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">\n    <Fragment>\n'
+                     '        <ComponentGroup Id="CompShareGroup">\n' + refs +
+                     '        </ComponentGroup>\n    </Fragment>\n</Wix>\n')
+    return sources + [share]
+
+
 def build(package, output, wix, tag):
     info = validate_tag(tag)
     for name in REQUIRED:
@@ -65,6 +86,7 @@ def build(package, output, wix, tag):
         sources = [MSI_SOURCES / 'product.wxs', MSI_SOURCES / 'extensions.wxs']
         sources += [heat(package, work, name, '--dir', str(package / name.lower())) for name in FOLDERS
                     if (package / name.lower()).is_dir()]
+        sources += other_folders(package, work)
         sources.append(heat(package, work, 'TopLevel', '--dir', str(package), '--top-level',
                             '--skip-listed', str(MSI_SOURCES / 'product.wxs')))
         objects = []
