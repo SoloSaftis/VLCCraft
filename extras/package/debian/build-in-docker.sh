@@ -7,11 +7,12 @@
 # WORK is an empty folder for the build; the package ends up in WORK/dist.
 # Steps default to "all" (see build-deb.sh). The source tree is mounted read
 # only. The build runs as a regular user with your user and group ids.
+# Set VLCCRAFT_REVISION when the source tree is not a git checkout.
 set -euo pipefail
 work=$(realpath -m "${1:?usage: build-in-docker.sh WORK [STEP...]}"); shift
 src=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
 mkdir -p "$work"
-rev=$(git -C "$src" rev-parse --short=11 HEAD 2>/dev/null || echo unknown)
+rev=${VLCCRAFT_REVISION:-$(git -C "$src" rev-parse --short=11 HEAD 2>/dev/null || echo unknown)}
 name=${VLCCRAFT_CONTAINER:-vlccraft-debian-build}
 if ! docker container inspect "$name" >/dev/null 2>&1; then
     docker run -d --name "$name" --cpus="${CPUS:-8}" --memory="${MEMORY:-7g}" \
