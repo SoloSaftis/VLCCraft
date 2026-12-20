@@ -1,7 +1,8 @@
 # Hand-off to Linux: finishing 1.1.0
 
-Written 20 December 2026 from the Windows side. Windows 1.1.0 is at
-revision `c2da6f43224`, merged into `master`, release `1.1.0-windows`.
+Written 20 December 2026 from the Windows side. Windows 1.1.0 is the
+head of `master`, release `1.1.0-windows`; the release notes name the
+exact revision.
 The owner wants the Linux version finished to the same level. Delete this
 file when the Linux side has handled it.
 
@@ -25,7 +26,7 @@ dialog titled "AI upscaling is too slow".
 3. Section 3: the Open Disc panel.
 4. Section 4: the upscaling rules in the Linux output.
 5. Section 5: check the remote control and MCP tools on Linux.
-6. Section 6: the bar tint, a one-minute look.
+6. Section 6: the disc menu fix, the Episodes entry and the bar tint.
 7. Test with AMD and NVIDIA graphics if the hardware is at hand, then make
    the Linux 1.1.0 release. Keep the "not tested" notes in the release
    text for what nobody tried.
@@ -40,6 +41,8 @@ Shared files the Windows work changed and Linux has never compiled:
 | `modules/gui/qt/player/qml/redesign/RedesignPlayerView.qml` | `playbackTint` |
 | `modules/access/bluray.c` | debug lines in shared parts; the rest is inside the Windows branch |
 | `extras/mcp/server.cjs`, `test.cjs`, `README.md` | tools `quality`, `upscale`, `disc` |
+| `src/input/decoder.c` | removes overlay channels with the video decoder (section 6) |
+| `modules/gui/qt/menus/qml_menu_wrapper.cpp`, `.hpp` | property `episodesAvailable`, Episodes entry in the Playback menu (section 6) |
 | 35 files of the worker rename | section 2 |
 
 ## 2. The add-on worker is now `vlccraft-addon-worker`
@@ -455,7 +458,32 @@ screen. A mode request sent before the player view has loaded is lost.
 Reading the mode straight after a request can show the old one for a
 moment, because the window applies it on its own thread.
 
-## 6. The bars over the video
+## 6. Smaller changes in shared code
+
+**Disc menu graphics stayed on screen after the disc (core, all systems).**
+Play a Blu-ray with menus, then open a file: the menu's buttons stayed
+drawn over the new video, or in its black bars when the shape differed.
+Cause: the Blu-ray module is closed after its video decoder, so its
+`ES_OUT_VOUT_DEL_OVERLAY` finds no decoder and does nothing, and the video
+output, which is kept for the next item, keeps the overlay channel. Fix in
+`src/input/decoder.c`: the decoder remembers the channels it registered in
+`vlc_input_decoder_AddVoutOverlay` (`video.overlays`, up to 8) and
+unregisters them before it returns the video output
+(`input_resource_PutVout`). Tested on Windows with one UHD disc: menu →
+file, file → main film → file. **Linux very likely had the same fault;
+check it the same way with a Blu-ray that has a menu.**
+
+**Episodes in the Playback menu (shared code).** When the Episodes panel
+is available (`view.discEpisodes` or the bundled Episodes add-on panel is
+shown), the top Playback menu starts with **Episodes** and a separator.
+It opens the same panel as the control bar's Episodes button
+(`view.togglePanel`). `QmlMenuBar::popupPlaybackMenu` inserts the action
+and emits `customActionTriggered("episodes")`; `RedesignPlayer.qml` sets
+`episodesAvailable` and handles the id. Tested on Windows with three files
+named `Test.Show.S01E01` to `E03` (entry present, opens the list) and with
+a single film (entry absent). Not tested with a disc's episode list.
+
+**The bars over the video.**
 
 `playbackTint` in `RedesignPlayerView.qml` is the darkness of the top and
 bottom bars while something plays. It was 0.58 on Linux and 0.78 elsewhere.
@@ -512,7 +540,12 @@ translations are shared.
 ## 8. What was and was not tested
 
 Tested on one Windows 11 PC with an Intel Arc 140T and a 4K display:
-everything in the table of 4.5; each button of the question; remote
+everything in the table of 4.5; each button of the question; a playback
+stability run through the remote control (seven file types in a row, 25
+fast seeks, pause, speed changes, frame stepping, fullscreen toggles,
+mode changes, stop and play loops, quick item switches, leaving with the
+question open, disc and file in turn): no crash, no Direct3D error, clean
+exit each time; remote
 `keep`, `stop` and `lighter`; a mode request through the MCP server and
 that it was saved; the worker rename as far as section 2 says; the bar
 tint by measuring a screen capture; the Open Disc panel as far as section
@@ -533,6 +566,11 @@ Not tested:
 - the MSIX installer. It is signed with a throw-away test certificate
   that must not be added to the Trusted Root store of a real computer;
   test it in Windows Sandbox or a virtual machine.
+
+Seen and not fixed: the log line "main error: buffer deadlock prevented"
+appears when a UHD disc starts or is left (six times in the disc run), and
+"hardware acceleration picture allocation failed" once during quick item
+switching. Playback went on in each case.
 
 Not built:
 

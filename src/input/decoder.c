@@ -121,6 +121,11 @@ struct decoder_video
     enum vlc_vout_order vout_order;
     bool started;
     bool drained;
+    /* Overlay channels this decoder registered on its vout (disc menu
+     * graphics). The vout outlives the decoder and is used again for the
+     * next item, so they are removed with the decoder. */
+    size_t overlays[8];
+    unsigned overlay_count;
 
     /* pool to use when the decoder doesn't use its own */
     struct picture_pool_t *out_pool;
@@ -2369,6 +2374,13 @@ static void DeleteDecoder( vlc_input_decoder_t *p_owner, enum es_format_category
                  * last reference is needed for notify callbacks */
                 vout_Hold(vout);
 
+                /* The owner of an overlay (the Blu-ray module) is closed
+                 * after its decoder and can no longer remove it then. */
+                for (unsigned i = 0; i < p_owner->video.overlay_count; i++)
+                    vout_UnregisterSubpictureChannel(vout,
+                                                     p_owner->video.overlays[i]);
+                p_owner->video.overlay_count = 0;
+
                 enum input_resource_vout_state vout_state;
                 input_resource_PutVout(p_owner->p_resource, vout, &vout_state);
                 if (vout_state == INPUT_RESOURCE_VOUT_STOPPED)
@@ -3156,6 +3168,8 @@ int vlc_input_decoder_AddVoutOverlay( vlc_input_decoder_t *owner, subpicture_t *
     sub->i_channel = *channel = channel_id;
     sub->i_order = 0;
     sub->b_ephemer = true;
+    if( owner->video.overlay_count < ARRAY_SIZE(owner->video.overlays) )
+        owner->video.overlays[owner->video.overlay_count++] = channel_id;
     vout_PutSubpicture( owner->video.vout, sub );
 
     vlc_fifo_Unlock(owner->p_fifo);
@@ -3174,6 +3188,13 @@ int vlc_input_decoder_DelVoutOverlay( vlc_input_decoder_t *owner, size_t channel
         return VLC_EGENERIC;
     }
     vout_UnregisterSubpictureChannel( owner->video.vout, channel );
+    for( unsigned i = 0; i < owner->video.overlay_count; i++ )
+        if( owner->video.overlays[i] == channel )
+        {
+            owner->video.overlays[i] =
+                owner->video.overlays[--owner->video.overlay_count];
+            break;
+        }
 
     vlc_fifo_Unlock(owner->p_fifo);
     return VLC_SUCCESS;
