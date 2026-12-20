@@ -98,11 +98,12 @@ struct sout_stream_sys_t
     bool tracksSettled();
 
     ProtocolPtr chooseAudioFallback() const;
-    ProtocolPtr chooseVideoFallback() const;
+    ProtocolPtr chooseVideoFallback(unsigned width = 0, unsigned height = 0) const;
 
     ProtocolPtr canDecodeAudio( vlc_fourcc_t i_codec ) const;
     ProtocolPtr canDecodeVideo( vlc_fourcc_t audio_codec,
-                         vlc_fourcc_t video_codec ) const;
+                         vlc_fourcc_t video_codec,
+                         unsigned width = 0, unsigned height = 0 ) const;
     bool startSoutChain( sout_stream_t* p_stream,
                          const std::vector<sout_stream_id_sys_t*> &new_streams,
                          const std::string &sout );
@@ -478,18 +479,60 @@ ProtocolPtr sout_stream_sys_t::canDecodeAudio(vlc_fourcc_t audio_codec) const
     return nullptr;
 }
 
-ProtocolPtr sout_stream_sys_t::canDecodeVideo(vlc_fourcc_t audio_codec,
-                vlc_fourcc_t video_codec) const
+/* How well a container suits a live stream: plain MPEG-TS first, then
+ * streaming MP4. Timestamped TS (video/vnd.dlna.mpeg-tts) needs 192-byte
+ * packets, which the TS muxer does not write. */
+static int containerRank(const dlna_profile_t &p)
 {
-    for (protocol_info_t protocol : device_protocols) {
-        if (protocol.profile.media == DLNA_CLASS_AV
-                && protocol.profile.audio_codec == audio_codec
-                && protocol.profile.video_codec == video_codec)
+    if (p.mime.find("mpeg-tts") != std::string::npos)
+        return 30;
+    if (p.mux == "ts")
+        return 0;
+    if (p.mux == "mp4stream" || p.mux == "mp4")
+        return 10;
+    return 20;
+}
+
+/* How well a profile's size class suits the video: a profile named for
+ * smaller pictures (CIF, QCIF, Baseline, SD) is chosen only when the video
+ * fits it, or when nothing else is listed. 0x0 means the size is unknown. */
+static int sizeRank(const dlna_profile_t &p, unsigned width, unsigned height)
+{
+    const std::string &n = p.name;
+    const bool tiny = n.find("CIF") != std::string::npos || n.find("_BL_") != std::string::npos;
+    const bool sd = n.find("_SD") != std::string::npos;
+    if (width == 0 || height == 0)
+        return tiny ? 8 : sd ? 4 : 0;
+    if (tiny && (width > 352 || height > 288))
+        return 8;
+    if (sd && (width > 720 || height > 576))
+        return 4;
+    return 0;
+}
+
+ProtocolPtr sout_stream_sys_t::canDecodeVideo(vlc_fourcc_t audio_codec,
+                vlc_fourcc_t video_codec, unsigned width, unsigned height) const
+{
+    /* The renderer lists its profiles in no useful order: take the one that
+     * best suits a live stream of this size, not the first that matches. */
+    const protocol_info_t *best = nullptr;
+    int best_rank = 0;
+    for (const protocol_info_t &protocol : device_protocols) {
+        if (protocol.profile.media != DLNA_CLASS_AV
+                || protocol.profile.audio_codec != audio_codec
+                || protocol.profile.video_codec != video_codec)
+            continue;
+        const int rank = containerRank(protocol.profile)
+                       + sizeRank(protocol.profile, width, height);
+        if (!best || rank < best_rank)
         {
-            return std::unique_ptr<protocol_info_t>(new protocol_info_t(protocol));
+            best = &protocol;
+            best_rank = rank;
         }
     }
-    return nullptr;
+    if (!best)
+        return nullptr;
+    return std::unique_ptr<protocol_info_t>(new protocol_info_t(*best));
 }
 
 /* Formats to convert to, best first. Only formats the renderer listed are
@@ -528,14 +571,24 @@ static int audioRank(const dlna_profile_t &p)
     }
 }
 
-ProtocolPtr sout_stream_sys_t::chooseVideoFallback() const
+ProtocolPtr sout_stream_sys_t::chooseVideoFallback(unsigned width, unsigned height) const
 {
     const protocol_info_t *best = nullptr;
+    int best_rank = 0;
     for (const protocol_info_t &proto : device_protocols)
-        if (proto.profile.media == DLNA_CLASS_AV && videoRank(proto.profile) < 100
-            && canEncodeAudio(proto.profile.audio_codec)
-            && (!best || videoRank(proto.profile) < videoRank(best->profile)))
+    {
+        if (proto.profile.media != DLNA_CLASS_AV || videoRank(proto.profile) >= 100
+            || !canEncodeAudio(proto.profile.audio_codec)
+            || proto.profile.mime.find("mpeg-tts") != std::string::npos)
+            continue;
+        const int rank = videoRank(proto.profile) * 10
+                       + sizeRank(proto.profile, width, height);
+        if (!best || rank < best_rank)
+        {
             best = &proto;
+            best_rank = rank;
+        }
+    }
     protocol_info_t chosen = best ? *best : protocol_info_t(DLNA_TRANSPORT_PROTOCOL_HTTP,
                                      DLNA_ORG_CONVERSION_TRANSCODED, mandatory_video_profile);
     chosen.ci = DLNA_ORG_CONVERSION_TRANSCODED;
@@ -723,11 +776,14 @@ int sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
     else if (p_original_video && !p_original_audio)
     {
         if( !(stream_protocol = canDecodeVideo(VLC_CODEC_NONE,
-                        p_original_video->i_codec)) )
+                        p_original_video->i_codec,
+                        p_original_video->video.i_visible_width,
+                        p_original_video->video.i_visible_height)) )
         {
             msg_Dbg(p_stream, "can't remux video track %d codec: %4.4s",
                 p_original_video->i_id, (const char*)&p_original_video->i_codec);
-            stream_protocol = chooseVideoFallback();
+            stream_protocol = chooseVideoFallback(p_original_video->video.i_visible_width,
+                                                  p_original_video->video.i_visible_height);
             canRemux = false;
         }
         else
@@ -736,12 +792,15 @@ int sout_stream_sys_t::UpdateOutput( sout_stream_t *p_stream )
     else
     {
         if( !(stream_protocol = canDecodeVideo( p_original_audio->i_codec,
-                        p_original_video->i_codec)) )
+                        p_original_video->i_codec,
+                        p_original_video->video.i_visible_width,
+                        p_original_video->video.i_visible_height)) )
         {
             msg_Dbg(p_stream, "can't remux video track %d with audio: %4.4s and video: %4.4s",
                 p_original_video->i_id, (const char*)&p_original_audio->i_codec,
                     (const char*)&p_original_video->i_codec);
-            stream_protocol = chooseVideoFallback();
+            stream_protocol = chooseVideoFallback(p_original_video->video.i_visible_width,
+                                                  p_original_video->video.i_visible_height);
             canRemux = false;
 
             // check which codec needs transcoding

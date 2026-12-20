@@ -123,11 +123,15 @@ report() {   # report NAME RESULT
 }
 
 run tv "Test Clip H264.mp4" ":"
-report dlna-tv-remux "$(check tv "$d" "Test Clip H264.mp4" h264,aac)"
+# Of the TV's H.264 and AAC profiles, the plain transport stream suits a live
+# stream best; the first one listed is a small-picture MP4 profile.
+remux=$(check tv "$d" "Test Clip H264.mp4" h264,aac)
+[[ $remux == PASS* && $remux != *AVC_TS_MP_HD_AAC_ISO* ]] && remux="FAIL ${remux#PASS }, expected AVC_TS_MP_HD_AAC_ISO"
+report dlna-tv-remux "$remux"
 run tv "Test Clip H264.mp4" "sleep 5; echo pause; sleep 3; echo pause"
 report dlna-pause-resume "$(check tv "$d" "Test Clip H264.mp4" h264,aac pause)"
 run tv "Test Clip VP9.mkv" ":"
-report dlna-tv-convert "$(check tv "$d" "Test Clip VP9.mkv" ac3,h264)"
+report dlna-tv-convert "$(check tv "$d" "Test Clip VP9.mkv" aac,h264)"
 run audio "Test Clip H264.mp4" ":"
 report dlna-audio-receiver "$(check audio "$d" "Test Clip H264.mp4" aac)"
 run minimal "Test Clip H264.mp4" ":"

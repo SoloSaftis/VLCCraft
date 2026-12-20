@@ -540,6 +540,39 @@ static const std::vector<dlna_profile_t> dlna_profile_list = {
         VLC_CODEC_MP4A,
     },
     /**
+     * AVC Main Profile HD video in an MPEG-2 transport stream with
+     * AAC audio.
+     */
+    {
+        "AVC_TS_MP_HD_AAC_ISO",
+        "ts",
+        "video/mpeg",
+        VLC_CODEC_H264,
+        VLC_CODEC_MP4A,
+    },
+    /**
+     * AVC Main Profile HD video in an MPEG-2 transport stream with
+     * AC-3 audio.
+     */
+    {
+        "AVC_TS_MP_HD_AC3_ISO",
+        "ts",
+        "video/mpeg",
+        VLC_CODEC_H264,
+        VLC_CODEC_A52,
+    },
+    /**
+     * AVC Main Profile HD video in an MPEG-2 transport stream with
+     * MP3 audio.
+     */
+    {
+        "AVC_TS_MP_HD_MPEG1_L3_ISO",
+        "ts",
+        "video/mpeg",
+        VLC_CODEC_H264,
+        VLC_CODEC_MPGA,
+    },
+    /**
      * AVC video wrapped in MPEG-2 TS transport stream
      * as constrained by DVB standards, with AC-3,
      * Enhanced AC-3 and MPEG-4 HE-AAC v2 audio.

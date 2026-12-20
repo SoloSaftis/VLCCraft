@@ -87,7 +87,7 @@ bash tools/dlna/check-dlna-stream.sh PREFIX
 
 | Check | What it checks |
 | --- | --- |
-| `dlna-tv-remux` | A file the TV can play is sent unchanged, with the DLNA headers, the title, and at playback speed. |
+| `dlna-tv-remux` | A file the TV can play is sent unchanged, with the DLNA headers, the title, and at playback speed, in the format that suits a live stream best: an HD transport stream, not the small-picture MP4 profile the TV lists first. |
 | `dlna-pause-resume` | Pausing and resuming the player pauses and resumes the TV. |
 | `dlna-tv-convert` | A file the TV cannot play (VP9 with Opus) is converted to a format the TV listed. |
 | `dlna-audio-receiver` | An audio-only receiver gets only the audio. |

@@ -56,10 +56,14 @@ def pn(mime, name):
 
 
 SINKS = {
-    'tv': [pn('video/vnd.dlna.mpeg-tts', 'AVC_TS_HD_50_AC3_T'),
+    # Listed in no useful order, as real TVs do: a small-picture MP4 profile
+    # first, the HD transport stream profile later.
+    'tv': [pn('video/mp4', 'AVC_MP4_BL_CIF30_AAC_940'),
+           pn('video/vnd.dlna.mpeg-tts', 'AVC_TS_HD_50_AC3_T'),
            pn('video/mpeg', 'AVC_TS_HD_50_AC3_ISO'),
            pn('video/mpeg', 'AVC_TS_EU_ISO'),
            pn('video/mp4', 'AVC_MP4_MP_SD'),
+           pn('video/mpeg', 'AVC_TS_MP_HD_AAC_ISO'),
            pn('video/mpeg', 'MPEG_TS_SD_EU_AC3_ISO'),
            pn('video/mpeg', 'MPEG_PS_PAL'),
            pn('audio/mpeg', 'MP3'),
