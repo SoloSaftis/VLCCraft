@@ -83,12 +83,20 @@ vlc_renderer_item_new(const char *psz_type, const char *psz_name,
     if (p_item->psz_name == NULL)
         goto error;
 
-    if (asprintf(&p_item->psz_sout, "%s{ip=%s,port=%u,%s%s%s%s}",
+    /* Quote the device name: a name such as 77" TV or Living room, TV
+     * would otherwise end the option early and lose the options after it. */
+    char *psz_quoted_name = psz_name != NULL ? config_StringEscape(psz_name) : NULL;
+    if (psz_name != NULL && psz_quoted_name == NULL)
+        goto error;
+    int i_sout = asprintf(&p_item->psz_sout, "%s{ip=%s,port=%u,%s%s%s%s%s}",
                  url.psz_protocol, url.psz_host, url.i_port,
-                 psz_name != NULL ? "device-name=" : "",
-                 psz_name != NULL ? psz_name : "",
+                 psz_name != NULL ? "device-name=\"" : "",
+                 psz_name != NULL ? psz_quoted_name : "",
+                 psz_name != NULL ? "\"" : "",
                  psz_extra_sout != NULL ? "," : "",
-                 psz_extra_sout != NULL ? psz_extra_sout : "") == -1)
+                 psz_extra_sout != NULL ? psz_extra_sout : "");
+    free(psz_quoted_name);
+    if (i_sout == -1)
     {
         p_item->psz_sout = NULL;
         goto error;
