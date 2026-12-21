@@ -166,7 +166,9 @@ after = d / last[-1]['file']
 # its video packets instead.
 r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time',
                     '-of', 'csv=p=0', str(after)], capture_output=True, text=True)
-times = [float(x) for x in r.stdout.split() if x.replace('.', '', 1).isdigit()]
+# Older ffprobe ends each line with a comma for packets with side data.
+fields = (line.split(',')[0].strip() for line in r.stdout.splitlines())
+times = [float(x) for x in fields if x.replace('.', '', 1).isdigit()]
 got = max(times) - min(times) if times else 0
 print('PASS' if 3.5 <= got <= 6.5 else 'FAIL', f'new stream after the seek: {got:.1f} s (5 s left)')
 PY
