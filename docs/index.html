@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLCCraft: a desktop media player built on VLC 4</title>
+<meta name="description" content="VLCCraft is a desktop media player built on VLC 4, with disc navigation, casting to Google Cast, AirPlay 2 and DLNA receivers, GPU upscaling and live playback statistics. Linux and Windows.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><img src="icon.png" alt="" width="28" height="28">VLCCraft</a>
+  <nav aria-label="On this page">
+    <a href="#what">What it does</a>
+    <a href="#built-on-vlc">Built on VLC</a>
+    <a href="#start">Get it</a>
+    <a href="https://github.com/SoloSaftis/VLCCraft">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">Linux 1.1.1 · Windows 1.1.0 · free software under the GPL</p>
+    <h1>Play a disc at your desk.<br>Send the next episode to the living room.</h1>
+    <p class="lead">VLCCraft is a desktop media player built on VLC 4, with disc navigation, casting to your TV, GPU upscaling and live playback statistics. It is an independent player, not made by VideoLAN.</p>
+    <p class="actions">
+      <a class="button main" href="https://github.com/SoloSaftis/VLCCraft/releases">Download</a>
+      <a class="button" href="https://github.com/SoloSaftis/VLCCraft">See the source</a>
+    </p>
+    <figure class="shot">
+      <img src="idle.png" width="960" height="540" alt="VLCCraft's opening screen: an Open media button over a mountain sunset, with the timeline and controls below.">
+      <figcaption>The opening screen. Choose Open media for a file, or drop one onto the window.</figcaption>
+    </figure>
+  </section>
+
+  <section id="what" class="band">
+    <h2>What it does</h2>
+    <div class="grid">
+      <article>
+        <h3>Files and discs</h3>
+        <p>Open a file, or choose Open Disc for a DVD or Blu-ray. For a TV series on disc, let the disc scan finish, then open Episodes: when a disc can be identified, VLCCraft adds the episode names to the playlist.</p>
+      </article>
+      <article>
+        <h3>Cast to the living room</h3>
+        <p>Open Cast, pick a receiver and choose Google Cast, AirPlay 2 or DLNA. Google Cast and AirPlay 2 work on Linux and Windows, DLNA on Linux. These are unofficial integrations, with no endorsement by Google, Apple or the DLNA.</p>
+      </article>
+      <article>
+        <h3>See what is really playing</h3>
+        <p>Click the resolution badge to compare the video and audio tracks in a file and see which ones play now. The HDR label comes from the stream and the renderer, never from a filename.</p>
+      </article>
+      <article>
+        <h3>GPU upscaling</h3>
+        <p>Turn on AI upscaling under AI &amp; MCP. Automatic mode uses the graphics driver's upscaler where there is one, and LiveActionSR otherwise. Some vendor engines are experimental or not tested with every rule; the badge shows which one is active.</p>
+      </article>
+      <article>
+        <h3>Music visualizers</h3>
+        <p>A stereo VU meter, Goom, Prism, a spectrometer, scope and spectrum, plus Orbit, Neon Horizon and Silk. They run on the GPU and analyse the audio on your computer, with no microphone, download or network service.</p>
+      </article>
+      <article>
+        <h3>Everyday playback</h3>
+        <p>Preview a scene by hovering over the timeline, jump ten seconds either way, loop a part with A–B, keep a queue with bookmarks and chapters, and pick video, audio and subtitle tracks from one menu.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="built-on-vlc" class="split">
+    <div>
+      <h2>Built on VLC</h2>
+      <p>VLCCraft is a separate player built from other people's open work. VideoLAN did not make it and does not support it, so please report problems with VLCCraft to its own issue page.</p>
+    </div>
+    <ul class="checks">
+      <li>It starts from the code of Hakone, which is VLC media player with an interface adapted from <i>VLC Redesign</i> by Juxtopposed (CC BY 4.0).</li>
+      <li>The player and the interface are the work of those projects. VLCCraft adds its own changes on top and takes in changes from VLC and Hakone.</li>
+      <li>VLC's licences are kept unchanged. The source, the credits and the list of what is different are all in the repository.</li>
+      <li><a href="https://github.com/SoloSaftis/VLCCraft/blob/master/CREDITS.md">Read the attribution and upstream sources</a>.</li>
+    </ul>
+  </section>
+
+  <section id="start" class="band">
+    <h2>Get it</h2>
+    <ol class="steps">
+      <li><b>Linux (x86-64):</b> download the files for your distribution and <code>SHA256SUMS</code> from the <a href="https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.1-linux">Linux release page</a> and check them with <code>sha256sum --check --ignore-missing SHA256SUMS</code>. There are packages for Arch Linux and CachyOS, Debian 13 and Fedora 45.</li>
+      <li><b>Install it</b> with <code>sudo pacman -U</code>, <code>sudo apt install ./</code> or <code>sudo dnf install ./</code> and the file name. On Fedora, switch to RPM Fusion's full FFmpeg first, as the <a href="https://github.com/SoloSaftis/VLCCraft#fedora-45">install notes</a> show.</li>
+      <li><b>Windows 10 or 11 (64-bit):</b> download <code>vlccraft-1.1.0-windows-x86_64.zip</code> from the <a href="https://github.com/SoloSaftis/VLCCraft/releases/tag/1.1.0-windows">Windows release page</a>, compare its checksum, extract the whole folder and open <code>vlccraft.exe</code>.</li>
+      <li><b>Open media or a disc</b>, and open Cast when you want to send it to a TV on the same network.</li>
+    </ol>
+    <p class="muted">The Windows build is not signed by a trusted publisher, so SmartScreen may warn you: choose More info, then Run anyway, only for a download whose checksum matches. An MSIX installer is also offered, but it needs a self-signed certificate; use the ZIP if in doubt. For casting, a firewall that blocks incoming connections must let your receivers in; the <a href="https://github.com/SoloSaftis/VLCCraft#firewall">firewall notes</a> list the ports.</p>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2>Licence</h2>
+      <p>VLCCraft keeps VLC's licences: the GNU General Public License version 2 or later for the player, and the GNU Lesser General Public License version 2.1 or later for libVLC. The interface design it inherits is under CC BY 4.0.</p>
+    </div>
+    <p class="actions end"><a class="button" href="https://github.com/SoloSaftis/VLCCraft/blob/master/COPYING">GPL</a> <a class="button" href="https://github.com/SoloSaftis/VLCCraft/blob/master/COPYING.LIB">LGPL</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>VLCCraft by SoloSaftis · <a href="https://github.com/SoloSaftis/VLCCraft">GitHub</a> · <a href="https://github.com/SoloSaftis/VLCCraft/issues">Report a problem</a></p>
+  <p class="muted">VLC and VideoLAN, Hakone, Juxtopposed, Google Cast, AirPlay, DLNA and UPnP are names of their makers; VLCCraft is not made by them. Google Cast is a trademark of Google LLC. AirPlay is a trademark of Apple Inc. DLNA is a trademark of the Digital Living Network Alliance. UPnP is a trademark of the Open Connectivity Foundation.</p>
+</footer>
+</body>
+</html>
